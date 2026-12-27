@@ -90,7 +90,7 @@
 .scene-lamp { flex: none; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: color-mix(in srgb, var(--accent), transparent 84%); color: var(--accent); transition: background .15s, box-shadow .15s; }
 .scene-text { min-width: 0; display: grid; line-height: 1.15; }
 .scene-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.scene-text small { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+.scene-text small { white-space: nowrap; overflow: hidden; display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
 .scene-go.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 22px -6px var(--accent); }
 .scene-go.playing .scene-lamp { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 14px -2px var(--accent); }
 .scene-go.queued .scene-lamp { animation: scene-wait .5s steps(2, jump-none) infinite alternate; }
