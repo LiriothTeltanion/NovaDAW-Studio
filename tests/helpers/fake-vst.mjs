@@ -1,6 +1,6 @@
 // Stands in for the native helper: same orders and answers, no plugin and no window.
 // Its instrument plays one sine per note; its effect halves the sound. The saved sound is a gain in text.
-import { appendFileSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
+import { appendFileSync, createReadStream, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const say = (x) => process.stdout.write(`${JSON.stringify(x)}\n`);
@@ -56,7 +56,13 @@ else {
       writeFileSync(job.output, 'png');
       return say({ type: 'picture', ok: true, windows: /effect/.test(job.module) ? ['Activate your licence'] : [] });
     }
-    if (live) { say({ type: 'open', block: 256, latency: 0 }); if (job.window === '1') say({ type: 'window', open: true }); return undefined; }
+    if (live) {
+      if (job.window === '1' && /empty/.test(job.module)) process.exit(70);
+      say({ type: 'open', block: 256, latency: 0, chain: Object.keys(job).filter((k) => /^fx\dmodule$/.test(k)).length });
+      if (job.window === '1') say({ type: 'window', open: true });
+      if (job.stream) createReadStream('', { fd: 4 }).on('data', (d) => writeSync(3, Buffer.from(new Float32Array(new Uint8Array(d).buffer).map((v) => v * 0.5).buffer))).on('error', () => {});
+      return undefined;
+    }
     const gain = job.state ? Number(readFileSync(job.state, 'utf8')) : 1;
     const input = job.input ? new Float32Array(new Uint8Array(readFileSync(job.input)).buffer) : null;
     const frames = Number(job.frames);
@@ -73,8 +79,14 @@ else {
     process.stdin.destroy();
     return undefined;
   };
+  const knobs = [[7, 'Cutoff', 'Hz', 'Filter', 0, 0.5, 0.5], [9, 'Mode', '', 'Filter', 2, 0, 0]];
+  const words = ([id, , , , , , v]) => [id, v, id === 9 ? ['Low', 'Band', 'High'][Math.round(v * 2)] : String(Math.round(v * 1000))];
   const order = (line) => {
-    const [word, value] = line.split(' ');
+    const [word, value, next] = line.split(' ');
+    if (word === 'params') say({ type: 'params', from: 0, total: 2, list: knobs.map((k) => [...k, words(k)[2]]) });
+    if (word === 'read') say({ type: 'values', list: knobs.map(words) });
+    if (word === 'names') say({ type: 'names', id: Number(value), list: ['Low', 'Band', 'High'] });
+    if (word === 'set') { const k = knobs.find((x) => x[0] === Number(value)); k[6] = Number(next); say({ type: 'values', list: [words(k)] }); }
     if (word === 'on') writeSync(3, Buffer.from(new Float32Array(512).fill(0.25).buffer));
     if (word === 'save') { writeFileSync(job.save, '0.5'); say({ type: 'state', ok: true, tag: value }); }
     if (word === 'show') say({ type: 'window', open: true });

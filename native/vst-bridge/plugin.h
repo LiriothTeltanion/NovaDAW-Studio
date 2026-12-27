@@ -115,6 +115,7 @@ public:
 	bool wheel ();
 	/** What single notes can receive (VST3 note expression). */
 	std::vector<unsigned> expressions ();
+	/** Its controls, without the hidden ones nor the places it keeps for MIDI. */
 	std::vector<Parameter> parameters ();
 	std::string valueText (Steinberg::Vst::ParamID id, double value);
 	double value (Steinberg::Vst::ParamID id) { return controller ? controller->getParamNormalized (id) : 0; }

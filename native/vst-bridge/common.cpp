@@ -4,6 +4,7 @@
 #include <psapi.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -111,6 +112,13 @@ std::string quote (const std::string& text)
 		} else out += static_cast<char> (c);
 	}
 	return out + '"';
+}
+
+std::string number (double value)
+{
+	char text[40];
+	std::snprintf (text, sizeof text, "%.6g", std::isfinite (value) ? value : 0);
+	return text;
 }
 
 void say (const std::string& json)

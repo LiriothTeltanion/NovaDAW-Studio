@@ -42,6 +42,7 @@ void feed (Plugin& plugin, const std::vector<NoteEvent>& events, size_t& next, l
 
 std::string quote (const std::string& text);
 void say (const std::string& json);
+std::string number (double value);
 
 Bytes readFile (const std::string& path);
 bool writeWav (const std::string& path, const std::vector<float>& interleaved, int rate);

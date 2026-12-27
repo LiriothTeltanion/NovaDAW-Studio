@@ -44,6 +44,7 @@ const D = {
   file: 'M6 3h8l5 5v13H6V3ZM14 3v5h5', folder: 'M3 6h6l2 2.5h10V19H3V6Z', save: 'M4 4h13l3 3v13H4V4ZM8 4v5h7V4M7 20v-6h10v6', share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6', scissors: 'M6 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 8l12 10M8 16 20 6',
   pencil: 'm4 20 1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3', cursor: 'm6 3 12 9-5.5 1L10 19 6 3Z', magnet: 'M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0V4ZM5 8h4M15 8h4',
+  sliders: 'M6 4v9M6 17v3M12 4v3M12 11v9M18 4v10M18 18v2M4 15h4M10 9h4M16 16h4',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1', search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.5 15.5 21 21',
   down: 'm6 9 6 6 6-6', up: 'm6 15 6-6 6 6', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6', close: 'M6 6l12 12M18 6 6 18', check: 'm5 12.5 4.5 4.5L19 7.5', warn: 'M12 4 2.5 20h19L12 4ZM12 10v5M12 17.5h.01',
   lyrics: 'M5 5h14M5 9h9M5 13h14M5 17h7M17 16v5M14.5 18.5h5', curve: 'M4 18c5 0 5-12 9-12 3 0 3 6 7 6M4 18h.01M13 6h.01M20 12h.01', faders: 'M6 4v16M12 4v16M18 4v16M4 14h4M10 8h4M16 12h4', grid: 'M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 13h4v4H4zM10 13h4v4h-4zM16 13h4v4h-4z',

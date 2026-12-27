@@ -13,7 +13,9 @@ import { interleave, packBody, readWav } from '../js/vst/client.js';
 import { frameReader } from '../js/vst/frames.js';
 import { fingerprint, instrumentWork, normalizeEffects, normalizeRef, RATE, trackSignature, turnsOf } from '../js/vst/model.js';
 import { audioKeys, pluginState, pluginTurns, preparePlugins, setBackend } from '../js/vst/playback.js';
+import { wheelAt } from '../js/vst/live.js';
 import { packPlugins, unpackPlugins } from '../js/vst/songparts.js';
+import { filterParams, statusOf, unassigned, valueWords } from '../js/vst/words.js';
 import { asksForSetup, jobLines, liveLine, splitBody, vstEngine } from '../scripts/vst-engine.mjs';
 import { verdict } from '../scripts/vst-scan.mjs';
 
@@ -249,22 +251,86 @@ test('more folders are chosen in Windows, never sent by the page', async (t) => 
   assert.deepEqual((await (await post('folder/remove', JSON.stringify({ index: 0 }))).json()).folders, []);
 });
 
+/** Open a session and read what it sends. */
+async function open({ post, at }, body) {
+  const { session } = await (await post('live', body)).json();
+  const got = { audio: [], news: [], state: null };
+  const stream = await fetch(`${at}stream?session=${session}`);
+  const read = frameReader((type, data) => { if (type === 1) got.audio.push(...new Float32Array(new Uint8Array(data).buffer)); if (type === 2) got.news.push(JSON.parse(new TextDecoder().decode(data))); if (type === 3) got.state = new TextDecoder().decode(data); });
+  const reading = (async () => { try { for await (const chunk of stream.body) read(chunk); } catch { /* closed */ } })();
+  const until = async (ok) => { for (let i = 0; i < 300 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); assert.ok(ok()); };
+  const send = (...orders) => post(`send?session=${session}`, JSON.stringify(orders));
+  return { session, got, reading, until, send, said: (type) => got.news.find((n) => n.type === type) };
+}
+
 test('a plugin that stays open sends its sound and its state, and closes with the page', async (t) => {
-  const { post, at } = await studio(t);
-  const { session } = await (await post('live', packBody({ plugin: SYNTH, rate: 48000, window: true }))).json();
-  const got = { audio: 0, news: [], state: null };
-  const stop = new AbortController();
-  const stream = await fetch(`${at}stream?session=${session}`, { signal: stop.signal });
-  const read = frameReader((type, data) => { if (type === 1) got.audio += data.length; if (type === 2) got.news.push(JSON.parse(new TextDecoder().decode(data))); if (type === 3) got.state = new TextDecoder().decode(data); });
-  const reading = (async () => { try { for await (const chunk of stream.body) read(chunk); } catch { /* closed below */ } })();
-  const until = async (ok) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); assert.ok(ok()); };
+  const s = await studio(t);
+  const { post } = s;
+  const { session, got, reading, until } = await open(s, packBody({ plugin: SYNTH, rate: 48000, window: true }));
   await until(() => got.news.some((n) => n.type === 'window'));
   await post(`send?session=${session}`, JSON.stringify([['on', 60, 0.8], ['save', 7]]));
-  await until(() => got.audio === 2048 && got.state === '0.5' && got.news.some((n) => n.type === 'state' && n.tag === '7'));
+  await until(() => got.audio.length === 512 && got.state === '0.5' && got.news.some((n) => n.type === 'state' && n.tag === '7'));
   assert.equal((await post(`send?session=${session}`, JSON.stringify([['module', 'x']]))).status, 400);
   await post(`send?session=${session}`, JSON.stringify([['quit']]));
   await until(() => got.news.some((n) => n.type === 'ended' && n.clean));
   await reading;
-  stop.abort();
   assert.equal((await post(`send?session=${session}`, '[]')).status, 410);
+});
+
+test('the keys go through the effects of the track, and the sound of the page through an effect', async (t) => {
+  const s = await studio(t);
+  const effects = [{ plugin: EFFECT, state: new TextEncoder().encode('0.7') }];
+  const keys = await open(s, packBody({ plugin: SYNTH, rate: 48000 }, new TextEncoder().encode('0.5'), null, effects));
+  await keys.until(() => keys.said('bend'));
+  assert.equal(keys.said('open').chain, 1);
+  assert.deepEqual([keys.said('bend').up, keys.said('bend').down], [300, 200], 'the wheel moves with the range measured in this sound');
+  await keys.send(['quit']);
+
+  const through = await open(s, packBody({ plugin: EFFECT, rate: 48000, stream: true }));
+  await through.until(() => through.said('open'));
+  assert.equal((await s.post(`feed?session=${through.session}`, new Float32Array(512).fill(0.8))).status, 204);
+  await through.until(() => through.got.audio.length === 512);
+  assert.ok(through.got.audio.every((v) => Math.abs(v - 0.4) < 1e-6));
+  assert.equal((await s.post(`feed?session=${through.session}`, new Uint8Array(5))).status, 400);
+  assert.equal((await s.post(`feed?session=${keys.session}`, new Float32Array(2))).status, 410);
+  assert.equal((await s.post('live', packBody({ plugin: SYNTH }, null, null, Array(5).fill({ plugin: EFFECT })))).status, 400);
+});
+
+test('every control can be read and moved with the words of the plugin', async (t) => {
+  const s = await studio(t);
+  const x = await open(s, packBody({ plugin: EFFECT, rate: 48000 }));
+  await x.until(() => x.said('open'));
+  await x.send(['params'], ['names', 9]);
+  await x.until(() => x.said('params') && x.said('names'));
+  assert.deepEqual(x.said('params').list[0], [7, 'Cutoff', 'Hz', 'Filter', 0, 0.5, 0.5, '500']);
+  await x.send(['set', 9, 0.5]);
+  await x.until(() => x.said('values'));
+  assert.deepEqual(x.said('values').list, [[9, 0.5, 'Band']]);
+  assert.equal((await x.send(['set', 9, 2])).status, 400);
+  const params = [{ title: 'Cutoff', group: 'Filtro' }, { title: 'Reverb Size', group: 'Efectos' }];
+  assert.deepEqual(filterParams(params, { text: 'filtró cut' }), [params[0]]);
+  assert.deepEqual(filterParams(params, { group: 'Efectos' }), [params[1]]);
+  assert.deepEqual([{ text: 'unused' }, { text: '0.50' }].map(unassigned), [true, false]);
+  assert.equal(valueWords({ text: '6,00ms', units: 'ms' }), '6,00ms');
+  assert.equal(valueWords({ text: '-3.5', units: 'dB' }), '-3.5 dB');
+});
+
+test('a window that closes by itself is remembered, and its controls are offered', async (t) => {
+  const s = await studio(t);
+  const x = await open(s, packBody({ plugin: EMPTY, rate: 48000, window: true }));
+  await x.until(() => x.said('ended'));
+  assert.equal(x.said('ended').noWindow, true);
+  const list = await (await fetch(`${s.at}plugins`)).json();
+  const plugin = list.plugins.find((p) => p.id === EMPTY);
+  assert.equal(plugin.noWindow, true);
+  assert.equal(statusOf(plugin)[0], 'Solo mandos');
+  assert.deepEqual(list.plugins.filter((p) => p.id !== EMPTY).map((p) => statusOf(p)[0]).sort(), ['Procesa', 'Suena']);
+  assert.equal(statusOf({ ...plugin, noWindow: false })[0], 'Elige un sonido en su ventana');
+});
+
+test('the wheel of the keyboard uses the range of the plugin', () => {
+  assert.equal(wheelAt(200, null), 1);
+  assert.equal(wheelAt(150, { up: 300, down: 200 }), 0.75);
+  assert.equal(wheelAt(-200, { up: 300, down: 200 }), 0);
+  assert.equal(wheelAt(100, { up: 0, down: 0 }), 0.75);
 });

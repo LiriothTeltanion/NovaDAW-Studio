@@ -13,6 +13,7 @@ const MAX_FRAMES = 48000 * 60 * 30;
 const MAX_EVENTS = 200_000;
 const MAX_TAIL = 15;
 const MAX_SESSIONS = 4;
+const MAX_EFFECTS = 4;
 const TOGETHER = 2;
 const RENDER_TIME = 10 * 60_000;
 const MIN_FREE = 1024 ** 3;
@@ -21,18 +22,25 @@ const MAX_FOLDERS = 8;
 const AUDIO = 1;
 const JSON_TEXT = 2;
 const STATE = 3;
+const CRASH = 70; // the helper says so when a plugin takes it down
 const exists = (p) => access(p).then(() => true, () => false);
 const problem = (code, message) => Object.assign(new Error(message), { code });
 
-/** Body of a request: length of the JSON (uint32), the JSON, the saved sound and the input audio. */
+/** Body of a request: length of the JSON (uint32), the JSON, the saved sounds (its own, then those of its effects) and the input audio. */
 export function splitBody(body) {
   if (body.length < 4) throw problem(400, 'Petición vacía.');
   const n = body.readUInt32LE(0);
   if (n > body.length - 4 || n > 40 * 1024 * 1024) throw problem(400, 'Petición incompleta.');
   const json = JSON.parse(body.subarray(4, 4 + n).toString('utf8'));
-  const stateBytes = Number(json.stateBytes) || 0;
-  if (stateBytes < 0 || stateBytes > MAX_STATE || 4 + n + stateBytes > body.length) throw problem(400, 'Petición incompleta.');
-  return { json, state: body.subarray(4 + n, 4 + n + stateBytes), input: body.subarray(4 + n + stateBytes) };
+  const effects = json.effects ?? [];
+  if (!Array.isArray(effects) || effects.length > MAX_EFFECTS) throw problem(400, 'Demasiados efectos.');
+  let at = 4 + n;
+  const saved = [json, ...effects].map((x) => {
+    const size = Number(x?.stateBytes) || 0;
+    if (!Number.isInteger(size) || size < 0 || size > MAX_STATE || at + size > body.length) throw problem(400, 'Petición incompleta.');
+    return body.subarray(at, at += size);
+  });
+  return { json, state: saved[0], effects: effects.map((x, i) => ({ plugin: x?.plugin, state: saved[i + 1] })), input: body.subarray(at) };
 }
 
 const num = (v, min, max, name) => {
@@ -73,6 +81,11 @@ export function liveLine(order) {
   if (word === 'cc' && int(a, 129) && Number.isFinite(b) && b >= 0 && b <= 1) return `cc ${a} ${b.toFixed(4)}`;
   if (['quiet', 'show', 'hide', 'play', 'pause'].includes(word) && a === undefined) return word;
   if (word === 'save' && int(a, 1e9)) return `save ${a}`;
+  // The controls of the plugin: all of them, some of them, move one, the words of one that goes by steps.
+  if (word === 'params' && a === undefined) return word;
+  if (word === 'read' && order.length > 1 && order.length < 200 && order.slice(1).every((id) => int(id, 0xffffffff))) return order.join(' ');
+  if (word === 'set' && int(a, 0xffffffff) && Number.isFinite(b) && b >= 0 && b <= 1) return `set ${a} ${b.toFixed(6)}`;
+  if (word === 'names' && int(a, 0xffffffff)) return `names ${a}`;
   return null;
 }
 
@@ -102,7 +115,7 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
   const built = async () => platform === 'win32' && await exists([helper].flat().at(-1));
 
   /** What the owner decided here: more folders to look in, and plugins that asked to be activated. */
-  const settings = readFile(settingsFile, 'utf8').then(JSON.parse).catch(() => ({})).then((x) => ({ folders: Array.isArray(x.folders) ? x.folders.filter((f) => typeof f === 'string') : [], setup: Array.isArray(x.setup) ? x.setup : [], blank: Array.isArray(x.blank) ? x.blank : [] }));
+  const settings = readFile(settingsFile, 'utf8').then(JSON.parse).catch(() => ({})).then((x) => ({ folders: Array.isArray(x.folders) ? x.folders.filter((f) => typeof f === 'string') : [], setup: Array.isArray(x.setup) ? x.setup : [], blank: Array.isArray(x.blank) ? x.blank : [], tried: Array.isArray(x.tried) ? x.tried : [], noWindow: Array.isArray(x.noWindow) ? x.noWindow : [] }));
   async function keep() {
     await mkdir(dataDir, { recursive: true });
     await writeFile(`${settingsFile}.tmp`, JSON.stringify(await settings, null, 1));
@@ -142,7 +155,7 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
 
   function scan(again = false) {
     scanning ??= settings.then((own) => scanPlugins({ helper, folders: [...folders, ...own.folders], cacheFile, again, onStep: (x) => { progress = x; } }))
-      .then((list) => { plugins = list; scanError = null; }, (err) => { scanError = err.message; })
+      .then((list) => { plugins = list; scanError = null; tryWindows(); }, (err) => { scanError = err.message; })
       .finally(() => { scanning = null; progress = null; });
     return scanning;
   }
@@ -157,7 +170,8 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       folders: own.folders,
       plugins: (plugins ?? []).filter((p) => p.id).map((p) => {
         const { id, name, vendor, version, kind, categories, detail, load } = p;
-        return { id, name, vendor, version, kind, categories, status: own.setup.includes(pictureName(p)) ? 'setup' : p.status, detail, load, picture: taken.has(pictureName(p)) ? pictureName(p) : null, noPicture: own.blank.includes(pictureName(p)) };
+        const mark = pictureName(p);
+        return { id, name, vendor, version, kind, categories, status: own.setup.includes(mark) ? 'setup' : p.status, noWindow: own.noWindow.includes(mark), detail, load, picture: taken.has(pictureName(p)) ? pictureName(p) : null, noPicture: own.blank.includes(pictureName(p)) };
       }),
       broken: (plugins ?? []).filter((p) => !p.id).map(({ name, status: state, detail }) => ({ name, status: state, detail })),
     };
@@ -233,6 +247,31 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
     }
   }
 
+  // ---------- windows that close by themselves ----------
+
+  /** Remember that a window takes its plugin down, so that nobody opens it again: its controls are offered instead. */
+  async function noWindow(plugin) {
+    const own = await settings;
+    if (own.noWindow.includes(pictureName(plugin))) return;
+    own.noWindow.push(pictureName(plugin));
+    await keep();
+  }
+  /** Plugins without a picture and nobody knows why: look once, out of sight, whether their window stays open. */
+  async function tryWindows() {
+    const own = await settings;
+    for (const plugin of plugins.filter((p) => p.id && own.blank.includes(pictureName(p)) && !own.tried.includes(pictureName(p)))) {
+      taking = taking.then(async () => {
+        const dir = await folder();
+        const input = [...await lay(dir, plugin, { state: Buffer.alloc(0), input: Buffer.alloc(0) }), 'trial 1', 'go', ''].join('\n');
+        const r = await runHelper(helper, ['picture', 'aside'], { time: PICTURE_TIME, input });
+        own.tried.push(pictureName(plugin));
+        await keep();
+        if (r.code === CRASH) await noWindow(plugin);
+        await rm(dir, { recursive: true, force: true, maxRetries: 5 });
+      }).catch(() => {});
+    }
+  }
+
   // ---------- pictures ----------
 
   let taking = Promise.resolve();
@@ -250,20 +289,30 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       try {
         const output = join(dir, 'picture.png');
         const text = [...await lay(dir, plugin, { state: [], input: [] }), `output ${output}`, 'width 560'];
-        const shoot = async (limit, ...way) => (await runHelper(helper, ['picture', ...way], { time: PICTURE_TIME, job, input: [...text, `limit ${limit}`, 'go', ''].join('\n') })).lines.find((l) => l.type === 'picture');
+        let crashed = false;
+        const shoot = async (limit, ...way) => {
+          const r = await runHelper(helper, ['picture', ...way], { time: PICTURE_TIME, job, input: [...text, `limit ${limit}`, 'go', ''].join('\n') });
+          crashed = r.code === CRASH;
+          return r.lines.find((l) => l.type === 'picture');
+        };
         // First on a desktop nobody sees. Editors drawn by the graphics card stay empty there: they get a second try on the real one, cloaked.
         let said = await shoot(8);
         const setup = asksForSetup(said?.windows ?? []);
         if (!said?.ok && !setup && !job.gone) said = await shoot(14, 'aside');
         if (job.gone) return null;
+        if (crashed) await noWindow(plugin);
         const own = await settings;
+        if (crashed && !own.tried.includes(name)) own.tried.push(name);
         // What it asks for and what could not be seen are remembered, so that opening the gallery does not try it every time.
         for (const [list, yes] of [['setup', setup], ['blank', !said?.ok]]) {
           if (yes === own[list].includes(name)) continue;
           own[list] = yes ? [...own[list], name] : own[list].filter((x) => x !== name);
           await keep();
         }
-        if (!said?.ok) return { picture: null, setup };
+        if (!said?.ok) {
+          if (!crashed && !setup) tryWindows(); // it may still close by itself a little later
+          return { picture: null, setup, noWindow: crashed };
+        }
         await mkdir(pictures, { recursive: true });
         await rename(output, join(pictures, name));
         return { picture: name, setup };
@@ -324,27 +373,35 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
   };
   function send(session, type, data) {
     const { res } = session;
-    if (!res) { if (type !== AUDIO) session.kept.push([type, data]); return; }
+    if (!res) { if (type !== AUDIO || session.feed) session.kept.push([type, data]); return; } // in a stream every sample counts: the page measures its trip with them
     if (type === AUDIO && res.writableLength > 256 * 1024) return; // the page is not listening: do not pile up audio
     for (const part of frame(type, data)) res.write(part);
   }
   const tell = (session, value) => send(session, JSON_TEXT, Buffer.from(JSON.stringify(value)));
 
   async function live(req, res, body) {
-    const { json, state, input } = splitBody(body);
+    const { json, state, effects, input } = splitBody(body);
     const plugin = await find(json.plugin);
+    const after = await Promise.all(effects.map(async (x) => ({ plugin: await find(x.plugin), state: x.state })));
     const rate = whole(json.rate ?? 48000, 22050, 192000, 'frecuencia');
     const tempo = num(json.tempo ?? 120, 20, 400, 'tempo');
     if (sessions.size >= MAX_SESSIONS) throw problem(429, 'Ya hay cuatro plugins abiertos. Cierra una ventana y vuelve a probar.');
     const dir = await folder();
     const saved = join(dir, 'saved');
-    const lines = [...await lay(dir, plugin, { state, input }), `save ${saved}`, `rate ${rate}`, `tempo ${tempo}`, `window ${json.window ? 1 : 0}`, `title ${plugin.name} · Nova DAW`, 'go', ''];
+    const more = [];
+    for (const [i, x] of after.entries()) {
+      const own = join(dir, `fx${i}`);
+      await mkdir(own);
+      more.push(...(await lay(own, x.plugin, { state: x.state, input: Buffer.alloc(0) })).map((line) => `fx${i}${line}`));
+    }
+    const lines = [...await lay(dir, plugin, { state, input }), ...more, ...(json.stream ? ['stream 1'] : []), `save ${saved}`, `rate ${rate}`, `tempo ${tempo}`, `window ${json.window ? 1 : 0}`, `title ${plugin.name} · Nova DAW`, 'go', ''];
     const [file, ...first] = [helper].flat();
-    const child = spawn(file, [...first, 'live'], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore', 'pipe'] });
-    const session = { id: randomUUID(), child, dir, res: null, kept: [], over: false };
+    const child = spawn(file, [...first, 'live'], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore', 'pipe', ...(json.stream ? ['pipe'] : [])] });
+    const session = { id: randomUUID(), child, dir, feed: child.stdio[4] ?? null, showing: Boolean(json.window), res: null, kept: [], over: false };
     sessions.set(session.id, session);
     child.stdin.on('error', () => {});
     child.stdin.write(lines.join('\n'));
+    session.feed?.on('error', () => {});
     child.stdio[3].on('data', (d) => send(session, AUDIO, d)).on('error', () => {});
     let rest = '';
     let order = Promise.resolve();
@@ -360,6 +417,8 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
             if (bytes?.length && bytes.length <= MAX_STATE) send(session, STATE, bytes);
           }
           if (line.type === 'error') line.error = explain(String(line.error));
+          if (line.type === 'window') session.showing = false; // it opened, or it said that it cannot
+          if (line.type === 'open' && plugin.kind === 'instrument') rangeOf(plugin, state).then((range) => { if (!session.over) tell(session, { type: 'bend', ...range }); }, () => {});
           tell(session, line);
         });
       }
@@ -368,7 +427,8 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       if (session.over) return;
       session.over = true;
       order.then(async () => {
-        tell(session, { type: 'ended', clean: code === 0 });
+        if (session.showing && code === CRASH) await noWindow(plugin).catch(() => {});
+        tell(session, { type: 'ended', clean: code === 0, ...(session.showing && code === CRASH ? { noWindow: true } : {}) });
         session.res?.end();
         clearTimeout(session.alone);
         if (session.res || code !== 0) sessions.delete(session.id);
@@ -384,6 +444,7 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
 
   function quit(session) {
     session.child.stdin.end('quit\n');
+    session.feed?.end();
     setTimeout(() => { if (!session.over) session.child.kill(); }, 8000).unref();
   }
 
@@ -408,9 +469,19 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
     else {
       const lines = list.map(liveLine);
       if (lines.includes(null)) throw problem(400, 'Orden no válida.');
+      if (lines.includes('show')) session.showing = true;
       session.child.stdin.write(`${lines.join('\n')}\n`);
     }
     return json200(res, { ok: true });
+  }
+
+  /** Audio of the page for an effect that is played live. */
+  function feed(res, id, body) {
+    const session = sessions.get(id);
+    if (!session?.feed || session.over) throw problem(410, 'El plugin ya no está abierto.');
+    if (body.length % 8) throw problem(400, 'Audio no válido.');
+    if (session.feed.writableLength < 512 * 1024) session.feed.write(body); // a busy plugin loses audio instead of falling behind
+    return res.writeHead(204).end();
   }
 
   // ---------- http ----------
@@ -455,6 +526,7 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       if (url.pathname === '/__vst/folder/remove') return dropFolder(res, JSON.parse((await read(req, 1024)).toString('utf8')));
       if (url.pathname === '/__vst/render') return render(req, res, await read(req, MAX_BODY));
       if (url.pathname === '/__vst/live') return live(req, res, await read(req, MAX_BODY));
+      if (url.pathname === '/__vst/feed') return feed(res, url.searchParams.get('session') ?? '', await read(req, 1024 * 1024));
       if (url.pathname === '/__vst/send') return orders(res, url.searchParams.get('session') ?? '', await read(req, 64 * 1024));
       res.writeHead(404).end('Not found');
     }),

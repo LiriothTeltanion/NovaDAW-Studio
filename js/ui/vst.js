@@ -1,4 +1,5 @@
 // The plugins of one track in the Sound panel: its instrument, its effects and what each one is doing.
+import { statusOf, usable } from '../vst/words.js';
 import { asset } from '../assets.js';
 import { pictureUrl } from '../vst/client.js';
 import { trackOf } from '../project.js';
@@ -34,17 +35,6 @@ export function pluginArt(plugin, className = '') {
 /** What to call a sound that is not in the list of presets: the plugin, or simply «adjusted by hand». */
 export const looseName = (t) => (t.synth?.engine === 'vst' && t.synth.vst?.name) || 'Ajustado a mano';
 
-export const STATUS = {
-  ready: ['Funciona', 'good'],
-  empty: ['Elige un sonido en su ventana', 'info'],
-  silent: ['Abre y procesa; con su ajuste inicial no deja pasar sonido', 'info'],
-  setup: ['Necesita activarse en su propia app', 'warn'],
-  timeout: ['No respondió a tiempo', 'bad'],
-  crash: ['Se cerró solo al probarlo', 'bad'],
-  error: ['No se pudo abrir', 'bad'],
-};
-export const usable = (plugin) => ['ready', 'empty', 'silent', 'setup'].includes(plugin.status);
-
 /** Tile of the instrument rack. */
 export function pluginButton(app, pressed, onClick) {
   if (!app.vst.visible) return null;
@@ -72,7 +62,7 @@ export function pluginList(app, t) {
   const note = listNote(app);
   const parts = [button('Ver la galería', () => app.run.vst(), { className: 'btn small', icon: 'grid', key: 'vst-gallery' }), note && el('p', 'hint', note)];
   const byMaker = Map.groupBy(app.vst.list.plugins.filter((x) => x.kind === 'instrument' && usable(x)), (x) => x.vendor || 'Otros');
-  for (const [maker, plugins] of byMaker) parts.push(el('h3', '', maker), ...plugins.map((x) => button(x.name, () => app.vst.setInstrument(t.id, x), { className: 'sound-item', pressed: t.synth.engine === 'vst' && t.synth.vst?.id === x.id, key: `vst:${x.id}`, title: STATUS[x.status][0] })));
+  for (const [maker, plugins] of byMaker) parts.push(el('h3', '', maker), ...plugins.map((x) => button(x.name, () => app.vst.setInstrument(t.id, x), { className: 'sound-item', pressed: t.synth.engine === 'vst' && t.synth.vst?.id === x.id, key: `vst:${x.id}`, title: statusOf(x)[0] })));
   const box = el('div', 'sound-list', ...parts.filter(Boolean));
   box.dataset.scroll = 'sounds:vst';
   return box;
@@ -80,7 +70,8 @@ export function pluginList(app, t) {
 
 function stateLine(app, trackId, live) {
   const state = app.vst.state(trackId);
-  const words = live?.status === 'opening' ? ['Abriendo su ventana… la primera vez puede tardar medio minuto.', 'working']
+  const words = live?.status === 'opening' && live.panel ? ['Leyendo sus mandos… la primera vez puede tardar medio minuto.', 'working']
+    : live?.status === 'opening' ? ['Abriendo su ventana… la primera vez puede tardar medio minuto.', 'working']
     : live?.dirty ? ['Cambios sin aplicar: ciérralo o pulsa «Actualizar sonido».', 'missing']
       : state ? [state.text, state.kind] : null;
   if (!words) return null;
@@ -93,9 +84,11 @@ function stateLine(app, trackId, live) {
 /** Buttons shared by an instrument and an effect. */
 function windowButtons(app, owner, key) {
   const live = app.vst.session(owner);
+  const own = !app.vst.find(app.vst.refOf(owner)?.id)?.noWindow; // its own window stays open
   return [
-    button(live?.window ? 'Traer su ventana' : 'Abrir su ventana', () => app.vst.openWindow(owner), { className: 'btn small accent', icon: 'pencil', key: `${key}:open`, disabled: live?.status === 'opening' }),
-    live?.window && button('Actualizar sonido', () => app.vst.apply(live), { className: 'btn small', icon: 'save', key: `${key}:apply` }),
+    own && button(live?.window ? 'Traer su ventana' : 'Abrir su ventana', () => app.vst.openWindow(owner), { className: 'btn small accent', icon: 'pencil', key: `${key}:open`, disabled: live?.status === 'opening' }),
+    button(own ? 'Mandos' : 'Abrir sus mandos', () => app.vst.openControls(owner), { className: `btn small${own ? '' : ' accent'}`, icon: 'sliders', key: `${key}:knobs`, label: own ? 'Mandos: todos sus controles en una ventana de Nova DAW' : undefined }),
+    (live?.window || live?.panel) && live.dirty && button('Actualizar sonido', () => app.vst.apply(live), { className: 'btn small', icon: 'save', key: `${key}:apply` }),
   ].filter(Boolean);
 }
 
@@ -110,7 +103,7 @@ export function pluginHead(app, t, keys) {
   const help = !app.vst.visible ? 'Este sonido viene de un plugin de otro PC. Aquí suena el audio que guarda la canción.'
     : absent && !app.vst.list.available ? `Para cambiar ${ref.name} falta construir el ayudante de VST. Mientras, suena el audio que guarda la canción.`
     : absent ? `Falta ${ref.name} en este PC. La canción conserva su sonido y su último audio.`
-      : known?.status === 'empty' && !ref.state ? 'Empieza sin sonido: abre su ventana y elige uno.' : `${ref.vendor || 'Plugin'} · VST3. Su sonido viaja dentro de la canción.`;
+      : known?.status === 'empty' && !ref.state ? statusOf(known)[2] : `${ref.vendor || 'Plugin'} · VST3. Su sonido viaja dentro de la canción.`;
   const octave = (d) => app.commit('Octava', (p) => { const s = trackOf(p, t.id).synth; s.octave = Math.max(-3, Math.min(3, s.octave + d)); });
   const box = el('section', 'inst-head vst-head', pluginArt(known ?? ref, 'wide'),
     el('div', 'inst-text', el('h3', '', ref.name), el('p', '', help), stateLine(app, t.id, live),
@@ -143,7 +136,7 @@ export function pluginEffects(app, t) {
     const live = app.vst.session(owner);
     const row = el('div', `vst-fx${x.on ? '' : ' off'}`, pluginArt(app.vst.find(x.id) ?? x, 'chip'), el('div', 'vst-fx-name', el('b', '', x.name), el('small', '', x.on ? x.vendor : 'Apagado')),
       ...(app.vst.visible ? windowButtons(app, owner, `fx:${x.uid}`) : []),
-      live?.input && live.window && button(live.playing ? 'Parar la pista' : 'Oír la pista por él', () => { live.playing = !live.playing; app.vst.listen(live, live.playing); app.refresh(); }, { className: 'btn small', icon: live.playing ? 'stop' : 'play', key: `fx:${x.uid}:hear` }),
+      live?.input && (live.window || live.panel) && button(live.playing ? 'Parar la pista' : 'Oír la pista por él', () => { live.playing = !live.playing; app.vst.listen(live, live.playing); app.refresh(); }, { className: 'btn small', icon: live.playing ? 'stop' : 'play', key: `fx:${x.uid}:hear` }),
       iconButton('dots', `Más opciones de ${x.name}`, (e) => menu(e.currentTarget, [
         { text: x.on ? 'Apagar' : 'Encender', icon: 'bolt', run: () => app.vst.editEffect(t.id, x.uid, x.on ? 'Apagar un efecto VST' : 'Encender un efecto VST', (l, at) => { l[at].on = !l[at].on; }) },
         { text: 'Antes', icon: 'up', disabled: i === 0, run: () => app.vst.editEffect(t.id, x.uid, 'Ordenar efectos VST', (l, at) => l.splice(at - 1, 0, ...l.splice(at, 1))) },
@@ -154,5 +147,6 @@ export function pluginEffects(app, t) {
     return row;
   });
   const state = list.length && t.synth?.engine !== 'vst' ? stateLine(app, t.id, null) : null;
-  return group('Mis efectos VST', [el('div', 'vst-chain', ...rows, state, app.vst.visible && button('Añadir un efecto VST', (e) => addMenu(app, t, e.currentTarget), { className: 'btn small', icon: 'plus', key: 'vst-fx-add' }), list.length > 0 && el('p', 'hint', 'Se aplican a la pista entera, antes de los efectos y el volumen de Nova DAW.'))].filter(Boolean));
+  const delay = list.some((x) => x.on) && app.vst.delayOf(t.id);
+  return group('Mis efectos VST', [el('div', 'vst-chain', ...rows, state, app.vst.visible && button('Añadir un efecto VST', (e) => addMenu(app, t, e.currentTarget), { className: 'btn small', icon: 'plus', key: 'vst-fx-add' }), list.length > 0 && el('p', 'hint', `Se aplican a la pista entera, antes de los efectos y el volumen de Nova DAW. Las teclas también se oyen a través de ellos${delay ? `, con unos ${delay} ms de retraso` : ''}.`))].filter(Boolean));
 }

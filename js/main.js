@@ -1,6 +1,7 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
 import { createPlugins } from './vst/studio.js';
 import { vstGallery } from './ui/vst-gallery.js';
+import { knobsWindow } from './ui/vst-knobs.js';
 import { createDemo, DEMO } from './demo.js';
 import { SYNTH_PRESETS } from './genres.js';
 import { fetchZones, prepareLibrary, setLibraryMemory, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
@@ -311,8 +312,8 @@ function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
     return;
   }
   const at = ctx.currentTime + 0.01;
-  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
-  if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, graph.input(trackId), t.drumParams, buffers);
+  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, app.vst.entry(trackId, graph.input(trackId)), undefined, buffers).release(at + duration);
+  if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, app.vst.entry(trackId, graph.input(trackId)), t.drumParams, buffers);
 }
 
 /** One written note exactly as it will sound, with its own character. */
@@ -321,7 +322,7 @@ async function auditionNote(trackId, n) {
   const t = trackOf(project, trackId);
   const s = n.x?.art ? { ...t.synth, art: n.x.art } : t.synth;
   if (s.engine === 'library') await fetchZones(s.lib, { art: s.art, midi: n.pitch + 12 * s.octave, vel: n.velocity });
-  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, graph.input(trackId), n.syl, buffers, n.x);
+  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, app.vst.entry(trackId, graph.input(trackId)), n.syl, buffers, n.x);
 }
 
 let previewing = null;
@@ -548,11 +549,11 @@ function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
   if (!t) return;
   const { ctx, graph, transport } = ensureAudio();
   animate();
-  if (t.type === 'drum') playDrum(ctx, t.kind, ctx.currentTime + 0.005, velocity, graph.input(t.id), t.drumParams, buffers);
+  if (t.type === 'drum') playDrum(ctx, t.kind, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), t.drumParams, buffers);
   else {
     held.get(key)?.release(ctx.currentTime);
     pedal.delete(key);
-    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, graph.input(t.id), undefined, buffers));
+    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), undefined, buffers));
   }
   panels.dock.onNote?.(pitch, true);
   const at = transport.playing ? Math.max(0, transport.now()) : 0;
@@ -779,7 +780,7 @@ const app = {
   cloneProject: () => cloneProject(project),
 };
 
-app.vst = createPlugins(app);
+app.vst = createPlugins(app, { knobs: knobsWindow });
 const moves = createMoves(app);
 const control = createControl(app);
 const { spectrum } = menubar(app, $('menubar'));

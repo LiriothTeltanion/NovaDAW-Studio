@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <set>
 
 using namespace Steinberg;
 using namespace Steinberg::Vst;
@@ -383,9 +384,17 @@ std::vector<Parameter> Plugin::parameters ()
 		UnitInfo info {};
 		if (units->getUnitInfo (i, info) == kResultTrue && info.id != kRootUnitId) groups[info.id] = plain (info.name);
 	}
+	std::set<ParamID> wires; // one parameter per MIDI controller and channel: hundreds of them, and none is a control
+	if (midi) for (int16 channel = 0; channel < 16; channel++) for (CtrlNumber c = 0; c < kCountCtrlNumber; c++) {
+		ParamID id = kNoParamId;
+		if (midi->getMidiControllerAssignment (0, channel, c, id) == kResultTrue && id != kNoParamId) wires.insert (id);
+	}
+	if (wires.size () < 100) wires.clear (); // a few are real controls that also listen to MIDI
 	for (int32 i = 0, n = controller->getParameterCount (); i < n; i++) {
 		ParameterInfo info {};
-		if (controller->getParameterInfo (i, info) != kResultTrue) continue;
+		if (controller->getParameterInfo (i, info) != kResultTrue || (info.flags & (ParameterInfo::kIsHidden | ParameterInfo::kIsReadOnly)) || wires.count (info.id)) continue;
+		if (info.flags & ParameterInfo::kIsProgramChange && programs (1).empty ()) continue;
+		if (const auto title = plain (info.title); title.empty () || title[0] == '<' || title.rfind ("Unassigned", 0) == 0) continue;
 		const auto group = groups.find (info.unitId);
 		out.push_back ({info.id, plain (info.title), plain (info.units), group == groups.end () ? "" : group->second, info.stepCount, info.flags, info.defaultNormalizedValue});
 	}
@@ -411,7 +420,7 @@ static bool realName (const std::string& name)
 	std::string low;
 	for (const unsigned char c : name) low += static_cast<char> (c < 128 ? std::tolower (c) : c);
 	const auto last = low.find_last_not_of ("0123456789. ");
-	if (last == std::string::npos || low[0] == '<') return false;
+	if (last == std::string::npos || low[0] == '<' || low == "no sound") return false;
 	low.resize (last + 1);
 	const auto ends = [&] (const std::string& word) { return low.size () >= word.size () && low.compare (low.size () - word.size (), word.size (), word) == 0; };
 	return low.find_first_not_of ("-_") != std::string::npos && !(low.size () != name.size () && (ends ("program") || ends ("programchange") || ends ("program change")));

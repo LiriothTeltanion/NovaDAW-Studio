@@ -1,7 +1,24 @@
 // Receives a live plugin away from the interface: audio goes straight to the audio thread, news to the page.
 import { AUDIO, frameReader, STATE, TEXT } from './frames.js';
 
-onmessage = async ({ data: { url, port } }) => {
+/** Audio for an effect: one request at a time, with everything that arrived meanwhile. */
+function feed(url, port) {
+  let waiting = [];
+  let busy = false;
+  const send = async () => {
+    if (busy || !waiting.length) return;
+    busy = true;
+    const body = new Blob(waiting);
+    waiting = [];
+    try { if (!(await fetch(url, { method: 'POST', body })).ok) return; } catch { return; } // it stays busy: the effect is gone
+    busy = false;
+    send();
+  };
+  port.onmessage = ({ data }) => { if (waiting.length < 200) waiting.push(data); send(); };
+}
+
+onmessage = async ({ data: { url, port, feed: into } }) => {
+  if (into) return feed(into, port);
   let left = new Uint8Array(0); // audio pieces may end in the middle of a sample
   const read = frameReader((type, data) => {
     if (type === AUDIO) {

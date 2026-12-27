@@ -1,7 +1,7 @@
 // Joins the plugins with the open song: the list of what is installed, their windows, and the audio they owe.
 import { interleave, fetchPlugins, rescan, sendOrders } from './client.js';
-import { liveSessions, onLiveChange, openLive, sessionFor, setGuide } from './live.js';
-import { fingerprint, MAX_EFFECTS, usesPlugin } from './model.js';
+import { liveSessions, onLiveChange, openLive, sessionFor, setGuide, throughEffects } from './live.js';
+import { effectsOf, fingerprint, MAX_EFFECTS, usesPlugin } from './model.js';
 import { dryTrack, onPluginState, pluginState, preparePlugins, refreshTurns } from './playback.js';
 import { putState } from './store.js';
 import { LOCAL_SERVER } from '../runtime.js';
@@ -10,7 +10,10 @@ import { uid } from '../util.js';
 
 const HEARD = 60; // seconds of the track an effect hears in its window
 
-export function createPlugins(app) {
+/** Leave the keyboard free after choosing: the space bar plays, and Tab goes on from the same place. */
+const freeKeys = () => setTimeout(() => { if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur(); });
+
+export function createPlugins(app, { knobs }) {
   const watchers = new Set();
   const list = { asked: false, supported: LOCAL_SERVER, available: false, plugins: [], broken: [], folders: [], scanning: null, error: null };
   const tell = () => { for (const fn of watchers) fn(); };
@@ -77,6 +80,8 @@ export function createPlugins(app) {
     const t = trackOf(app.project, owner.track);
     return owner.uid ? t?.vstfx?.find((x) => x.uid === owner.uid) ?? null : t?.synth?.engine === 'vst' ? t.synth.vst : null;
   };
+  /** The effects that the keys of a track go through. */
+  const chainOf = (id) => { const t = trackOf(app.project, id); return t ? effectsOf(t) : []; };
   const session = (owner) => { const ref = refOf(owner); return ref && sessionFor(ref, owner); };
   function placeOutput(s) {
     const { graph, monitor } = app.audio ?? {};
@@ -88,23 +93,58 @@ export function createPlugins(app) {
       return t ? { track: t.id, input: app.audio.graph.input(t.id) } : null;
     },
     tempo: () => app.project.bpm,
+    effects: chainOf,
   });
+  /** Where the keys of a track play. Only a track with VST effects makes a detour. */
+  function entry(id, dest) {
+    const t = trackOf(app.project, id);
+    const chain = LOCAL_SERVER && t && t.synth?.engine !== 'vst' ? effectsOf(t) : [];
+    return chain.length ? throughEffects(app.audio.ctx, id, chain, dest, app.project.bpm) : dest;
+  }
 
   /** Open the plugin's own window. An effect also receives the sound of its track, to hear what it does. */
   async function openWindow(owner, ref = refOf(owner)) {
     if (!ref) return null;
+    if (find(ref.id)?.noWindow) return openControls(owner, ref);
     const have = sessionFor(ref, owner);
     if (have) { have.order(['show']); return have; }
+    app.status(`Abriendo ${ref.name}… La primera vez puede tardar medio minuto.`);
+    return begin(owner, ref, { window: true });
+  }
+  async function begin(owner, ref, options) {
     const { ctx } = app.ensureAudio();
     let input = null;
     if (owner.uid) {
       const dry = await dryTrack(app.project, owner.track, modeOf(), app.buffers).catch(() => null);
       if (dry) input = interleave(dry.map((c) => c.subarray(0, HEARD * 48000)));
     }
-    app.status(`Abriendo ${ref.name}… La primera vez puede tardar medio minuto.`);
-    const s = openLive(ctx, ref, owner, { window: true, tempo: app.project.bpm, input });
+    const s = openLive(ctx, ref, owner, { ...options, tempo: app.project.bpm, input, chain: owner.uid ? [] : chainOf(owner.track) });
     placeOutput(s);
     return s;
+  }
+
+  // ---------- controls ----------
+
+  const panels = new Map(); // session → its window of knobs
+  /** Every control of the plugin in a window of ours. */
+  async function openControls(owner, ref = refOf(owner)) {
+    if (!ref) return null;
+    const s = sessionFor(ref, owner) ?? await begin(owner, ref, { panel: true });
+    if (panels.has(s)) { panels.get(s).node.focus(); return s; }
+    s.panel = true;
+    s.order(['params']);
+    panels.set(s, knobs(app, s, { onClose: () => closeControls(s) }));
+    redraw();
+    return s;
+  }
+  async function closeControls(s) {
+    panels.delete(s);
+    s.playing = false;
+    if (s.input) sendOrders(s.id, [['pause']]).catch(() => {});
+    if (s.status === 'ready' && s.touched && refOf(s.owner)) await apply(s);
+    s.panel = false;
+    if (!s.window && (s.owner.uid || !s.owner.track)) s.close(); // an instrument stays at hand for the keys
+    redraw();
   }
 
   /** Keep the sound chosen in the window as the sound of the song. */
@@ -125,6 +165,13 @@ export function createPlugins(app) {
 
   onLiveChange((s, event, text) => {
     const { name } = s.ref;
+    const panel = panels.get(s);
+    if (event === 'values') return panel?.values();
+    if (panel && event === 'changed') s.order(['read', ...panel.ids()]);
+    if (panel && ['over', 'crashed', 'error'].includes(event)) { panels.delete(s); panel.close(); }
+    else if (event === 'params') panel?.draw();
+    else panel?.top();
+    if (s.owner.uid === 'keys') return keysNews(s, event);
     if (event === 'window') app.status(refOf(s.owner) && s.owner.uid ? `${name} está abierto en su ventana. Pulsa «Oír la pista por él» para escuchar los cambios y ciérrala cuando te guste.` : refOf(s.owner) ? `${name} está abierto en su ventana. Toca con A W S E D F… y ciérrala cuando te guste.` : `${name} está abierto para probarlo. Lo que elijas se guarda cuando lo uses en una pista.`);
     if (event === 'nowindow') app.status(`${name} no pudo abrir su ventana. Suena con su sonido actual.`, 'warn');
     if (event === 'saved') {
@@ -132,14 +179,28 @@ export function createPlugins(app) {
       const same = s.base && fingerprint(s.latest) === s.base;
       if (refOf(s.owner)) { if (!same) apply(s, s.latest); } else s.close();
     }
-    if (event === 'crashed') {
+    if (event === 'crashed' && s.noWindow) {
+      const known = find(s.ref.id);
+      if (known) known.noWindow = true;
+      app.status(`La ventana de ${name} se cierra sola. Te abro sus mandos.`, 'warn');
+      openControls(s.owner, refOf(s.owner) ?? s.ref);
+    } else if (event === 'crashed') {
       const rescued = refOf(s.owner) && s.touched && s.latest;
       if (rescued) apply(s, s.latest).then(() => app.status(`${name} se cerró solo. Guardé el último sonido que tenía.`, 'warn'));
       else app.status(`${name} se cerró solo. La canción sigue con su último sonido.`, 'warn');
     }
     if (event === 'error') app.status(`${name}: ${text}`, 'bad');
     redraw();
+    return undefined;
   });
+  /** The effects that the keys go through. */
+  function keysNews(s, event) {
+    if (event === 'opening') app.status(`Preparando ${s.ref.name} para tocar a través de él… Mientras, las teclas suenan sin el efecto.`);
+    if (event === 'measured') { app.status(`Tus teclas ya suenan a través de ${[s.ref, ...s.chain].map((x) => x.name).join(' y ')}, con unos ${s.delay} ms de retraso.`, 'good'); redraw(); }
+    if (event === 'crashed' || event === 'error') app.status(`Las teclas suenan sin ${s.ref.name}: no pudo funcionar en directo. En la canción sí se aplica.`, 'warn');
+  }
+  /** Milliseconds that the keys of this track take, once measured. */
+  const delayOf = (id) => liveSessions().find((s) => s.owner.track === id && s.status === 'ready' && (s.owner.uid === 'keys' || !s.owner.uid))?.delay ?? null;
 
   // ---------- changes in the song ----------
 
@@ -156,6 +217,7 @@ export function createPlugins(app) {
     for (const s of liveSessions()) if (s.owner.track === track && !s.owner.uid) s.close();
     app.commit(`Usar ${plugin.name}`, (p) => { const t = trackOf(p, track); Object.assign(t.synth, { engine: 'vst', vst: refFrom(plugin) }); t.preset = null; });
     sync();
+    freeKeys();
     adopt(plugin, { track, uid: null });
   }
   function addEffect(track, plugin) {
@@ -164,6 +226,7 @@ export function createPlugins(app) {
     const id = uid('fx');
     app.commit(`Añadir ${plugin.name}`, (p) => { const x = trackOf(p, track); x.vstfx = [...x.vstfx ?? [], { uid: id, ...refFrom(plugin), on: true }]; });
     sync();
+    freeKeys();
     adopt(plugin, { track, uid: id });
     return id;
   }
@@ -182,7 +245,9 @@ export function createPlugins(app) {
   }
 
   return {
-    list, load, take, search, find, sync, prepare, retry, openWindow, apply, session, setInstrument, addEffect, editEffect, removeEffect, ready,
+    list, load, take, search, find, sync, prepare, retry, openWindow, openControls, entry, delayOf, apply, session, setInstrument, addEffect, editEffect, removeEffect, ready,
+    refOf,
+    has: (s) => Boolean(refOf(s.owner)),
     state: pluginState,
     /** Shown only on a computer that can run them, or in a song that already has them. */
     get visible() { return LOCAL_SERVER && (!list.asked || list.supported); },

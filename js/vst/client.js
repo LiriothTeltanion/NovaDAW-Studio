@@ -7,12 +7,13 @@ const failure = async (r) => {
   return Object.assign(new Error(text), { status: r.status });
 };
 
-/** JSON, saved sound and audio in one body. */
-export function packBody(json, state = null, input = null) {
-  const text = new TextEncoder().encode(JSON.stringify({ ...json, stateBytes: state?.byteLength ?? 0 }));
+/** JSON, saved sounds and audio in one body. `effects` are the ones that follow the plugin: { plugin, state }. */
+export function packBody(json, state = null, input = null, effects = []) {
+  const chain = effects.length ? { effects: effects.map((x) => ({ plugin: x.plugin, stateBytes: x.state?.byteLength ?? 0 })) } : {};
+  const text = new TextEncoder().encode(JSON.stringify({ ...json, stateBytes: state?.byteLength ?? 0, ...chain }));
   const head = new Uint8Array(4);
   new DataView(head.buffer).setUint32(0, text.length, true);
-  return new Blob([head, text, state, input].filter(Boolean));
+  return new Blob([head, text, state, ...effects.map((x) => x.state), input].filter(Boolean));
 }
 
 /** Read the WAV of the helper: stereo, 32-bit float. */
@@ -42,7 +43,7 @@ async function post(path, body = '') {
   if (!r.ok) throw await failure(r);
   return r.json();
 }
-export const startSession = (json, state, input) => post('/__vst/live', packBody(json, state, input)).then((x) => x.session);
+export const startSession = (json, state, input, effects) => post('/__vst/live', packBody(json, state, input, effects)).then((x) => x.session);
 export const sendOrders = (session, orders) => post(`/__vst/send?session=${session}`, JSON.stringify(orders));
 export const rescan = () => post('/__vst/scan');
 export const askFolder = () => post('/__vst/folder');
