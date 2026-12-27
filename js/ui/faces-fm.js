@@ -10,7 +10,7 @@ const TAU = Math.PI * 2;
 
 /** Soft round light, painted once per colour. */
 const lights = new Map();
-function light(color) {
+export function light(color) {
   let c = lights.get(color);
   if (c) return c;
   c = document.createElement('canvas');
@@ -28,7 +28,7 @@ function light(color) {
 }
 /** Glossy ball, lit from the top left. */
 const balls = new Map();
-function ball(color) {
+export function ball(color) {
   let c = balls.get(color);
   if (c) return c;
   c = document.createElement('canvas');
@@ -203,7 +203,7 @@ const FLAT = 0.42; // the orbit lies down, seen from above the horizon
 const spot = new Float32Array(2);
 
 /** Point of the orbit at a moment, written into `out`. */
-function orbitAt(s, turn, out) {
+export function orbitAt(s, turn, out) {
   const a = TAU * turn;
   let dx = 0;
   let dy = 0;

@@ -28,6 +28,22 @@ export function details(key, title, ...children) {
   return d;
 }
 
+/** Window with the 32 algorithms, for the synth of track `id`. */
+export function pickAlgorithm(app, id) {
+  const fmOf = (p) => trackOf(p, id).synth.fm;
+  const fm = fmOf(app.project);
+  const now = algorithmOf(fm);
+  const d = dialog('Elegir algoritmo', [
+    el('p', 'hint', 'Los operadores de abajo se oyen; los de arriba les dan color. Tus niveles, afinaciones y envolventes se conservan.'),
+    el('div', 'alg-grid', ...ALGORITHMS.map((_, i) => {
+      const b = button('', () => { d.close(); app.commit(`Algoritmo ${i + 1}`, (p) => applyAlgorithm(fmOf(p), i + 1)); app.audition(id, 60, 0.85, 0.7); }, { className: 'alg-pick', pressed: now === i + 1, label: `Algoritmo ${i + 1}: suenan ${ALGORITHMS[i].carriers.map((x) => x + 1).join(', ')}` });
+      b.innerHTML = `${algorithmDrawing(i + 1)}<span class="alg-n">${i + 1}</span>`;
+      return b;
+    })),
+  ], { className: 'wide' });
+  d.node.querySelector('[aria-pressed="true"]')?.focus();
+}
+
 /** Panel for the synth of track `id`. */
 export function operadorPanel(app, id) {
   const synthOf = (p) => trackOf(p, id).synth;
@@ -39,19 +55,6 @@ export function operadorPanel(app, id) {
 
   // ---------- routing ----------
 
-  function pickAlgorithm() {
-    const now = algorithmOf(fm);
-    const d = dialog('Elegir algoritmo', [
-      el('p', 'hint', 'Los operadores de abajo se oyen; los de arriba les dan color. Tus niveles, afinaciones y envolventes se conservan.'),
-      el('div', 'alg-grid', ...ALGORITHMS.map((_, i) => {
-        const b = button('', () => { d.close(); app.commit(`Algoritmo ${i + 1}`, (p) => applyAlgorithm(fmOf(p), i + 1)); app.audition(id, 60, 0.85, 0.7); }, { className: 'alg-pick', pressed: now === i + 1, label: `Algoritmo ${i + 1}: suenan ${ALGORITHMS[i].carriers.map((x) => x + 1).join(', ')}` });
-        b.innerHTML = `${algorithmDrawing(i + 1)}<span class="alg-n">${i + 1}</span>`;
-        return b;
-      })),
-    ], { className: 'wide' });
-    d.node.querySelector('[aria-pressed="true"]')?.focus();
-  }
-
   function routing() {
     const n = algorithmOf(fm);
     const art = el('div', 'fm-chart');
@@ -60,7 +63,7 @@ export function operadorPanel(app, id) {
     art.setAttribute('aria-label', routingText(fm));
     const step = (d) => app.commit('Cambiar algoritmo', (p) => applyAlgorithm(fmOf(p), ((n ?? 1) - 1 + d + ALGORITHMS.length) % ALGORITHMS.length + 1));
     return el('fieldset', 'group fm-routing', el('legend', '', n ? `Algoritmo ${n}` : 'Conexiones libres'), art,
-      el('div', 'row-wrap', button('Anterior', () => step(-1), { className: 'btn small', key: 'fm-prev' }), button('Elegir…', pickAlgorithm, { className: 'btn small accent', key: 'fm-pick' }), button('Siguiente', () => step(1), { className: 'btn small', key: 'fm-next' })),
+      el('div', 'row-wrap', button('Anterior', () => step(-1), { className: 'btn small', key: 'fm-prev' }), button('Elegir…', () => pickAlgorithm(app, id), { className: 'btn small accent', key: 'fm-pick' }), button('Siguiente', () => step(1), { className: 'btn small', key: 'fm-next' })),
       details('matrix', 'Conectar a mano', el('p', 'hint', 'Cada fila empuja a las columnas. Pulsa para conectar o soltar; arrastra arriba o abajo para la fuerza.'), matrix()));
   }
 

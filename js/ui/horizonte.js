@@ -26,12 +26,17 @@ function soundOf(app, sound) {
   return hit ?? null;
 }
 
+export function layerName(app, sound) {
+  const x = soundOf(app, sound);
+  return Array.isArray(x) ? x[1].name : x ?? `${SYNTHS[synthOfEngine(sound.engine)].name}, a mano`;
+}
+
 export function horizontePanel(app, id) {
   const synthOf = (p) => trackOf(p, id).synth;
   const s = synthOf(app.project);
   const layerOf = (i) => (p) => synthOf(p).hz.layers[i];
   const S = (key, label, format, opts) => specKnob(app, ENGINE_SPEC.horizonte, key, label, synthOf, format, { key: `snd:${key}`, ...opts });
-  const names = s.hz.layers.map((l) => { const x = soundOf(app, l.sound); return Array.isArray(x) ? x[1].name : x ?? `${SYNTHS[synthOfEngine(l.sound.engine)].name}, a mano`; });
+  const names = s.hz.layers.map((l) => layerName(app, l.sound));
 
   // ---------- orbit ----------
 
