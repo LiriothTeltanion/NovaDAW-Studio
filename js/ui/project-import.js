@@ -119,7 +119,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
     folder.querySelector('input').webkitdirectory = true;
     const note = el('p', 'hint', state.note);
     note.setAttribute('role', 'status');
-    audio.replaceChildren(
+    audio.replaceChildren(...[
       el('div', 'pi-line', el('h3', '', left.length ? `Audios que faltan: ${left.length} de ${files.length}` : 'Audios: están todos'),
         el('span', 'spacer'), filePicker('Elegir archivos', bring, { accept: 'audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aif,.aiff', multiple: true, className: 'btn', key: 'pi-files' }), folder),
       el('p', 'hint', 'El navegador no puede entrar solo en tu disco. Elige los archivos o su carpeta y los reconozco por el nombre.'),
@@ -129,7 +129,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
         li.title = f.path;
         return li;
       }), left.length > 60 && el('li', 'muted', `y ${left.length - 60} más, en el informe`)), { tabIndex: 0 }),
-    );
+    ].filter(Boolean));
   }
 
   function rowNode(row) {
