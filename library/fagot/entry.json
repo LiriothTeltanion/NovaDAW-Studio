@@ -1,0 +1,1 @@
+{"id":"fagot","name":"Fagot","family":"maderas","kind":"lead","desc":"Madera grave, seria o cómica.","credit":"Versilian Studios, VSCO 2 Community Edition (CC0)","set":{"attack":0.02,"release":0.16},"arts":[{"id":"largo","name":"Sostenido"},{"id":"vibrato","name":"Con vibrato"},{"id":"corto","name":"Staccato","short":true}],"lo":34,"hi":75,"notes":84,"mb":3.9}

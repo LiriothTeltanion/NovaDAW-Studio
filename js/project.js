@@ -96,6 +96,8 @@ export const VOICE_SPEC = {
 };
 const VOICE_SYNTH = { octave: 0, attack: 0.04, decay: 0.3, sustain: 0.85, release: 0.18, velSens: 0.5 };
 
+/** Microphones of a recorded kit: close, over the kit and in the room. */
+export const MIC_SPEC = { cerca: [0, 1.5, 1], aire: [0, 1.5, 0.75], sala: [0, 1.5, 0.35] };
 export const DRUM_SPEC = {
   tune: [-12, 12, 0],
   decay: [0.3, 2.5, 1],
@@ -391,6 +393,8 @@ export const isSynthAutoParam = (param) => SYNTH_AUTO.includes(param) || VOICE_A
 // ---------- validation ----------
 
 const text = (v, max, fallback = '') => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fallback);
+/** Id of a recorded instrument, articulation or drum piece. */
+const libId = (v) => typeof v === 'string' && /^[\w:-]{1,64}$/.test(v) && !['__proto__', 'constructor', 'prototype'].includes(v);
 const idText = (v) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v) && !['__proto__', 'constructor', 'prototype', 'master'].includes(v);
 const int = (v, min, max, fallback) => Math.round(clamp(v, min, max, fallback));
 const tick = (v) => Math.round(v * TICKS) / TICKS;
@@ -679,6 +683,8 @@ function normalizeTrack(src, kind) {
   t.fx = normalizeFx(src.fx);
   if (t.type === 'drum') {
     t.drumParams = { ...pick(DRUM_SPEC, src.drumParams), model: DRUM_MODELS.includes(src.drumParams?.model) ? src.drumParams.model : 'analog', sample: idText(src.drumParams?.sample) ? src.drumParams.sample : null };
+    const { kit, piece } = src.drumParams ?? {};
+    if (libId(kit)) Object.assign(t.drumParams, { kit, ...(libId(piece) ? { piece } : {}) }, pick(MIC_SPEC, src.drumParams));
   }
   if (t.type === 'synth') {
     const s = src.synth ?? {};
@@ -690,6 +696,10 @@ function normalizeTrack(src, kind) {
     if (!vocal && SYNTH_ENGINES.includes(s.engine) && s.engine !== 'subtractive') t.synth.engine = s.engine;
     if (ENGINE_SPEC[t.synth.engine]) Object.assign(t.synth, engineSettings(s));
     if (t.synth.engine === 'horizonte') t.synth.hz = normalizeHz(s.hz, normalizeLayerSound);
+    if (t.synth.engine === 'library') {
+      t.synth.lib = libId(s.lib) ? s.lib : null;
+      if (libId(s.art)) t.synth.art = s.art;
+    }
     if (t.synth.engine === 'sampler') {
       t.synth.sample = idText(s.sample) ? s.sample : null;
       t.synth.root = int(s.root, 12, 108, 60);

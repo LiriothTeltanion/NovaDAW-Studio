@@ -2,6 +2,7 @@
 // noise, drive and a per-voice LFO. Every function takes the context and destination,
 // so the same code drives live playback and offline rendering.
 import { horizonte } from './horizonte.js';
+import { playRecordedDrum, startLibrary } from './library-voice.js';
 import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
 import { NOVA_SOURCES } from './nova-synths.js';
@@ -167,6 +168,7 @@ export function playDrum(ctx, kind, time, velocity, dest, dp = {}, buffers = nul
     ws.connect(trim).connect(dest);
     out = ws;
   }
+  if (dp.kit && playRecordedDrum(ctx, kind, time, v, out, dp, { filter })) return;
   const sample = dp.sample && buffers?.get(dp.sample);
   if (sample) {
     const src = ctx.createBufferSource();
@@ -613,6 +615,7 @@ export const inTempo = (s, bpm) => (s.engine === 'horizonte' ? { ...s, bpm } : s
 export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null, lean = false) {
   if (s.engine === 'vocal') return startVocal(ctx, s, midi, time, velocity, dest, syl);
   if (s.engine === 'pluck' || s.engine === 'guitar') return startPluck(ctx, s, midi, time, velocity, dest);
+  if (s.engine === 'library') return startLibrary(ctx, s, midi, time, velocity, dest, { filter, shaper, voiceHandle });
   if (s.engine === 'sampler') {
     const buffer = buffers?.get(s.sample);
     if (buffer) return startSample(ctx, s, midi, time, velocity, dest, buffer);

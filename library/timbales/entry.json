@@ -1,0 +1,1 @@
+{"id":"timbales","name":"Timbales de orquesta","family":"percusion","kind":"lead","desc":"Golpes y redobles afinados.","credit":"Versilian Studios, VCSL (CC0)","set":{"release":1.2},"arts":[{"id":"golpe","name":"Golpe"},{"id":"redoble","name":"Redoble"}],"lo":41,"hi":55,"notes":25,"mb":1.9}

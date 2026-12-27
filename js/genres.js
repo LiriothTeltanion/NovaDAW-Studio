@@ -1,4 +1,5 @@
 // Genre and subgenre templates, synth presets and the pattern generator.
+import { LIBRARY_PRESETS } from './library/presets.js';
 import { bookFromText, cloneProject, createEmptyProject, defaultSynth, emptyPattern, ensureTrack, layoutSong, lyricText, makeTrack, MAX_STEPS, normalizeLayerSound, normalizeProject, STEPS_PER_BAR } from './project.js';
 import { normalizeHz } from './horizonte.js';
 import { dropDetail } from './stepdetail.js';
@@ -49,6 +50,8 @@ for (const [id, preset] of Object.entries(NOVA_PRESETS)) {
   if (synth.hz) synth.hz = normalizeHz(synth.hz, normalizeLayerSound);
   SYNTH_PRESETS[id] = { ...preset, synth };
 }
+
+Object.assign(SYNTH_PRESETS, LIBRARY_PRESETS);
 
 /** Put a preset on a track: its sound and, when the sound depends on it, its effects. */
 export function setTrackPreset(t, presetId) {

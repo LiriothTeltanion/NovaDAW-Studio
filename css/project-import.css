@@ -1,0 +1,38 @@
+/* Dialog that opens projects of FL Studio and Cubase. */
+.pi { display: grid; gap: 14px; }
+.pi h3 { font-size: 1em; }
+.pi-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pi-head { font-size: 1.08em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pi-bpm input { width: 5.5em; }
+.pi-rows, .pi-audio, .pi-part {
+  border: 1px solid var(--edge); border-top-color: var(--edge-top); border-radius: 12px;
+  background: color-mix(in srgb, var(--raised) 62%, transparent);
+}
+[data-glass="off"] :is(.pi-rows, .pi-audio, .pi-part) { background: var(--raised); }
+.pi-rows { max-height: min(330px, 38vh); overflow: auto; }
+.pi-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 30px 210px 64px; align-items: center; gap: 10px; min-height: 42px; padding: 3px 14px; border-top: 1px solid var(--line); }
+.pi-row .check { min-width: 0; min-height: 34px; }
+.pi-row .check span, .pi-was, .pi-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-was { color: var(--muted); }
+.pi-row select { width: 100%; }
+.pi-row.off :is(.midi-art, .midi-count, .pi-was) { opacity: .5; }
+.pi-top { position: sticky; top: 0; z-index: 1; min-height: 36px; border-top: 0; background: var(--surface); }
+.pi-audio { display: grid; gap: 6px; padding: 10px 14px 12px; }
+.pi-audio .hint:empty { display: none; }
+.pi-files { max-height: 132px; overflow: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.pi-files li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.pi-files li > .muted { flex: none; }
+.pi-report { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; gap: 10px; }
+.pi-part { padding: 10px 14px 12px; }
+.pi-part h3 { display: flex; align-items: center; gap: 8px; }
+.pi-part h3::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.pi-part.good { --c: var(--good); }
+.pi-part.warn { --c: var(--warn); }
+.pi-part.bad { --c: var(--bad); }
+.pi-part ul { display: grid; gap: 6px; margin: 8px 0 0; padding-left: 18px; line-height: 1.45; overflow-wrap: anywhere; }
+.pi-foot { position: sticky; bottom: -22px; z-index: 2; margin: 0 -22px -22px; padding: 12px 22px 18px; border-top: 1px solid var(--line-strong); background: var(--surface); }
+@media (max-width: 720px) {
+  .pi-foot { margin-inline: -14px; padding-inline: 14px; }
+  .pi-row { grid-template-columns: minmax(0, 1fr) 150px; }
+  .pi-row :is(.pi-was, .midi-art, .midi-count), .pi-top > :nth-child(3) { display: none; }
+}

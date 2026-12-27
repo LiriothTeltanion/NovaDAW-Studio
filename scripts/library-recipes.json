@@ -1,0 +1,2979 @@
+{
+ "families": {
+  "cuerdas": "Cuerdas de orquesta",
+  "maderas": "Vientos de madera",
+  "metales": "Metales",
+  "teclas": "Pianos y órganos",
+  "guitarras": "Guitarras",
+  "bajos": "Bajos",
+  "laminas": "Láminas y campanas",
+  "percusion": "Percusión",
+  "baterias": "Baterías",
+  "mundo": "Del mundo",
+  "tuyas": "Tus librerías"
+ },
+ "instruments": [
+  {
+   "id": "violines",
+   "name": "Violines",
+   "family": "cuerdas",
+   "kind": "strings",
+   "desc": "Sección de violines grabada: arco largo, corto, pizzicato y trémolo.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.03,
+    "release": 0.35
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Arco largo",
+     "map": "../listas/vsco-sfz/repo/ViolinEnsSusVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    },
+    {
+     "art": "corto",
+     "name": "Arco corto",
+     "map": "../listas/vsco-sfz/repo/ViolinEnsSpic.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "pizz",
+     "name": "Pizzicato",
+     "map": "../listas/vsco-sfz/repo/ViolinEnsPizz.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "tremolo",
+     "name": "Trémolo",
+     "map": "../listas/vsco-sfz/repo/ViolinEnsTrem.sfz",
+     "loop": true,
+     "every": 3,
+     "layers": 2,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "violas",
+   "name": "Violas",
+   "family": "cuerdas",
+   "kind": "strings",
+   "desc": "Sección de violas, cálida para el centro del acorde.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.03,
+    "release": 0.35
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Arco largo",
+     "map": "../listas/vsco-sfz/repo/ViolaEnsSusVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    },
+    {
+     "art": "corto",
+     "name": "Arco corto",
+     "map": "../listas/vsco-sfz/repo/ViolaEnsSpic.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "pizz",
+     "name": "Pizzicato",
+     "map": "../listas/vsco-sfz/repo/ViolaEnsPizz.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "tremolo",
+     "name": "Trémolo",
+     "map": "../listas/vsco-sfz/repo/ViolaEnsTrem.sfz",
+     "loop": true,
+     "every": 3,
+     "layers": 2,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "chelos",
+   "name": "Chelos",
+   "family": "cuerdas",
+   "kind": "strings",
+   "desc": "Sección de chelos para líneas graves con cuerpo.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.03,
+    "release": 0.35
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Arco largo",
+     "map": "../listas/vsco-sfz/repo/CelloEnsSusVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    },
+    {
+     "art": "corto",
+     "name": "Arco corto",
+     "map": "../listas/vsco-sfz/repo/CelloEnsSpic.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "pizz",
+     "name": "Pizzicato",
+     "map": "../listas/vsco-sfz/repo/CelloEnsPizz.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "tremolo",
+     "name": "Trémolo",
+     "map": "../listas/vsco-sfz/repo/CelloEnsTrem.sfz",
+     "loop": true,
+     "every": 3,
+     "layers": 2,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "contrabajo",
+   "name": "Contrabajo de orquesta",
+   "family": "cuerdas",
+   "kind": "bass",
+   "desc": "Contrabajo con arco, pizzicato y trémolo.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.3
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Arco largo",
+     "map": "../listas/vsco-sfz/repo/ContrabassSusVB.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    },
+    {
+     "art": "corto",
+     "name": "Arco corto",
+     "map": "../listas/vsco-sfz/repo/ContrabassSpic.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "pizz",
+     "name": "Pizzicato",
+     "map": "../listas/vsco-sfz/repo/ContrabassPizz.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "tremolo",
+     "name": "Trémolo",
+     "map": "../listas/vsco-sfz/repo/ContrabassTrem.sfz",
+     "loop": true,
+     "every": 3,
+     "layers": 2,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "violin",
+   "name": "Violín solista",
+   "family": "cuerdas",
+   "kind": "lead",
+   "desc": "Un solo violín con vibrato, para melodías.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.03,
+    "release": 0.25
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Con vibrato",
+     "map": "../listas/vsco-sfz/repo/SViolinVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    },
+    {
+     "art": "corto",
+     "name": "Arco corto",
+     "map": "../listas/vsco-sfz/repo/SViolinSpic.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "pizz",
+     "name": "Pizzicato",
+     "map": "../listas/vsco-sfz/repo/SViolinPizz.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.6,
+     "kbps": 128,
+     "short": true
+    },
+    {
+     "art": "tremolo",
+     "name": "Trémolo",
+     "map": "../listas/vsco-sfz/repo/SViolinTrem.sfz",
+     "loop": true,
+     "every": 3,
+     "layers": 2,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "arpa",
+   "name": "Arpa",
+   "family": "cuerdas",
+   "kind": "keys",
+   "desc": "Arpa de concierto.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "release": 1.4
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Pulsada",
+     "map": "../listas/vsco-sfz/repo/Harp.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 6,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "flauta",
+   "name": "Flauta",
+   "family": "maderas",
+   "kind": "lead",
+   "desc": "Flauta travesera, con y sin vibrato.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Con vibrato",
+     "map": "../listas/vsco-sfz/repo/FluteSusVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "liso",
+     "name": "Sin vibrato",
+     "map": "../listas/vsco-sfz/repo/FluteSusNV.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "expresivo",
+     "name": "Expresivo",
+     "map": "../listas/vsco-sfz/repo/FluteExpVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/FluteStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "flautin",
+   "name": "Flautín",
+   "family": "maderas",
+   "kind": "lead",
+   "desc": "El más agudo de la orquesta.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenido",
+     "map": "../listas/vsco-sfz/repo/PiccoloSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/PiccoloStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ],
+   "shift": 12
+  },
+  {
+   "id": "oboe",
+   "name": "Oboe",
+   "family": "maderas",
+   "kind": "lead",
+   "desc": "Oboe nasal y cantable.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Con vibrato",
+     "map": "../listas/vsco-sfz/repo/OboeSusVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "liso",
+     "name": "Sin vibrato",
+     "map": "../listas/vsco-sfz/repo/OboeSusNV.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/OboeStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "clarinete",
+   "name": "Clarinete",
+   "family": "maderas",
+   "kind": "lead",
+   "desc": "Clarinete redondo.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenido",
+     "map": "../listas/vsco-sfz/repo/ClarinetSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/ClarinetStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "fagot",
+   "name": "Fagot",
+   "family": "maderas",
+   "kind": "lead",
+   "desc": "Madera grave, seria o cómica.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenido",
+     "map": "../listas/vsco-sfz/repo/BassoonSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "vibrato",
+     "name": "Con vibrato",
+     "map": "../listas/vsco-sfz/repo/BassoonVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/BassoonStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "trompa",
+   "name": "Trompa",
+   "family": "metales",
+   "kind": "lead",
+   "desc": "Trompa francesa, épica y ancha.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenida",
+     "map": "../listas/vsco-sfz/repo/FHornSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "sordina",
+     "name": "Con sordina",
+     "map": "../listas/vsco-sfz/repo/FHornMute.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/FHornStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "trompeta",
+   "name": "Trompeta",
+   "family": "metales",
+   "kind": "lead",
+   "desc": "Trompeta con dos sordinas.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenida",
+     "map": "../listas/vsco-sfz/repo/TrumpetSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "vibrato",
+     "name": "Con vibrato",
+     "map": "../listas/vsco-sfz/repo/TrumpetSusVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "recta",
+     "name": "Sordina recta",
+     "map": "../listas/vsco-sfz/repo/TrumpetStraightMuteSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "harmon",
+     "name": "Sordina harmon",
+     "map": "../listas/vsco-sfz/repo/TrumpetHarmonMuteSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/TrumpetStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "trombon",
+   "name": "Trombón",
+   "family": "metales",
+   "kind": "lead",
+   "desc": "Trombón tenor.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenido",
+     "map": "../listas/vsco-sfz/repo/TromboneSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "vibrato",
+     "name": "Con vibrato",
+     "map": "../listas/vsco-sfz/repo/TromboneVib.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/TromboneStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "tuba",
+   "name": "Tuba",
+   "family": "metales",
+   "kind": "bass",
+   "desc": "El suelo de los metales.",
+   "credit": "Versilian Studios, VSCO 2 Community Edition (CC0)",
+   "from": "VSCO-2-CE",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenida",
+     "map": "../listas/vsco-sfz/repo/TubaSus.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vsco-sfz/repo/TubaStac.sfz",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "piano",
+   "name": "Piano de cola",
+   "family": "teclas",
+   "kind": "keys",
+   "desc": "Piano de cola con tres fuerzas grabadas.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 0.5
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Pedal",
+     "map": "../listas/vcsl-sfz/repo/Chordophones/Zithers/Grand Piano, Steinway B.sfz",
+     "base": "Chordophones/Zithers",
+     "cc": {
+      "64": 1
+     },
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 9,
+     "fade": 1.2,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "piano-vertical",
+   "name": "Piano vertical",
+   "family": "teclas",
+   "kind": "keys",
+   "desc": "Piano de pared, íntimo y con madera.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 0.35
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Normal",
+     "map": "../listas/vcsl-sfz/repo/Chordophones/Zithers/Upright Piano, Knight.sfz",
+     "base": "Chordophones/Zithers",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 9,
+     "fade": 1.2,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "clavecin",
+   "name": "Clavecín",
+   "family": "teclas",
+   "kind": "keys",
+   "desc": "Clavecín barroco.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 0.15
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Normal",
+     "map": "../listas/vcsl-sfz/repo/Chordophones/Zithers/Harpsichord, English - Normal.sfz",
+     "base": "Chordophones/Zithers",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    }
+   ]
+  },
+  {
+   "id": "organo",
+   "name": "Órgano de tubos",
+   "family": "teclas",
+   "kind": "keys",
+   "desc": "Órgano de iglesia, fuerte y suave.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.4
+   },
+   "parts": [
+    {
+     "art": "fuerte",
+     "name": "Lleno",
+     "map": "../listas/vcsl-sfz/repo/Aerophones/Edge-blown Aerophones/Pipe Organ - Loud.sfz",
+     "base": "Aerophones/Edge-blown Aerophones",
+     "loop": true,
+     "every": 3,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    },
+    {
+     "art": "suave",
+     "name": "Suave",
+     "map": "../listas/vcsl-sfz/repo/Aerophones/Edge-blown Aerophones/Pipe Organ - Quiet.sfz",
+     "base": "Aerophones/Edge-blown Aerophones",
+     "loop": true,
+     "every": 3,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "saxo",
+   "name": "Saxo tenor",
+   "family": "maderas",
+   "kind": "lead",
+   "desc": "Saxo tenor para solos y ganchos.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "attack": 0.012,
+    "release": 0.14
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Con vibrato",
+     "map": "../listas/vcsl-sfz/repo/Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato.sfz",
+     "base": "Aerophones/Reed Aerophones",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "liso",
+     "name": "Sin vibrato",
+     "map": "../listas/vcsl-sfz/repo/Aerophones/Reed Aerophones/Tenor Saxophone - Non-Vibrato.sfz",
+     "base": "Aerophones/Reed Aerophones",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "corto",
+     "name": "Staccato",
+     "map": "../listas/vcsl-sfz/repo/Aerophones/Reed Aerophones/Tenor Saxophone - Staccato.sfz",
+     "base": "Aerophones/Reed Aerophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 3,
+     "max": 1.2,
+     "kbps": 96,
+     "mono": true,
+     "short": true
+    }
+   ]
+  },
+  {
+   "id": "ocarina",
+   "name": "Ocarina",
+   "family": "mundo",
+   "kind": "lead",
+   "desc": "Ocarina de barro.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "attack": 0.03,
+    "release": 0.15
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Con vibrato",
+     "map": "../listas/vcsl-sfz/repo/Aerophones/Edge-blown Aerophones/Ocarina, Typical - SusVib.sfz",
+     "base": "Aerophones/Edge-blown Aerophones",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    },
+    {
+     "art": "liso",
+     "name": "Sin vibrato",
+     "map": "../listas/vcsl-sfz/repo/Aerophones/Edge-blown Aerophones/Ocarina, Typical - Sus.sfz",
+     "base": "Aerophones/Edge-blown Aerophones",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "kbps": 112,
+     "mono": true
+    }
+   ]
+  },
+  {
+   "id": "marimba",
+   "name": "Marimba",
+   "family": "laminas",
+   "kind": "bells",
+   "desc": "Láminas de madera, cálidas.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 0.8
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Normal",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Marimba.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "vibrafono",
+   "name": "Vibráfono",
+   "family": "laminas",
+   "kind": "bells",
+   "desc": "Metal suave de jazz, con maza blanda, dura o arco.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 1
+   },
+   "parts": [
+    {
+     "art": "blanda",
+     "name": "Maza blanda",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Vibraphone - Soft Mallets.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    },
+    {
+     "art": "dura",
+     "name": "Maza dura",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Vibraphone - Hard Mallets.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    },
+    {
+     "art": "arco",
+     "name": "Con arco",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Vibraphone - Bowed.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "loop": true,
+     "every": 2,
+     "layers": 2,
+     "takes": 1,
+     "max": 7,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "xilofono",
+   "name": "Xilófono",
+   "family": "laminas",
+   "kind": "bells",
+   "desc": "Seco y brillante.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 0.6
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Maza media",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Xylophone - Medium Mallets.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    },
+    {
+     "art": "dura",
+     "name": "Maza dura",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Xylophone - Hard Mallets.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    }
+   ],
+   "shift": 12
+  },
+  {
+   "id": "glockenspiel",
+   "name": "Glockenspiel",
+   "family": "laminas",
+   "kind": "bells",
+   "desc": "Campanitas de acero.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 1.2
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Normal",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Glockenspiel.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    }
+   ],
+   "shift": 12
+  },
+  {
+   "id": "campanas",
+   "name": "Campanas tubulares",
+   "family": "laminas",
+   "kind": "bells",
+   "desc": "Campanas de iglesia de orquesta.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 2
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Normal",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Struck Idiophones/Tubular Bells 1.sfz",
+     "base": "Idiophones/Struck Idiophones",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 8,
+     "fade": 0.8,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "kalimba",
+   "name": "Kalimba",
+   "family": "mundo",
+   "kind": "pluck",
+   "desc": "Piano de pulgar.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 0.8
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Normal",
+     "map": "../listas/vcsl-sfz/repo/Idiophones/Plucked Idiophones/Kalimba, Kenya.sfz",
+     "base": "Idiophones/Plucked Idiophones",
+     "every": 1,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "dan-tranh",
+   "name": "Dan tranh",
+   "family": "mundo",
+   "kind": "pluck",
+   "desc": "Cítara vietnamita de dieciséis cuerdas.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 0.8
+   },
+   "parts": [
+    {
+     "art": "normal",
+     "name": "Normal",
+     "map": "../listas/vcsl-sfz/repo/Chordophones/Zithers/Dan Tranh - Normal.sfz",
+     "base": "Chordophones/Zithers",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    },
+    {
+     "art": "vibrato",
+     "name": "Con vibrato",
+     "map": "../listas/vcsl-sfz/repo/Chordophones/Zithers/Dan Tranh - Vibrato.sfz",
+     "base": "Chordophones/Zithers",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    },
+    {
+     "art": "tremolo",
+     "name": "Trémolo",
+     "map": "../listas/vcsl-sfz/repo/Chordophones/Zithers/Dan Tranh - Tremolo.sfz",
+     "base": "Chordophones/Zithers",
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 5,
+     "fade": 0.8,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "timbales",
+   "name": "Timbales de orquesta",
+   "family": "percusion",
+   "kind": "lead",
+   "desc": "Golpes y redobles afinados.",
+   "credit": "Versilian Studios, VCSL (CC0)",
+   "from": "VCSL",
+   "opts": {},
+   "set": {
+    "release": 1.2
+   },
+   "parts": [
+    {
+     "art": "golpe",
+     "name": "Golpe",
+     "map": "../listas/vcsl-sfz/repo/Membranophones/Struck Membranophones/Timpani 1 - Hit.sfz",
+     "base": "Membranophones/Struck Membranophones",
+     "every": 1,
+     "layers": 3,
+     "takes": 1,
+     "max": 4,
+     "fade": 0.6,
+     "kbps": 160
+    },
+    {
+     "art": "redoble",
+     "name": "Redoble",
+     "map": "../listas/vcsl-sfz/repo/Membranophones/Struck Membranophones/Timpani 1 - Roll.sfz",
+     "base": "Membranophones/Struck Membranophones",
+     "every": 1,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "loop": true,
+     "kbps": 160
+    }
+   ]
+  },
+  {
+   "id": "semihueca-brillante",
+   "name": "Eléctrica brillante",
+   "family": "guitarras",
+   "kind": "guitar",
+   "desc": "Semihueca de timbre abierto: country, indie y pop.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.black-and-green-guitars",
+   "opts": {},
+   "set": {
+    "release": 0.12
+   },
+   "parts": [
+    {
+     "art": "abierta",
+     "name": "Abierta",
+     "sfz": "Programs/04-green_twang.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4.5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    },
+    {
+     "art": "apagada",
+     "name": "Corta",
+     "sfz": "Programs/05-green_staccato.sfz",
+     "every": 3,
+     "layers": 4,
+     "takes": 3,
+     "max": 1,
+     "mono": true,
+     "kbps": 96,
+     "short": true
+    },
+    {
+     "art": "martillo",
+     "name": "Hammer-on",
+     "sfz": "Programs/06-green_hammer-on.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4.5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    }
+   ]
+  },
+  {
+   "id": "hueca-oscura",
+   "name": "Eléctrica hueca",
+   "family": "guitarras",
+   "kind": "guitar",
+   "desc": "Caja hueca, redonda y oscura: jazz, soul, lo-fi.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.black-and-green-guitars",
+   "opts": {},
+   "set": {
+    "release": 0.12
+   },
+   "parts": [
+    {
+     "art": "abierta",
+     "name": "Abierta",
+     "sfz": "Programs/07-black_twang.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4.5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    },
+    {
+     "art": "apagada",
+     "name": "Corta",
+     "sfz": "Programs/08-black_staccato.sfz",
+     "every": 3,
+     "layers": 4,
+     "takes": 3,
+     "max": 1,
+     "mono": true,
+     "kbps": 96,
+     "short": true
+    },
+    {
+     "art": "puente",
+     "name": "Tras el puente",
+     "sfz": "Programs/09-black_behind_the_bridge.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4.5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    }
+   ]
+  },
+  {
+   "id": "solida",
+   "name": "Eléctrica sólida",
+   "family": "guitarras",
+   "kind": "guitar",
+   "desc": "Cuerpo macizo grabado directo: la base para distorsión, rock y metal.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.emilyguitar",
+   "opts": {},
+   "set": {
+    "release": 0.1
+   },
+   "parts": [
+    {
+     "art": "abierta",
+     "name": "Abierta",
+     "sfz": "emily_clean.sfz",
+     "lo": 36,
+     "hi": 88,
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4.5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    }
+   ]
+  },
+  {
+   "id": "arpa-jazz",
+   "name": "Guitarra archtop",
+   "family": "guitarras",
+   "kind": "acoustic",
+   "desc": "Guitarra de caja con micrófono: suena acústica, con madera y dedos.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.shinyguitar",
+   "opts": {},
+   "set": {
+    "release": 0.2
+   },
+   "parts": [
+    {
+     "art": "microfono",
+     "name": "Micrófono",
+     "sfz": "Programs/acoustic_one.sfz",
+     "defines": {
+      "$sample_dir": "Samples"
+     },
+     "base": "",
+     "cc": {
+      "100": 1,
+      "107": 0
+     },
+     "path": "Samples",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4.5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    },
+    {
+     "art": "pastilla",
+     "name": "Pastilla",
+     "sfz": "Programs/electric_one.sfz",
+     "path": "Samples",
+     "cc": {
+      "100": 0,
+      "107": 0
+     },
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4.5,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112
+    }
+   ]
+  },
+  {
+   "id": "bajo-moderno",
+   "name": "Bajo de dedos",
+   "family": "bajos",
+   "kind": "bass",
+   "desc": "Bajo eléctrico limpio y con pegada: pop, rock, funk.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.swagbass",
+   "opts": {},
+   "set": {
+    "release": 0.09
+   },
+   "parts": [
+    {
+     "art": "dedos",
+     "name": "Dedos",
+     "sfz": "swagbass_clean.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    }
+   ],
+   "range": [
+    23,
+    72
+   ]
+  },
+  {
+   "id": "bajo-pua",
+   "name": "Bajo con púa",
+   "family": "bajos",
+   "kind": "bass",
+   "desc": "Ataque de púa, brillante: rock, punk, metal.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.pastabass",
+   "opts": {},
+   "set": {
+    "release": 0.08
+   },
+   "parts": [
+    {
+     "art": "pua",
+     "name": "Cuerdas nuevas",
+     "sfz": "spaghetti.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    },
+    {
+     "art": "redondo",
+     "name": "Cuerdas planas",
+     "sfz": "linguine.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    },
+    {
+     "art": "dulce",
+     "name": "Dulce",
+     "sfz": "tagliatelle.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    }
+   ],
+   "shift": -12
+  },
+  {
+   "id": "bajo-rugido",
+   "name": "Bajo rugido",
+   "family": "bajos",
+   "kind": "bass",
+   "desc": "Grave y sucio, para metal y alt rock.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.growlybass",
+   "opts": {},
+   "set": {
+    "release": 0.08
+   },
+   "parts": [
+    {
+     "art": "limpio",
+     "name": "Limpio",
+     "sfz": "growlybass_clean.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    },
+    {
+     "art": "sucio",
+     "name": "Sucio",
+     "sfz": "growlybass_dirty.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    }
+   ],
+   "shift": -12
+  },
+  {
+   "id": "bajo-clasico",
+   "name": "Bajo de caja hueca",
+   "family": "bajos",
+   "kind": "bass",
+   "desc": "Oscuro y antiguo: soul, reggae, lo-fi.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.fashionbass",
+   "opts": {},
+   "set": {
+    "release": 0.1
+   },
+   "parts": [
+    {
+     "art": "dedos",
+     "name": "Dedos",
+     "sfz": "fashionbass_clean.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    }
+   ],
+   "range": [
+    23,
+    72
+   ]
+  },
+  {
+   "id": "contrabajo-jazz",
+   "name": "Contrabajo acústico",
+   "family": "bajos",
+   "kind": "bass",
+   "desc": "Pizzicato de jazz con madera, y arco.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.meatbass",
+   "opts": {},
+   "set": {
+    "release": 0.12
+   },
+   "parts": [
+    {
+     "art": "pizz",
+     "name": "Pizzicato",
+     "sfz": "Programs/04_pizz.sfz",
+     "every": 2,
+     "layers": 4,
+     "takes": 3,
+     "max": 4,
+     "fade": 0.6,
+     "mono": true,
+     "kbps": 112,
+     "lo": 20,
+     "hi": 72
+    },
+    {
+     "art": "arco",
+     "name": "Con arco",
+     "sfz": "Programs/02_arco_3vel.sfz",
+     "loop": true,
+     "every": 2,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "mono": true,
+     "kbps": 112,
+     "hi": 72
+    }
+   ],
+   "range": [
+    24,
+    67
+   ]
+  },
+  {
+   "id": "chelo",
+   "name": "Chelo solista",
+   "family": "cuerdas",
+   "kind": "lead",
+   "desc": "Un solo chelo, con arco y pizzicato.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer-bigcat.cello",
+   "opts": {},
+   "set": {
+    "attack": 0.03,
+    "release": 0.25
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Arco",
+     "sfz": "Programs/01- Bowed (velocity layer).sfz",
+     "loop": true,
+     "every": 1,
+     "layers": 3,
+     "takes": 1,
+     "max": 7,
+     "mono": true,
+     "kbps": 112,
+     "hi": 80
+    },
+    {
+     "art": "pizz",
+     "name": "Pizzicato",
+     "sfz": "Programs/03- Plucked.sfz",
+     "every": 1,
+     "layers": 3,
+     "takes": 2,
+     "max": 2.5,
+     "mono": true,
+     "kbps": 96,
+     "hi": 70
+    }
+   ],
+   "shift": 12,
+   "range": [
+    36,
+    84
+   ]
+  },
+  {
+   "id": "erhu",
+   "name": "Erhu",
+   "family": "mundo",
+   "kind": "lead",
+   "desc": "Violín chino de dos cuerdas.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "aliexpress-erhu",
+   "opts": {},
+   "set": {
+    "attack": 0.02,
+    "release": 0.16
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Largo",
+     "sfz": "Programs/02-erhu_long.sfz",
+     "loop": true,
+     "every": 1,
+     "layers": 1,
+     "takes": 2,
+     "max": 7,
+     "mono": true,
+     "kbps": 112
+    },
+    {
+     "art": "corto",
+     "name": "Corto",
+     "sfz": "Programs/03-erhu_short.sfz",
+     "every": 1,
+     "layers": 1,
+     "takes": 3,
+     "max": 1.5,
+     "mono": true,
+     "kbps": 96,
+     "short": true
+    }
+   ],
+   "shift": 12
+  },
+  {
+   "id": "saxo-alto",
+   "name": "Saxo alto",
+   "family": "maderas",
+   "kind": "lead",
+   "desc": "Saxo alto con carácter, suave o fuerte.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.weresax",
+   "opts": {},
+   "set": {
+    "attack": 0.012,
+    "release": 0.12
+   },
+   "parts": [
+    {
+     "art": "largo",
+     "name": "Sostenido",
+     "sfz": "Programs/Sax.sfz",
+     "loop": true,
+     "every": 1,
+     "layers": 2,
+     "takes": 2,
+     "max": 6,
+     "mono": true,
+     "kbps": 112
+    }
+   ]
+  },
+  {
+   "id": "citara",
+   "name": "Cítara húngara",
+   "family": "mundo",
+   "kind": "pluck",
+   "desc": "Cítara de mesa con púa: folk y misterio.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "hungarian_zither",
+   "opts": {},
+   "set": {
+    "release": 0.5
+   },
+   "parts": [
+    {
+     "art": "melodia",
+     "name": "Melodía",
+     "sfz": "Programs/hungarian_zither_mel_strings_poly.sfz",
+     "every": 1,
+     "layers": 1,
+     "takes": 3,
+     "max": 5,
+     "fade": 0.8,
+     "mono": true,
+     "kbps": 112
+    }
+   ],
+   "shift": 24
+  },
+  {
+   "id": "bateria-estudio",
+   "name": "Estudio",
+   "family": "baterias",
+   "desc": "Batería acústica fina y natural: pop, jazz, indie, baladas.",
+   "credit": "Versilian Studios y Karoryfer (CC0)",
+   "from": "virtuosity_drums",
+   "sources": [
+    {
+     "id": "k",
+     "sfz": "Programs/03-kick-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "s",
+     "sfz": "Programs/04-snare-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "m",
+     "sfz": "Programs/06-mid-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "o",
+     "sfz": "Programs/05-oh-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "r",
+     "sfz": "Programs/07-room-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "oo",
+     "sfz": "Programs/05-oh-mic.sfz",
+     "cc": {
+      "4": 0
+     }
+    },
+    {
+     "id": "mo",
+     "sfz": "Programs/06-mid-mic.sfz",
+     "cc": {
+      "4": 0
+     }
+    },
+    {
+     "id": "ro",
+     "sfz": "Programs/07-room-mic.sfz",
+     "cc": {
+      "4": 0
+     }
+    }
+   ],
+   "mics": {
+    "aire": [
+     [
+      "o",
+      "."
+     ]
+    ],
+    "sala": [
+     [
+      "r",
+      "."
+     ]
+    ]
+   },
+   "pieces": {
+    "kick": {
+     "name": "Bombo",
+     "key": 36,
+     "max": 1.2,
+     "mics": {
+      "cerca": [
+       [
+        "k",
+        "."
+       ]
+      ]
+     }
+    },
+    "snare": {
+     "name": "Caja",
+     "key": 38,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "s",
+        "."
+       ]
+      ]
+     }
+    },
+    "rimshot": {
+     "name": "Caja al aro (fuerte)",
+     "key": 40,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "s",
+        "."
+       ]
+      ]
+     },
+     "kind": "snare"
+    },
+    "rim": {
+     "name": "Aro cruzado",
+     "key": 88,
+     "max": 0.8,
+     "mics": {
+      "cerca": [
+       [
+        "s",
+        "."
+       ]
+      ]
+     }
+    },
+    "caja-apagada": {
+     "name": "Caja apagada",
+     "key": 86,
+     "max": 1,
+     "mics": {
+      "cerca": [
+       [
+        "s",
+        "."
+       ]
+      ]
+     },
+     "kind": "snare"
+    },
+    "hat": {
+     "name": "Charles cerrado",
+     "key": 42,
+     "max": 0.7,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     }
+    },
+    "openhat": {
+     "name": "Charles abierto",
+     "key": 42,
+     "max": 2.5,
+     "mics": {
+      "cerca": [
+       [
+        "mo",
+        "."
+       ]
+      ],
+      "aire": [
+       [
+        "oo",
+        "."
+       ]
+      ],
+      "sala": [
+       [
+        "ro",
+        "."
+       ]
+      ]
+     }
+    },
+    "hat-pie": {
+     "name": "Charles con el pie",
+     "key": 44,
+     "max": 0.7,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     },
+     "kind": "hat"
+    },
+    "tom": {
+     "name": "Tom agudo",
+     "key": 48,
+     "max": 2,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     }
+    },
+    "tom-suelo": {
+     "name": "Tom de suelo",
+     "key": 41,
+     "max": 2.4,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     },
+     "kind": "tom"
+    },
+    "ride": {
+     "name": "Ride",
+     "key": 51,
+     "max": 3.5,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     }
+    },
+    "campana-ride": {
+     "name": "Campana del ride",
+     "key": 53,
+     "max": 3,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     },
+     "kind": "ride"
+    },
+    "crash": {
+     "name": "Crash",
+     "key": 49,
+     "max": 4.5,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     }
+    },
+    "crash-chispa": {
+     "name": "Crash con remaches",
+     "key": 57,
+     "max": 4.5,
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "."
+       ]
+      ]
+     },
+     "kind": "crash"
+    }
+   },
+   "layers": 5,
+   "takes": 3
+  },
+  {
+   "id": "percusion-latina",
+   "name": "Percusión latina",
+   "family": "baterias",
+   "desc": "Congas, bongós, timbales, cencerro, claves, güiro y más, tocados de verdad.",
+   "credit": "Versilian Studios y Karoryfer (CC0)",
+   "from": "virtuosity_drums",
+   "sources": [
+    {
+     "id": "k",
+     "sfz": "Programs/03-kick-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "s",
+     "sfz": "Programs/04-snare-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "m",
+     "sfz": "Programs/06-mid-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "o",
+     "sfz": "Programs/05-oh-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "r",
+     "sfz": "Programs/07-room-mic.sfz",
+     "cc": {
+      "4": 1
+     }
+    },
+    {
+     "id": "oo",
+     "sfz": "Programs/05-oh-mic.sfz",
+     "cc": {
+      "4": 0
+     }
+    },
+    {
+     "id": "mo",
+     "sfz": "Programs/06-mid-mic.sfz",
+     "cc": {
+      "4": 0
+     }
+    },
+    {
+     "id": "ro",
+     "sfz": "Programs/07-room-mic.sfz",
+     "cc": {
+      "4": 0
+     }
+    }
+   ],
+   "mics": {
+    "aire": [
+     [
+      "o",
+      "."
+     ]
+    ]
+   },
+   "pieces": {
+    "perc": {
+     "name": "Shaker",
+     "key": 70,
+     "max": 0.8
+    },
+    "conga": {
+     "name": "Conga abierta",
+     "key": 63,
+     "max": 1.2,
+     "kind": "perc"
+    },
+    "conga-apagada": {
+     "name": "Conga apagada",
+     "key": 62,
+     "max": 0.8,
+     "kind": "perc"
+    },
+    "tumba": {
+     "name": "Tumba",
+     "key": 64,
+     "max": 1.4,
+     "kind": "perc"
+    },
+    "bongo-alto": {
+     "name": "Bongó agudo",
+     "key": 60,
+     "max": 0.8,
+     "kind": "perc"
+    },
+    "bongo-bajo": {
+     "name": "Bongó grave",
+     "key": 61,
+     "max": 0.9,
+     "kind": "perc"
+    },
+    "timbal-alto": {
+     "name": "Timbal agudo",
+     "key": 65,
+     "max": 1.2,
+     "kind": "tom"
+    },
+    "tom": {
+     "name": "Timbal grave",
+     "key": 66,
+     "max": 1.4
+    },
+    "cowbell": {
+     "name": "Cencerro",
+     "key": 56,
+     "max": 0.8
+    },
+    "agogo": {
+     "name": "Agogó agudo",
+     "key": 67,
+     "max": 1,
+     "kind": "cowbell"
+    },
+    "agogo-bajo": {
+     "name": "Agogó grave",
+     "key": 68,
+     "max": 1,
+     "kind": "cowbell"
+    },
+    "cabasa": {
+     "name": "Cabasa",
+     "key": 69,
+     "max": 0.6,
+     "kind": "perc"
+    },
+    "guiro": {
+     "name": "Güiro",
+     "key": 73,
+     "max": 0.8,
+     "kind": "perc"
+    },
+    "rim": {
+     "name": "Claves",
+     "key": 75,
+     "max": 0.6
+    },
+    "bloque-alto": {
+     "name": "Caja china aguda",
+     "key": 76,
+     "max": 0.5,
+     "kind": "rim"
+    },
+    "bloque-bajo": {
+     "name": "Caja china grave",
+     "key": 77,
+     "max": 0.5,
+     "kind": "rim"
+    },
+    "pandereta": {
+     "name": "Pandereta",
+     "key": 54,
+     "max": 0.8,
+     "kind": "perc"
+    },
+    "triangulo": {
+     "name": "Triángulo",
+     "key": 81,
+     "max": 3,
+     "kind": "perc"
+    },
+    "vibraslap": {
+     "name": "Vibraslap",
+     "key": 58,
+     "max": 2,
+     "kind": "perc"
+    },
+    "cuica": {
+     "name": "Cuica",
+     "key": 78,
+     "max": 1,
+     "kind": "perc"
+    },
+    "cascabel": {
+     "name": "Cascabeles",
+     "key": 83,
+     "max": 1,
+     "kind": "perc"
+    }
+   },
+   "layers": 3,
+   "takes": 4
+  },
+  {
+   "id": "bateria-oxido",
+   "name": "Rock oxidado",
+   "family": "baterias",
+   "desc": "Bombo de 24 y toms enormes: rock, metal alternativo, stoner.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.big-rusty-drums",
+   "sources": [
+    {
+     "id": "a",
+     "sfz": "Programs/02-basic.sfz"
+    }
+   ],
+   "mics": {
+    "aire": [
+     [
+      "a",
+      "/oh/"
+     ]
+    ]
+   },
+   "pieces": {
+    "kick": {
+     "name": "Bombo",
+     "key": 36,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     }
+    },
+    "snare": {
+     "name": "Caja",
+     "key": 38,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     }
+    },
+    "rimshot": {
+     "name": "Caja al aro (fuerte)",
+     "key": 40,
+     "max": 1.4,
+     "kind": "snare",
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     }
+    },
+    "rim": {
+     "name": "Aro cruzado",
+     "key": 37,
+     "max": 0.8,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     }
+    },
+    "hat": {
+     "name": "Charles cerrado",
+     "key": 42,
+     "max": 0.7,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     }
+    },
+    "openhat": {
+     "name": "Charles abierto",
+     "key": 46,
+     "max": 2.5,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     }
+    },
+    "hat-pie": {
+     "name": "Charles con el pie",
+     "key": 44,
+     "max": 0.7,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     },
+     "kind": "hat"
+    },
+    "tom": {
+     "name": "Tom agudo",
+     "key": 47,
+     "max": 2,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     }
+    },
+    "tom-medio": {
+     "name": "Tom medio",
+     "key": 45,
+     "max": 2.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     },
+     "kind": "tom"
+    },
+    "tom-suelo": {
+     "name": "Tom de suelo",
+     "key": 43,
+     "max": 2.8,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     },
+     "kind": "tom"
+    },
+    "ride": {
+     "name": "Ride",
+     "key": 51,
+     "max": 3.5,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     }
+    },
+    "campana-ride": {
+     "name": "Campana del ride",
+     "key": 53,
+     "max": 3,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     },
+     "kind": "ride"
+    },
+    "crash": {
+     "name": "Crash",
+     "key": 49,
+     "max": 4.5,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     }
+    },
+    "crash-corto": {
+     "name": "Crash apagado",
+     "key": 50,
+     "max": 1.2,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/(cl|top|btm|kick)/"
+       ]
+      ]
+     },
+     "kind": "crash"
+    }
+   },
+   "layers": 6,
+   "takes": 4
+  },
+  {
+   "id": "bateria-salvaje",
+   "name": "Salvaje",
+   "family": "baterias",
+   "desc": "Sucia, con tres cajas distintas y bombo roto: punk, garage, trip hop.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.unruly-drums",
+   "sources": [
+    {
+     "id": "a",
+     "sfz": "Programs/01-kit-sticks.sfz"
+    }
+   ],
+   "mics": {
+    "aire": [
+     [
+      "a",
+      "/ohl/",
+      0,
+      -1
+     ],
+     [
+      "a",
+      "/ohr/",
+      0,
+      1
+     ]
+    ]
+   },
+   "pieces": {
+    "kick": {
+     "name": "Bombo limpio",
+     "key": 36,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/out/"
+       ]
+      ],
+      "aire": [
+       [
+        "a",
+        "/oh/"
+       ]
+      ]
+     }
+    },
+    "bombo-roto": {
+     "name": "Bombo roto",
+     "key": 34,
+     "max": 1.6,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/out/"
+       ]
+      ],
+      "aire": [
+       [
+        "a",
+        "/oh/"
+       ]
+      ]
+     },
+     "kind": "kick"
+    },
+    "snare": {
+     "name": "Caja de 14",
+     "key": 38,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     }
+    },
+    "caja-aguda": {
+     "name": "Caja de 13",
+     "key": 62,
+     "max": 1.2,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     },
+     "kind": "snare"
+    },
+    "caja-grave": {
+     "name": "Caja de 22",
+     "key": 26,
+     "max": 1.8,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     },
+     "kind": "snare"
+    },
+    "rimshot": {
+     "name": "Caja al aro (fuerte)",
+     "key": 40,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     },
+     "kind": "snare"
+    },
+    "rim": {
+     "name": "Aro cruzado",
+     "key": 37,
+     "max": 0.8,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     }
+    },
+    "hat": {
+     "name": "Charles cerrado",
+     "key": 42,
+     "max": 0.7
+    },
+    "openhat": {
+     "name": "Charles abierto",
+     "key": 46,
+     "max": 2.5
+    },
+    "hat-pie": {
+     "name": "Charles con el pie",
+     "key": 44,
+     "max": 0.7,
+     "kind": "hat"
+    },
+    "tom": {
+     "name": "Tom agudo",
+     "key": 47,
+     "max": 2,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     }
+    },
+    "tom-suelo": {
+     "name": "Tom de suelo",
+     "key": 41,
+     "max": 2.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "/top/"
+       ],
+       [
+        "a",
+        "/btm/",
+        -5
+       ]
+      ]
+     },
+     "kind": "tom",
+     "only": "clean"
+    },
+    "ride": {
+     "name": "Ride",
+     "key": 51,
+     "max": 3.5,
+     "mics": {
+      "aire": [
+       [
+        "a",
+        "/oh/"
+       ]
+      ]
+     }
+    },
+    "crash": {
+     "name": "Crash",
+     "key": 49,
+     "max": 4.5,
+     "mics": {
+      "aire": [
+       [
+        "a",
+        "/oh/"
+       ]
+      ]
+     }
+    },
+    "campana-ride": {
+     "name": "Campana del ride",
+     "key": 53,
+     "max": 3,
+     "kind": "ride",
+     "mics": {
+      "aire": [
+       [
+        "a",
+        "/oh/"
+       ]
+      ]
+     }
+    }
+   },
+   "layers": 5,
+   "takes": 4
+  },
+  {
+   "id": "bateria-marcha",
+   "name": "Escobillas y marcha",
+   "family": "baterias",
+   "desc": "Bombo de marcha y caja suelta, con la sala grabada aparte: folk, cine, indie.",
+   "credit": "Karoryfer Samples (CC0)",
+   "from": "karoryfer.swirly-drums",
+   "sources": [
+    {
+     "id": "a",
+     "sfz": "Programs/Basic_kit.sfz"
+    }
+   ],
+   "mics": {
+    "cerca": [
+     [
+      "a",
+      "^Samples/(?!wet)"
+     ]
+    ],
+    "sala": [
+     [
+      "a",
+      "/wet/"
+     ]
+    ]
+   },
+   "pieces": {
+    "kick": {
+     "name": "Bombo de marcha",
+     "key": 36,
+     "max": 2,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "_reso"
+       ],
+       [
+        "a",
+        "_beater",
+        -3
+       ]
+      ]
+     }
+    },
+    "snare": {
+     "name": "Caja",
+     "key": 38,
+     "max": 1.4,
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "^Samples/(?!wet).*_top"
+       ],
+       [
+        "a",
+        "^Samples/(?!wet).*_btm",
+        -4
+       ]
+      ],
+      "sala": [
+       [
+        "a",
+        "/wet/.*_top"
+       ]
+      ]
+     }
+    },
+    "caja-borde": {
+     "name": "Caja al borde",
+     "key": 40,
+     "max": 1.4,
+     "kind": "snare",
+     "mics": {
+      "cerca": [
+       [
+        "a",
+        "^Samples/(?!wet).*_top"
+       ],
+       [
+        "a",
+        "^Samples/(?!wet).*_btm",
+        -4
+       ]
+      ],
+      "sala": [
+       [
+        "a",
+        "/wet/.*_top"
+       ]
+      ]
+     }
+    },
+    "hat": {
+     "name": "Charles cerrado",
+     "key": 42,
+     "max": 0.7
+    },
+    "openhat": {
+     "name": "Charles entreabierto",
+     "key": 46,
+     "max": 2
+    },
+    "hat-pie": {
+     "name": "Charles con el pie",
+     "key": 44,
+     "max": 0.7,
+     "kind": "hat"
+    },
+    "tom": {
+     "name": "Tom agudo",
+     "key": 47,
+     "max": 2
+    },
+    "tom-medio": {
+     "name": "Tom medio",
+     "key": 45,
+     "max": 2.4,
+     "kind": "tom"
+    },
+    "tom-suelo": {
+     "name": "Tom de suelo",
+     "key": 41,
+     "max": 2.6,
+     "kind": "tom"
+    },
+    "ride": {
+     "name": "Ride",
+     "key": 51,
+     "max": 3.5
+    },
+    "crash": {
+     "name": "Crash",
+     "key": 49,
+     "max": 4.5
+    }
+   },
+   "layers": 5,
+   "takes": 4
+  }
+ ]
+}

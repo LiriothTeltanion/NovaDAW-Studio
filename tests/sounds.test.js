@@ -1,3 +1,4 @@
+import { FAMILIES } from '../js/library/presets.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS } from '../js/engines.js';
@@ -48,7 +49,7 @@ test('invented sounds stay inside the limits of their engine', () => {
 });
 
 test('every factory sound has a family and appears once in the lists', () => {
-  for (const [id, p] of Object.entries(SYNTH_PRESETS)) assert.ok(CATS[p.cat], `${id}: ${p.cat}`);
+  for (const [id, p] of Object.entries(SYNTH_PRESETS)) assert.ok(CATS[p.cat] ?? FAMILIES[p.cat], `${id}: ${p.cat}`);
   const listed = soundOptions({}, 'x').flatMap((o) => (Array.isArray(o) ? [] : o.options.map(([id]) => id)));
   assert.deepEqual([...listed].sort(), Object.keys(SYNTH_PRESETS).sort());
   assert.equal(Object.keys(SYNTHS).flatMap((id) => soundsOf(id).flatMap(([, x]) => x)).length, listed.length);

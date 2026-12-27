@@ -19,3 +19,5 @@ data/
 desktop.ini
 .claude/
 nova-engines.json
+library-hq/
+!library/**/*.ogg

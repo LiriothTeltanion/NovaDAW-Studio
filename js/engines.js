@@ -18,6 +18,8 @@ export const ENGINE_SPEC = {
   // The operators of «Operador» and the layers of «Horizonte» are structured: operador.js, horizonte.js.
   operador: { fmIndex: [0, 2, 1], fmFeedback: [0, 2, 1], fmMetal: [0, 1, 0], fmTime: [0.1, 4, 1], voices: [1, 5, 1], spread: [0, 1, 0], fmRate: [0.05, 40, 5], fmDelay: [0, 4, 0], fmVib: [0, 400, 0], fmTrem: [0, 1, 0] },
   horizonte: { orbitX: [-1, 1, 0], orbitY: [-1, 1, 0], orbitSize: [0, 1, 0], orbitRate: [0.01, 8, 0.1], motion: [0, 2, 1], entry: [0, 2, 1] },
+  // Recorded instruments. body and air in dB, start in seconds, drift in cents.
+  library: { double: [0, 1, 0], legato: [0, 1, 0], start: [0, 0.3, 0], body: [-15, 15, 0], air: [-15, 15, 0], drift: [0, 30, 3] },
 };
 export const ENGINE_ENUMS = { pliegue: { table: TABLES }, madera: { material: MATERIALS }, niebla: { cloud: CLOUDS }, operador: { fmWave: LFO_SHAPES }, horizonte: { orbitShape: ORBIT_SHAPES, orbitSync: SYNC_IDS } };
 
@@ -33,6 +35,7 @@ export const engineDefaults = (engine) => ({
 export const SYNTHS = {
   operador: { name: 'Operador', art: 'operador', color: '#ff9f5a', first: 'opSuitcase', desc: 'Seis operadores FM que se empujan entre sí: pianos eléctricos, bajos, metales y campanas.' },
   horizonte: { name: 'Horizonte', art: 'horizonte', color: '#8fb4ff', first: 'hzAmanecer', desc: 'Cuatro sonidos en capas que giran y se funden. Para paisajes de cine y teclas híbridas.' },
+  sonoteca: { name: 'Sonoteca', art: 'sonoteca', color: '#ffd37a', first: 'lib:violines', engine: 'library', desc: 'Instrumentos grabados nota a nota: orquesta, guitarras, bajos, pianos y percusión.' },
   neon: { name: 'Neón', art: 'neon', color: '#3ef0ff', first: 'neonHimno', desc: 'Hasta siete ondas abiertas en estéreo. Leads de estadio, acordes trance y colchones anchos.' },
   grave: { name: 'Grave', art: 'grave', color: '#a06bff', first: 'graveLargo', desc: '808 con golpe, saturación y deslizamiento entre notas.' },
   prisma: { name: 'Prisma', art: 'prisma', color: '#7fd4ff', first: 'prismaTeclas', desc: 'Síntesis FM: pianos eléctricos, cristal, metales y bajos con mordida.' },

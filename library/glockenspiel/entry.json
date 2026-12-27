@@ -1,0 +1,1 @@
+{"id": "glockenspiel", "name": "Glockenspiel", "family": "laminas", "kind": "bells", "desc": "Campanitas de acero.", "credit": "Versilian Studios, VCSL (CC0)", "set": {"release": 1.2}, "arts": [{"id": "normal", "name": "Normal"}], "lo": 79, "hi": 109, "notes": 6, "mb": 0.6}

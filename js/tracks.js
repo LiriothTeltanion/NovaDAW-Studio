@@ -30,12 +30,12 @@ export const KIND_IDS = Object.keys(KINDS);
 
 /** Words in a track name that reveal its instrument (first match wins; ES, EN and HE). */
 const NAME_HINTS = [
-  [/charles abierto|open ?hat|hat abierto/, 'openhat'], [/bombo|kick|\bbd\b|בס דראם/, 'kick'], [/caja|snare|redoblante|סנר/, 'snare'],
+  [/charles abierto|open ?hat|hat abierto/, 'openhat'], [/bombo|kick|\bbd\b|בס דראם/, 'kick'], [/caja(?! de m[uú]sica)|snare|redoblante|סנר/, 'snare'],
   [/palmada|clap|כפיים/, 'clap'], [/\baro\b|rim/, 'rim'], [/charles|hi-?hat|\bhat\b|הייהט/, 'hat'], [/ride/, 'ride'], [/crash|plato/, 'crash'],
   [/\btoms?\b/, 'tom'], [/shaker|maraca|perc|pandere/, 'perc'], [/cencerro|cowbell/, 'cowbell'],
   [/bajo|bass|808|sub\b|בס/, 'bass'], [/ac[uú]stica|nylon|nailon|ukelele|ukulele|acoustic/, 'acoustic'], [/guitarra|guitar|riff|chug|גיטרה/, 'guitar'],
   [/piano|tecla|keys|rhodes|[oó]rgano|organ|פסנתר/, 'keys'], [/arpegi|\barp/, 'arp'], [/colch[oó]n|\bpad\b|atm[oó]sfera/, 'pad'],
-  [/cuerdas|strings|viol/, 'strings'], [/campana|bell|celesta|glock/, 'bells'], [/lead|melod|gancho|hook|silbido/, 'lead'],
+  [/cuerdas|strings|viol/, 'strings'], [/campana|caja de m[uú]sica|bell|celesta|glock/, 'bells'], [/lead|melod|gancho|hook|silbido/, 'lead'],
   [/gu[ií]a|sint[eé]tica|vocoder|\bcoros?\b/, 'voice'], [/voz|vocal|vox|rap|mic|שירה|קול/, 'mic'],
 ];
 

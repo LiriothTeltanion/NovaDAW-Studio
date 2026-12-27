@@ -1,0 +1,1 @@
+{"id": "erhu", "name": "Erhu", "family": "mundo", "kind": "lead", "desc": "Violín chino de dos cuerdas.", "credit": "Karoryfer Samples (CC0)", "set": {"attack": 0.02, "release": 0.16}, "arts": [{"id": "largo", "name": "Largo"}, {"id": "corto", "name": "Corto", "short": true}], "lo": 62, "hi": 81, "notes": 100, "mb": 1.2}

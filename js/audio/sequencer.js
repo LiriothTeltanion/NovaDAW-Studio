@@ -15,6 +15,7 @@ import { duckedByHit, duckHeld } from '../duck.js';
 import { audible, groupsOf, isGroup, renderUnits, stemUnits } from '../groups.js';
 import { playRegion } from './region.js';
 import { prepareWarps } from './stretcher.js';
+import { prepareLibrary } from '../library/bank.js';
 
 const LOOKAHEAD = 0.12;
 const TICK_MS = 25;
@@ -351,7 +352,7 @@ function renderRange(p, { mode = 'song', range = null, sampleRate = 48000, tail 
  */
 export async function renderProject(p, { buffers = null, onProgress, ...options } = {}) {
   const r = renderRange(p, options);
-  await prepareWarps(p, buffers);
+  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
   const groups = renderGroups(p, GROUPS, r.mode);
   const total = groups.length * Math.ceil((r.to - r.from) / STEPS_PER_BAR);
   let done = 0;
@@ -402,7 +403,7 @@ function automateMaster(p, { mode, from, to }, gain) {
  */
 export async function renderStems(p, { buffers = null, onProgress, ...options } = {}) {
   const r = renderRange(p, options);
-  await prepareWarps(p, buffers);
+  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
   const open = structuredClone(p);
   for (const t of [...open.tracks, ...groupsOf(open)]) Object.assign(t.mixer, { mute: false, solo: false });
   const stems = stemUnits(open, open.tracks.filter((t) => !isFrozen(open, t) && open.clips.some((c) => c.track === t.id && !c.mute) || r.mode === 'pattern'));
@@ -423,7 +424,7 @@ export async function renderStems(p, { buffers = null, onProgress, ...options } 
 /** One track before the master section, only what starts inside the range, with room for its tail. */
 export async function renderTrack(p, id, { buffers = null, range = null, tail = 8, onProgress } = {}) {
   const r = renderRange(p, { range, tail });
-  await prepareWarps(p, buffers);
+  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
   const bars = Math.ceil((r.to - r.from) / STEPS_PER_BAR);
   let done = 0;
   return renderPart(p, { ...r, buffers, only: new Set([id]), chase: false, onBar: () => onProgress?.(++done / bars) });

@@ -1,0 +1,1 @@
+{"id": "bajo-pua", "name": "Bajo con púa", "family": "bajos", "kind": "bass", "desc": "Ataque de púa, brillante: rock, punk, metal.", "credit": "Karoryfer Samples (CC0)", "set": {"release": 0.08}, "arts": [{"id": "pua", "name": "Cuerdas nuevas"}, {"id": "redondo", "name": "Cuerdas planas"}, {"id": "dulce", "name": "Dulce"}], "lo": 21, "hi": 60, "notes": 351, "mb": 13.7}

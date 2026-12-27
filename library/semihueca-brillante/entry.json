@@ -1,0 +1,1 @@
+{"id":"semihueca-brillante","name":"Eléctrica brillante","family":"guitarras","kind":"guitar","desc":"Semihueca de timbre abierto: country, indie y pop.","credit":"Karoryfer Samples (CC0)","set":{"release":0.12},"arts":[{"id":"abierta","name":"Abierta"},{"id":"apagada","name":"Corta","short":true},{"id":"martillo","name":"Hammer-on"}],"lo":40,"hi":86,"notes":278,"mb":9.3}

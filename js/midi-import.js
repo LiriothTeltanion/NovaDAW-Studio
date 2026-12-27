@@ -17,7 +17,7 @@ const DRUM_NOTES = {
   47: ['tom', 2], 48: ['tom', 4], 49: ['crash'], 50: ['tom', 6], 51: ['ride'], 52: ['crash'], 53: ['ride'], 54: ['perc'], 55: ['crash'], 56: ['cowbell'], 57: ['crash'], 59: ['ride'],
   60: ['tom', 11], 61: ['tom', 8], 62: ['tom', 7], 63: ['tom', 5], 64: ['tom', 1], 65: ['tom', 9], 66: ['tom', 4], 67: ['cowbell', 5], 68: ['cowbell', 0], 75: ['rim'], 76: ['rim'], 77: ['rim'],
 };
-const drumOf = (pitch) => DRUM_NOTES[pitch] ?? ['perc'];
+export const drumOf = (pitch) => DRUM_NOTES[pitch] ?? ['perc'];
 
 /** General MIDI programs in ranges: [last program, kind, sound]. The sound is optional. */
 const PROGRAMS = [
@@ -62,7 +62,10 @@ export function midiRows(midi) {
   return rows;
 }
 
-/** Drum hits on the step grid: even bursts become repeats, and what is off the grid keeps its timing. */
+/**
+ * Drum hits on the step grid: even bursts become repeats, and what is off the grid keeps its timing.
+ * Hits with no room left are counted in `lost` and handed back in `extra`.
+ */
 export function layHits(hits) {
   const cells = new Map();
   const list = [];
@@ -72,7 +75,7 @@ export function layHits(hits) {
     if (last && h.step - last.step < 0.05 && h.tune === last.tune) last.velocity = Math.max(last.velocity, h.velocity);
     else list.push({ ...h });
   }
-  let lost = 0;
+  const extra = [];
   for (let i = 0; i < list.length;) {
     const h = list[i];
     const base = Math.floor(h.step + 0.06);
@@ -80,20 +83,20 @@ export function layHits(hits) {
     while (list[i + n] && list[i + n].step < base + 0.94) n += 1;
     const run = list.slice(i, i + n);
     if (n > 1 && ROLLS.includes(n) && !cells.has(base) && run.every((x, k) => Math.abs(x.step - base - k / n) <= 0.06 && x.tune === h.tune)) {
-      cells.set(base, { velocity: Math.max(...run.map((x) => x.velocity)), roll: n, shift: 0, tune: h.tune });
+      cells.set(base, { velocity: Math.max(...run.map((x) => x.velocity)), roll: n, shift: 0, tune: h.tune, ...(h.pan && { pan: h.pan }) });
       i += n;
       continue;
     }
     const near = Math.round(h.step);
     const free = [near, near + (h.step < near ? -1 : 1)].find((c) => c >= 0 && !cells.has(c) && Math.abs(h.step - c) <= 0.5);
-    if (free === undefined) lost += 1;
+    if (free === undefined) extra.push(h);
     else {
       const shift = h.step - free;
-      cells.set(free, { velocity: h.velocity, roll: 1, shift: Math.abs(shift) < 0.03 ? 0 : Math.round(shift * 100) / 100, tune: h.tune });
+      cells.set(free, { velocity: h.velocity, roll: 1, shift: Math.abs(shift) < 0.03 ? 0 : Math.round(shift * 100) / 100, tune: h.tune, ...(h.pan && { pan: h.pan }) });
     }
     i += 1;
   }
-  return { cells, lost };
+  return { cells, lost: extra.length, extra };
 }
 
 /** Where the arrangement is cut: at every marker and, in between, every `size` bars. */

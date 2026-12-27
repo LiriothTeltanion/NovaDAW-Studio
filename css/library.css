@@ -1,0 +1,61 @@
+/* Recorded instruments, drum kits and the character of single notes. */
+
+.arts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.art-chip { min-height: calc(var(--ctl) - 4px); padding: 3px 11px; border: 1px solid var(--edge); border-radius: 999px; background: var(--raised); cursor: pointer; }
+.art-chip:hover { background: var(--raised-2); }
+.art-chip[aria-pressed="true"] { border-color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 20%, var(--raised)); font-weight: 600; }
+
+.kit-box { display: grid; gap: 2px; }
+.kit-title { margin: 10px 12px 0; font-size: .93em; color: var(--muted); }
+.kit-box > .hint { margin: 6px 12px 0; }
+.pieces { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px 2px; }
+.pieces .sound-item { border-color: var(--edge); }
+
+.note-strip { flex: none; display: flex; align-items: center; gap: 14px; padding: 4px 12px; border-bottom: 1px solid var(--edge); background: color-mix(in srgb, var(--surface) 78%, transparent); overflow-x: auto; }
+.note-strip[hidden] { display: none; }
+[data-glass="on"] .note-strip { backdrop-filter: blur(14px); }
+.note-strip-title { white-space: nowrap; }
+.note-strip-dials { display: flex; gap: 6px; }
+.note-strip .knob { min-width: 74px; }
+.note-strip .btn { white-space: nowrap; }
+.roll-corner .lane-pick select { max-width: 56px; padding: 2px; border: 0; background: none; font-size: .95em; }
+@media (max-width: 700px) { .note-strip { gap: 8px; padding-inline: 8px; } }
+
+/* ---------- finder: where everything is ---------- */
+
+.finder-btn { white-space: nowrap; }
+@media (max-width: 1500px) { .finder-btn { width: 36px; padding: 0; font-size: 0; gap: 0; } .finder-btn svg { margin: auto; } }
+dialog.palette { width: min(1180px, calc(100vw - 32px)); max-width: none; }
+.palette-list.map { max-height: min(72vh, 780px); }
+.map-columns { columns: 4 250px; column-gap: 22px; }
+.map-group { break-inside: avoid; margin-bottom: 14px; }
+.map-group h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 3px; padding: 0 8px; color: var(--accent); font-size: 1em; }
+.palette-list .menu-item { width: 100%; }
+.map .menu-item { display: grid; gap: 0; min-height: 0; padding: 5px 8px; text-align: start; white-space: normal; }
+.palette-list .menu-item small { color: var(--muted); }
+.map .menu-item[aria-selected="true"] { background: none; }
+.map:focus-within .menu-item[aria-selected="true"], .palette-input:focus ~ .map .menu-item[aria-selected="true"], .map .menu-item:hover { background: var(--raised-2); }
+.found { outline: 3px solid var(--accent) !important; outline-offset: 4px; border-radius: 8px; animation: found 1.1s ease-in-out 2; }
+@keyframes found { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .found { animation: none; } }
+
+.gen-styles { display: flex; flex-wrap: wrap; gap: 5px; }
+.kit.photo { position: relative; overflow: hidden; width: 148px; min-height: 74px; padding: 0; align-content: end; justify-items: start; background: #120d1c; color: #fff; }
+.kit.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .82; transition: opacity .2s; }
+.kit.photo:hover img, .kit.photo[aria-pressed="true"] img { opacity: 1; }
+.kit.photo span { position: relative; width: 100%; padding: 18px 9px 6px; text-align: start; background: linear-gradient(transparent, rgb(8 5 16 / .88)); font-weight: 600; }
+.kit.photo[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+
+/* Humming to notes and own libraries */
+.hum { width: min(640px, 94vw); }
+.hum-notes { display: block; width: 100%; height: 150px; margin: 10px 0; border: 1px solid var(--edge); border-radius: 12px; background: rgb(0 0 0 / .22); }
+.hum-empty { display: grid; place-items: center; min-height: 110px; margin: 10px 0; padding: 12px; border: 1px dashed var(--edge); border-radius: 12px; text-align: center; }
+.dialog.hum .row-wrap, .dialog.own-library .row-wrap { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 10px 0; }
+.dialog.hum .row-wrap.end { justify-content: flex-end; margin-top: 16px; }
+.dialog.hum .row-wrap .btn { width: auto; }
+.problem { padding: 8px 12px; border-radius: 10px; background: rgb(255 93 122 / .16); }
+.own-library { width: min(620px, 94vw); }
+.own-list { display: grid; gap: 4px; max-height: 300px; overflow: auto; }
+.own-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: var(--raised); }
+.own-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.own-row progress { width: 130px; accent-color: var(--accent); }

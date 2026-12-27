@@ -1,0 +1,1 @@
+{"id":"arpa-jazz","name":"Guitarra archtop","family":"guitarras","kind":"acoustic","desc":"Guitarra de caja con micrófono: suena acústica, con madera y dedos.","credit":"Karoryfer Samples (CC0)","set":{"release":0.2},"arts":[{"id":"microfono","name":"Micrófono"},{"id":"pastilla","name":"Pastilla"}],"lo":33,"hi":91,"notes":408,"mb":19}

@@ -1,0 +1,1 @@
+{"id": "bajo-rugido", "name": "Bajo rugido", "family": "bajos", "kind": "bass", "desc": "Grave y sucio, para metal y alt rock.", "credit": "Karoryfer Samples (CC0)", "set": {"release": 0.08}, "arts": [{"id": "limpio", "name": "Limpio"}, {"id": "sucio", "name": "Sucio"}], "lo": 21, "hi": 60, "notes": 312, "mb": 13}
