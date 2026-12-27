@@ -36,7 +36,7 @@ export const KIT_PICTURES = {
       { id: 'snare', kind: 'snare', shape: px(375, 524, 142, 70, 0, 0.35) },
       { id: 'kick', kind: 'kick', shape: px(764, 672, 242, 242) },
     ],
-    mics: { cerca: [at(545, 800, 1), at(400, 960, 1.35)], aire: [at(768, 200, 1), at(768, 26, 0.72)], sala: [at(1130, 830, 1), at(1420, 950, 1.35)] },
+    mics: { cerca: [at(545, 800, 1), at(400, 960, 1.35)], aire: [at(768, 200, 1), at(768, 26, 0.72)], sala: [at(1130, 790, 0.95), at(1250, 965, 1.35)] },
   },
   'kit-metal': {
     name: 'Escenario rojo', color: '#ff4a4a', safe: [0.01, 0.07, 0.99, 0.9],
@@ -54,7 +54,7 @@ export const KIT_PICTURES = {
       { id: 'kick', kind: 'kick', shape: px(566, 655, 186, 192) },
       { id: 'kick2', kind: 'kick', name: 'Segundo bombo', shape: px(950, 655, 186, 192), pieces: ['bombo-roto'], twin: true },
     ],
-    mics: { cerca: [at(760, 850, 1), at(620, 965, 1.35)], aire: [at(768, 190, 1), at(768, 26, 0.72)], sala: [at(1200, 850, 1), at(1420, 950, 1.35)] },
+    mics: { cerca: [at(700, 800, 0.95), at(620, 965, 1.35)], aire: [at(768, 190, 1), at(768, 26, 0.72)], sala: [at(1200, 790, 0.95), at(1270, 965, 1.35)] },
   },
   'kit-vintage': {
     name: 'Sala de los setenta', color: '#ffc46b', safe: [0.02, 0.07, 0.98, 0.93],
@@ -68,7 +68,7 @@ export const KIT_PICTURES = {
       { id: 'snare', kind: 'snare', shape: px(406, 452, 148, 77, 0, 0.35) },
       { id: 'kick', kind: 'kick', shape: px(776, 673, 236, 246) },
     ],
-    mics: { cerca: [at(560, 800, 1), at(400, 960, 1.35)], aire: [at(640, 160, 1), at(640, 26, 0.72)], sala: [at(1100, 860, 1), at(1420, 950, 1.35)] },
+    mics: { cerca: [at(560, 800, 1), at(400, 960, 1.35)], aire: [at(640, 160, 1), at(640, 26, 0.72)], sala: [at(1130, 790, 0.95), at(1250, 965, 1.35)] },
   },
   'kit-electro': {
     name: 'Pads de neón', color: '#d56bff', safe: [0.02, 0.02, 0.96, 0.94],
@@ -83,7 +83,7 @@ export const KIT_PICTURES = {
       { id: 'snare', kind: 'snare', shape: outline(378, 427, 552, 427, 621, 516, 557, 623, 374, 629, 305, 520) },
       { id: 'kick', kind: 'kick', shape: px(804, 628, 181, 184) },
     ],
-    mics: { cerca: [at(610, 800, 1), at(480, 960, 1.35)], aire: [at(812, 160, 1), at(812, 26, 0.72)], sala: [at(1130, 850, 1), at(1420, 950, 1.35)] },
+    mics: { cerca: [at(610, 800, 1), at(480, 960, 1.35)], aire: [at(812, 160, 1), at(812, 26, 0.72)], sala: [at(1130, 790, 0.95), at(1250, 965, 1.35)] },
   },
   'kit-latino': {
     name: 'Terraza al atardecer', color: '#ff9a5c', safe: [0.03, 0.07, 0.97, 0.94],
@@ -99,7 +99,7 @@ export const KIT_PICTURES = {
       { id: 'maracas', kind: 'perc', name: 'Maracas', plate: true, shape: outline(167, 860, 180, 830, 215, 814, 270, 820, 300, 805, 345, 811, 390, 848, 402, 866, 480, 893, 495, 915, 480, 931, 430, 919, 409, 926, 400, 941, 370, 937, 300, 906, 250, 921, 200, 916, 172, 890), pieces: ['perc', 'cabasa', 'cascabel', 'pandereta'], kit: 'percusion-latina' },
       { id: 'guiro', kind: 'perc', name: 'Güiro', plate: true, shape: outline(951, 862, 985, 830, 1060, 811, 1160, 803, 1290, 811, 1345, 829, 1353, 880, 1330, 921, 1240, 923, 1234, 943, 976, 921, 976, 905, 990, 898, 960, 882), pieces: ['guiro', 'vibraslap', 'triangulo'], kit: 'percusion-latina' },
     ],
-    mics: { cerca: [at(772, 830, 1), at(772, 965, 1.35)], aire: [at(840, 190, 1), at(840, 26, 0.72)], sala: [at(1440, 700, 1), at(1440, 950, 1.35)] },
+    mics: { cerca: [at(772, 800, 0.95), at(720, 965, 1.35)], aire: [at(840, 190, 1), at(840, 26, 0.72)], sala: [at(1290, 760, 0.95), at(1260, 965, 1.35)] },
   },
   'kit-marcial': {
     name: 'Nave de piedra', color: '#ffcf8a', safe: [0.03, 0.1, 0.97, 0.92],
@@ -114,7 +114,7 @@ export const KIT_PICTURES = {
       { id: 'snare', kind: 'snare', name: 'Caja de cuerdas', shape: px(242, 743, 112, 98, 0, 0.3) },
       { id: 'kick', kind: 'kick', name: 'Gran bombo', shape: px(725, 474, 288, 299) },
     ],
-    mics: { cerca: [at(500, 830, 1), at(560, 965, 1.35)], aire: [at(1010, 170, 1), at(1010, 26, 0.72)], sala: [at(930, 880, 1), at(1180, 965, 1.35)] },
+    mics: { cerca: [at(500, 800, 0.95), at(560, 965, 1.35)], aire: [at(1010, 170, 1), at(1010, 26, 0.72)], sala: [at(1010, 800, 0.95), at(1130, 965, 1.35)] },
   },
 };
 export const KIT_PICTURE_IDS = Object.keys(KIT_PICTURES);
