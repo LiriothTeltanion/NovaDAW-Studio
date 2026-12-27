@@ -377,7 +377,7 @@ void Live::show ()
 	}
 	plugin.handler.changed = false; // what it says while opening is not an edit
 	dirty = false;
-	say ("{\"type\":\"window\",\"open\":true}");
+	say (std::string ("{\"type\":\"window\",\"open\":true,\"visible\":") + (aside || IsWindowVisible (window) ? "true" : "false") + "}");
 }
 
 void Live::prepare ()
@@ -429,6 +429,8 @@ bool Live::attach ()
 	const int y = std::max (m.rcWork.top, (m.rcWork.top + m.rcWork.bottom - (r.bottom - r.top)) / 2);
 	SetWindowPos (window, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 	ShowWindow (window, SW_SHOW);
+	// Windows gives the first call the show state of the process, and the server starts this one hidden.
+	if (!IsWindowVisible (window)) ShowWindow (window, SW_SHOW);
 	command ("front");
 	return true;
 }
