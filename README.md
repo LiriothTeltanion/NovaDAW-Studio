@@ -8,9 +8,11 @@ A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
 <p align="center"><a href="docs/GUIA.md">Guía en español</a> · <a href="#phone-tour">Phone tour</a> · <a href="#-one-minute-soundcheck">One-minute soundcheck</a> · <a href="#-inside-the-studio">Architecture</a> · <a href="CHANGELOG.md">Change log</a></p>
 
-[![The arrangement, chord lane and multicolour step sequencer in Nova DAW 0.3.0](docs/screens/arrange.jpg)](docs/screens/arrange.jpg)
+<p align="center"><a href="https://liriothteltanion.github.io/NovaDAW-Studio/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/demo-poster.jpg"><img src="docs/screens/demo.gif" width="100%" alt="Recorded demo: a synthwave pattern plays, four tom hits are added, then the piano roll and the mixer open"></picture></a></p>
 
 I built Nova DAW to move between a musical idea, a keyboard and a finished arrangement without leaving the same editing surface. The mixer, timeline, synthesizers, project format and export path are written in JavaScript. The browser handles audio processing through Web Audio and saves projects in IndexedDB.
+
+[![The arrangement, chord lane and multicolour step sequencer in Nova DAW 0.3.0](docs/screens/arrange.jpg)](docs/screens/arrange.jpg)
 
 ## 🎧 One-minute soundcheck
 
