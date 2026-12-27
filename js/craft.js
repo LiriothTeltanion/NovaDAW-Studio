@@ -43,7 +43,7 @@ export const MOD_VIA = ['', 'rueda', 'presion', 'fuerza', 'env'];
 export const MODS = 6;
 
 /** What «shape» is on each engine; engines that are not here have nothing of their own to move. */
-export const SHAPE_OF = { subtractive: 'Mezcla 1-2', neon: 'Segunda onda', pliegue: 'Forma', grave: 'Armónicos', prisma: 'Modulación', operador: 'Brillo FM', horizonte: 'Órbita', vocal: 'Tamaño' };
+export const SHAPE_OF = { subtractive: 'Mezcla 1-2', neon: 'Segunda onda', pliegue: 'Forma', grave: 'Armónicos', prisma: 'Modulación', operador: 'Brillo FM', vocal: 'Tamaño' };
 /** Engines whose sound can be doubled; the rest stack voices of their own. */
 export const DOUBLES = ['subtractive', 'prisma', 'guitar', 'pluck', 'vocal', 'grave', 'madera'];
 /** Engines that can play with the second engine. */
