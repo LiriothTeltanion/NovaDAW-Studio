@@ -14,6 +14,7 @@ import { compareVersion } from './compare.js';
 import { VERSION } from './news.js';
 import { ACCENTS, DENSITIES, THEMES } from './theme.js';
 import { STYLES } from '../styles.js';
+import { studioSounds, useStudioSounds } from '../library/bank.js';
 
 export async function saveSongFile(app) {
   try {
@@ -130,6 +131,8 @@ function scenes() {
 export function settingsDialog(app) {
   const body = el('div', 'settings');
   const d = dialog('Ajustes', body, { className: 'wide' });
+  let studio = 0;
+  studioSounds().then((n) => { if (n) { studio = n; draw(); } });
   const draw = async () => {
     const { ui } = app;
     const set = (patch) => { app.setUi(patch); draw(); };
@@ -150,6 +153,11 @@ export function settingsDialog(app) {
       checkbox({ label: 'Iconos ilustrados en las pistas', checked: ui.richIcons !== false, onChange: (v) => set({ richIcons: v }) }),
       checkbox({ label: 'Efecto cristal en paneles y menús', checked: ui.glass, onChange: (v) => set({ glass: v }) }),
       checkbox({ label: 'El arreglo sigue a la música mientras suena', checked: ui.follow, onChange: (v) => set({ follow: v }) }),
+      el('h3', '', 'Sonido'),
+      studio ? checkbox({ label: `Instrumentos grabados en calidad de estudio (24 bits sin pérdida, ${studio} instrumentos)`, checked: ui.studioSounds !== false, key: 'set-studio', onChange: (v) => { useStudioSounds(v); set({ studioSounds: v }); } }) : el('p', 'muted', 'Los instrumentos grabados suenan en la edición ligera (Opus). La edición sin pérdida viene con la app instalada.'),
+      studio ? el('p', 'muted', 'Tiene más fuerzas y más tomas por nota. Si el equipo va justo de memoria, desactívala.') : '',
+      el('div', 'row-wrap', button('Traer mis sonidos', () => { d.close(); app.run.ownLibrary(); }, { icon: 'folder' })),
+      el('p', 'muted', 'Las grabaciones de orquesta, guitarras y baterías son de dominio público (CC0). Sus autores: Versilian Studios y Karoryfer Samples. La lista completa está en docs/LIBRERIAS.md.'),
       el('h3', '', 'Guardado'),
       el('p', '', 'La canción se guarda sola en este navegador a cada cambio, y cada pocos minutos se añade una versión que puedes recuperar.'),
       storage,

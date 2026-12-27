@@ -46,6 +46,8 @@ export const ACTIONS = [
   ['export', 'Exportar', 'Ctrl+E', 'Canción'],
   ['importMidi', 'Traer un archivo MIDI', '', 'Canción'],
   ['importProject', 'Abrir un proyecto de FL Studio o Cubase', '', 'Canción'],
+  ['ownLibrary', 'Traer mis sonidos (SFZ o carpeta de grabaciones)', '', 'Canción'],
+  ['hum', 'Pasar un tarareo a notas', '', 'Canción'],
   ['versions', 'Versiones guardadas', '', 'Canción'],
   ['palette', 'Dónde está todo: buscar una opción', 'Ctrl+K', 'Canción'],
   ['settings', 'Ajustes', 'Comma', 'Canción'],

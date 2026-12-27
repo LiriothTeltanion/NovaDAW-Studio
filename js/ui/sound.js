@@ -3,6 +3,7 @@ import { mixEditor } from './mix-editor.js';
 import { asset } from '../assets.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS, synthOfEngine } from '../engines.js';
 import { libraryEntries, libraryEntry } from '../library/bank.js';
+import { FAMILIES } from '../library/presets.js';
 import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, MIC_SPEC, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
 import { applySound, balance, ENUM_NAMES, invent, KIT_NAMES, MACROS, macroValue, ownPreset, ownSound, ownSounds, saveOwn, setMacro, soundName, soundOptions, soundsOf, USES } from '../soundlab.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
@@ -37,8 +38,9 @@ const VOICES = {
 };
 
 /** Picture of an instrument, or a tile in its colour when it has none. */
-function instrumentArt(id, className) {
-  const { art, color } = SYNTHS[id];
+function instrumentArt(id, className, picture = null) {
+  const { color } = SYNTHS[id];
+  const art = picture ?? SYNTHS[id].art;
   const box = el('span', `inst-art ${className}`);
   box.style.setProperty('--c', color);
   if (art) {
@@ -48,6 +50,15 @@ function instrumentArt(id, className) {
     box.append(img);
   } else box.append(trackArt(ART[id] ?? 'synth', 30));
   return box;
+}
+
+/** Photo of a recorded kit. */
+const KIT_PHOTO = { 'percusion-latina': 'latina', 'bateria-marcha': 'marcha', 'bateria-oxido': 'oxido', 'bateria-salvaje': 'salvaje' };
+function kitPhoto(id) {
+  const img = document.createElement('img');
+  Object.assign(img, { src: asset(`art/synths/${KIT_PHOTO[id] ?? 'estudio2'}.webp`), alt: '', draggable: false, decoding: 'async' });
+  img.addEventListener('error', () => img.remove(), { once: true });
+  return img;
 }
 
 const MIC_NAMES = { cerca: 'Cercano', aire: 'Aéreo', sala: 'Sala' };
@@ -256,7 +267,7 @@ export function soundPanel(app) {
     const recordedAs = s.engine === 'library' ? libraryEntry(t.synth.lib) : null;
     const name = invented.get(t.id)?.name ?? sample ?? soundName(app.ui, t.preset) ?? recordedAs?.name ?? (vocal ? 'Voz guía' : 'Ajustado a mano');
     const macros = MACROS[s.engine].map((m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `mac:${i}`, title: `${m[0]}: arrastra arriba o abajo.`, onInput: (x) => app.live((p) => setMacro(trackOf(p, t.id), m, x)) }));
-    const box = el('section', 'inst-head', instrumentArt(id, 'wide'),
+    const box = el('section', 'inst-head', instrumentArt(id, 'wide', recordedAs?.family in FAMILIES && recordedAs.family !== 'tuyas' ? recordedAs.family : null),
       el('div', 'inst-text', el('h3', '', name), el('p', '', el('b', '', s.name), ` ${recordedAs?.desc ?? s.desc}`), recordedAs && articulations(t), !vocal && s.engine !== 'sampler' && !ownSound(app.ui, t.preset) && button('Guardar como mío', () => save(t), { className: 'btn small', icon: 'heart', key: 'snd-save' })),
       el('div', 'macros', ...macros), keyboard(t));
     box.setAttribute('aria-label', `Instrumento ${s.name}`);
@@ -321,7 +332,7 @@ export function soundPanel(app) {
       app.audition(t.id, 60, 0.9);
     };
     const fits = (entry) => (entry.pieces[t.kind] ? t.kind : Object.keys(entry.pieces).find((id) => entry.pieces[id].kind === t.kind) ?? Object.keys(entry.pieces)[0]);
-    const row = el('div', 'kits recorded', ...all.map((x) => button(x.name, () => use(x, fits(x)), { className: 'kit', art: t.kind, artSize: 34, pressed: kit === x.id, key: `rec:${x.id}`, title: x.desc })));
+    const row = el('div', 'kits recorded', ...all.map((x) => button(x.name, () => use(x, fits(x)), { className: 'kit photo', pressed: kit === x.id, key: `rec:${x.id}`, title: x.desc })).map((b, i) => { b.prepend(kitPhoto(all[i].id)); return b; }));
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', 'Baterías grabadas');
     const now = all.find((x) => x.id === kit);

@@ -26,6 +26,7 @@ export const PLACES = [
   ['Empezar y guardar', 'folder', [
     ['Estilos y plantillas', 'Carpeta › Empezar', 'genero reggaeton trap metal pop rock plantilla canciones abrir nueva', (a) => a.run.start()],
     ['Ideas para una canción', 'Carpeta › Ideas', 'inspiracion ia tema titulo', (a) => a.run.ideas()],
+    ['Abrir un proyecto de FL Studio o Cubase', 'Carpeta › Abrir proyecto', 'flp cpr importar', (a) => (a.run.importProject ?? a.run.open)()],
     ['Traer un archivo MIDI', 'Carpeta › Traer MIDI', 'importar midi mid', (a) => a.run.importMidi()],
     ['Guardar en un archivo', 'Carpeta › Guardar', 'novadaw copia', (a) => a.run.save()],
     ['Versiones y comparar', 'Carpeta › Versiones', 'historial recuperar anterior', (a) => a.run.versions()],
@@ -57,6 +58,8 @@ export const PLACES = [
   ]],
   ['Que te ayude a componer', 'spark', [
     ['Ritmo, bajo, acordes y melodía nuevos', 'Generar', 'beat ia inteligencia crear automatico', tab('generate'), 'gen-go'],
+    ['Orquesta alrededor de tu canción', 'Generar › Orquesta', 'cuerdas violines sinfonica epica cine arreglo orquestar', tab('generate'), 'orq-go'],
+    ['Pasar la canción a instrumentos grabados', 'Generar › Tocada de verdad', 'real banda bateria acustica humanizar', tab('generate'), 'band-go'],
     ['Letra con IA local', 'Generar › Letra', 'escribir letra ollama', tab('generate'), 'gen-write'],
     ['Música con IA local', 'Generar › Audio', 'suno ace cancion audio', tab('generate'), (r) => r.querySelector('[data-key="gen-audio"]') ?? r.querySelector('.gen-card:last-child')],
     ['Separar una canción en pistas', 'Generar › Audio', 'stems voz quitar separar', tab('generate'), (r) => r.querySelector('[data-key="gen-split"]') ?? r.querySelector('.gen-card:last-child')],
@@ -83,10 +86,12 @@ export const PLACES = [
     ['Secciones: verso, coro, puente', 'Arreglo › fila de arriba', 'estructura parte añadir', null, 'add-section'],
     ['Añadir una pista', 'Arreglo › Añadir pista', 'canal instrumento nuevo', null, 'add-track'],
     ['Patrones', 'Encima del panel de abajo', 'pattern a b c', onSynth('roll'), 'pat-new'],
+    ['Pasar un tarareo a notas', 'Clip de audio › clic derecho', 'audio midi voz silbido melodia convertir cantar', (a) => a.run.hum()],
     ['Convertir una pista en audio', 'Pista › tres puntos', 'congelar freeze bounce cpu', null, (r) => r.querySelector('[data-key^="more:"]')],
     ['Estirar un audio y ajustarlo al pulso', 'Clip de audio › doble clic', 'warp tempo stretch', null, (r) => r.querySelector('.clip.audio, [data-key^="more:"]')],
   ]],
   ['La app a tu gusto', 'gear', [
+    ['Calidad de los instrumentos grabados', 'Ajustes › Sonido', 'estudio sin perdida ligera memoria', (a) => a.run.settings()],
     ['Temas, colores y fondos', 'Ajustes', 'aspecto imagen cristal oscuro claro tamaño', (a) => a.run.settings()],
     ['Atajos de teclado', 'Ajustes › Atajos', 'teclas shortcuts', (a) => a.run.help()],
     ['Guía de diez minutos', 'Carpeta › Guía', 'ayuda empezar tutorial', (a) => a.run.guide()],
@@ -95,16 +100,18 @@ export const PLACES = [
 ];
 
 /** Scroll to a control and make it glow for a moment. */
-function light(target) {
-  requestAnimationFrame(() => setTimeout(() => {
+function light(target, tries = 0) {
+  setTimeout(() => {
     const found = typeof target === 'function' ? target(document) : document.querySelector(`[data-key="${target}"]`);
-    if (!found) return;
+    if (!found) { if (tries < 8) light(target, tries + 1); return; }
     const node = found.closest('.control, label') ?? found;
     node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
     node.classList.add('found');
     if (typeof found.focus === 'function') found.focus({ preventScroll: true });
     setTimeout(() => node.classList.remove('found'), 2600);
-  }, 60));
+    // Some panels draw themselves again when an answer arrives, and the lit control goes with the old drawing.
+    if (tries < 8) setTimeout(() => { if (!node.isConnected) light(target, 8); }, 700);
+  }, tries && tries < 8 ? 120 : 60);
 }
 export function goTo(app, [, , , go, target]) {
   go?.(app);

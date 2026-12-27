@@ -11,6 +11,7 @@ import { KIND_IDS, KINDS, trackLook } from '../tracks.js';
 import { clamp, clock, uid } from '../util.js';
 import { button, closeMenu, el, iconButton, menu, redraw, segmented, select, textField } from './controls.js';
 import { bounceDialog, restoreNotes } from './bounce.js';
+import { humDialog } from './hum.js';
 import { icon, trackArt } from './icons.js';
 import { isMidiFile, midiDialog } from './midi-import.js';
 import { chordLane, followTrack, writeMenu } from './chordlane.js';
@@ -109,6 +110,7 @@ export function timeline(app, root) {
     const others = Object.keys(app.project.patterns).filter((id) => id !== c.pattern && hasContent(app.project.patterns[id], c.track));
     menu(at, [
       { text: c.takes ? 'Ajustar la toma' : 'Editar el patrón', icon: 'pencil', hint: 'Intro', run: () => openClip(c) },
+      c.takes && { text: 'Pasar a notas (tarareo → instrumento)', icon: 'pencil', run: () => humDialog(app, c.id) },
       { text: 'Duplicar', icon: 'copy', run: app.run.duplicate },
       { text: c.mute ? 'Activar' : 'Silenciar', icon: 'wave', run: () => app.commit(c.mute ? 'Activar clips' : 'Silenciar clips', each((x) => { x.mute = !c.mute; })) },
       { text: 'Cortar aquí', icon: 'scissors', disabled: step <= c.start || step >= arrange.clipEnd(c), run: () => app.commit('Cortar clip', (p) => arrange.splitClip(p, c.id, step)) },

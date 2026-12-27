@@ -25,7 +25,7 @@ export const LIVE_TEMPLATES = [
       ['cb', 'bass', { name: 'Contrabajos', icon: 'strings', preset: 'lib:contrabajo', ...seat(0.5) }],
       ['hn', 'lead', { name: 'Trompas', icon: 'lead', preset: 'lib-metales-anchos', ...seat(-0.2, 0.4) }], ['tpt', 'lead', { name: 'Trompetas', preset: 'lib:trompeta', ...seat(0.2, 0.36) }],
       ['tbn', 'lead', { name: 'Trombones', preset: 'lib:trombon', ...seat(0.35) }], ['tuba', 'bass', { name: 'Tuba', preset: 'lib:tuba', ...seat(0.4) }],
-      ['harp', 'keys', { name: 'Arpa', preset: 'lib:arpa', ...seat(-0.6, 0.4) }], ['choir', 'pad', { name: 'Coro lejano', preset: 'nieblaCoro', mixer: { reverb: 0.5 } }],
+      ['harp', 'keys', { name: 'Arpa', preset: 'lib:arpa', ...seat(-0.6, 0.4) }], ['choir', 'pad', { name: 'Coro lejano', preset: 'nieblaCoro', mixer: { reverb: 0.5 } }], ['vox', 'mic', { name: 'Voz' }],
     ],
     patterns: {
       Intro: { prog: [0, 5, 3, 4], parts: { harp: { r: 'x-x-x-x-x-x-x-x-', d: [0, 4, 7, 9, 11, 9, 7, 4], o: 48, vel: 0.7, resetBar: true }, cb: { r: LONG, o: 24, vel: 0.7 }, vln1: { r: 'x-----------x---', d: [4, 3], o: 60, vel: 0.6 } } },
@@ -87,7 +87,7 @@ export const LIVE_TEMPLATES = [
     tracks: [
       ['snare', 'snare', { name: 'Tambor de camino', ...rec('bateria-marcha', null, { sala: 0.8 }), mixer: HALL }], ['kick', 'kick', { name: 'Bombo', ...rec('bateria-marcha', null, { sala: 1 }), mixer: HALL }], ['perc', 'perc', { name: 'Pandereta', ...rec('percusion-latina', 'pandereta'), mixer: { pan: 0.35, reverb: 0.2 } }], ['crash', 'crash', { name: 'Platos', ...rec('bateria-marcha'), mixer: HALL }],
       ['fl', 'lead', { name: 'Flauta', icon: 'flute', preset: 'lib:flauta', ...seat(-0.15, 0.36) }], ['oca', 'lead', { name: 'Ocarina', icon: 'flute', preset: 'lib:ocarina', ...seat(0.15, 0.4) }], ['ob', 'lead', { name: 'Oboe', preset: 'lib:oboe', ...seat(0.1) }], ['hn', 'lead', { name: 'Trompas', preset: 'lib-metales-anchos', ...seat(-0.25, 0.4) }], ['tpt', 'lead', { name: 'Trompetas', preset: 'lib:trompeta', ...seat(0.25) }],
-      ['harp', 'keys', { name: 'Arpa', preset: 'lib:arpa', ...seat(-0.5, 0.36) }], ['glock', 'bells', { name: 'Glockenspiel', preset: 'lib:glockenspiel', ...seat(0.4, 0.36) }], ['pizz', 'strings', { name: 'Pizzicato', preset: 'lib:violas', synth: { art: 'pizz' }, ...seat(0.2, 0.28) }], ['str', 'strings', { name: 'Cuerdas', preset: 'lib-cuerdas-epicas', ...seat(-0.1) }], ['vc', 'strings', { name: 'Chelos', preset: 'lib:chelos', ...seat(0.4) }], ['cb', 'bass', { name: 'Contrabajos', preset: 'lib:contrabajo', ...seat(0.5) }],
+      ['harp', 'keys', { name: 'Arpa', preset: 'lib:arpa', ...seat(-0.5, 0.36) }], ['glock', 'bells', { name: 'Glockenspiel', preset: 'lib:glockenspiel', ...seat(0.4, 0.36) }], ['pizz', 'strings', { name: 'Pizzicato', preset: 'lib:violas', synth: { art: 'pizz' }, ...seat(0.2, 0.28) }], ['str', 'strings', { name: 'Cuerdas', preset: 'lib-cuerdas-epicas', ...seat(-0.1) }], ['vc', 'strings', { name: 'Chelos', preset: 'lib:chelos', ...seat(0.4) }], ['cb', 'bass', { name: 'Contrabajos', preset: 'lib:contrabajo', ...seat(0.5) }], ['vox', 'mic', { name: 'Voz' }],
     ],
     patterns: {
       Intro: { prog: [0, 6, 3, 0], parts: { harp: { r: 'x-x-x-x-x-x-x-x-', d: [0, 2, 4, 7, 9, 7, 4, 2], o: 60, resetBar: true, vel: 0.7 }, oca: { r: '........x---x-x-', d: [4, 5, 6], o: 60, vel: 0.8 } } },

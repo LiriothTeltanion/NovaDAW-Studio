@@ -274,7 +274,8 @@ test('every template is a complete, playable song in its key', async () => {
     for (const pattern of Object.values(p.patterns)) {
       for (const [id, notes] of Object.entries(pattern.notes)) {
         assert.ok(notes.length, `${tpl.id}/${pattern.label}/${id}`);
-        const power = trackOf(p, id).synth.engine === 'guitar';
+        const { engine, lib } = trackOf(p, id).synth;
+        const power = engine === 'guitar' || ['solida', 'semihueca-brillante', 'hueca-oscura'].includes(lib);
         if (!power) for (const n of notes) assert.ok(inScale(n.pitch, p.key, p.mode), `${tpl.id}/${pattern.label}/${id} ${n.pitch}`);
       }
     }

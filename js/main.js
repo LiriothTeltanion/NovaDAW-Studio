@@ -1,5 +1,5 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
-import { fetchZones, prepareLibrary, warmUp, zonesReady } from './library/bank.js';
+import { fetchZones, prepareLibrary, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
 import { LOCAL_SERVER } from './runtime.js';
 import { legacySettings } from './profile.js';
@@ -26,6 +26,9 @@ import { timeline } from './ui/timeline.js';
 import { inspector } from './ui/inspector.js';
 import { dock, DOCK_TABS } from './ui/dock.js';
 import { paletteDialog } from './ui/finder.js';
+import { humDialog } from './ui/hum.js';
+import { ownLibraryDialog } from './ui/own-library.js';
+import { loadOwn } from './library/own.js';
 import { exportDialog, saveSongFile, settingsDialog, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
@@ -59,7 +62,7 @@ function loadUi() {
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
   };
   try {
     const current = localStorage.getItem(UI_KEY);
@@ -624,7 +627,15 @@ const run = {
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: () => settingsDialog(app), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   importMidi: () => pickMidi(app),
-  importProject: () => pickProject(app),
+  importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
+  hum: () => {
+    const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
+    if (clip) return humDialog(app, clip.id);
+    ui.dockTab = 'record';
+    ui.dockOpen = true;
+    app.refresh();
+    status('Graba primero tu tarareo en una pista de voz. Después vuelve aquí y lo paso a notas.', 'warn');
+  },
 };
 DOCK_TABS.forEach((t, i) => { run[`dock${i + 1}`] = () => setUi({ dockTab: t.id, dockOpen: !(ui.dockOpen && ui.dockTab === t.id && document.activeElement === document.body) }); });
 
@@ -753,6 +764,8 @@ addEventListener('drop', (e) => { const file = [...(e.dataTransfer?.files ?? [])
 
 async function boot() {
   applyTheme(ui);
+  useStudioSounds(ui.studioSounds !== false);
+  await Promise.race([loadOwn(SYNTH_PRESETS), new Promise((done) => setTimeout(done, 3000))]).catch(() => {});
   const crashed = localStorage.getItem(SESSION_KEY) === 'open';
   const stored = localStorage.getItem(KEY);
   project = readLocal(KEY);
