@@ -37,9 +37,14 @@ const fan = (count) => (count < 2 ? [0] : Array.from({ length: count }, (_, i) =
 function stack(v, make) {
   const { ctx, s, mix } = v;
   const count = Math.round(s.voices);
-  const out = ctx.createGain();
-  out.gain.value = 1.15 / Math.sqrt(count);
-  out.connect(mix);
+  const level = 1.15 / Math.sqrt(count);
+  let out = mix;
+  if (v.folds) v.scale = level;
+  else {
+    out = ctx.createGain();
+    out.gain.value = level;
+    out.connect(mix);
+  }
   // Three pan groups are enough for width and cost far less than one panner per oscillator.
   const buses = [-1, 0, 1].map((side) => {
     if (!side || s.width < 0.01) return out;
@@ -70,7 +75,7 @@ function neon(v) {
   stack(v, (bus, cents) => oscillator(v, freq, cents + (rand() - 0.5) * 3, bus, s.wave));
   if (s.oscMix > 0.02) {
     const g = v.ctx.createGain();
-    g.gain.value = s.oscMix * 0.8;
+    g.gain.value = (s.oscMix * 0.8) / (v.scale ?? 1);
     g.connect(v.mix);
     oscillator(v, freq * 2 ** (s.osc2Semi / 12), s.osc2Fine, g, s.wave2);
   }
@@ -85,6 +90,7 @@ function pliegue(v) {
     g.gain.setTargetAtTime(end ? s.morph : 1 - s.morph, time, s.morphTime / 3);
     return g;
   });
+  v.moves.morph = (x, at, glide) => fades.forEach((g, end) => g.gain.setTargetAtTime(end ? x : 1 - x, at, glide));
   const real = v.mix;
   fades.forEach((g, end) => {
     g.connect(real);
@@ -139,7 +145,7 @@ function grave(v) {
 
 // ---------- FM ----------
 
-function operatorPair(v, ratio, index, decay, hold, level) {
+function operatorPair(v, ratio, index, decay, hold, level, reach = null) {
   const { ctx, freq, time, mix } = v;
   const out = ctx.createGain();
   out.gain.value = level;
@@ -149,7 +155,7 @@ function operatorPair(v, ratio, index, decay, hold, level) {
   const swing = index * freq * ratio * 7;
   depth.gain.setValueAtTime(swing, time);
   depth.gain.setTargetAtTime(swing * hold, time, decay / 3);
-  depth.connect(carrier.frequency);
+  (reach ? depth.connect(reach) : depth).connect(carrier.frequency);
   oscillator(v, freq * ratio, -v.s.detune * 0.2, depth, 'sine');
 }
 function prisma(v) {
@@ -157,7 +163,13 @@ function prisma(v) {
   const force = 0.35 + 0.65 * vel; // harder notes are brighter
   // Very high notes get less modulation, which keeps them clean instead of harsh.
   const tame = clamp(1.4 - v.freq / 2400, 0.25, 1);
-  operatorPair(v, s.ratio, s.index * force * tame, s.indexDecay, s.indexHold, 1 - s.mix2 * 0.5);
+  // While automation moves the index, a gain of its own carries it: the envelope stays as it was.
+  const reach = s.moving?.includes('index') ? v.ctx.createGain() : null;
+  if (reach) {
+    reach.gain.value = s.index;
+    v.moves.index = (x, at, glide) => reach.gain.setTargetAtTime(x, at, glide);
+  }
+  operatorPair(v, s.ratio, (reach ? 1 : s.index) * force * tame, s.indexDecay, s.indexHold, 1 - s.mix2 * 0.5, reach);
   if (s.mix2 > 0.01) operatorPair(v, s.ratio2, s.mix2 * 0.4 * force * tame, 0.12, 0, s.mix2 * 0.6);
 }
 

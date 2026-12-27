@@ -1,5 +1,6 @@
 // Automation: draw how a knob moves along the current pattern.
-import { automationTargets, AUTO_DEFS, baseValue, denorm, MAX_STEPS, norm, parseTarget, patternSteps, STEPS_PER_BAR, trackOf } from '../project.js';
+import { heardWhen } from '../macros.js';
+import { automationTargets, autoName, baseValue, denorm, MAX_STEPS, norm, parseTarget, patternSteps, STEPS_PER_BAR, trackOf } from '../project.js';
 import { trackLook } from '../tracks.js';
 import { clamp } from '../util.js';
 import { button, el, fmt, redraw, select } from './controls.js';
@@ -176,14 +177,15 @@ export function autoPanel(app) {
       canvas.addEventListener('blur', draw);
       cursor = el('i', 'auto-cursor');
       cursor.hidden = true;
-      const { param } = parseTarget(id);
+      const { owner, param } = parseTarget(id);
+      const when = heardWhen(trackOf(app.project, owner), param);
       redraw(root,
         el('div', 'panel-bar',
           select({ label: 'Qué se mueve', className: 'inline', key: 'auto-target', options: [...groups].map(([g, options]) => ({ group: g, options })), value: id, onChange: (v) => app.setUi({ autoTarget: v }) }),
           ...Object.values(SHAPES).map((s) => button(s[0], () => shape(s), { className: 'btn small', key: `shape:${s[0]}` })),
           lane() && button('Quitar', () => app.commit('Quitar automatización', (q) => { const x = q.patterns[q.currentPattern]; x.automation = x.automation.filter((l) => l.target !== id); }), { className: 'btn small danger', icon: 'trash', key: 'auto-del' }),
           button(curveOf(app.project, id) ? 'Ver su curva' : 'Curva en la canción', () => showCurve(app, id), { className: 'btn small', icon: 'curve', key: 'auto-curve', title: 'Una línea con puntos a lo largo de toda la canción. Donde suene este patrón, manda lo dibujado aquí.' }),
-          el('span', 'spacer'), el('span', 'hint', lane() ? 'Arrastra para dibujar. La línea discontinua es el valor del mezclador.' : `Dibuja encima para mover «${AUTO_DEFS[param].label}» durante el patrón.`)),
+          el('span', 'spacer'), el('span', 'hint', [lane() ? `Arrastra para dibujar. La línea discontinua es el valor ${when ? 'del sonido' : 'del mezclador'}.` : `Dibuja encima para mover «${autoName(app.project, id)}» durante el patrón.`, when].filter(Boolean).join(' '))),
         used.length > 0 && el('div', 'row-wrap lanes', el('span', 'muted', 'En este patrón:'), ...used.map((l) => button(targets().find((t) => t.id === l.target)?.label ?? l.target, () => app.setUi({ autoTarget: l.target }), { className: 'chip', pressed: l.target === id, key: `lane:${l.target}` }))),
         el('div', 'auto-box', canvas, cursor));
       draw();

@@ -394,7 +394,8 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes } = 
     kill(at) {
       released = true;
       fadeOut(vca, at, 0.03);
-      stop(Math.max(at, start) + 0.08);
+      this.end = Math.max(at, start) + 0.08;
+      stop(this.end);
     },
   };
 }
@@ -607,11 +608,25 @@ function startVocal(ctx, s, midi, time, velocity, dest, syl) {
 /** Settings that also know the tempo, for the synth whose movements can follow it. */
 export const inTempo = (s, bpm) => (s.engine === 'horizonte' ? { ...s, bpm } : s);
 
+/** The slow oscillator of a sound, scaled for what it moves: cents, or its share of the level or the image. */
+export function voiceLfo(ctx, s, time, sources) {
+  const lfo = ctx.createOscillator();
+  lfo.type = s.lfoWave;
+  lfo.frequency.value = s.lfoRate;
+  const depth = ctx.createGain();
+  depth.gain.value = s.lfoDepth * ({ pitch: 100, amp: 0.5, pan: 1 }[s.lfoTarget] ?? 2400);
+  lfo.connect(depth);
+  lfo.start(time);
+  sources.push(lfo);
+  return depth;
+}
+
 /**
  * Start a synth voice and return a handle whose release(at) ends it.
  * @param {object} s synth settings
  * @param {number} midi pitch before the track's octave shift
- * @param {boolean} [lean] leave out the nodes this sound does not use (layers of a bigger sound)
+ * @param {boolean} [lean] a layer of a bigger sound: the same result with as few nodes as possible.
+ *   Constant gains are worked out beforehand, and whoever starts it connects its LFO (see horizonte.js).
  */
 export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null, lean = false) {
   if (s.engine === 'vocal') return startVocal(ctx, s, midi, time, velocity, dest, syl);
@@ -629,32 +644,38 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
   const peak = 0.2 * s.level * (1 - s.velSens + s.velSens * vel);
   const nodes = [];
 
-  const mix = ctx.createGain();
-  let pre = mix;
+  const whole = s.engine === 'horizonte';
+  const vcf = ctx.createBiquadFilter();
+  let mix = lean ? vcf : ctx.createGain();
+  let pre = lean ? null : mix;
+  let fixed = 1; // gains that the envelope applies in place of a node
   if (s.drive > 0.01) {
     const ws = shaper(ctx, s.drive);
-    const trim = ctx.createGain();
-    trim.gain.value = 1 - s.drive * 0.5;
-    mix.connect(ws).connect(trim);
-    pre = trim;
+    const trim = 1 - s.drive * 0.5;
+    if (lean) {
+      mix = pre = ws;
+      fixed = trim;
+    } else {
+      pre = ctx.createGain();
+      pre.gain.value = trim;
+      mix.connect(ws).connect(pre);
+    }
   }
 
-  const vcf = ctx.createBiquadFilter();
   vcf.type = s.filterType;
   vcf.Q.value = s.resonance;
+  if (lean || whole) vcf.Q.automationRate = vcf.gain.automationRate = 'k-rate';
   const top = Math.min(18000, s.cutoff * (1 + s.envAmount * 14));
   vcf.frequency.setValueAtTime(top, time);
   vcf.frequency.setTargetAtTime(s.cutoff, time, Math.max(0.01, s.filterDecay / 2));
 
   const vca = ctx.createGain();
-  vca.gain.setValueAtTime(0, time);
-  vca.gain.linearRampToValueAtTime(peak, time + attack);
-  vca.gain.setTargetAtTime(peak * s.sustain, time + attack, Math.max(0.005, s.decay / 3));
-
-  const uses = (target) => !lean || (s.lfoDepth > 0.001 && s.lfoTarget === target);
-  const trem = uses('amp') ? ctx.createGain() : null;
+  vca.gain.value = 0; // a voice silenced before it starts would otherwise open up fully for a moment
+  // Layers arrive in stereo and the LFO of a layer reaches its level together with the orbit.
+  const uses = (target) => !(lean || whole) || (s.lfoDepth > 0.001 && s.lfoTarget === target);
+  const trem = uses('amp') && !lean ? ctx.createGain() : null;
   const pan = uses('pan') ? ctx.createStereoPanner() : null;
-  [vcf, vca, trem, pan, dest].filter(Boolean).reduce((from, to) => from.connect(to), pre);
+  [pre, vcf, vca, trem, pan, dest].filter(Boolean).reduce((from, to) => from.connect(to));
 
   const oscs = [];
   const osc = (type, frequency, detune, level, panPos) => {
@@ -675,43 +696,49 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
     return o;
   };
   const own = NOVA_SOURCES[s.engine];
-  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, extra: (n) => nodes.push(n), onRelease: undefined, buffers };
-  if (s.engine === 'horizonte') {
+  // Without saturation a stack can leave its level to the envelope: what joins it later is divided by `scale`.
+  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, tune: (n) => oscs.push(n), extra: (n) => nodes.push(n), onRelease: undefined, moves: {}, buffers, folds: lean && mix === vcf, scale: 1 };
+  if (whole) {
     // Its layers bring their own filters: this one can move in steps of 3 ms, far cheaper and not audible.
     vcf.frequency.automationRate = vcf.detune.automationRate = 'k-rate';
-    horizonte(source, startVoice);
+    horizonte(source, startVoice, voiceLfo);
   } else if (own) own(source);
   else {
     osc(s.wave, freq, -s.detune / 2, 1 - s.oscMix * 0.9, -s.width);
     osc(s.wave2, freq * 2 ** (s.osc2Semi / 12), s.detune / 2 + s.osc2Fine, 0.1 + s.oscMix * 0.9, s.width);
   }
-  if (s.sub > 0.01) osc('sine', freq / 2, 0, s.sub, 0);
+  if (s.sub > 0.01) osc('sine', freq / 2, 0, s.sub / source.scale, 0);
   if (s.noise > 0.01) {
     const n = noiseSource(ctx, time, 30, true);
     const g = ctx.createGain();
-    g.gain.value = s.noise * 0.6;
+    g.gain.value = (s.noise * 0.6) / source.scale;
     n.connect(g).connect(mix);
     nodes.push(n);
   }
+  const crest = peak * fixed * source.scale;
+  vca.gain.setValueAtTime(0, time);
+  vca.gain.linearRampToValueAtTime(crest, time + attack);
+  vca.gain.setTargetAtTime(crest * s.sustain, time + attack, Math.max(0.005, s.decay / 3));
 
-  if (s.lfoDepth > 0.001) {
-    const lfo = ctx.createOscillator();
-    lfo.type = s.lfoWave;
-    lfo.frequency.value = s.lfoRate;
-    const depth = ctx.createGain();
-    lfo.connect(depth);
+  if (s.lfoDepth > 0.001 && !lean) {
+    const depth = voiceLfo(ctx, s, time, nodes);
     switch (s.lfoTarget) {
-      case 'pitch': depth.gain.value = s.lfoDepth * 100; oscs.forEach((o) => depth.connect(o.detune)); break;
-      case 'amp': depth.gain.value = s.lfoDepth * 0.5; trem.gain.value = 1 - s.lfoDepth * 0.5; depth.connect(trem.gain); break;
-      case 'pan': depth.gain.value = s.lfoDepth; depth.connect(pan.pan); break;
-      default: depth.gain.value = s.lfoDepth * 2400; depth.connect(vcf.detune); break;
+      case 'pitch': oscs.forEach((o) => depth.connect(o.detune)); break;
+      case 'amp': trem.gain.value = 1 - s.lfoDepth * 0.5; depth.connect(trem.gain); break;
+      case 'pan': depth.connect(pan.pan); break;
+      default: depth.connect(vcf.detune); break;
     }
-    lfo.start(time);
-    nodes.push(lfo);
   }
 
   const voice = voiceHandle(vca.gain, nodes, time, release, { onRelease: source.onRelease, tuned: oscs });
-  voice.parts = { vcf, tuned: oscs };
+  voice.parts = { vcf, tuned: oscs, pan, out: pan ?? trem ?? vca };
+  // What automation can change while the note sounds: value, time and glide in seconds.
+  voice.moves = {
+    // Through the detune, so that the envelope of the filter keeps its shape.
+    cutoff: (x, at, glide) => vcf.detune.setTargetAtTime(1200 * Math.log2(x / s.cutoff), at, glide),
+    resonance: (x, at, glide) => vcf.Q.setTargetAtTime(x, at, glide),
+    ...source.moves,
+  };
   return voice;
 }
 

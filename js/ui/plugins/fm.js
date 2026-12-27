@@ -4,7 +4,8 @@ import { asset } from '../../assets.js';
 import { SYNTHS } from '../../engines.js';
 import { CORNERS, hertz } from '../../horizonte.js';
 import { algorithmOf, ALGORITHMS, applyAlgorithm, OP_SPEC, OPS } from '../../operador.js';
-import { MACROS, macroValue, setMacro } from '../../soundlab.js';
+import { MACROS, macroValue } from '../../soundlab.js';
+import { turnMacro } from '../../macros.js';
 import { clamp } from '../../util.js';
 import { routingDrawing, routingText } from '../algorithm.js';
 import { button, draggable, el, fmt, knob, nudge, redraw } from '../controls.js';
@@ -44,7 +45,7 @@ function frame(id, ctx, { draw, label, hint, over, side, editor }) {
     frame: screen.frame,
     render() {
       const t = track();
-      const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => setMacro(y, m, x)) });
+      const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => turnMacro(y, m, x)) });
       redraw(macros, MACROS[id].map(macro), app.panels.dock.sound.actions(t));
       redraw(own, ...side(t));
       if (extra.open) redraw(more, el('div', `editor editor-${id}`, ...editor(app, t.id)), el('div', 'groups', ...app.panels.dock.sound.details(t)));

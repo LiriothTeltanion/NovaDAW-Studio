@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 · 2026-12-28
+
+- Show the window of a VST3 plugin when the local server was started hidden. The window was open but invisible.
+- Draw and record the 44 large controls of the built-in synthesizers as automation. The panel says which ones move inside a sounding note and which change with the next one.
+- Freeze a track to audio with one click and unfreeze it without losing a note. When playback drops out, suggest freezing the heaviest track.
+- Make Horizonte about 20% lighter on average and remove a click when a late layer was released early.
+
 ## 0.5.1 · 2026-12-28
 
 - Fix the local server closing when the page was reloaded while it was sending the audio of a VST3 plugin. A test reproduces it.

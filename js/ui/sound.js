@@ -5,8 +5,9 @@ import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS, synthOfEngine } from '../engines.js'
 import { libraryEntries, libraryEntry } from '../library/bank.js';
 import { FAMILIES } from '../library/presets.js';
 import { micField, MICS_SPEC, movableMics, putKit, roomRecorded } from '../drumkit.js';
+import { turnMacro } from '../macros.js';
 import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
-import { applySound, balance, ENUM_NAMES, invent, KIT_NAMES, MACROS, macroValue, ownPreset, ownSound, ownSounds, saveOwn, setMacro, soundName, soundOptions, soundsOf, USES } from '../soundlab.js';
+import { applySound, balance, ENUM_NAMES, invent, KIT_NAMES, MACROS, macroValue, ownPreset, ownSound, ownSounds, saveOwn, soundName, soundOptions, soundsOf, USES } from '../soundlab.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
 import { trackLook } from '../tracks.js';
 import { midiToName } from '../util.js';
@@ -283,7 +284,7 @@ export function soundPanel(app) {
     const sample = s.engine === 'sampler' ? app.project.pool.find((x) => x.id === t.synth.sample)?.name : null;
     const recordedAs = s.engine === 'library' ? libraryEntry(t.synth.lib) : null;
     const name = invented.get(t.id)?.name ?? sample ?? soundName(app.ui, t.preset) ?? recordedAs?.name ?? (vocal ? 'Voz guía' : 'Ajustado a mano');
-    const macros = MACROS[s.engine].map((m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `mac:${i}`, title: `${m[0]}: arrastra arriba o abajo.`, onInput: (x) => app.live((p) => setMacro(trackOf(p, t.id), m, x)) }));
+    const macros = MACROS[s.engine].map((m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `mac:${i}`, title: `${m[0]}: arrastra arriba o abajo.`, onInput: (x) => app.live((p) => turnMacro(trackOf(p, t.id), m, x)) }));
     const box = el('section', 'inst-head', instrumentArt(id, 'wide', recordedAs?.family in FAMILIES && recordedAs.family !== 'tuyas' ? recordedAs.family : null),
       el('div', 'inst-text', el('h3', '', name), el('p', '', el('b', '', s.name), ` ${recordedAs?.desc ?? s.desc}`), recordedAs && articulations(t), !vocal && s.engine !== 'sampler' && !ownSound(app.ui, t.preset) && button('Guardar como mío', () => save(t), { className: 'btn small', icon: 'heart', key: 'snd-save' })),
       el('div', 'macros', ...macros), keyboard(t));

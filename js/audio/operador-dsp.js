@@ -153,21 +153,25 @@ export class OperatorVoice {
     plan.ops.forEach((op, i) => { if (op.out > 0) visit(i); });
     const order = this.sort(reach);
     // Notes whose sidebands stay low need no oversampling: half the work, same sound.
-    const limit = this.limits(order);
+    this.order = order;
+    const limit = this.limits(order, plan.room);
+    const link = plan.room ? this.limits(order).link : limit.link;
     this.over = limit.width < sampleRate * 0.4 ? 1 : 2;
     this.rate = sampleRate * this.over;
     this.ops = order.map((i) => {
       const op = plan.ops[i];
       const noise = op.wave === 'ruido';
       return {
-        i, op, noise, table: table(op.wave, limit.top[i]), env: new Envelope(op, op.l[3] > 0 ? op.l[3] : 0), amp: 0, next: 0,
+        i, op, noise, table: table(op.wave, limit.top[i]), env: new Envelope(op, op.l[3] > 0 ? op.l[3] : 0), amp: 0, next: 0, x: -1, gain: 0,
         from: [], by: [], loop: plan.swing[i][i] * 0.5 * limit.loop[i] * SIZE,
         left: op.out * Math.cos(((op.pan + 1) * Math.PI) / 4) * Math.SQRT2, right: op.out * Math.sin(((op.pan + 1) * Math.PI) / 4) * Math.SQRT2,
       };
     });
     this.ops.forEach((o) => {
-      for (const a of this.ops) if (a !== o && plan.swing[a.i][o.i] > 0) { o.from.push(a.i); o.by.push(plan.swing[a.i][o.i] * limit.link[o.i] * SIZE / (o.noise ? NOISE_CYCLES : 1)); }
+      for (const a of this.ops) if (a !== o && plan.swing[a.i][o.i] > 0) { o.from.push(a.i); o.by.push(plan.swing[a.i][o.i] * link[o.i] * SIZE / (o.noise ? NOISE_CYCLES : 1)); }
     });
+    this.aim = 1; // modulation asked for by automation, times the one it started with
+    this.reach = 1; // and the one it has
     this.stack = Array.from({ length: n }, (_, v) => {
       const x = n < 2 ? 0 : (v / (n - 1)) * 2 - 1;
       return {
@@ -214,8 +218,9 @@ export class OperatorVoice {
    * everything up to one and a half times the output rate; a note gives up index only beyond that.
    * `top` is the number of harmonics each wave may keep, `width` the highest frequency of the note.
    */
-  limits(order) {
-    const { ops, swing } = this.plan;
+  limits(order, room = 1) {
+    const { ops } = this.plan;
+    const swing = room === 1 ? this.plan.swing : this.plan.swing.map((row, a) => row.map((x, b) => (a === b ? x : x * room)));
     const ceiling = this.sr * 1.4;
     const slope = new Array(OPS).fill(0);
     const width = new Array(OPS).fill(0);
@@ -245,6 +250,14 @@ export class OperatorVoice {
       width[i] = top[i] * reachOf(link[i]) + fed * 40;
     }
     return { link, loop, top, width: Math.max(0, ...width) };
+  }
+
+  /** Glide towards the modulation that automation asks for, within what fits without folding back. */
+  turn() {
+    const next = this.reach + (this.aim - this.reach) * 0.25;
+    this.reach = Math.abs(next - this.aim) < 1e-4 ? this.aim : next;
+    const { link } = this.limits(this.order, this.reach);
+    for (const o of this.ops) o.by = o.from.map((a) => this.plan.swing[a][o.i] * this.reach * link[o.i] * SIZE / (o.noise ? NOISE_CYCLES : 1));
   }
 
   release() {
@@ -277,6 +290,7 @@ export class OperatorVoice {
     const { mixL, mixR, lineL, lineR, stereo } = this;
     mixL.fill(0);
     if (stereo) mixR.fill(0);
+    if (this.aim !== this.reach) this.turn();
     if (!this.silent) {
       const dt = BLOCK / this.sr;
       const wobble = this.lfo(dt);
@@ -287,7 +301,11 @@ export class OperatorVoice {
       let heard = false;
       for (const o of this.ops) {
         const x = o.env.step(dt);
-        o.next = levelGain(x) * o.op.gain * (dip ? 1 - dip * o.op.ams : 1);
+        if (x !== o.x) { // held levels cost nothing
+          o.x = x;
+          o.gain = levelGain(x) * o.op.gain;
+        }
+        o.next = dip ? o.gain * (1 - dip * o.op.ams) : o.gain;
         if (o.op.out > 0 && (o.next > 0 || o.amp > 0 || o.env.stage < 2.5 || o.env.l[3] > 0)) heard = true;
       }
       this.silent = !heard;
@@ -321,6 +339,15 @@ export class OperatorVoice {
       const grow = (o.next - o.amp) / n;
       let phase = voice.phase[i] + SAFE;
       let amp = o.amp;
+      if (amp === 0 && o.next === 0) { // an operator that has died away only keeps its place
+        if (!o.quiet) out.fill(0);
+        o.quiet = true;
+        phase += step * n;
+        voice.phase[i] = phase - Math.floor(phase / SIZE) * SIZE;
+        voice.last[i] = voice.prev[i] = 0;
+        continue;
+      }
+      o.quiet = false;
       let mod = from.length ? buses[from[0]] : this.nothing;
       let g = from.length ? by[0] : 0;
       if (from.length > 1) {
@@ -358,7 +385,7 @@ export class OperatorVoice {
           out[k] = (a + (x - j) * (wave[(j & MASK) + 1] - a)) * amp;
         }
       }
-      voice.phase[i] = phase % SIZE;
+      voice.phase[i] = phase - Math.floor(phase / SIZE) * SIZE;
       if (!(o.op.out > 0)) continue;
       const left = this.gain * o.left * (stereo ? voice.left : 1);
       for (let k = 0; k < n; k++) mixL[k] += out[k] * left;
@@ -394,7 +421,7 @@ export class OperatorVoice {
       mixL[k] += l * this.gain * (stereo ? voice.left : 1);
       if (stereo) mixR[k] += r * this.gain * voice.right;
     }
-    for (let i = 0; i < OPS; i++) phase[i] %= SIZE;
+    for (let i = 0; i < OPS; i++) phase[i] -= Math.floor(phase[i] / SIZE) * SIZE;
   }
 
   decimate(line, out) {

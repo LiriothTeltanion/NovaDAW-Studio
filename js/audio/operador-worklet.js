@@ -6,6 +6,7 @@ class OperadorNote extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
       { name: 'detune', defaultValue: 0, automationRate: 'k-rate' },
+      { name: 'index', defaultValue: 1, automationRate: 'k-rate' }, // times the modulation it started with
       { name: 'phase', defaultValue: 0, automationRate: 'a-rate' }, // 0 held · 1 released · 2 over
     ];
   }
@@ -16,12 +17,13 @@ class OperadorNote extends AudioWorkletProcessor {
     this.start = Math.round(start * sampleRate);
   }
 
-  process(_, [[left, right]], { detune, phase }) {
+  process(_, [[left, right]], { detune, index, phase }) {
     const size = left.length;
     let i = this.start - currentFrame;
     if (i >= size) return true;
     if (i < 0) i = 0;
     this.voice.bend = detune[0];
+    this.voice.aim = index[0];
     const last = phase[phase.length - 1];
     if (phase[0] >= 2 || this.voice.finished) return false;
     if (last < 1 || this.voice.released) this.voice.render(left, right, i, size - i);
