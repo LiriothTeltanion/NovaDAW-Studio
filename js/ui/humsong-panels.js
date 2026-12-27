@@ -69,7 +69,7 @@ export function voicePanel(c) {
         return b;
       })), s.tune || s.beat ? button('Empezar de cero', () => c.fresh(), { className: 'btn small', icon: 'undo', key: 'hs-fresh' }) : el('p', 'muted', 'Puedes hacer las dos cosas: primero la melodía y luego su ritmo.')),
     card('Cómo entras', '', count, el('p', 'muted', s.count ? 'La cuenta suena por tus altavoces y fija el tempo: cántale encima.' : 'Sin cuenta ni metrónomo. Encuentro el tempo escuchando tus notas.')),
-    card('O trae algo que ya tienes', 'hs-bring', el('div', 'hs-line', files), list))] };
+    card('O trae algo que ya tienes', 'hs-bring', el('div', 'hs-line', files, el('span', 'muted', 'Una voz sola, hasta 90 segundos')), list))] };
 }
 
 function tempoButtons(value, onChange, key) {
