@@ -1,6 +1,7 @@
 // Start: a gallery of styles, a deck of song ideas, the library and an empty song.
 import { asset } from '../assets.js';
 import { createBlankProject, findGenre, generateFromGenre } from '../genres.js';
+import { DEMO } from '../demo.js';
 import { IDEAS } from '../ideas.js';
 import { askIdea } from '../ollama.js';
 import { createEmptyProject, lyricText, normalizeProject } from '../project.js';
@@ -13,7 +14,7 @@ import { KEY_LETTERS, keyLabel, MODES } from '../theory.js';
 import { button, checkbox, dialog, el, segmented, select } from './controls.js';
 import { filePicker } from './files.js';
 import { MIDI_ACCEPT, midiDialog } from './midi-import.js';
-import { trackArt } from './icons.js';
+import { icon, trackArt } from './icons.js';
 import { isProjectFile, PROJECT_ACCEPT, projectDialog } from './project-import.js';
 
 const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -84,15 +85,18 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
   function pick(s, focus = true) {
     app.preview(null);
     Object.assign(state, { chosen: s, bpm: null, key: null });
-    for (const card of grid.children) card.setAttribute('aria-pressed', String(card.dataset.key === s.id));
+    for (const card of grid.querySelectorAll('.style-card')) card.setAttribute('aria-pressed', String(card.dataset.key === s.id));
     drawHero();
     if (focus) grid.querySelector(`[data-key="${s.id}"]`)?.focus();
   }
 
+  const demo = button('', () => { d.close(); app.run.demo(); }, { className: 'demo-card', key: 'demo', label: `Abrir la canción de demostración: ${DEMO.name}` });
+  demo.append(picture('art/covers/demo.webp', 'demo-art'), el('span', 'demo-text', el('small', '', 'Canción de demostración, 2:35'), el('strong', '', DEMO.name), el('span', '', DEMO.desc)), el('span', 'btn', icon('play'), 'Abrir'));
+
   function drawGrid() {
     const words = fold(state.query).split(/\s+/).filter(Boolean);
     const list = STYLES.filter((s) => (words.length ? words.every((w) => fold(`${s.name} ${s.desc} ${FAMILIES.find((f) => f.id === s.family)?.name}`).includes(w)) : state.family === 'tpl' ? s.template : s.family === state.family));
-    grid.replaceChildren(...list.map((s) => {
+    grid.replaceChildren(!words.length && state.family === 'tpl' ? demo : '', ...list.map((s) => {
       const b = button('', () => pick(s), { className: 'style-card', pressed: s.id === state.chosen.id, key: s.id, label: `${s.name}${s.template && state.family !== 'tpl' ? ', canción completa' : ''}. ${s.desc}` });
       b.style.setProperty('--c', s.color);
       b.append(picture(s.cover, 'style-cover'), el('strong', '', s.name), el('small', '', `${s.bpm} BPM${s.template ? ' · completa' : ''}`));

@@ -106,7 +106,8 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
 
 /* ---------- movement ---------- */
 [data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { animation: none !important; transition: none !important; }
-[data-pulse="on"] body::before { filter: brightness(calc(1 + var(--pulse, 0) * .5)); }
+/* It sits above the panels: anything that moves behind frosted glass makes every panel blur again on each frame. */
+.scene-pulse { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; will-change: opacity; background: linear-gradient(var(--accent), transparent 9%, transparent 91%, var(--accent)), linear-gradient(90deg, var(--accent), transparent 5%, transparent 95%, var(--accent)); }
 
 @media (max-width: 1500px) { .workspaces .chip:nth-child(n+4) { display: none; } }
 @media (max-width: 1180px) { .workspaces { display: none; } }
@@ -228,3 +229,38 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
 .plugin-bottom .plugin-keys { padding: 8px 16px 14px; }
 .plugin-side .plugin-controls { max-width: 350px; margin-inline: auto; }
 .plugin-side .plugin-controls .knob { width: 140px; }
+
+/* The demonstration song, first thing in the gallery. */
+.demo-card { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 18px; width: 100%; min-height: 104px; padding: 14px 18px; border: 1px solid rgb(255 180 120 / .4); border-radius: 14px; background: #0d0a18; color: #fff; text-align: left; cursor: pointer; flex: none; }
+.demo-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(8 5 16 / .88), rgb(8 5 16 / .5) 60%, rgb(8 5 16 / .15)); }
+.demo-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; transition: transform .6s ease; }
+.demo-card:hover .demo-art, .demo-card:focus-visible .demo-art { transform: scale(1.04); }
+.demo-text { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.demo-text strong { font-size: 1.35em; line-height: 1.15; }
+.demo-text small { color: #ffc493; font-weight: 600; }
+.demo-text > span { max-width: 62ch; color: #e6e0f2; }
+.demo-card .btn { flex: none; }
+@media (max-width: 620px) { .demo-card { flex-wrap: wrap; } .demo-text { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { .demo-art { transition: none; } }
+.style-grid > .demo-card { grid-column: 1 / -1; min-height: 132px; margin-bottom: 2px; }
+/* On a phone an instrument takes the whole screen instead of floating. */
+@media (max-width: 700px) {
+  .plugin { inset: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none; max-height: none; border: 0; border-radius: 0; resize: none; transform: none !important; }
+  .plugin-body { overflow: auto; }
+  .plugin-side .plugin-controls .knob { width: 130px; }
+}
+.theme-cards { flex-wrap: wrap; }
+@media (max-width: 700px) { .theme-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .theme-cards .theme-card { width: auto; min-width: 0; } }
+/* Cards keep their full height: the gallery scrolls instead of squeezing the names away. */
+.style-grid { grid-auto-rows: max-content; }
+.demo-card .btn { padding: 8px 14px; border-radius: 9px; background: rgb(12 8 22 / .72); border: 1px solid rgb(255 255 255 / .28); color: #fff; }
+.demo-art { object-position: 50% 45%; }
+@media (max-width: 700px) {
+  .plugin-id small { display: none; }
+  .plugin-sound { min-width: 0; flex: 1; }
+  .plugin-sound select { width: 100%; max-width: none; min-width: 0; }
+  .options .opt-control, .options .opt { min-width: 0; }
+  .options-page { min-width: 0; overflow-x: hidden; }
+  .opt-control .theme-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) { .options { grid-template-columns: minmax(0, 1fr); } .options-left { min-width: 0; } .options-side { overflow-x: auto; } .options-main { min-width: 0; overflow-x: hidden; } }

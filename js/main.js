@@ -1,4 +1,5 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
+import { createDemo, DEMO } from './demo.js';
 import { SYNTH_PRESETS } from './genres.js';
 import { fetchZones, prepareLibrary, setLibraryMemory, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
@@ -440,10 +441,21 @@ function peakOf(analyser) {
 const bins = new Uint8Array(1024);
 const tall = new Float32Array(32);
 let pulse = 0;
+let lag = 16;
+let lastPaint = 0;
+let tired = false;
+/** Light over the scene that follows the kick. A layer of its own, so only its opacity changes. */
+const glow = Object.assign(document.createElement('div'), { className: 'scene-pulse', hidden: true });
+document.body.prepend(glow);
 function paintSpectrum() {
   const still = document.documentElement.dataset.motion;
-  const beat = ui.scenePulse && still === 'full';
-  document.documentElement.dataset.pulse = beat ? 'on' : 'off';
+  // Computers without a graphics card cannot redraw the whole window sixty times a second: the light gives way first.
+  const now = performance.now();
+  if (now - lastPaint < 250) lag = lag * 0.98 + (now - lastPaint) * 0.02;
+  lastPaint = now;
+  if (lag > 24) tired = true;
+  const beat = ui.scenePulse && still === 'full' && !tired;
+  if (glow.hidden === beat) glow.hidden = !beat;
   spectrum.hidden = !ui.spectrum;
   if (still === 'off' || (!ui.spectrum && !beat)) return 0;
   const { analyser } = audio.graph;
@@ -451,7 +463,7 @@ function paintSpectrum() {
   const low = Math.max(bins[2], bins[3], bins[4]) / 255;
   if (beat) {
     pulse = Math.max(low > 0.72 ? (low - 0.72) * 3 : 0, pulse * 0.88);
-    document.documentElement.style.setProperty('--pulse', pulse.toFixed(3));
+    glow.style.opacity = (pulse * 0.5).toFixed(3);
   }
   if (!ui.spectrum) return 0;
   const g = spectrum.getContext('2d');
@@ -682,6 +694,8 @@ const run = {
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
+  // The song that was open stays in the library, like with any other start.
+  demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
   importMidi: () => pickMidi(app),
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   hum: () => {

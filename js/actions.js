@@ -58,6 +58,7 @@ export const ACTIONS = [
   ['news', 'Novedades', '', 'Canción'],
   ['guide', 'Guía de diez minutos', '', 'Canción'],
   ['feedback', 'Tu opinión', '', 'Canción'],
+  ['demo', 'Abrir la canción de demostración', '', 'Canción'],
 ].map(([id, name, combo, group]) => ({ id, name, combo, group }));
 
 const NAMES = { Space: 'Espacio', Home: 'Inicio', End: 'Fin', Delete: 'Supr', Equal: '+', Minus: '−', Comma: ',', Period: '.', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Intro', Escape: 'Esc', Backquote: 'º' };
