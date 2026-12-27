@@ -15,6 +15,9 @@ const FIGURES = {
   archtop: ['bajos', 158, 529, 197, 481, 1.02], marimba: ['bajos', 532, 649, 466, 266, 0.76], vibrafono: ['bajos', 1054, 642, 451, 275, 0.76],
   xilofono: ['mundo', 22, 103, 465, 335, 0.78], glockenspiel: ['mundo', 529, 164, 475, 201, 0.44], campanas: ['mundo', 1125, 17, 333, 466, 1.12],
   kalimba: ['mundo', 93, 561, 319, 419, 0.66], erhu: ['mundo', 688, 521, 168, 487, 0.94], citara: ['mundo', 1031, 663, 494, 243, 0.62],
+  zither: ['propias', 26, 150, 458, 260, 0.6], 'dan-tranh': ['propias', 536, 178, 464, 228, 0.6], 'bajo-pua': ['propias', 1210, 12, 148, 480, 1.06],
+  'bajo-rugido': ['propias', 165, 523, 186, 478, 1.06], 'bajo-clasico': ['propias', 680, 528, 176, 473, 1.04], 'hueca-oscura': ['propias', 1181, 528, 197, 474, 1.02],
+  violas: ['secciones', 72, 70, 370, 369, 0.82], chelos: ['secciones', 580, 30, 376, 437, 1.02],
   'mic-lapiz': ['micros', 1189, 24, 69, 452, 1], 'mic-caja': ['micros', 226, 24, 114, 459, 1], 'mic-bombo': ['micros', 544, 32, 436, 450, 1], 'mic-par': ['micros', 1189, 24, 192, 452, 1],
   'mic-sala': ['micros', 116, 530, 292, 464, 1], 'mic-cinta': ['micros', 649, 528, 227, 470, 1], ocarina: ['micros', 1040, 608, 459, 302, 0.42],
 };
@@ -23,8 +26,7 @@ const ratio = (f) => f[3] / f[4];
 
 /** Recording of the library → its photograph. A recording that is missing here takes the one of its family. */
 const OF_INSTRUMENT = {
-  violas: 'viola', chelos: 'chelo', 'saxo-alto': 'saxo-alto', 'semihueca-brillante': 'semihueca', 'hueca-oscura': 'archtop', 'arpa-jazz': 'archtop',
-  'bajo-pua': 'bajo-vintage', 'bajo-rugido': 'bajo-moderno', 'bajo-clasico': 'bajo-vintage', 'dan-tranh': 'citara',
+  'semihueca-brillante': 'semihueca', 'arpa-jazz': 'archtop', citara: 'zither',
 };
 const OF_FAMILY = { cuerdas: 'violines', maderas: 'clarinete', metales: 'trompeta', teclas: 'piano', guitarras: 'solida', bajos: 'bajo-vintage', laminas: 'marimba', percusion: 'timbales', mundo: 'kalimba' };
 export const figureOf = (entry) => OF_INSTRUMENT[entry?.id] ?? (FIGURES[entry?.id] ? entry.id : OF_FAMILY[entry?.family] ?? 'piano');
