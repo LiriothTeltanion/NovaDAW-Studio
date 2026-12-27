@@ -1,4 +1,4 @@
-// The plugin's own window, with notes in real time.
+// A plugin that stays loaded: notes in real time, and its own window when somebody asks for it.
 // Standard input: the job, then one command per line. Standard output: JSON lines.
 // File descriptor 3: interleaved stereo 32-bit float audio. The browser plays it; nothing here opens a device.
 #include "common.h"
@@ -15,6 +15,7 @@
 #include <io.h>
 #include <sstream>
 #include <thread>
+#include <utility>
 #include <xmmintrin.h>
 
 using namespace Steinberg;
@@ -40,7 +41,7 @@ struct Live {
 	IPtr<IPlugView> view;
 	Frame frame;
 	HWND window = nullptr, messages = nullptr;
-	bool sizing = false, dirty = false, closing = false;
+	bool sizing = false, dirty = false;
 	std::atomic<bool> stop {false}, playing {false};
 	std::mutex lock;
 	std::deque<std::string> commands; // for the window thread
@@ -53,8 +54,10 @@ struct Live {
 	void command (const std::string& line);
 	void tick ();
 	void save (const std::string& path, const std::string& tag);
-	bool open ();
-	void close ();
+	void prepare ();
+	bool attach ();
+	void show ();
+	void hide ();
 	void fit (int width, int height);
 };
 
@@ -89,7 +92,7 @@ LRESULT CALLBACK onWindow (HWND w, UINT message, WPARAM wp, LPARAM lp)
 {
 	if (self && w == self->window) switch (message) {
 		case WM_CLOSE:
-			self->close ();
+			self->hide ();
 			return 0;
 		case WM_ERASEBKGND:
 			return 1;
@@ -222,8 +225,13 @@ void Live::save (const std::string& path, const std::string& tag)
 
 void Live::command (const std::string& line)
 {
-	if (line == "close") close ();
-	else if (line == "front") {
+	if (line == "quit") {
+		hide ();
+		stop = true;
+		PostQuitMessage (0);
+	} else if (line == "hide") hide ();
+	else if (line == "show") show ();
+	else if (line == "front" && window) {
 		if (IsIconic (window)) ShowWindow (window, SW_RESTORE);
 		SetWindowPos (window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 		SetWindowPos (window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
@@ -243,17 +251,37 @@ void Live::tick ()
 	}
 }
 
-void Live::close ()
+/** Take the window away and keep playing. What the hand chose is saved first. */
+void Live::hide ()
 {
-	if (closing) return;
-	closing = true;
+	if (!window) return;
 	save (job.get ("save"), "close");
+	playing = false;
 	ShowWindow (window, SW_HIDE);
-	stop = true;
-	PostQuitMessage (0);
+	if (view) {
+		view->setFrame (nullptr);
+		view->removed ();
+		view = nullptr;
+	}
+	DestroyWindow (std::exchange (window, nullptr));
+	say ("{\"type\":\"window\",\"open\":false}");
 }
 
-bool Live::open ()
+void Live::show ()
+{
+	if (window) return command ("front");
+	if (!attach ()) {
+		view = nullptr;
+		if (window) DestroyWindow (std::exchange (window, nullptr));
+		say ("{\"type\":\"window\",\"open\":false,\"error\":\"no window\"}");
+		return;
+	}
+	plugin.handler.changed = false; // what it says while opening is not an edit
+	dirty = false;
+	say ("{\"type\":\"window\",\"open\":true}");
+}
+
+void Live::prepare ()
 {
 	WNDCLASSEXW c {};
 	c.cbSize = sizeof c;
@@ -267,12 +295,15 @@ bool Live::open ()
 	c.lpszClassName = L"NovaVstMessages";
 	RegisterClassExW (&c);
 	messages = CreateWindowExW (0, L"NovaVstMessages", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, c.hInstance, nullptr);
+}
 
+bool Live::attach ()
+{
 	view = owned (plugin.view ());
 	if (!view || view->isPlatformTypeSupported (kPlatformTypeHWND) != kResultTrue) return false;
 	const DWORD style = view->canResize () == kResultTrue ? WS_OVERLAPPEDWINDOW : WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
 	const auto title = wide (job.get ("title").empty () ? plugin.name : job.get ("title"));
-	window = CreateWindowExW (0, L"NovaVstWindow", title.c_str (), style | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 900, 600, nullptr, nullptr, c.hInstance, nullptr);
+	window = CreateWindowExW (0, L"NovaVstWindow", title.c_str (), style | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 900, 600, nullptr, nullptr, GetModuleHandleW (nullptr), nullptr);
 	if (!window) return false;
 	view->setFrame (&frame);
 	if (auto scale = U::cast<IPlugViewContentScaleSupport> (view)) scale->setContentScaleFactor (static_cast<float> (GetDpiForWindow (window)) / 96.f);
@@ -322,8 +353,7 @@ int live ()
 		live.loop.assign (x, x + raw.size () / 8 * 2);
 	}
 	live.plugin.start ();
-	if (!live.open ()) fail ("the plugin has no window");
-	live.plugin.handler.changed = false; // what it says while opening is not an edit
+	live.prepare ();
 	std::thread sound ([&] { live.audio (); });
 	SetTimer (live.messages, 1, 40, nullptr);
 	std::thread ([&] {
@@ -339,16 +369,17 @@ int live ()
 			}
 			PostMessageW (live.messages, WM_COMMAND_LINE, 0, 0);
 		}
-		// The server is gone: nobody can use this window any more.
+		// The server is gone: nobody can use this any more.
 		{
 			std::lock_guard<std::mutex> hold (live.lock);
-			live.commands.push_back ("close");
+			live.commands.push_back ("quit");
 		}
 		PostMessageW (live.messages, WM_COMMAND_LINE, 0, 0);
 	}).detach ();
 	char line[80];
 	std::snprintf (line, sizeof line, "{\"type\":\"open\",\"block\":%d,\"latency\":%d}", BLOCK, live.plugin.latency ());
 	say (line);
+	if (live.job.get ("window") == "1") live.show ();
 
 	MSG msg;
 	while (GetMessageW (&msg, nullptr, 0, 0) > 0) {
@@ -358,8 +389,6 @@ int live ()
 	live.stop = true;
 	sound.join ();
 	say ("{\"type\":\"closed\"}");
-	live.view->setFrame (nullptr);
-	live.view->removed ();
 	leave (0);
 }
 

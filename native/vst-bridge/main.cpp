@@ -1,7 +1,7 @@
 // nova-vst: helper that runs one VST3 plugin for Nova DAW.
 //   nova-vst scan <file> [class]   what is inside, or whether one class works
 //   nova-vst render                offline audio; the job comes on standard input
-//   nova-vst live                  the plugin's own window and notes in real time
+//   nova-vst live                  notes in real time, with the plugin's own window when asked
 #include "common.h"
 
 #include <windows.h>
