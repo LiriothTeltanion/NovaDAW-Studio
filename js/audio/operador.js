@@ -33,6 +33,16 @@ function bufferNode(ctx, plan, time) {
   return node;
 }
 
+const playing = new WeakMap();
+/** Take notes that are over out of the graph: a worklet that has finished keeps the filters after it busy. */
+function register(ctx, node) {
+  const notes = (playing.get(ctx) ?? []).filter((n) => n.over > ctx.currentTime || n.node.disconnect());
+  const note = { node, over: Infinity };
+  notes.push(note);
+  playing.set(ctx, notes);
+  return note;
+}
+
 export function operador(v) {
   const { ctx, s, midi, time, vel, mix } = v;
   const plan = planNote(s.fm ? s : { ...s, fm: defaultFm() }, midi + 12 * s.octave, vel, 1 + Math.floor(rand() * 2 ** 30));
@@ -44,8 +54,9 @@ export function operador(v) {
   }
   const node = new AudioWorkletNode(ctx, 'nova-operador', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { plan, start: time } });
   const phase = node.parameters.get('phase');
+  const note = register(ctx, node);
   // The voice handle treats every source alike: something with a detune that can be stopped.
-  v.track(Object.assign(node, { detune: node.parameters.get('detune'), stop: (at) => phase.setValueAtTime(2, at) }));
+  v.track(Object.assign(node, { detune: node.parameters.get('detune'), stop: (at) => { phase.setValueAtTime(2, at); note.over = at + 0.1; } }));
   v.onRelease = (at) => phase.setValueAtTime(1, at);
   node.connect(mix);
 }

@@ -7,7 +7,12 @@ const circle = (orbitSize, orbitRate, over = {}) => ({ orbitShape: 'circulo', or
 const move = (target, shape, rate, depth, over = {}) => defaultMove({ target, shape, rate, depth, ...over });
 
 /** Layer from a factory sound: how it sits in the mix, and what changes in the sound itself. */
-const layerOf = (presets, id, place = {}, change = {}) => ({ on: true, level: 0.8, ...place, sound: { ...presets[id].synth, level: NOVA_LEVELS[id] ?? 1, ...change } });
+const layerOf = (presets, id, place = {}, change = {}) => {
+  const { synth } = presets[id];
+  // Four layers are already thick: two or three stacked voices in each are enough, at less than half the work.
+  const voices = synth.voices ? { voices: Math.min(synth.engine === 'operador' ? 2 : 3, synth.voices) } : {};
+  return { on: true, level: 0.8, ...place, sound: { ...synth, ...voices, level: NOVA_LEVELS[id] ?? 1, ...change } };
+};
 
 /** @param {Record<string, {synth: object}>} presets sounds the layers can start from */
 export function horizonteSounds(presets) {

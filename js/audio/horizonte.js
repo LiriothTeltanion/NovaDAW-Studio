@@ -194,7 +194,7 @@ export function grano(v) {
 
 /** Layers are complete voices, already scaled for a track: bring them back to what the shared chain expects. */
 const LOUD = 5;
-const MOST_NOTES = 16;
+const MOST_NOTES = 10;
 const ringing = new WeakMap();
 /**
  * Long tails pile up: with too many notes in the air, the oldest ones already let go fade out early.
@@ -203,15 +203,15 @@ const ringing = new WeakMap();
 function makeRoom(ctx, key, time) {
   if (!ringing.has(ctx)) ringing.set(ctx, new WeakMap());
   const tracks = ringing.get(ctx);
-  const notes = (tracks.get(key) ?? []).filter((n) => n.over > time);
+  // Finished notes leave the graph: the browser would go on computing their filters.
+  const notes = (tracks.get(key) ?? []).filter((n) => n.over > ctx.currentTime || n.parts.forEach((p) => p.pan.disconnect()));
   tracks.set(key, notes);
-  const old = notes.filter((n) => n.end <= time).sort((a, b) => a.end - b.end);
-  for (const n of old.slice(0, Math.max(0, notes.length + 1 - MOST_NOTES))) {
-    n.over = time;
-    for (const p of n.parts) {
-      p.level.gain.setTargetAtTime(0, time, 0.09);
-      p.voice.kill(time + 0.5);
-    }
+  const sounding = notes.filter((n) => !n.leaving && n.over > time);
+  const old = sounding.filter((n) => n.end <= time).sort((a, b) => a.end - b.end);
+  for (const n of old.slice(0, Math.max(0, sounding.length + 1 - MOST_NOTES))) {
+    Object.assign(n, { leaving: true, over: time + 0.45 });
+    n.mix.gain.setTargetAtTime(0, time, 0.06);
+    for (const p of n.parts) p.voice.kill(time + 0.35);
   }
   return notes;
 }
@@ -222,22 +222,23 @@ export function horizonte(v, startVoice) {
   if (!s.hz) return;
   const still = orbitGains(s.orbitX, s.orbitY);
   const parts = [];
-  const note = { end: Infinity, over: Infinity, parts };
+  const note = { end: Infinity, over: Infinity, parts, mix };
   makeRoom(ctx, s.hz, time).push(note);
+  // Every node counts here: a chord with tails keeps over a thousand of them, more than fit in a processor's cache.
+  const swells = s.motion > 0.005 && s.hz.moves.some((m) => m.target === 'level' && m.depth * s.motion >= 0.005);
   s.hz.layers.forEach((layer, i) => {
     if (!layer.on || layer.level <= 0) return;
     const first = ctx.createGain();
     first.gain.value = still[i];
     const second = s.orbitSize > 0.005 ? ctx.createGain() : null;
-    const level = ctx.createGain();
-    level.gain.value = layer.level * LOUD;
-    const swell = ctx.createGain();
+    const swell = swells ? ctx.createGain() : null;
     const pan = ctx.createStereoPanner();
     pan.pan.value = layer.pan;
-    (second ? first.connect(second) : first).connect(level).connect(swell).connect(pan).connect(mix);
+    const faded = second ? first.connect(second) : first;
+    (swell ? faded.connect(swell) : faded).connect(pan).connect(mix);
     const start = time + layer.delay * s.entry;
-    const sound = { ...layer.sound, cutoff: clamp(layer.sound.cutoff * 2 ** layer.cut, 60, 18000), release: Math.min(layer.sound.release, s.release * 1.5) };
-    const voice = startVoice(ctx, sound, midi + 12 * (s.octave + layer.octave), start, vel, first, undefined, buffers);
+    const sound = { ...layer.sound, cutoff: clamp(layer.sound.cutoff * 2 ** layer.cut, 60, 18000), release: Math.min(layer.sound.release, s.release * 1.5), level: layer.sound.level * layer.level * LOUD };
+    const voice = startVoice(ctx, sound, midi + 12 * (s.octave + layer.octave), start, vel, first, undefined, buffers, true);
     // Slow movements do not need a new filter for every sample: steps of 3 ms cost far less.
     for (const param of [voice.parts.vcf.detune, voice.parts.vcf.frequency, pan.pan]) param.automationRate = 'k-rate';
     // The wheel, slides and vibrato of the whole note reach every oscillator of every layer.
@@ -246,12 +247,15 @@ export function horizonte(v, startVoice) {
       if (n.detune && !(n instanceof AudioBufferSourceNode)) n.detune.automationRate = 'k-rate';
       v.track(n);
     }
-    parts.push({ i, gates: [first, second], voice, start, level, swell, pan, ...voice.parts });
+    parts.push({ i, gates: [first, second], voice, start, swell, pan, ...voice.parts });
   });
   if (!parts.length) return;
   const { orbit: sides, moves } = controls(v);
   if (sides) {
+    // Slow orbits move in steps of 3 ms: under half a turn a second each one is far below the sound itself.
+    const slow = hertz(s.orbitRate, s.orbitSync, s.bpm) <= 0.5;
     for (const { i, gates } of parts) gates.forEach((gate, n) => {
+      if (slow) gate.gain.automationRate = 'k-rate';
       gate.gain.value = 0;
       sides[n][CORNERS[i][n] > 0 ? 0 : 1].connect(gate.gain);
     });
