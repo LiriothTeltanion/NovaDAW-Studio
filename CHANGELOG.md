@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1 · 2026-12-28
+
+- Fix the local server closing when the page was reloaded while it was sending the audio of a VST3 plugin. A test reproduces it.
+- Carry slide, fall, vibrato, tone and pan of each note to any VST3 instrument. The pitch wheel range of each plugin is measured, not assumed.
+- Play live through the VST3 effects of a track and show the delay they add.
+- Open every parameter of a plugin in a window of the studio, with search and real names and values. Plugins whose own window fails can still be edited there.
+- Say in the gallery what each plugin does after a sound test: it plays, it processes, it needs a sound chosen first, or it only offers its controls.
+- Keep up to 8 MB of plugin sounds per song in the local backup, and name the ones that do not fit.
+- Let the space bar play right after choosing a plugin.
+
 ## 0.5.0 · 2026-12-28
 
 ### Recorded instruments
