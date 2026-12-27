@@ -26,6 +26,8 @@ function finishSoon() {
   clearTimeout(idle);
   idle = setTimeout(finish, 500);
 }
+/** The same gestures for whatever is dragged on a picture: begin before the first change, finish on release. */
+export const edit = { begin, finish, finishSoon };
 
 /**
  * Drag on a graph with the same undo rules as a knob: one step per gesture.
