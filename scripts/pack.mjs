@@ -51,7 +51,8 @@ await collect('art');
 let html = await readFile(join(ROOT, 'index.html'), 'utf8');
 const css = [];
 for (const [tag, href] of html.matchAll(/\s*<link rel="stylesheet" href="([^"]+)" \/>/g)) {
-  css.push(await readFile(join(ROOT, href), 'utf8'));
+  // Pictures named by the styles travel inside them.
+  css.push((await readFile(join(ROOT, href), 'utf8')).replace(/url\((['"]?)(?:\.\.\/)*(art\/[^'")]+\.webp)\1\)/g, (all, _, path) => (art[path] ? `url("data:image/webp;base64,${art[path]}")` : all)));
   html = html.replace(tag, '');
 }
 const js = await bundle(join(ROOT, 'js/main.js'));
