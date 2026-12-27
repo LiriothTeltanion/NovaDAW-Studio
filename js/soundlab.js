@@ -42,9 +42,9 @@ const TARGET = { bass: -15 };
 const PEAK = -1; // dB: a sound with sharp attacks stays a little quieter instead of clipping
 export const LEVEL_LIMITS = [0.05, 24];
 
-/** A new sound with every value inside its limits and nothing from other engines. */
-export function invent(cat, random = Math.random) {
-  const raw = inventSound(cat, random);
+/** A new sound with every value inside its limits and nothing from other engines; `engine` keeps it in one instrument. */
+export function invent(cat, random = Math.random, engine = null) {
+  const raw = inventSound(cat, random, engine);
   const synth = { ...defaultSynth(), engine: raw.engine, ...engineDefaults(raw.engine) };
   for (const [key, value] of Object.entries(raw)) {
     const spec = specOf(raw.engine, key);
@@ -53,7 +53,7 @@ export function invent(cat, random = Math.random) {
   }
   if (raw.fm) synth.fm = normalizeFm(raw.fm);
   if (raw.hz) synth.hz = normalizeHz(raw.hz, normalizeLayerSound);
-  if (ENGINE_SPEC[raw.engine].voices) synth.voices = Math.round(synth.voices);
+  if (ENGINE_SPEC[raw.engine]?.voices) synth.voices = Math.round(synth.voices);
   return { name: inventName(cat, random), cat, synth };
 }
 export const inventFrom = (cat, seed) => invent(cat, rngFrom(seed));
@@ -70,6 +70,15 @@ function phrase(synth, cat) {
   if (cat === 'hits') notes.push({ step: 0, pitch: 48, length: 14, velocity: 0.9 });
   else if (CHORDS.includes(cat)) for (const step of [0, 8]) for (const pitch of [57, 60, 64]) notes.push({ step, pitch, length: 8, velocity: 0.8 });
   else for (let step = 0; step < 16; step += 2) notes.push({ step, pitch: cat === 'bass' ? [33, 33, 36, 31][step >> 2] : [69, 72, 76, 74][(step >> 1) & 3], length: 2, velocity: 0.8 });
+  return p;
+}
+
+/** The phrase of a sound as a small song, to listen to it without putting it on a track. `steps` is its length. */
+export function demoOf({ synth, cat, fx }) {
+  const p = phrase({ ...defaultSynth(), ...structuredClone(synth) }, cat);
+  Object.assign(p.tracks[0].fx, fx);
+  p.steps = (synth.release ?? 0) > 0.8 || synth.craft?.fx?.room > 0.3 ? 40 : 28;
+  p.clips = [{ id: 'demo', track: 'x', pattern: 'A', start: 0, length: 16, offset: 0, mute: false }];
   return p;
 }
 
