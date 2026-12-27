@@ -5,11 +5,13 @@ import { SYNTHS } from '../../engines.js';
 import { takeToBuffer } from '../../store.js';
 import { sampleAudio } from '../../samples.js';
 import { MACROS, macroValue, specOf, USES } from '../../soundlab.js';
-import { turnMacro } from '../../macros.js';
+import { MORE, turnMacro } from '../../macros.js';
 import { clamp } from '../../util.js';
-import { el, fmt, knob, redraw } from '../controls.js';
+import { edit, el, fmt, knob, redraw } from '../controls.js';
 import { bringSamples, sampleById, useSample } from '../samples.js';
-import { envelope, wideKeys } from './parts.js';
+import { finishing } from './finish.js';
+import { envelope } from './parts.js';
+import { relief } from './relief.js';
 import { registerPlugin, stage } from './window.js';
 
 const TAU = Math.PI * 2;
@@ -302,6 +304,12 @@ const ZONE = {
   madera: [0.14, 0.1, 0.86, 0.76, 0], valvula: [0.043, 0.492, 0.955, 0.925, 0.01], cuerda: [0, 0, 1, 1, 0], niebla: [0, 0, 1, 1, 0],
   clasico: [0.083, 0.156, 0.92, 0.795, 0.03], garganta: [0, 0, 1, 1, 0], muestra: [0.22, 0.314, 0.784, 0.645, 0.015],
 };
+/** Controls drawn in the illustration that really turn: centre, radius in widths, and the control they move. */
+const SPOTS = {
+  neon: [[0.101, 0.912, 0.042, 'Calor'], [0.899, 0.912, 0.042, 'Espacio']],
+};
+/** Where the light of the sound burns in each picture. */
+const LAMP = { neon: [0.5, 0.5], grave: [0.26, 0.49], prisma: [0.38, 0.44], pliegue: [0.5, 0.48], madera: [0.5, 0.45], valvula: [0.5, 0.33], cuerda: [0.716, 0.479], niebla: [0.5, 0.45], clasico: [0.5, 0.5], garganta: [0.513, 0.509], muestra: [0.5, 0.48] };
 const AROUND = {
   // The rings of the throat breathe with the voice.
   garganta(g, w, h, s, y, c, art) {
@@ -375,6 +383,63 @@ const AROUND = {
 
 const GRID = { madera: [13, (i) => 60 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21][i]], cuerda: [6, (i) => [40, 45, 50, 55, 59, 64][i]] };
 
+/** A handle over something drawn in the picture. */
+function spot(ctx, [x, y, r, name]) {
+  const macro = MORE.find((m) => m[0] === name) ?? MACROS[ctx.track().synth.engine ?? 'subtractive'].find((m) => m[0] === name);
+  const node = el('div', 'spot');
+  Object.assign(node.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${r * 200}%` });
+  Object.assign(node, { tabIndex: 0, title: `${name}: arrastra arriba o abajo.` });
+  for (const [k, v] of [['role', 'slider'], ['aria-label', name], ['aria-valuemin', '0'], ['aria-valuemax', '100']]) node.setAttribute(k, v);
+  const say = () => { const v = Math.round(macroValue(ctx.track(), macro) * 100); node.dataset.say = `${name} ${v} %`; node.setAttribute('aria-valuenow', String(v)); };
+  const move = (d) => { ctx.live((t) => turnMacro(t, macro, clamp(macroValue(t, macro) + d, 0, 1, 0))); say(); };
+  node.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    node.focus({ preventScroll: true });
+    node.setPointerCapture(e.pointerId);
+    node.classList.add('held');
+    edit.begin(name);
+    let last = e.clientY - e.clientX;
+    const drag = (m) => { const now = m.clientY - m.clientX; move((last - now) / (m.shiftKey ? 900 : 170)); last = now; };
+    node.addEventListener('pointermove', drag);
+    node.addEventListener('lostpointercapture', () => { node.removeEventListener('pointermove', drag); node.classList.remove('held'); edit.finish(); }, { once: true });
+  });
+  node.addEventListener('keydown', (e) => {
+    const d = { ArrowUp: 0.04, ArrowRight: 0.04, ArrowDown: -0.04, ArrowLeft: -0.04 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    edit.begin(name);
+    move(d);
+    edit.finishSoon();
+  });
+  return { node, macro, say, x, y, r };
+}
+/** Turns a round piece of the picture to where its control is, with a rim of light as long as its value. */
+function turnSpot(g, w, h, { x, y, r }, art, value, color, s) {
+  const [cx, cy, d] = [x * w, y * h, r * w];
+  if (art.complete && art.naturalWidth) {
+    g.save();
+    g.translate(cx, cy);
+    g.beginPath();
+    g.arc(0, 0, d * 0.94, 0, TAU);
+    g.clip();
+    g.rotate((value - 0.5) * 4.7);
+    g.drawImage(art, x * art.naturalWidth - r * art.naturalWidth, y * art.naturalHeight - r * art.naturalWidth, r * 2 * art.naturalWidth, r * 2 * art.naturalWidth, -d, -d, d * 2, d * 2);
+    g.restore();
+  }
+  g.lineCap = 'round';
+  for (const [wide, alpha] of [[d * 0.34, 0.16], [d * 0.12, 0.95]]) {
+    g.beginPath();
+    g.arc(cx, cy, d * 1.1, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.max(0.002, value)));
+    g.strokeStyle = color;
+    g.lineWidth = wide;
+    g.globalAlpha = alpha * (0.75 + s.level * 0.25);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
 function build(id, ctx) {
   const s = SYNTHS[id];
   const { app, track } = ctx;
@@ -384,10 +449,12 @@ function build(id, ctx) {
   const picture = Object.assign(new Image(), { className: 'plugin-picture', src: asset(`art/plugins/${id}.webp`), alt: '', draggable: false });
   picture.addEventListener('load', () => ctx.redraw(), { once: true });
   picture.addEventListener('error', () => picture.remove(), { once: true });
+  const spots = (SPOTS[id] ?? []).map((p) => spot(ctx, p));
   const screen = stage('plugin-screen', (g, w, h, st) => {
     const t = track();
     const [x, z, x1, z1, round] = zone;
     const [zw, zh] = [(x1 - x) * w, (z1 - z) * h];
+    for (const p of spots) turnSpot(g, w, h, p, picture, macroValue(t, p.macro), s.color, st);
     AROUND[id]?.(g, w, h, st, t.synth, s.color, picture.complete && picture.naturalWidth ? picture : null, t);
     g.save();
     g.beginPath();
@@ -398,14 +465,39 @@ function build(id, ctx) {
     g.restore();
   }, pads ? `Pantalla de ${s.name}. Arrastra: a los lados cambia ${pads[0][1].toLowerCase()}, arriba y abajo cambia ${pads[1][1].toLowerCase()}.` : `Pantalla de ${s.name}. Pulsa para tocar.`);
   const { canvas } = screen;
-  const note = el('p', 'plugin-hint', pads ? `Arrastra en la pantalla: ↔ ${pads[0][1]} · ↕ ${pads[1][1]}` : id === 'cuerda' ? 'Pasa el ratón por las cuerdas con el botón pulsado para rasguear.' : 'Pulsa las láminas para tocarlas.');
+  if (pads) {
+    // The picture is a control in two directions, for the keyboard too.
+    const say = () => { const t = track(); return pads.map(([key, name]) => `${name} ${Math.round(place(t, key) * 100)} %`).join(', '); };
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'slider');
+    canvas.setAttribute('aria-valuemin', '0');
+    canvas.setAttribute('aria-valuemax', '100');
+    const tell = () => { canvas.setAttribute('aria-valuenow', String(Math.round(place(track(), pads[0][0]) * 100))); canvas.setAttribute('aria-valuetext', say()); };
+    canvas.addEventListener('focus', tell);
+    canvas.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowUp: [1, 1], ArrowDown: [1, -1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const pad = pads[d[0]];
+      edit.begin(pad[1]);
+      ctx.live((t) => put(t, pad, clamp(place(t, pad[0]) + d[1] * (e.shiftKey ? 0.01 : 0.04), 0, 1, 0)));
+      edit.finishSoon();
+      tell();
+    });
+  }
+  const hint = (pads ? `Arrastra en la pantalla: ↔ ${pads[0][1]} · ↕ ${pads[1][1]}` : id === 'cuerda' ? 'Pasa el ratón por las cuerdas con el botón pulsado para rasguear.' : 'Pulsa las láminas para tocarlas.');
+  const bottom = finishing(ctx, { low: track().kind === 'bass' || id === 'grave' ? 24 : 36, hint });
+  const depth = relief(picture, { lamp: LAMP[id] });
   const macros = el('div', 'plugin-controls');
-  const keys = el('div', 'plugin-keys', wideKeys(ctx, { low: track().kind === 'bass' || id === 'grave' ? 24 : 36 }));
   const shape = envelope(ctx, USES[s.engine]);
-  const more = el('div', 'plugin-more groups');
-  const extra = el('details', 'plugin-extra', el('summary', '', 'Todos los ajustes'), more);
-  ctx.body.append(el('div', 'plugin-front', el('div', 'plugin-view', picture, canvas), el('div', 'plugin-lower plugin-side', macros, shape?.node)), el('div', 'plugin-lower plugin-bottom', note, keys, extra));
+  const pane = el('div', 'plugin-view', picture, depth?.canvas, canvas, ...spots.map((p) => p.node));
+  ctx.body.append(el('div', 'plugin-front', pane, el('div', 'plugin-lower plugin-side', macros, shape?.node)), bottom.node);
+  pane.addEventListener('pointermove', (e) => { const r = pane.getBoundingClientRect(); depth?.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+  pane.addEventListener('pointerleave', () => depth?.point(null));
 
+  /** Where a setting is between its ends, 0–1. */
+  const place = (t, key) => { const [min, max] = specOf(s.engine, key); const v = key.startsWith('fx.') ? t.fx[key.slice(3)] : t.synth[key]; return clamp(LOG.has(key) && min > 0 ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min), 0, 1, 0); };
   const put = (t, [key], x) => {
     const [min, max] = specOf(s.engine, key);
     const v = LOG.has(key) && min > 0 ? min * (max / min) ** x : min + (max - min) * x;
@@ -444,13 +536,13 @@ function build(id, ctx) {
     canvas.addEventListener('lostpointercapture', () => canvas.removeEventListener('pointermove', move), { once: true });
   });
 
-  return { frame: (st) => { screen.frame(st); shape?.frame(st); }, render() {
+  return { frame: (st, still) => { depth?.frame(st, s.color, still); screen.frame(st); shape?.frame(st); }, close: () => depth?.close(), render() {
     shape?.render();
     const t = track();
     const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => turnMacro(y, m, x)) });
     redraw(macros, MACROS[s.engine].map(macro), app.panels.dock.sound.actions(t));
-    if (extra.open) redraw(more, ...app.panels.dock.sound.details(t));
-    extra.ontoggle ??= () => ctx.redraw();
+    bottom.render();
+    for (const p of spots) p.say();
     if (id === 'muestra' && t.synth.sample !== local.sample) {
       local.sample = t.synth.sample;
       local.shape = null;
@@ -463,4 +555,4 @@ function build(id, ctx) {
   } };
 }
 
-for (const id of Object.keys(DRAW)) registerPlugin(id, { title: SYNTHS[id].name, color: SYNTHS[id].color, width: 1180, height: 760, build: (ctx) => build(id, ctx) });
+for (const id of Object.keys(DRAW)) registerPlugin(id, { title: SYNTHS[id].name, color: SYNTHS[id].color, width: 1180, height: 838, build: (ctx) => build(id, ctx) });

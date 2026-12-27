@@ -1,6 +1,6 @@
 // Everything a sound can do, in four ordered pages: its own settings, what moves what, the effects that travel
 // with it and the engine that plays it. Used by the instrument windows and by the sound panel.
-import { CRAFT_FX_SPEC, CRAFT_SPEC, craftFxOf, craftOf, DOUBLES, ECHO_TIMES, FILTERS, isCrafted, LFO2_WAVES, MOD_FROM, MOD_TO, MOD_VIA, MODS, ROOMS, setMotor, SHAPE_OF, WARMTHS, writeCraft } from '../craft.js';
+import { CRAFTED, CRAFT_FX_SPEC, CRAFT_SPEC, craftFxOf, craftOf, DOUBLES, ECHO_TIMES, FILTERS, isCrafted, LFO2_WAVES, MOD_FROM, MOD_TO, MOD_VIA, MODS, ROOMS, setMotor, SHAPE_OF, WARMTHS, writeCraft } from '../craft.js';
 import { SYNC_IDS } from '../horizonte.js';
 import { trackOf } from '../project.js';
 import { clamp } from '../util.js';
@@ -147,11 +147,11 @@ function effects(app, id) {
   const fx = craftFxOf(h.now());
   const pedal = (key, name, color, note, ...controls) => {
     const on = fx[key] >= 0.005;
-    const box = el('section', `pedal${on ? ' on' : ''}`, el('header', '', el('i', 'led'), el('h4', '', name)), el('div', 'pedal-main', h.dial(1, key, 'Cantidad', fmt.pct)), el('div', 'pedal-more', ...controls), el('p', 'hint', note));
+    const box = el('section', `fxbox${on ? ' on' : ''}`, el('header', '', el('i', 'fx-lamp'), el('h4', '', name)), el('div', 'fxbox-main', h.dial(1, key, 'Cantidad', fmt.pct)), el('div', 'fxbox-more', ...controls), el('p', 'hint', note));
     box.style.setProperty('--p', color);
     return box;
   };
-  return [el('p', 'hint pedals-note', 'Viajan con el sonido: si lo guardas o lo pasas a otra pista, van con él. Suenan en este orden, antes del compresor y la mezcla.'), el('div', 'pedals',
+  return [el('p', 'hint pedals-note', 'Viajan con el sonido: si lo guardas o lo pasas a otra pista, van con él. Suenan en este orden, antes del compresor y la mezcla.'), el('div', 'fxboxes',
     pedal('warm', 'Calor', '#ff9a4d', 'Saturación con sobremuestreo.', h.pick(1, 'warmType', 'Tipo', WARMTHS, WARM_TEXT), h.dial(1, 'warmTone', 'Brillo', fmt.pct)),
     pedal('wide', 'Conjunto', '#5fd6ff', 'Copias desafinadas a los lados.', h.dial(1, 'wideRate', 'Velocidad', fmt.rate, { log: true })),
     pedal('echo', 'Eco de cinta', '#c78bff', 'Cada repetición pierde agudos y baila.', h.pick(1, 'echoTime', 'Tiempo', ECHO_TIMES, Object.fromEntries(ECHO_TIMES.map((x) => [x, x.endsWith('.') ? `${x.slice(0, -1)} con puntillo` : x]))), h.dial(1, 'echoBack', 'Repeticiones', fmt.pct), h.dial(1, 'echoTone', 'Brillo', fmt.pct), h.dial(1, 'echoWow', 'Baile', fmt.pct)),
@@ -162,7 +162,7 @@ function effects(app, id) {
 
 function curve(kind) {
   const f = { limpio: (x) => (x < 0.55 ? 0.62 : Math.max(0, 0.62 - (x - 0.55) * 1.6)), escalera: (x) => (x < 0.5 ? 0.55 + Math.exp(-(((x - 0.5) * 12) ** 2)) * 0.25 : Math.max(0, 0.8 - (x - 0.5) * 4)), acido: (x) => (x < 0.5 ? 0.35 : 0) + Math.exp(-(((x - 0.5) * 16) ** 2)) * 0.62 + (x >= 0.5 ? Math.max(0, 0.35 - (x - 0.5) * 3) : 0), vocal: (x) => 0.12 + [0.25, 0.48, 0.74].reduce((a, c, i) => a + Math.exp(-(((x - c) * 18) ** 2)) * (0.75 - i * 0.17), 0), fase: (x) => 0.42 + Math.cos(x * 24) * 0.34 }[kind];
-  return svg('svg', { viewBox: '0 0 100 44', class: 'filter-curve', 'aria-hidden': 'true' }, svg('path', { d: `M ${Array.from({ length: 51 }, (_, i) => `${i * 2} ${(41 - f(i / 50) * 38).toFixed(1)}`).join(' L ')}` }));
+  return svg('svg', { viewBox: '0 0 100 44', preserveAspectRatio: 'none', class: 'filter-curve', 'aria-hidden': 'true' }, svg('path', { d: `M ${Array.from({ length: 51 }, (_, i) => `${i * 2} ${(41 - f(i / 50) * 38).toFixed(1)}`).join(' L ')}` }));
 }
 function motor(app, id) {
   const h = hands(app, id);
@@ -191,6 +191,8 @@ export function craftPage(app, t, page, own) {
 }
 /** Tabs and the chosen page. `state.page` remembers it. */
 export function craftTabs(app, t, state, own, change) {
-  const page = PAGES.some(([id]) => id === state.page) ? state.page : 'sonido';
-  return [segmented(PAGES, page, (v) => { state.page = v; change(); }, 'Página de ajustes'), el('div', `craft-page page-${page}`, ...craftPage(app, t, page, own))];
+  // Recordings keep to their own engine: they only take the effects.
+  const pages = CRAFTED.includes(t.synth.engine ?? 'subtractive') ? PAGES : PAGES.filter(([id]) => ['sonido', 'efectos'].includes(id));
+  const page = pages.some(([id]) => id === state.page) ? state.page : 'sonido';
+  return [segmented(pages, page, (v) => { state.page = v; change(); }, 'Página de ajustes'), el('div', `craft-page page-${page}`, ...craftPage(app, t, page, own))];
 }
