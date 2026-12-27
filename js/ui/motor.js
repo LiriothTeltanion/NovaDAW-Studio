@@ -13,7 +13,7 @@ import { endingOf, loadEnglish, rhymes } from '../engine/sounds-of-words.js';
 import { TAKE_PARTS } from '../engine/take-measure.js';
 import { sectionKey } from '../lyrics.js';
 import { makeTrack, STEPS_PER_BAR } from '../project.js';
-import { styleById, STYLES } from '../styles.js';
+import { STYLES } from '../styles.js';
 import { keyLabel } from '../theory.js';
 import { uid } from '../util.js';
 import { button, checkbox, dialog, el, iconButton, redraw, segmented, select, slider, textField } from './controls.js';
@@ -44,7 +44,7 @@ export function motorStage(app) {
   const save = () => { try { localStorage.setItem(KEPT, JSON.stringify({ form, song, draft })); } catch { /* full or private: it only loses the memory of the form */ } };
   const draw = () => { if (box?.isConnected) redraw(box, ...stage()); };
   const say = (text, tone = 'good') => { app.status(text, tone); };
-  const style = () => styleById(app.project.styleId) ?? STYLES[0];
+  const style = () => STYLES.find((s) => s.template === app.project.genre) ?? STYLES.find((s) => s.subId === app.project.subgenre) ?? STYLES[0];
   const lang = () => form.lang ?? app.project.lyricBook[0]?.lang ?? 'es';
   const track = () => app.project;
 
@@ -94,8 +94,8 @@ export function motorStage(app) {
   // ---------- words ----------
 
   const labels = () => {
-    const mine = [...new Set(track().sections.map((s) => s.label))].filter((l) => !/^(intro|outro|breakdown)$/i.test(l));
-    return [...new Set([...mine, 'Verso', 'Precoro', 'Coro', 'Puente'])].slice(0, 12);
+    const mine = [...new Set(track().sections.map((s) => s.label))].filter((l) => !/^(intro|outro|breakdown|solo|final|drop)$/i.test(l));
+    return [...new Set([...mine, ...['Verso', 'Precoro', 'Coro', 'Puente'].filter((l) => !mine.some((m) => m.toLowerCase().startsWith(l.slice(0, 3).toLowerCase())))])].slice(0, 12);
   };
   const chosen = () => form.on ?? (track().sections.length ? labels().filter((l) => track().sections.some((s) => s.label === l)).slice(0, 6) : ['Verso', 'Coro']);
   const melodies = () => Object.fromEntries(labels().map((l) => [l, melodyPhrases(track(), l)]).filter(([, f]) => f.length > 1));
@@ -305,7 +305,7 @@ export function motorStage(app) {
     const past = line.jobs.filter((j) => j.kind === 'song' && j.state === 'done' && j.result.takes[0]?.took).map((j) => j.result.takes.reduce((s, t) => s + t.took, 0) / j.result.takes.reduce((s, t) => s + t.measure.seconds, 0));
     const guess = past.length ? past.reduce((a, b) => a + b, 0) / past.length * o.seconds * song.takes : null;
     const mode = (id, name, text, ic) => { const b = button('', () => { song.mode = id; save(); draw(); }, { className: 'mt-mode', pressed: song.mode === id, label: name, key: `mode:${id}`, disabled: id === 'cover' && kind === 'sketch' }); b.append(icon(ic, 22), el('b', '', name), el('span', '', text)); return b; };
-    const strip = el('div', 'mt-strip', ...all.map((s) => { const b = button('', () => { const set = new Set(on); set.has(s.i) ? set.delete(s.i) : set.add(s.i); song.on = set.size === all.length ? null : [...set].sort((a, c) => a - c); save(); draw(); }, { className: `mt-part${/coro|drop/i.test(s.label) ? ' high' : ''}`, pressed: on.has(s.i), label: `${s.label}, ${s.bars} compases`, key: `part:${s.i}` }); b.style.setProperty('--n', s.bars); b.append(el('b', '', s.label), el('small', '', String(s.bars))); return b; }));
+    const strip = el('div', 'mt-strip', ...all.map((s) => { const b = button('', () => { const set = new Set(on); set.has(s.i) ? set.delete(s.i) : set.add(s.i); song.on = set.size === all.length ? null : [...set].sort((a, c) => a - c); save(); draw(); }, { className: `mt-part${/coro|drop/i.test(s.label) ? ' high' : ''}`, pressed: on.has(s.i), label: `${s.label}, ${s.bars} compases`, key: `part:${s.i}` }); b.style.setProperty('--n', s.bars); const page = song.sing && track().lyricBook.find((l) => l.text.trim() && sectionKey(l.label) === sectionKey(s.label)); const first = page && el('q', '', page.text.trim().split('\n')[0]); if (first) first.dir = 'auto'; b.append(...[first, el('b', '', s.label), el('small', '', `${s.bars} comp.`)].filter(Boolean)); return b; }));
     return el('div', 'mt-room cancion',
       el('div', 'mt-modes', mode('song', 'Canción nueva', 'Toma tu estructura, tu letra, tu tempo y tu tono, y compone todo lo demás.', 'spark'), mode('cover', 'Con mi canción como guía', 'Escucha lo que ya has hecho y sigue tus acordes, tu ritmo y tu melodía.', 'wave')),
       el('div', 'mt-columns',
@@ -523,7 +523,7 @@ export function motorStage(app) {
       ui.error = '';
       const d = dialog('Motor Nova', '', { className: 'motor', onClose: () => { audio.pause(); unwatch?.(); unwatch = null; box = null; save(); app.refresh(); } });
       box = el('div', 'mt');
-      d.querySelector('.dialog-body').replaceChildren(box);
+      d.fill(box);
       unwatch = watch(onChange);
       readEngine();
       draw();
