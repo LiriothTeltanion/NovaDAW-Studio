@@ -11,6 +11,9 @@ import { libraryEntries } from '../library/bank.js';
 import { stepSeconds, uid } from '../util.js';
 import { button, checkbox, el, redraw, segmented, select, textField } from './controls.js';
 import { trackArt } from './icons.js';
+import { motorStage } from './motor.js';
+import { core } from './motor-art.js';
+import { line, openJobs, watch } from '../engine/client.js';
 
 const LANGS = [['es', 'Español'], ['en', 'English'], ['he', 'עברית']];
 const SIZES = [['short', 'Cortos', 6], ['mid', 'Medios', 8], ['long', 'Largos', 11]];
@@ -23,6 +26,24 @@ export function generatePanel(app) {
   const parts = { style: null, moment: 'Verso', on: new Set(PARTS.map((x) => x.id)), next: null, last: '' };
   const words = { section: 'Coro', lang: 'es', size: 'mid', lines: 4, theme: '', draft: null, busy: false, error: '', stop: null };
   const sound = { caption: null, bars: 8, sing: false, job: null, seconds: 0, error: '', takes: null, seed: 0, playing: false };
+
+  const stage = motorStage(app);
+  let before = 0;
+  watch(({ finished }) => { // the card only counts; the stage tells the rest
+    const n = openJobs().length;
+    if (n !== before || finished.length) { before = n; redrawMe(); }
+  });
+  function motorCard() {
+    const jobs = openJobs();
+    const now = jobs.find((j) => j.state === 'running');
+    const ready = line.jobs.filter((j) => j.state === 'done' && ['song', 'lyrics'].includes(j.kind));
+    const go = (room, text, ic) => button(text, () => stage.open(room), { className: 'btn', icon: ic, key: `motor:${room}` });
+    return el('section', 'gen-card gen-motor',
+      el('div', 'gen-motor-top', core({ state: now ? 'work' : jobs.length ? 'wait' : 'idle', progress: now?.progress?.fraction ?? null, size: 84 }),
+        el('div', '', el('h3', '', 'Motor Nova'), el('p', 'hint', now ? `Trabajando en «${now.title}».` : jobs.length ? `${jobs.length === 1 ? 'Un trabajo espera' : `${jobs.length} trabajos esperan`} su turno.` : 'Escribe la letra entera, crea varias tomas de tu canción y compáralas al mismo volumen.'))),
+      button('Abrir el motor', () => stage.open(), { className: 'btn accent', icon: 'spark', key: 'motor-open' }),
+      el('div', 'row-wrap', go('letra', 'Letra', 'lyrics'), go('cancion', 'Canción', 'wave'), go('tomas', ready.some((j) => j.kind === 'song') ? `Tomas (${ready.filter((j) => j.kind === 'song').length})` : 'Tomas', 'star'), go('turno', jobs.length ? `Turno (${jobs.length})` : 'Turno', 'clock')));
+  }
 
   const redrawMe = () => { if (app.ui.dockTab === 'generate' && app.ui.dockOpen) app.panels.dock.render(); };
   async function look() {
@@ -273,7 +294,7 @@ export function generatePanel(app) {
   return {
     render(root) {
       if (Date.now() - asked > 60000) look();
-      redraw(root, (() => { const box = el('div', 'gen', ...[partsCard(), orchestraCard(), bandCard(), lyricsCard(), audioCard()].filter(Boolean)); box.dataset.scroll = 'gen'; return box; })());
+      redraw(root, (() => { const box = el('div', 'gen', ...[motorCard(), partsCard(), orchestraCard(), bandCard(), lyricsCard(), audioCard()].filter(Boolean)); box.dataset.scroll = 'gen'; return box; })());
     },
   };
 }

@@ -56,7 +56,7 @@ export async function look() {
 /** What this computer has: card, memory and models. */
 export async function readEngine() {
   if (line.state === 'off') return null;
-  try { line.info = { ...await call('engine'), ...await call('status') }; } catch { line.info = null; }
+  try { line.info = { ...await call('status'), ...await call('engine') }; } catch { line.info = null; }
   for (const fn of watchers) fn({ finished: [] });
   return line.info;
 }

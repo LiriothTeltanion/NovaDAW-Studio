@@ -18,7 +18,7 @@ import { keyLabel } from '../theory.js';
 import { uid } from '../util.js';
 import { button, checkbox, dialog, el, iconButton, redraw, segmented, select, slider, textField } from './controls.js';
 import { icon } from './icons.js';
-import { bars, core, HUES, takeDisc } from './motor-art.js';
+import { bars, core, HUES, ghostTakes, takeDisc, verseArt } from './motor-art.js';
 
 const LANGS = [['es', 'Español'], ['en', 'English'], ['he', 'עברית']];
 const ROOMS = [['letra', 'Letra', 'lyrics'], ['cancion', 'Canción', 'wave'], ['tomas', 'Tomas', 'star'], ['turno', 'Turno', 'clock']];
@@ -70,7 +70,7 @@ export function motorStage(app) {
     audio.src = audioUrl(jobId, take.file);
     audio.volume = Math.min(1, take.gain ?? 1);
     if (same && at) audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(at, audio.duration - 0.2); }, { once: true });
-    if (app.transport?.playing) app.stop?.();
+    if (app.playing) app.stop();
     audio.play().catch(() => {});
     draw();
   }
@@ -255,12 +255,12 @@ export function motorStage(app) {
         ...draft.sections.map(sheetSection),
         el('p', 'hint', 'La nota mide sílabas, rimas, acentos, tópicos y repeticiones. No mide si la letra emociona ni si una frase suena rara: eso lo decides tú.'),
         el('div', 'mt-foot', button('Usar en mi canción', keepLyric, { className: 'btn accent', icon: 'check', key: 'mt-keep' }), button('Cantarla', () => { keepLyric(); song.sing = true; ui.room = 'cancion'; save(); draw(); }, { icon: 'mic', key: 'mt-sing' }), button('Cerrar esta letra', () => { draft = null; save(); draw(); }, { className: 'btn', key: 'mt-close' })));
-    } else if (!waiting.length) right.append(emptyNote('lyrics', 'Aquí aparecerá tu letra', 'Primero busca varias ideas, luego el estribillo y después las estrofas. De cada parte escribe varias versiones y se queda con la que mejor canta.'));
+    } else if (!waiting.length) right.append(emptyNote(verseArt(), 'Aquí aparecerá tu letra', 'Primero busca varias ideas, luego el estribillo y después las estrofas. De cada parte escribe varias versiones y se queda con la que mejor canta.'));
     if (done.length > 1 || (done.length && !draft)) right.append(el('div', 'mt-past', el('h4', '', 'Letras anteriores'), ...done.slice(0, 8).map((j) => button(j.result.idea.title, () => openLyric(j), { className: 'art-chip', pressed: draft?.job === j.id, title: ago(j.ended), key: `past:${j.id}` }))));
     return el('div', 'mt-room letra', left, right);
   }
 
-  const emptyNote = (name, title, text) => el('div', 'mt-empty', (() => { const i = icon(name, 34); return i; })(), el('h3', '', title), el('p', '', text));
+  const emptyNote = (art, title, text) => el('div', 'mt-empty', art, el('h3', '', title), el('p', '', text));
 
   // ---------- a new song ----------
 
@@ -273,7 +273,8 @@ export function motorStage(app) {
     const all = whole();
     const on = picked();
     const range = song.on && on.length < all.length ? (() => { const from = track().sections.slice().sort((a, b) => a.start - b.start); const a = from[on[0].i], b = from[on.at(-1).i]; return { start: a.start, end: b.start + b.length }; })() : null;
-    const buffer = await renderProject(track(), { mode: 'song', range, buffers: await app.loadBuffers(track()) });
+    await app.loadBuffers();
+    const buffer = await renderProject(track(), { mode: 'song', range, buffers: app.buffers });
     return { bytes: encodeWav(Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)), buffer.sampleRate, { bitDepth: 16 }), seconds: buffer.duration };
   }
 
@@ -401,7 +402,7 @@ export function motorStage(app) {
   function takesRoom() {
     const open = line.jobs.filter((j) => (j.kind === 'song' || j.kind === 'stems') && ['waiting', 'running'].includes(j.state));
     const job = current();
-    if (!job) return el('div', 'mt-room tomas', ...open.map((j) => waitCard(j)), !open.length && emptyNote('star', 'Todavía no hay tomas', 'Cuando crees una canción, cada toma se dibujará aquí con su propio sonido, lista para comparar al mismo volumen.'));
+    if (!job) return el('div', 'mt-room tomas', ...open.map((j) => waitCard(j)), !open.length && emptyNote(ghostTakes(), 'Todavía no hay tomas', 'Cuando crees una canción, cada toma se dibujará aquí con su propio sonido, lista para comparar al mismo volumen.'));
     const t = takeOf(job);
     const m = t.measure;
     const sections = job.result.task === 'song' ? job.result.song.sections : [];
@@ -490,11 +491,13 @@ export function motorStage(app) {
 
   function stage() {
     const n = openJobs().length;
-    const rail = el('nav', 'mt-rail', ...ROOMS.map(([id, name, ic]) => { const b = button(name, () => { Object.assign(ui, { room: id, error: '' }); if (id === 'turno') readEngine(); draw(); }, { className: 'mt-tab', icon: ic, key: `room:${id}` }); if (ui.room === id) b.setAttribute('aria-current', 'page'); if (id === 'turno' && n) b.append(el('em', '', String(n))); return b; }));
+    box.dataset.room = ui.room;
+    const working = openJobs().find((j) => j.state === 'running');
+    const rail = el('nav', 'mt-rail', core({ state: working ? 'work' : n ? 'wait' : 'idle', progress: working?.progress?.fraction ?? null, size: 52 }), ...ROOMS.map(([id, name, ic]) => { const b = button(name, () => { Object.assign(ui, { room: id, error: '' }); if (id === 'turno') readEngine(); draw(); }, { className: 'mt-tab', icon: ic, key: `room:${id}` }); if (ui.room === id) b.setAttribute('aria-current', 'page'); if (id === 'turno' && n) b.append(el('em', '', String(n))); return b; }));
     rail.setAttribute('aria-label', 'Salas del motor');
     const room = { letra: lyricRoom, cancion: songRoom, tomas: takesRoom, turno: lineRoom }[ui.room]();
     room.dataset.scroll = `mt-${ui.room}`;
-    return [rail, line.state === 'off' ? emptyNote('warn', 'El motor vive en tu PC', 'En esta versión web no hay modelos. Descarga Nova DAW y ábrelo con su servidor local para escribir letras y crear canciones. Las partes con notas, la orquesta y la banda funcionan aquí.') : room];
+    return [rail, line.state === 'off' ? emptyNote(core({ size: 150 }), 'El motor vive en tu PC', 'En esta versión web no hay modelos. Descarga Nova DAW y ábrelo con su servidor local para escribir letras y crear canciones. Las partes con notas, la orquesta y la banda funcionan aquí.') : room];
   }
 
   function onChange({ finished }) {

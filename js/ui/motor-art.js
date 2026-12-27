@@ -57,6 +57,30 @@ export function core({ state = 'idle', progress = null, size = 74 }) {
   return svg;
 }
 
+/** An empty page: verses as beats of a voice, with their rhymes tied by threads of light. */
+export function verseArt() {
+  const svg = make('svg', { viewBox: '0 0 340 190', class: 'mt-verseart', 'aria-hidden': 'true' });
+  const lines = ['1001010', '01001010', '1001010', '01001011'];
+  const ends = [];
+  lines.forEach((l, i) => {
+    const y = 34 + i * 40;
+    [...l].forEach((c, k) => svg.append(make('circle', { cx: 34 + k * 27, cy: y, r: c === '1' ? 8 : 3.6, class: c === '1' ? 'beat' : 'soft', style: `--i:${i * 8 + k}` })));
+    ends.push([34 + (l.length - 1) * 27 + 16, y]);
+  });
+  for (const [a, b, hue] of [[0, 2, HUES[0]], [1, 3, HUES[2]]]) {
+    const [x1, y1] = ends[a], [x2, y2] = ends[b];
+    svg.append(make('path', { d: `M${x1} ${y1}C${x1 + 74} ${y1},${x2 + 74} ${y2},${x2} ${y2}`, stroke: hue, class: 'tie' }));
+  }
+  return svg;
+}
+/** Three discs still to be recorded. */
+export function ghostTakes() {
+  const box = document.createElement('div');
+  box.className = 'mt-ghosts';
+  for (let k = 0; k < 3; k++) box.append(takeDisc({ shape: Array.from({ length: 72 }, (_, i) => 0.45 + 0.3 * Math.sin(i / (4 + k) + k) + 0.2 * Math.sin(i / 1.7 + 2 * k)), hue: HUES[k], size: k === 1 ? 150 : 112 }));
+  return box;
+}
+
 /** Five figures as short bars with their name and value: readable without colour. */
 export function bars(parts, names) {
   const box = document.createElement('dl');

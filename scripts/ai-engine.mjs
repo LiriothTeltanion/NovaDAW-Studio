@@ -81,7 +81,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     return {
       music: { launcher: at(m.launcher), output: at(m.output), shell: m.shell ?? 'pwsh', python: at(m.python), worker: at(m.worker) ?? WORKER, project: at(m.project), model: text(m.model, 60) || 'acestep-v15-turbo', planner: m.planner === false ? null : text(m.planner, 60) || 'acestep-5Hz-lm-1.7B', vram: num(m.vram, 1000, 48000, 8000), memory: num(m.memory, 2, 128, 14) },
       stems: { demucs: at(s.demucs), device: s.device ?? 'cpu' },
-      text: { model: c.text?.model ?? null, threads: whole(c.text?.threads, 1, 32, politeThreads()) },
+      text: { model: c.text?.model ?? null, offCard: c.text?.device === 'cpu', threads: whole(c.text?.threads, 1, 32, politeThreads()) },
       lock: at(process.env.NOVA_GPU_LOCK || c.gpuLock || s.gpuLock) ?? join(home, 'tarjeta.lock'),
       ownLock: !(process.env.NOVA_GPU_LOCK || c.gpuLock || s.gpuLock),
       card: c.card !== false && process.env.NOVA_ENGINE_CARD !== 'off',
@@ -178,7 +178,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     const best = chooseModel(all, job.params.lang, { tested: await tested(), configured: job.params.model ?? c.text.model });
     if (!best) return [{ missing: 'Ollama no tiene ningún modelo instalado.' }];
     const small = chooseModel(all, job.params.lang);
-    const total = c.card ? (await card())?.total ?? 0 : 0;
+    const total = c.card && !c.text.offCard ? (await card())?.total ?? 0 : 0;
     const way = (m, onCard) => (onCard ? cardWay(c, { vram: m.gb * 1100 + 900, memory: 4, model: m.name }) : { card: false, memory: Math.ceil(m.gb + 4), model: m.name, name: 'procesador' });
     return [best.gb * 1100 + 900 < total && way(best, true), way(best, false), small.name !== best.name && way(small, false)].filter(Boolean);
   }
