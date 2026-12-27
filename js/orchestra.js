@@ -1,11 +1,10 @@
 // Orchestrator: reads the chords that a pattern already has and writes parts for recorded orchestra instruments
 // around them. It never touches the tracks of the song: its own tracks have ids that start with «orq-».
-import { libraryPreset } from './library/presets.js';
+import { setTrackPreset } from './genres.js';
 import { libraryEntry } from './library/bank.js';
 import { editNotes, editSteps, makeTrack, MAX_TRACKS, patternSteps, STEPS_PER_BAR } from './project.js';
 import { chordClasses, degreeChord, nearestTone, voiceChord } from './chords.js';
 import { inScale, snapToScale } from './theory.js';
-import { LIBRARY_LEVELS } from './library/levels.js';
 import { rngFrom } from './rand.js';
 import { uid } from './util.js';
 
@@ -79,15 +78,22 @@ export function patternChords(p, pattern) {
       }
     }
     if (!heard.length) { out.push(out.at(-1) ?? degreeChord(p.key, p.mode, 0)); continue; }
-    const strongest = (list) => list.indexOf(Math.max(...list));
-    let root = low.some(Boolean) ? strongest(low) : null;
-    if (root === null) { const under = new Array(12).fill(0); for (const [x, time] of heard) if (x < floor + 8) under[pc(x)] += time; root = strongest(under); }
-    const minor = weight[pc(root + 3)];
-    const major = weight[pc(root + 4)];
-    const scaleMinor = inScale(root + 3, p.key, p.mode) && !inScale(root + 4, p.key, p.mode);
-    const isMinor = Math.abs(minor - major) > 0.5 ? minor > major : scaleMinor || inScale(root + 3, p.key, p.mode);
-    const flat = weight[pc(root + 6)] > weight[pc(root + 7)] * 1.5 && isMinor && !inScale(root + 7, p.key, p.mode);
-    out.push({ root, quality: flat ? 'dim' : isMinor ? 'min' : 'maj', bass: null });
+    // Every plain chord competes: its own notes count for it, the rest against it, and the bottom of the harmony decides ties.
+    const total = weight.reduce((a, x) => a + x, 0) || 1;
+    const bass = low.some(Boolean) ? low.indexOf(Math.max(...low)) : null;
+    const bottom = pc(floor);
+    let best = null;
+    for (let root = 0; root < 12; root++) for (const [quality, tones] of [['maj', [0, 4, 7]], ['min', [0, 3, 7]], ['dim', [0, 3, 6]]]) {
+      const own = tones.map((x) => pc(root + x));
+      let score = weight.reduce((a, x, n) => a + (own.includes(n) ? x : -0.6 * x), 0) / total;
+      score += (weight[root] - weight[own[2]]) / total * 0.1;
+      if (root === bass) score += 0.45;
+      if (root === bottom) score += 0.3;
+      if (own.every((n) => inScale(n, p.key, p.mode))) score += 0.2;
+      if (quality === 'dim') score -= 0.1;
+      if (!best || score > best.score) best = { score, root, quality };
+    }
+    out.push({ root: best.root, quality: best.quality, bass: null });
   }
   return out;
 }
@@ -148,7 +154,7 @@ function seatTrack(p, seat, art) {
   const [name, kind, lib, usual, pan, reverb, volume, set] = SEATS[seat];
   const t = makeTrack({ id, kind, name });
   if (t.type === 'drum') Object.assign(t.drumParams, { kit: lib, piece: usual, cerca: 1, aire: 0.75, humanTime: 4, humanVel: 0.1, ...set });
-  else Object.assign(t.synth, libraryPreset(libraryEntry(lib)).synth, { art: art ?? usual, level: LIBRARY_LEVELS[`lib:${lib}`] ?? 1 }, set);
+  else { setTrackPreset(t, `lib:${lib}`); Object.assign(t.synth, { art: art ?? usual }, set); }
   Object.assign(t.mixer, { pan, reverb, volume });
   const audio = p.tracks.findIndex((x) => x.type === 'audio');
   p.tracks.splice(audio < 0 ? p.tracks.length : audio, 0, t);

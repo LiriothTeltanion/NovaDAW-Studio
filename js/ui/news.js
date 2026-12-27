@@ -3,9 +3,20 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 const NEWS = [
+  { version: '0.5.0', date: '27 de diciembre de 2026', title: 'Entra la orquesta', scene: 'epica', items: [
+    ['wave', 'Cuarenta y siete instrumentos grabados', 'Cuerdas, maderas, metales, pianos, guitarras, bajos, láminas e instrumentos del mundo. Cada uno con sus formas de tocar: arco largo, corto, pizzicato, trémolo.', 'dock4'],
+    ['grid', 'Baterías con micrófonos de verdad', 'Cuatro baterías y una mesa de percusión latina. Elige cada pieza y mezcla el micro cercano, el aéreo y la sala.', 'dock4'],
+    ['gear', 'Operador y Horizonte', 'Un sinte FM de seis operadores con su esquema dibujado, y otro que mezcla cuatro sonidos que giran entre sí.', 'dock4'],
+    ['pencil', 'Carácter nota a nota', 'Elige notas en el piano roll y dales entrada, caída, vibrato, brillo, sitio y su propia forma de tocar.', 'dock2'],
+    ['spark', 'Orquesta alrededor de tu canción', 'Lee tus acordes y escribe cuerdas, trompas, arpa y timbales. Y «Tocada de verdad» cambia los sintes por músicos grabados.', 'dock9'],
+    ['mic', 'Tararea y conviértelo en notas', 'Graba una melodía con la voz y pásala a flauta, violín, guitarra o lo que quieras.', 'hum'],
+    ['folder', 'Abre proyectos de FL Studio y Cubase', 'Notas, patrones, arreglo, nombres, colores y mezcla, con un informe claro de lo que entra, lo que cambia y lo que falta.', 'importProject'],
+    ['save', 'Trae tus propias librerías', 'Carpetas SFZ o grabaciones con la nota en el nombre. Se quedan en tu equipo.', 'ownLibrary'],
+    ['search', 'Dónde está todo', 'Un mapa con cada opción de la app. Eliges una y te lleva hasta ella.', 'palette'],
+  ] },
   { version: '0.4.0', date: '27 de diciembre de 2026', title: 'Prueba sin miedo a perder nada', items: [
     ['copy', 'Compara dos versiones', 'Guarda una versión, cambia lo que quieras y mira en palabras qué es distinto. Escucha las dos y cambia de una a otra sin perder el sitio.', 'versions'],
     ['note', 'Acordes desde tu melodía', 'Tres formas de acompañar tus notas: cerca de casa, en camino o con color. Óyelas con tu melodía antes de elegir.', null],

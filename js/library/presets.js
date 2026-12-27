@@ -3,7 +3,7 @@ import { CATALOG, FAMILIES } from './bank.js';
 import { LIBRARY_LEVELS } from './levels.js';
 
 /** What every recorded instrument starts from: open filter, natural decay, clear response to strength. */
-const BASE = { engine: 'library', cutoff: 14000, resonance: 0.7, envAmount: 0, drive: 0, attack: 0.002, decay: 0.5, sustain: 1, release: 0.2, velSens: 0.8, lfoDepth: 0, level: 1 };
+const BASE = { engine: 'library', cutoff: 14000, resonance: 0.7, envAmount: 0, drive: 0, attack: 0.003, decay: 0.5, sustain: 1, release: 0.2, velSens: 0.8, lfoDepth: 0, level: 1 };
 
 export const libraryPreset = (entry) => ({ name: entry.name, cat: entry.family, synth: { ...BASE, lib: entry.id, art: entry.arts[0]?.id ?? 'normal', ...entry.set } });
 

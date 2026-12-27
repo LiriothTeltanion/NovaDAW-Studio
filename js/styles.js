@@ -12,7 +12,7 @@ export const STYLES = [
   ...TEMPLATES.map((t) => ({ id: `tpl:${t.id}`, template: t.id, family: TEMPLATE_FAMILY[t.id], name: t.name, desc: t.desc, bpm: t.bpm, key: t.key, mode: t.mode, color: t.color, scene: t.id, cover: `art/covers/${t.id}.webp` })),
   ...GENRES.flatMap((g) => g.subgenres.map((s) => ({ id: `var:${g.id}/${s.id}`, genreId: g.id, subId: s.id, family: g.id, name: s.name, desc: s.desc, bpm: s.bpm, key: s.key, mode: s.mode, color: FAMILY_COLOR[g.id], scene: artOf(s.id), cover: `art/fondos/min/${artOf(s.id)}.webp` }))),
 ];
-export const FAMILIES = [{ id: 'orquesta', name: 'Orquesta y cine', color: FAMILY_COLOR.orquesta }, ...GENRES.map((g) => ({ id: g.id, name: g.name, color: FAMILY_COLOR[g.id] }))];
+export const FAMILIES = [...(TEMPLATES.some((t) => TEMPLATE_FAMILY[t.id] === 'orquesta') ? [{ id: 'orquesta', name: 'Orquesta y cine', color: FAMILY_COLOR.orquesta }] : []), ...GENRES.map((g) => ({ id: g.id, name: g.name, color: FAMILY_COLOR[g.id] }))];
 export const styleById = (id) => STYLES.find((s) => s.id === id) ?? STYLES[0];
 
 /** Build the song of a style. Generated variants change with `seed`; templates are always the same. */

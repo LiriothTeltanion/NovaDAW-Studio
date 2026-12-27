@@ -6,6 +6,7 @@ import { createEmptyProject, editSteps, emptyPattern, layoutSong, makeTrack, MAX
 import { uid } from './util.js';
 import { MORE_TEMPLATES } from './templates-more.js';
 import { LIVE_TEMPLATES } from './templates-live.js';
+import { CATALOG } from './library/bank.js';
 import { TEMPLATE_LEVELS } from './template-levels.js';
 
 const VEL = { X: 1, x: 0.8, o: 0.5, 2: 0.7, 3: 0.7, 4: 0.65, 6: 0.6 };
@@ -186,7 +187,7 @@ export const TEMPLATES = [
     record: 'Canta relajado y deja que el eco rellene. Los coros, una octava por encima o por debajo.',
   },
   ...MORE_TEMPLATES,
-  ...LIVE_TEMPLATES,
+  ...(CATALOG.length ? LIVE_TEMPLATES : []), // the single-file edition travels without the recordings
 ];
 
 export const templateById = (id) => TEMPLATES.find((t) => t.id === id) ?? null;

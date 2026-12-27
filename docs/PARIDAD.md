@@ -1,8 +1,8 @@
 # Continuidad de proyectos y funciones
 
-Nova DAW 0.4.0 · 27-12-2026
+Nova DAW 0.5.0 · 27-12-2026
 
-La versión de la aplicación es 0.4.0 y el formato de proyecto es 3. La importación reconoce los formatos 1 y 2. Conserva la copia original y guarda una nueva versión portátil tras comprobar la canción.
+La versión de la aplicación es 0.5.0 y el formato de proyecto es 3. La importación reconoce los formatos 1 y 2. Conserva la copia original y guarda una nueva versión portátil tras comprobar la canción.
 
 | Función anterior | Dónde encontrarla ahora | Qué comprobar |
 | --- | --- | --- |
