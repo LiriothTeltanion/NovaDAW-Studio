@@ -197,11 +197,11 @@ function joinSlides(parts, line, tuning, steady) {
   return out;
 }
 
-/** Notes sung between two keys go to the one that belongs to the scale. */
+/** Notes sung between two keys go to the one that belongs to the scale. Notes corrected by hand (`fixed`) stay. */
 export function inKey(notes, key, mode, force = false) {
   return notes.map((n) => {
     const snapped = snapToScale(n.pitch, key, mode);
-    if (snapped === n.pitch) return n;
+    if (n.fixed || snapped === n.pitch) return n;
     if (force) return { ...n, pitch: snapped };
     const off = n.midi - n.pitch;
     const other = off >= 0 ? n.pitch + 1 : n.pitch - 1;

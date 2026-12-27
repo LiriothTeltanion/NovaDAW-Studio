@@ -28,6 +28,7 @@ import { inspector } from './ui/inspector.js';
 import { dock, DOCK_TABS } from './ui/dock.js';
 import { paletteDialog } from './ui/finder.js';
 import { humDialog } from './ui/hum.js';
+import { humSongDialog } from './ui/humsong.js';
 import { explorer } from './ui/explorer.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
@@ -684,6 +685,7 @@ const run = {
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   importMidi: () => pickMidi(app),
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
+  humSong: () => humSongDialog(app),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
     if (clip) return humDialog(app, clip.id);

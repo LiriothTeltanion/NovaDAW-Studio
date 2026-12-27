@@ -126,3 +126,10 @@ test('adding to a song only adds', () => {
   for (let i = 0; i < 8; i++) try { addToSong(p, song, { at: 0 }); } catch (err) { assert.match(err.message, /caben|patrones/); return; }
   assert.fail('there must be a limit');
 });
+
+test('every picture of the window exists', async () => {
+  const { access } = await import('node:fs/promises');
+  const here = (path) => access(new URL(`../${path}`, import.meta.url));
+  for (const s of STYLES) { await here(`art/fondos/${s.art}.webp`); await here(`art/fondos/min/${s.art}.webp`); }
+  for (const family of new Set(singers().map((x) => x.family))) await here(`art/synths/${family}.webp`);
+});
