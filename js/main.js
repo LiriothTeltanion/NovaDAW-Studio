@@ -1,4 +1,5 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
+import { SYNTH_PRESETS } from './genres.js';
 import { fetchZones, prepareLibrary, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
 import { LOCAL_SERVER } from './runtime.js';

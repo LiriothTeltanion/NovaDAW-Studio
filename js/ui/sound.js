@@ -216,7 +216,7 @@ export function soundPanel(app) {
     const row = el('div', 'arts', ...arts.map((a) => button(a.name, () => {
       app.commit(`Tocar: ${a.name.toLowerCase()}`, (p) => { trackOf(p, t.id).synth.art = a.id; });
       hear(t.id, a.short ? 0.3 : 0.9);
-    }, { className: 'art', pressed: (t.synth.art ?? arts[0].id) === a.id, key: `art:${a.id}` })));
+    }, { className: 'art-chip', pressed: (t.synth.art ?? arts[0].id) === a.id, key: `art:${a.id}` })));
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', 'Forma de tocar');
     return row;

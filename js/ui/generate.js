@@ -105,7 +105,7 @@ export function generatePanel(app) {
     return el('section', 'gen-card',
       el('h3', '', 'Orquesta alrededor de tu canción'),
       el('p', 'muted', 'Lee tus acordes y escribe cuerdas, vientos, arpa y timbales grabados. Lo tuyo no se toca.'),
-      el('div', 'gen-styles', ...Object.entries(ORCHESTRA_STYLES).map(([id, x]) => button(x.name, () => { orq.style = id; orq.next = null; app.refresh(); }, { className: 'art', pressed: orq.style === id, title: x.desc, key: `orq:${id}` }))),
+      el('div', 'gen-styles', ...Object.entries(ORCHESTRA_STYLES).map(([id, x]) => button(x.name, () => { orq.style = id; orq.next = null; app.refresh(); }, { className: 'art-chip', pressed: orq.style === id, title: x.desc, key: `orq:${id}` }))),
       el('p', 'hint', ORCHESTRA_STYLES[orq.style].desc),
       checkbox({ label: 'En toda la canción, más o menos llena según la sección', checked: orq.all, key: 'orq-all', onChange: (v) => { orq.all = v; } }),
       el('div', 'row-wrap', button(orq.next ? 'Usar la que sonó' : 'Orquestar', addOrchestra, { className: 'btn accent', icon: 'spark', key: 'orq-go' }), button(orq.next ? 'Escuchar otra' : 'Escuchar antes', hearOrchestra, { icon: 'play', key: 'orq-listen' }),
