@@ -43,9 +43,11 @@ function register(ctx, node) {
   return note;
 }
 
+const MOST_INDEX = 1.8; // where the big control ends
 export function operador(v) {
   const { ctx, s, midi, time, vel, mix } = v;
   const plan = planNote(s.fm ? s : { ...s, fm: defaultFm() }, midi + 12 * s.octave, vel, 1 + Math.floor(rand() * 2 ** 30));
+  if (s.moving?.includes('fmIndex')) plan.room = Math.max(1, MOST_INDEX / Math.max(0.01, s.fmIndex));
   if (!ready.has(ctx)) {
     const node = bufferNode(ctx, plan, time);
     node.connect(mix);
@@ -58,5 +60,6 @@ export function operador(v) {
   // The voice handle treats every source alike: something with a detune that can be stopped.
   v.track(Object.assign(node, { detune: node.parameters.get('detune'), stop: (at) => { phase.setValueAtTime(2, at); note.over = at + 0.1; } }));
   v.onRelease = (at) => phase.setValueAtTime(1, at);
+  v.moves.fmIndex = (x, at, glide) => node.parameters.get('index').setTargetAtTime(x / Math.max(0.01, s.fmIndex), at, glide);
   node.connect(mix);
 }

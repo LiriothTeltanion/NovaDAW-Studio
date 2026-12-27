@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bounceProblem, bounceSong, HEAD_SECONDS, placeBounce, sourceOf, thaw, trimRender } from '../js/bounce.js';
-import { frozenAt, isFrozen } from '../js/frozen.js';
+import { bounceProblem, bounceSong, freeze, HEAD_SECONDS, melt, placeBounce, sourceOf, thaw, trimRender } from '../js/bounce.js';
+import { frozenAt, isFrozen, isQuick } from '../js/frozen.js';
+import { createStrain, heaviest, trackCost } from '../js/strain.js';
 import { normalizeProject, songSteps, trackOf } from '../js/project.js';
 import { createFromTemplate } from '../js/templates.js';
 import { duplicateTrack, removeTrack } from '../js/ui/tools.js';
@@ -98,4 +99,77 @@ test('songs that use none of this keep the same fields', () => {
   const p = base();
   assert.ok(p.tracks.every((t) => !('frozen' in t)));
   assert.ok(p.clips.every((c) => !('comp' in c) && !('warp' in c) && !('ring' in c)));
+});
+
+const stored = (p) => normalizeProject(JSON.parse(JSON.stringify(p)));
+
+test('freezing and unfreezing leaves the song byte by byte as it was', () => {
+  const p = base();
+  for (const t of p.tracks.filter((x) => x.type !== 'audio').slice(0, 5)) {
+    const before = JSON.stringify(p);
+    freeze(p, t.id, take);
+    assert.ok(isFrozen(p, t) && isQuick(t));
+    assert.match(bounceProblem(p, t.id), /ya suena/);
+    const q = stored(p);
+    assert.ok(isQuick(trackOf(q, t.id)), 'the mark is saved with the song');
+    assert.equal(melt(q, t.id), null);
+    assert.equal(JSON.stringify(q), before);
+    melt(p, t.id);
+    assert.equal(JSON.stringify(p), before);
+  }
+});
+
+test('several frozen tracks do not get in the way of each other', () => {
+  const p = base();
+  const before = JSON.stringify(p);
+  const [a, b] = p.tracks.filter((x) => x.type === 'synth');
+  freeze(p, a.id, take);
+  freeze(p, b.id, { ...take, id: 'k-2' });
+  melt(p, a.id);
+  assert.ok(isFrozen(p, b));
+  melt(p, b.id);
+  assert.equal(JSON.stringify(p), before);
+});
+
+test('work done on the audio of a frozen track is not lost', () => {
+  const p = base();
+  const t = p.tracks.find((x) => x.type === 'synth');
+  const { track } = freeze(p, t.id, take);
+  track.mixer.volume = 0.6;
+  track.mixer.mute = true;
+  assert.equal(melt(p, t.id), track);
+  assert.ok(p.clips.filter((c) => c.track === track.id).every((c) => c.mute));
+  assert.ok(!isFrozen(p, t) && t.mixer.mute, 'and its mute button is the one of the track');
+});
+
+test('a track turned into audio by hand keeps its old mark', () => {
+  const p = base();
+  const t = p.tracks.find((x) => x.type === 'synth');
+  const { track } = placeBounce(p, t.id, take);
+  assert.deepEqual(stored(p).tracks.find((x) => x.id === t.id).frozen, { to: track.id, start: null, end: null });
+});
+
+test('the heaviest track is the one offered', () => {
+  const p = base();
+  const list = p.tracks.filter((x) => x.type === 'synth' && p.clips.some((c) => c.track === x.id));
+  const first = heaviest(p);
+  assert.ok(list.every((t) => trackCost(p, t) <= trackCost(p, first)));
+  assert.notEqual(heaviest(p, new Set([first.id])), first);
+  freeze(p, first.id, take);
+  assert.notEqual(heaviest(p), first);
+});
+
+test('dropouts are noticed with the statistics of the browser and without them', () => {
+  const run = (ctx, step, seconds = 6) => {
+    const strain = createStrain();
+    let heard = false;
+    for (let t = 0; t <= seconds; t += 0.5) { step(ctx, t); heard ||= strain.sample(ctx, t); }
+    return heard;
+  };
+  const stats = { playbackStats: { underrunDuration: 0 } };
+  assert.equal(run(stats, () => {}), false);
+  assert.equal(run(stats, (c, t) => { if (t === 1) c.playbackStats.underrunDuration = 0.01; }), false, 'a single click is not a reason');
+  assert.equal(run(stats, (c, t) => { c.playbackStats.underrunDuration = t * 0.05; }), true);
+  assert.equal(run({}, (c, t) => { c.currentTime = t + (t % 1 ? 0.01 : 0); }), false);
+  assert.equal(run({}, (c, t) => { c.currentTime = t * 0.9; }), true);
 });
