@@ -379,6 +379,14 @@ export function soundPanel(app) {
     /** Every control of a track, for the floating windows. */
     details: (t) => [...(t.synth?.engine === 'vocal' ? voice(t) : t.type === 'synth' ? synth(t) : drum(t)), effects(t)].filter(Boolean),
     articulations, keyboard,
+    /** Try, step through the sounds, invent and save: the same everywhere. */
+    actions(t) {
+      const list = soundsOf(synthOfEngine(t.synth.engine)).flatMap(([, x]) => x.map(([id]) => id));
+      const step = (d) => load(t, list[(list.indexOf(t.preset) + d + list.length) % list.length]);
+      const go = (text, name, run, key) => button(text, run, { className: 'btn small', icon: name, key: `${key}:${t.id}` });
+      return el('div', 'plugin-actions', go('Probar', 'play', () => hear(t.id, 0.9), 'plug-try'), list.length > 1 && go('Anterior', 'left', () => step(-1), 'plug-prev'), list.length > 1 && go('Siguiente', 'right', () => step(1), 'plug-next'),
+        !['sampler', 'vocal'].includes(t.synth.engine) && go('Inventar', 'dice', () => inventNow(t), 'plug-invent'), t.synth.engine !== 'vocal' && !ownSound(app.ui, t.preset) && go('Guardar', 'save', () => save(t), 'plug-save'));
+    },
     render(root) {
       const t = trackOf(app.project, app.sel.track);
       const vocal = t.synth?.engine === 'vocal';
