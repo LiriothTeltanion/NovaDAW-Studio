@@ -3,9 +3,15 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.5.1';
+export const VERSION = '0.5.2';
 
 const NEWS = [
+  { version: '0.5.2', date: '28 de diciembre de 2026', title: 'Todo se mueve', scene: 'epica', items: [
+    ['curve', 'Mueve cualquier mando con la música', 'Los 44 mandos grandes de los sintes se dibujan y se graban como curvas. La app te dice cuáles cambian dentro de la nota.', 'dock6'],
+    ['spark', 'Congelar pista', 'En el menú «···» de cada pista. Suena igual, deja de gastar procesador y se descongela sin perder nada.', null],
+    ['gear', 'Horizonte más ligero', 'Gasta un 20 % menos de media. Si el sonido se corta, la app te propone qué pista congelar.', null],
+    ['keyboard', 'Las ventanas de tus VST se ven siempre', 'En algunos arranques quedaban abiertas pero invisibles.', 'vst'],
+  ] },
   { version: '0.5.1', date: '28 de diciembre de 2026', title: 'Tus VST, nota a nota', scene: 'epica', items: [
     ['pencil', 'Tus VST siguen cada nota', 'Entrada deslizada, caída, vibrato, brillo y paneo llegan ahora a cualquier plugin. Se dibujan en el piano roll.', 'dock2'],
     ['keyboard', 'Tocar con los efectos puestos', 'Las teclas suenan a través de los efectos VST de la pista, y ves cuánto retraso añaden.', 'vst'],
