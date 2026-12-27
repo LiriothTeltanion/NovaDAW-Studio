@@ -1,0 +1,1 @@
+{"id":"piano","name":"Piano de cola","family":"teclas","kind":"keys","desc":"Piano de cola con tres fuerzas grabadas.","credit":"Versilian Studios, VCSL (CC0)","set":{"release":0.5},"arts":[{"id":"normal","name":"Pedal"}],"lo":21,"hi":108,"notes":126,"mb":18.9}

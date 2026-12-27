@@ -1,6 +1,9 @@
 // Synthesized instruments: drum voices and a two-oscillator subtractive synth with sub,
 // noise, drive and a per-voice LFO. Every function takes the context and destination,
 // so the same code drives live playback and offline rendering.
+import { horizonte } from './horizonte.js';
+import { playRecordedDrum, startLibrary } from './library-voice.js';
+import { startPlugin } from '../vst/live.js';
 import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
 import { NOVA_SOURCES } from './nova-synths.js';
@@ -166,6 +169,7 @@ export function playDrum(ctx, kind, time, velocity, dest, dp = {}, buffers = nul
     ws.connect(trim).connect(dest);
     out = ws;
   }
+  if (dp.kit && playRecordedDrum(ctx, kind, time, v, out, dp, { filter })) return;
   const sample = dp.sample && buffers?.get(dp.sample);
   if (sample) {
     const src = ctx.createBufferSource();
@@ -348,6 +352,36 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes } = 
       fadeOut(vca, end, release);
       this.end = end + release * 1.6 + 0.05;
       stop(this.end);
+    },
+    /** Slide in, slide out and vibrato of a single note with a known end. */
+    express({ bend = 0, fall = 0, vib = 0 }, end) {
+      const length = Math.max(0.02, end - start);
+      const ctx = nodes[0]?.context;
+      const moving = tuned.filter((n) => n.detune);
+      if (!ctx || !moving.length) return;
+      for (const n of moving) {
+        const base = n.detune.value;
+        if (bend) {
+          n.detune.setValueAtTime(base + bend, start);
+          n.detune.linearRampToValueAtTime(base, start + Math.min(0.14, length * 0.45));
+        }
+        if (fall) {
+          n.detune.setValueAtTime(base, Math.max(start + length * 0.5, end - 0.22));
+          n.detune.linearRampToValueAtTime(base + fall, end);
+        }
+      }
+      if (vib) {
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 5.4;
+        const depth = ctx.createGain();
+        const late = Math.min(0.25, length * 0.35);
+        depth.gain.setValueAtTime(0, start + late);
+        depth.gain.linearRampToValueAtTime(vib, start + late + Math.min(0.3, length * 0.4));
+        lfo.connect(depth);
+        moving.forEach((n) => depth.connect(n.detune));
+        lfo.start(start);
+        nodes.push(lfo);
+      }
     },
     /** Pitch wheel, in cents from the played note. */
     bend(cents, at) {
@@ -570,14 +604,20 @@ function startVocal(ctx, s, midi, time, velocity, dest, syl) {
   return voiceHandle(vca.gain, nodes, time, release, { onRelease: (end) => { state.end = end; }, tuned: [src, body] });
 }
 
+/** Settings that also know the tempo, for the synth whose movements can follow it. */
+export const inTempo = (s, bpm) => (s.engine === 'horizonte' ? { ...s, bpm } : s);
+
 /**
  * Start a synth voice and return a handle whose release(at) ends it.
  * @param {object} s synth settings
  * @param {number} midi pitch before the track's octave shift
+ * @param {boolean} [lean] leave out the nodes this sound does not use (layers of a bigger sound)
  */
-export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null) {
+export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null, lean = false) {
   if (s.engine === 'vocal') return startVocal(ctx, s, midi, time, velocity, dest, syl);
+  if (s.engine === 'vst') return startPlugin(ctx, s, midi, time, velocity, dest);
   if (s.engine === 'pluck' || s.engine === 'guitar') return startPluck(ctx, s, midi, time, velocity, dest);
+  if (s.engine === 'library') return startLibrary(ctx, s, midi, time, velocity, dest, { filter, shaper, voiceHandle });
   if (s.engine === 'sampler') {
     const buffer = buffers?.get(s.sample);
     if (buffer) return startSample(ctx, s, midi, time, velocity, dest, buffer);
@@ -611,9 +651,10 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
   vca.gain.linearRampToValueAtTime(peak, time + attack);
   vca.gain.setTargetAtTime(peak * s.sustain, time + attack, Math.max(0.005, s.decay / 3));
 
-  const trem = ctx.createGain();
-  const pan = ctx.createStereoPanner();
-  pre.connect(vcf).connect(vca).connect(trem).connect(pan).connect(dest);
+  const uses = (target) => !lean || (s.lfoDepth > 0.001 && s.lfoTarget === target);
+  const trem = uses('amp') ? ctx.createGain() : null;
+  const pan = uses('pan') ? ctx.createStereoPanner() : null;
+  [vcf, vca, trem, pan, dest].filter(Boolean).reduce((from, to) => from.connect(to), pre);
 
   const oscs = [];
   const osc = (type, frequency, detune, level, panPos) => {
@@ -634,8 +675,12 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
     return o;
   };
   const own = NOVA_SOURCES[s.engine];
-  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, extra: (n) => nodes.push(n), onRelease: undefined };
-  if (own) own(source);
+  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, extra: (n) => nodes.push(n), onRelease: undefined, buffers };
+  if (s.engine === 'horizonte') {
+    // Its layers bring their own filters: this one can move in steps of 3 ms, far cheaper and not audible.
+    vcf.frequency.automationRate = vcf.detune.automationRate = 'k-rate';
+    horizonte(source, startVoice);
+  } else if (own) own(source);
   else {
     osc(s.wave, freq, -s.detune / 2, 1 - s.oscMix * 0.9, -s.width);
     osc(s.wave2, freq * 2 ** (s.osc2Semi / 12), s.detune / 2 + s.osc2Fine, 0.1 + s.oscMix * 0.9, s.width);
@@ -665,13 +710,39 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
     nodes.push(lfo);
   }
 
-  return voiceHandle(vca.gain, nodes, time, release, { onRelease: source.onRelease, tuned: oscs });
+  const voice = voiceHandle(vca.gain, nodes, time, release, { onRelease: source.onRelease, tuned: oscs });
+  voice.parts = { vcf, tuned: oscs };
+  return voice;
 }
 
-/** One synth note with a known gate length. */
-export function playSynthNote(ctx, s, midi, time, duration, velocity, dest, syl, buffers) {
-  const voice = startVoice(ctx, s, midi, time, velocity, dest, syl, buffers);
-  voice.release(time + Math.max(0.01, duration));
+/** Place and brightness of one note, between its voice and the track. */
+function notePath(ctx, { pan = 0, tone = 0 }, dest) {
+  let out = dest;
+  if (pan) {
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    p.connect(out);
+    out = p;
+  }
+  if (tone < 0) {
+    const dark = filter(ctx, 'lowpass', 16000 * 2 ** (tone * 5.2));
+    dark.connect(out);
+    out = dark;
+  } else if (tone > 0) {
+    const shelf = filter(ctx, 'highshelf', 1800);
+    shelf.gain.value = tone * 14;
+    shelf.connect(out);
+    out = shelf;
+  }
+  return out;
+}
+
+/** One synth note with a known gate length. `x` is its own expression (see notedetail.js). */
+export function playSynthNote(ctx, s, midi, time, duration, velocity, dest, syl, buffers, x = null) {
+  const end = time + Math.max(0.01, duration);
+  const voice = startVoice(ctx, x?.art ? { ...s, art: x.art } : s, midi, time, velocity, x ? notePath(ctx, x, dest) : dest, syl, buffers);
+  if (x) voice.express?.(x, end);
+  voice.release(end);
   return voice;
 }
 

@@ -1,0 +1,1 @@
+{"id":"vibrafono","name":"Vibráfono","family":"laminas","kind":"bells","desc":"Metal suave de jazz, con maza blanda, dura o arco.","credit":"Versilian Studios, VCSL (CC0)","set":{"release":1},"arts":[{"id":"blanda","name":"Maza blanda"},{"id":"dura","name":"Maza dura"},{"id":"arco","name":"Con arco"}],"lo":53,"hi":89,"notes":50,"mb":4.7}

@@ -1,0 +1,1 @@
+{"id":"trombon","name":"Trombón","family":"metales","kind":"lead","desc":"Trombón tenor.","credit":"Versilian Studios, VSCO 2 Community Edition (CC0)","set":{"attack":0.02,"release":0.16},"arts":[{"id":"largo","name":"Sostenido"},{"id":"vibrato","name":"Con vibrato"},{"id":"corto","name":"Staccato","short":true}],"lo":34,"hi":70,"notes":79,"mb":3.3}

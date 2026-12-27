@@ -1,5 +1,7 @@
 // Sound library of the app's own synthesizers, and the generator of new sounds.
 import { engineDefaults, ENGINE_ENUMS, ENGINE_SPEC, SYNTHS } from './engines.js';
+import { horizonteSounds, inventLayers } from './sounds-horizonte.js';
+import { inventPatch, OPERADOR_PRESETS } from './sounds-operador.js';
 
 /** Shorthand: a preset of one engine. `fx` and `mix` are optional insert effects and sends. */
 const sound = (engine, cat, name, synth, extra = {}) => ({ name, cat, synth: { engine, ...synth }, ...extra });
@@ -46,14 +48,16 @@ export const NOVA_PRESETS = {
   nieblaCristal: sound('niebla', 'pad', 'Aurora', { cloud: 'cristal', blur: 0.25, color: 0.55, cutoff: 9000, envAmount: 0, attack: 0.8, decay: 0.5, sustain: 0.95, release: 2.4 }),
   nieblaAbismo: sound('niebla', 'pad', 'Abismo', { cloud: 'abismo', blur: 0.6, color: 0.25, cutoff: 1800, envAmount: 0, drive: 0.2, attack: 1, decay: 0.5, sustain: 1, release: 2.6, lfoTarget: 'cutoff', lfoRate: 0.12, lfoDepth: 0.3 }),
   nieblaAire: sound('niebla', 'pad', 'Aire de amanecer', { cloud: 'aire', blur: 0.75, color: 0.6, cutoff: 9000, envAmount: 0, attack: 1.2, decay: 0.5, sustain: 1, release: 3 }),
+  ...OPERADOR_PRESETS,
 };
+Object.assign(NOVA_PRESETS, horizonteSounds(NOVA_PRESETS));
 
 /** Family of the sounds that already existed, for the browser. */
 export const CLASSIC_CATS = {
   bassSynthwave: 'bass', bassDark: 'bass', bass808: 'bass', reese: 'bass', acid: 'bass', subPluck: 'bass', chug: 'bass', pluck: 'pluck', supersaw: 'lead', squareLead: 'lead', bells: 'bells', tremolo: 'guitar',
   keys: 'keys', padWarm: 'pad', padDark: 'pad', padGlass: 'pad', strings: 'pad', nylon: 'guitar', steel: 'guitar', guitarHigh: 'guitar', guitarLead: 'guitar', piano: 'keys', whistle: 'lead', toy: 'keys', organ: 'keys',
 };
-export const CATS = { bass: 'Bajos', lead: 'Leads', keys: 'Teclas y acordes', pluck: 'Plucks y arpegios', bells: 'Campanas', guitar: 'Guitarras', pad: 'Colchones y atmósferas' };
+export const CATS = { bass: 'Bajos', lead: 'Leads', keys: 'Teclas y acordes', pluck: 'Plucks y arpegios', bells: 'Campanas', guitar: 'Guitarras', pad: 'Colchones y atmósferas', brass: 'Metales', hits: 'Golpes y texturas' };
 /** Family that suits each kind of track. */
 export const CAT_OF_KIND = { bass: 'bass', guitar: 'guitar', acoustic: 'guitar', keys: 'keys', arp: 'pluck', lead: 'lead', pad: 'pad', strings: 'pad', bells: 'bells' };
 
@@ -61,12 +65,14 @@ export const CAT_OF_KIND = { bass: 'bass', guitar: 'guitar', acoustic: 'guitar',
 
 /** Musical limits per family: [engines, { parameter: [from, to] }]. Everything else keeps its default. */
 const RECIPES = {
-  bass: [['grave', 'grave', 'prisma', 'pliegue', 'neon'], { cutoff: [450, 3200], resonance: [0.7, 4], envAmount: [0.05, 0.5], filterDecay: [0.08, 0.3], drive: [0.1, 0.8], attack: [0.002, 0.008], decay: [0.2, 1.4], sustain: [0.35, 0.8], release: [0.05, 0.2], sub: [0.2, 0.6], width: [0, 0.25], ratio: [1, 2], index: [0.2, 0.6], spread: [0.05, 0.35] }],
-  lead: [['neon', 'pliegue', 'prisma', 'neon'], { cutoff: [2200, 9000], resonance: [0.6, 3], envAmount: [0.05, 0.4], filterDecay: [0.1, 0.5], drive: [0, 0.4], attack: [0.004, 0.05], decay: [0.15, 0.5], sustain: [0.6, 0.9], release: [0.1, 0.4], width: [0.3, 1], spread: [0.15, 0.65], ratio: [1, 3], index: [0.08, 0.4] }],
-  keys: [['prisma', 'neon', 'pliegue'], { cutoff: [1800, 9000], resonance: [0.5, 1.6], envAmount: [0.05, 0.45], filterDecay: [0.15, 0.6], attack: [0.002, 0.02], decay: [0.4, 1.8], sustain: [0.1, 0.6], release: [0.15, 0.5], width: [0.3, 0.9], spread: [0.1, 0.6], ratio: [1, 4], index: [0.08, 0.35], mix2: [0, 0.4] }],
-  pluck: [['madera', 'prisma', 'neon', 'pliegue', 'madera'], { cutoff: [1200, 10000], resonance: [0.7, 3], envAmount: [0.2, 0.7], filterDecay: [0.06, 0.25], attack: [0.002, 0.004], decay: [0.1, 0.4], sustain: [0, 0.15], release: [0.12, 0.6], width: [0.4, 0.9], spread: [0.1, 0.5], ratio: [1, 6], index: [0.1, 0.4], hardness: [0.3, 0.8], ring: [0.6, 1.8] }],
-  bells: [['madera', 'prisma'], { cutoff: [7000, 13000], envAmount: [0, 0.1], attack: [0.002, 0.004], decay: [0.8, 2], sustain: [0, 0.05], release: [0.6, 2], width: [0.3, 0.8], ratio: [1.4, 7], index: [0.1, 0.3], mix2: [0, 0.4], hardness: [0.3, 0.8], ring: [0.8, 2], tremRate: [0, 6] }],
-  pad: [['niebla', 'neon', 'pliegue', 'niebla'], { cutoff: [900, 7000], resonance: [0.5, 1.4], envAmount: [0, 0.15], attack: [0.3, 1.5], decay: [0.6, 1.4], sustain: [0.8, 1], release: [1, 3], width: [0.8, 1], spread: [0.4, 0.9], blur: [0.15, 0.8], color: [0.2, 0.75], lfoRate: [0.08, 0.5], lfoDepth: [0, 0.3], morphTime: [1, 4] }],
+  bass: [['grave', 'grave', 'prisma', 'pliegue', 'neon', 'operador'], { cutoff: [450, 3200], resonance: [0.7, 4], envAmount: [0.05, 0.5], filterDecay: [0.08, 0.3], drive: [0.1, 0.8], attack: [0.002, 0.008], decay: [0.2, 1.4], sustain: [0.35, 0.8], release: [0.05, 0.2], sub: [0.2, 0.6], width: [0, 0.25], ratio: [1, 2], index: [0.2, 0.6], spread: [0.05, 0.35] }],
+  lead: [['neon', 'pliegue', 'prisma', 'neon', 'operador'], { cutoff: [2200, 9000], resonance: [0.6, 3], envAmount: [0.05, 0.4], filterDecay: [0.1, 0.5], drive: [0, 0.4], attack: [0.004, 0.05], decay: [0.15, 0.5], sustain: [0.6, 0.9], release: [0.1, 0.4], width: [0.3, 1], spread: [0.15, 0.65], ratio: [1, 3], index: [0.08, 0.4] }],
+  keys: [['prisma', 'neon', 'pliegue', 'operador', 'operador'], { cutoff: [1800, 9000], resonance: [0.5, 1.6], envAmount: [0.05, 0.45], filterDecay: [0.15, 0.6], attack: [0.002, 0.02], decay: [0.4, 1.8], sustain: [0.1, 0.6], release: [0.15, 0.5], width: [0.3, 0.9], spread: [0.1, 0.6], ratio: [1, 4], index: [0.08, 0.35], mix2: [0, 0.4] }],
+  pluck: [['madera', 'prisma', 'neon', 'pliegue', 'madera', 'operador'], { cutoff: [1200, 10000], resonance: [0.7, 3], envAmount: [0.2, 0.7], filterDecay: [0.06, 0.25], attack: [0.002, 0.004], decay: [0.1, 0.4], sustain: [0, 0.15], release: [0.12, 0.6], width: [0.4, 0.9], spread: [0.1, 0.5], ratio: [1, 6], index: [0.1, 0.4], hardness: [0.3, 0.8], ring: [0.6, 1.8] }],
+  bells: [['madera', 'prisma', 'operador'], { cutoff: [7000, 13000], envAmount: [0, 0.1], attack: [0.002, 0.004], decay: [0.8, 2], sustain: [0, 0.05], release: [0.6, 2], width: [0.3, 0.8], ratio: [1.4, 7], index: [0.1, 0.3], mix2: [0, 0.4], hardness: [0.3, 0.8], ring: [0.8, 2], tremRate: [0, 6] }],
+  pad: [['niebla', 'neon', 'pliegue', 'niebla', 'operador', 'horizonte', 'horizonte'], { cutoff: [900, 7000], resonance: [0.5, 1.4], envAmount: [0, 0.15], attack: [0.3, 1.5], decay: [0.6, 1.4], sustain: [0.8, 1], release: [1, 3], width: [0.8, 1], spread: [0.4, 0.9], blur: [0.15, 0.8], color: [0.2, 0.75], lfoRate: [0.08, 0.5], lfoDepth: [0, 0.3], morphTime: [1, 4] }],
+  brass: [['operador', 'neon', 'operador'], { cutoff: [1800, 7000], resonance: [0.6, 1.6], envAmount: [0.15, 0.5], filterDecay: [0.3, 1], drive: [0, 0.25], attack: [0.02, 0.09], decay: [0.3, 0.7], sustain: [0.75, 0.95], release: [0.1, 0.3], width: [0.3, 0.8], spread: [0.15, 0.5] }],
+  hits: [['operador', 'operador', 'horizonte'], { cutoff: [2500, 12000], resonance: [0.6, 2], envAmount: [0, 0.3], filterDecay: [0.2, 1.2], drive: [0.1, 0.6], attack: [0.002, 0.004], decay: [0.8, 2], sustain: [0, 0.1], release: [0.6, 2.5], sub: [0, 0.5], width: [0.5, 1] }],
 };
 RECIPES.guitar = RECIPES.pluck;
 const FREE = { morph: 1, morphEnv: 1, punch: 1, grit: 1, ratio2: 1, indexDecay: 1, indexHold: 1, voices: 1 };
@@ -89,13 +95,15 @@ export function inventSound(cat, random = Math.random) {
     s.ratio = Math.max(0.5, Math.round(s.ratio * grid) / grid);
     s.ratio2 = Math.round(s.ratio2);
   }
+  if (engine === 'operador') Object.assign(s, { fm: inventPatch(cat, random), sub: cat === 'bass' ? s.sub : 0, voices: cat === 'pad' ? 3 : 1, spread: 0.3, fmRate: 5, fmDelay: 0.4, fmVib: ['lead', 'brass'].includes(cat) ? random() * 14 : 0, fmTrem: 0 });
+  if (engine === 'horizonte') Object.assign(s, { hz: inventLayers(cat, NOVA_PRESETS, random), orbitSize: random() * 0.7, orbitRate: 0.04 + random() * 0.2, motion: 1, entry: 1 });
   if (engine === 'madera') Object.assign(s, { sustain: 1, tremRate: random() < 0.3 ? 3 + random() * 3 : 0 });
   if (cat === 'bass') { s.glide = random() < 0.35 ? 40 + random() * 120 : 0; s.punch = 0.1 + random() * 0.6; }
   if (['lead', 'pad'].includes(cat)) Object.assign(s, { lfoTarget: cat === 'lead' ? 'pitch' : 'cutoff', lfoRate: cat === 'lead' ? 4.8 + random() * 1.4 : s.lfoRate, lfoDepth: cat === 'lead' ? random() * 0.12 : s.lfoDepth });
   return s;
 }
 
-const FIRST = { bass: ['Sub', 'Bajo', 'Motor', 'Raíz'], lead: ['Rayo', 'Grito', 'Señal', 'Faro'], keys: ['Teclas', 'Acorde', 'Techo', 'Ventana'], pluck: ['Chispa', 'Gota', 'Pulso', 'Paso'], bells: ['Campana', 'Eco', 'Estrella', 'Copa'], pad: ['Marea', 'Bruma', 'Horizonte', 'Desierto'] };
+const FIRST = { bass: ['Sub', 'Bajo', 'Motor', 'Raíz'], lead: ['Rayo', 'Grito', 'Señal', 'Faro'], keys: ['Teclas', 'Acorde', 'Techo', 'Ventana'], pluck: ['Chispa', 'Gota', 'Pulso', 'Paso'], bells: ['Campana', 'Eco', 'Estrella', 'Copa'], pad: ['Marea', 'Bruma', 'Horizonte', 'Desierto'], brass: ['Fanfarria', 'Viento', 'Desfile', 'Trompa'], hits: ['Golpe', 'Trueno', 'Portazo', 'Derrumbe'] };
 const SECOND = ['de sal', 'de cobre', 'de noche', 'del Néguev', 'sin sueño', 'de papel', 'con óxido', 'de abril', 'a contraluz', 'de tormenta', 'de imán', 'de otra vida', 'en azul', 'de medianoche', 'con fiebre', 'de satélite'];
 export function inventName(cat, random = Math.random) {
   const first = FIRST[cat === 'guitar' ? 'pluck' : cat] ?? FIRST.lead;

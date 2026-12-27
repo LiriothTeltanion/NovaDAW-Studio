@@ -1,8 +1,11 @@
+import { FAMILIES } from '../js/library/presets.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS } from '../js/engines.js';
 import { SYNTH_PRESETS } from '../js/genres.js';
-import { DRUM_MODELS, FX_SPEC, makeTrack, normalizeProject, createEmptyProject, SYNTH_SPEC, VOICE_SPEC } from '../js/project.js';
+import { normalizeHz } from '../js/horizonte.js';
+import { normalizeFm } from '../js/operador.js';
+import { DRUM_MODELS, FX_SPEC, makeTrack, normalizeLayerSound, normalizeProject, createEmptyProject, SYNTH_SPEC, VOICE_SPEC } from '../js/project.js';
 import { applySound, ENUM_NAMES, inventFrom, KIT_NAMES, macroValue, MACROS, ownPreset, saveOwn, setMacro, soundName, soundOptions, soundsOf, specOf, USES } from '../js/soundlab.js';
 import { CATS } from '../js/sounds.js';
 
@@ -38,13 +41,15 @@ test('invented sounds stay inside the limits of their engine', () => {
     for (const [key, value] of Object.entries(synth)) {
       if (own[key]) assert.ok(value >= own[key][0] && value <= own[key][1], `${cat} ${seed} ${key} = ${value}`);
       else if (ENGINE_ENUMS[synth.engine]?.[key]) assert.ok(ENGINE_ENUMS[synth.engine][key].includes(value));
+      else if (key === 'fm' && synth.engine === 'operador') assert.deepEqual(value, normalizeFm(value));
+      else if (key === 'hz' && synth.engine === 'horizonte') assert.deepEqual(value, normalizeHz(value, normalizeLayerSound));
       else assert.ok(typeof value === 'string', `${key} does not belong to ${synth.engine}`);
     }
   }
 });
 
 test('every factory sound has a family and appears once in the lists', () => {
-  for (const [id, p] of Object.entries(SYNTH_PRESETS)) assert.ok(CATS[p.cat], `${id}: ${p.cat}`);
+  for (const [id, p] of Object.entries(SYNTH_PRESETS)) assert.ok(CATS[p.cat] ?? FAMILIES[p.cat], `${id}: ${p.cat}`);
   const listed = soundOptions({}, 'x').flatMap((o) => (Array.isArray(o) ? [] : o.options.map(([id]) => id)));
   assert.deepEqual([...listed].sort(), Object.keys(SYNTH_PRESETS).sort());
   assert.equal(Object.keys(SYNTHS).flatMap((id) => soundsOf(id).flatMap(([, x]) => x)).length, listed.length);

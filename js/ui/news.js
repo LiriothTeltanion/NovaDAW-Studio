@@ -3,9 +3,26 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 const NEWS = [
+  { version: '0.5.0', date: '28 de diciembre de 2026', title: 'Entra la orquesta', scene: 'epica', items: [
+    ['play', 'Una canción para abrir por dentro', '«Donde termina la noche»: piano, tormenta de guitarras y orquesta, y un amanecer. Las chinchetas te cuentan cada parte.', 'demo'],
+    ['keys', 'Cada instrumento con su ventana', 'Trece sintes ilustrados con mandos de verdad y el sonido dibujado en directo. Arrastra sobre la imagen para cambiarlo.', 'instrument'],
+    ['grid', 'Batería completa', 'Toca cada pieza sobre la foto, mueve los micrófonos y elige entre 17 estilos y 40 ritmos. Con palmadas y chasquidos grabados.', 'drums'],
+    ['wave', 'Una sala con 42 instrumentos grabados', 'Cuerdas, maderas, metales, pianos, guitarras, bajos y mundo. Coloca a cada músico en su escenario y elige cómo toca.', 'explorer'],
+    ['gear', 'Operador y Horizonte', 'Un sinte FM de seis operadores que se conectan con cables de luz, y otro que mezcla cuatro sonidos en órbita.', 'dock4'],
+    ['keyboard', 'Tus VST dentro de la app', 'En tu PC con Windows: una galería con la ventana real de cada plugin. Tócalos, añádelos a una pista y expórtalos.', 'vst'],
+    ['mic', 'Del tarareo a la canción', 'Canta una melodía y te propone acordes, bajo, batería y arreglo con instrumentos grabados. Todo en tu equipo.', 'humSong'],
+    ['folder', 'Sube tus samples', 'Arrástralos a una pista, a los pads o a la canción, y recórtalos sin salir de aquí.', 'samples'],
+    ['gear', 'Opciones de verdad', 'Once páginas: colores y fondo propios, letra, paneles, animación, audio, teclas y más. Están arriba, en «Opciones», o con la tecla coma.', 'settings'],
+    ['route', 'Manual ilustrado con glosario', 'Cada función explicada con su imagen y un botón que te lleva a ella.', 'manual'],
+    ['pencil', 'Carácter nota a nota', 'Elige notas en el piano roll y dales entrada, caída, vibrato, brillo, sitio y su propia forma de tocar.', 'dock2'],
+    ['spark', 'Orquesta alrededor de tu canción', 'Lee tus acordes y escribe cuerdas, trompas, arpa y timbales. Y «Tocada de verdad» cambia los sintes por músicos grabados.', 'dock9'],
+    ['folder', 'Abre proyectos de FL Studio y Cubase', 'Notas, patrones, arreglo, nombres, colores y mezcla, con un informe claro de lo que entra, lo que cambia y lo que falta.', 'importProject'],
+    ['save', 'Trae tus propias librerías', 'Carpetas SFZ o grabaciones con la nota en el nombre. Se quedan en tu equipo.', 'ownLibrary'],
+    ['search', 'Dónde está todo', 'Un mapa con cada opción de la app. Eliges una y te lleva hasta ella.', 'palette'],
+  ] },
   { version: '0.4.0', date: '27 de diciembre de 2026', title: 'Prueba sin miedo a perder nada', items: [
     ['copy', 'Compara dos versiones', 'Guarda una versión, cambia lo que quieras y mira en palabras qué es distinto. Escucha las dos y cambia de una a otra sin perder el sitio.', 'versions'],
     ['note', 'Acordes desde tu melodía', 'Tres formas de acompañar tus notas: cerca de casa, en camino o con color. Óyelas con tu melodía antes de elegir.', null],

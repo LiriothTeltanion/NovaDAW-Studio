@@ -11,6 +11,7 @@ import { restoreNotes } from './bounce.js';
 import { iconChoices, trackArt } from './icons.js';
 import { fxKnob, MIX, mixerKnob } from './params.js';
 import { tempoPanel } from './tempo.js';
+import { looseName } from './vst.js';
 
 const ICON_NAMES = { snap: 'Chasquido', conga: 'Congas', tambourine: 'Pandereta', drummachine: 'Caja de ritmos', sub: 'Subgrave', ukulele: 'Ukelele', piano: 'Piano', organ: 'Órgano', accordion: 'Acordeón', synth: 'Sintetizador', choir: 'Coro', marimba: 'Marimba', kalimba: 'Kalimba', steelpan: 'Pailas', flute: 'Flauta', trumpet: 'Trompeta', megaphone: 'Megáfono', wave: 'Onda', cassette: 'Casete', vinyl: 'Vinilo', whistle: 'Silbato', star: 'Estrella', moon: 'Luna', sun: 'Sol', bolt: 'Rayo', flame: 'Llama', heart: 'Corazón', ghost: 'Fantasma', robot: 'Robot' };
 
@@ -47,8 +48,9 @@ export function inspector(app, root) {
       el('div', 'insp-head', face, textField({ label: 'Nombre de la pista', hideLabel: true, value: t.name, maxLength: 40, key: 'track-name', className: 'track-title', onChange: (v) => app.commit('Cambiar nombre de pista', (p) => { trackOf(p, t.id).name = v.trim() || KINDS[t.kind].name; }) })),
       el('p', 'muted', `${KINDS[t.kind].name}${look.autoColor && look.autoIcon ? ' · color e icono automáticos' : ''}`),
       isFrozen(app.project, t) && el('div', 'frozen-note', el('p', '', `Suena como audio en «${trackOf(app.project, t.frozen.to).name}».`), button('Volver a las notas', () => restoreNotes(app, t.id), { className: 'btn small', icon: 'undo', key: 'restore-notes' })),
-      t.type === 'synth' && t.synth.engine !== 'vocal' && select({ label: 'Sonido', key: 'preset', options: presetOptions(app.ui), value: soundName(app.ui, t.preset) ? t.preset : '', onChange: (v) => { if (!v) return; app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), v, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.5); } }),
+      t.type === 'synth' && t.synth.engine !== 'vocal' && select({ label: 'Sonido', key: 'preset', options: presetOptions(app.ui, looseName(t)), value: soundName(app.ui, t.preset) ? t.preset : '', onChange: (v) => { if (!v) return; app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), v, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.5); } }),
       el('div', 'knobs', m('volume'), m('pan'), m('reverb'), m('delay'), t.fx.compMode === 'full' ? button('Dinámica', () => mixEditor(app, t.id), { className: 'btn small' }) : fxKnob(app, t.id, 'comp', 'Compresión', fmt.pct, { scope: 'i' }), t.kind !== 'kick' && m('duck')),
+      button('Abrir instrumento', () => app.panels.windows.show(t.id), { className: 'btn small accent', icon: 'keys', key: 'open-plugin' }),
       button('Todo el sonido', () => app.setUi({ dockTab: 'sound', dockOpen: true }), { className: 'btn small', icon: 'gear', key: 'open-sound' }),
     );
   }

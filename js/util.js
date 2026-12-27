@@ -20,8 +20,13 @@ export function midiToHz(midi) {
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 /** MIDI note number to a name such as "C4". */
+const SOLFA = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
+let noteNames = NOTE_NAMES;
+/** Letters or solfège, for everything that shows a note. */
+export const setNoteNames = (kind) => { noteNames = kind === 'solfa' ? SOLFA : NOTE_NAMES; };
+
 export function midiToName(midi) {
-  return `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+  return `${noteNames[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
 /** True for the black keys of a piano. */

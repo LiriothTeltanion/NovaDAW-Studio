@@ -114,6 +114,7 @@ export function dock(app, root) {
   return {
     render,
     record: panels.record,
+    sound: panels.sound,
     setPlayhead: (step, mode) => active()?.setPlayhead?.(step, mode),
     onBar: (pos) => active()?.onBar?.(pos),
     onNote: (pitch, on) => active()?.onNote?.(pitch, on),

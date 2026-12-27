@@ -1,0 +1,1 @@
+{"id":"trompa","name":"Trompa","family":"metales","kind":"lead","desc":"Trompa francesa, épica y ancha.","credit":"Versilian Studios, VSCO 2 Community Edition (CC0)","set":{"attack":0.02,"release":0.16},"arts":[{"id":"largo","name":"Sostenida"},{"id":"sordina","name":"Con sordina"},{"id":"corto","name":"Staccato","short":true}],"lo":33,"hi":77,"notes":97,"mb":3.5}

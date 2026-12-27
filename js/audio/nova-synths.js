@@ -2,6 +2,8 @@
 // of instruments.js, so presets, automation and offline rendering work the same for all of them.
 import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
+import { grano } from './horizonte.js';
+import { operador } from './operador.js';
 
 // ---------- wavetables ----------
 
@@ -338,4 +340,4 @@ function niebla(v) {
 }
 
 /** Source builders by engine id. */
-export const NOVA_SOURCES = { neon, pliegue, grave, prisma, madera, niebla };
+export const NOVA_SOURCES = { neon, pliegue, grave, prisma, madera, niebla, operador, grano };

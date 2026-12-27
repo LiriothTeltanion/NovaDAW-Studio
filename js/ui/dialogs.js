@@ -5,7 +5,6 @@ import { projectToMidi } from '../midifile.js';
 import { normalizeProject, songSeconds, songSteps } from '../project.js';
 import { packSong } from '../songfile.js';
 import { getVersion, listVersions } from '../store.js';
-import { trackLook } from '../tracks.js';
 import { clock, slug } from '../util.js';
 import { makeZip } from '../zip.js';
 import { button, checkbox, dialog, el, fmt, segmented, select, slider } from './controls.js';
@@ -13,8 +12,6 @@ import { download, megabytes } from './files.js';
 import { icon } from './icons.js';
 import { compareVersion } from './compare.js';
 import { VERSION } from './news.js';
-import { ACCENTS, DENSITIES, THEMES } from './theme.js';
-import { STYLES } from '../styles.js';
 
 export async function saveSongFile(app) {
   try {
@@ -119,99 +116,7 @@ export function exportDialog(app) {
   return d;
 }
 
-// ---------- command palette ----------
-
-export function paletteDialog(app) {
-  const p = app.project;
-  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const all = [
-    ...ACTIONS.map((a) => ({ name: a.name, group: a.group, hint: comboText(keyFor(app.ui, a.id)), icon: 'right', run: () => app.run[a.id]() })),
-    ...p.tracks.map((t) => ({ name: `Ir a la pista ${t.name}`, group: 'Pistas', art: trackLook(t).icon, run: () => app.selectTrack(t.id) })),
-    ...p.sections.map((s) => ({ name: `Ir a ${s.label}, compás ${s.start / 16 + 1}`, group: 'Secciones', icon: 'route', run: () => { app.setPlayheadStart(s.start); app.sel.section = s.id; app.refresh(); } })),
-    ...THEMES.map(([id, name]) => ({ name: `Tema: ${name}`, group: 'Aspecto', icon: 'sun', run: () => app.setUi({ theme: id }) })),
-  ];
-  const input = document.createElement('input');
-  Object.assign(input, { type: 'text', className: 'text palette-input', placeholder: 'Escribe qué quieres hacer', autocomplete: 'off', spellcheck: false });
-  input.setAttribute('role', 'combobox');
-  input.setAttribute('aria-label', 'Buscar una orden');
-  input.setAttribute('aria-expanded', 'true');
-  input.setAttribute('aria-controls', 'palette-list');
-  const list = el('div', 'palette-list');
-  list.id = 'palette-list';
-  list.setAttribute('role', 'listbox');
-  let hits = [];
-  let at = 0;
-  const go = (x) => { d.close(); x.run(); };
-  const draw = () => {
-    const words = fold(input.value).split(/\s+/).filter(Boolean);
-    hits = all.filter((x) => words.every((w) => fold(`${x.name} ${x.group}`).includes(w))).slice(0, 60);
-    at = Math.min(at, Math.max(0, hits.length - 1));
-    list.replaceChildren(...hits.map((x, i) => {
-      const b = button(x.name, () => go(x), { className: 'menu-item', icon: x.icon, art: x.art });
-      b.id = `pal-${i}`;
-      b.tabIndex = -1;
-      b.setAttribute('role', 'option');
-      b.setAttribute('aria-selected', String(i === at));
-      b.append(el('kbd', '', x.hint || x.group));
-      return b;
-    }), hits.length ? '' : el('p', 'hint', 'Nada con ese nombre. Prueba con «grabar», «tema» o el nombre de una pista.'));
-    input.setAttribute('aria-activedescendant', hits.length ? `pal-${at}` : '');
-    list.children[at]?.scrollIntoView({ block: 'nearest' });
-  };
-  input.addEventListener('input', () => { at = 0; draw(); });
-  input.addEventListener('keydown', (e) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (step && hits.length) { e.preventDefault(); at = (at + step + hits.length) % hits.length; draw(); }
-    if (e.key === 'Enter' && hits[at]) { e.preventDefault(); go(hits[at]); }
-  });
-  const d = dialog('Buscar una orden', [input, list], { className: 'palette' });
-  draw();
-  input.focus();
-}
-
-// ---------- settings and shortcuts ----------
-
-/** One entry per picture, named after the first style that uses it. */
-function scenes() {
-  const seen = new Map();
-  for (const s of STYLES) if (!seen.has(s.scene)) seen.set(s.scene, s.name);
-  return [...seen].sort((a, b) => a[1].localeCompare(b[1], 'es'));
-}
-
-export function settingsDialog(app) {
-  const body = el('div', 'settings');
-  const d = dialog('Ajustes', body, { className: 'wide' });
-  const draw = async () => {
-    const { ui } = app;
-    const set = (patch) => { app.setUi(patch); draw(); };
-    const storage = el('p', 'muted', 'Calculando el espacio…');
-    body.replaceChildren(
-      el('h3', '', 'Aspecto'),
-      el('div', 'theme-cards', ...THEMES.map(([id, name]) => { const b = button(name, () => set({ theme: id }), { className: 'theme-card', pressed: ui.theme === id }); b.dataset.themePreview = id; b.prepend(el('i'), el('i'), el('i')); return b; })),
-      el('div', 'row-wrap accent-row', el('span', 'muted', 'Color de los controles'), ...ACCENTS.map(([c, name]) => {
-        const b = button('', () => set({ accent: c }), { className: `swatch${c ? '' : ' auto'}`, pressed: (ui.accent ?? '') === c, label: name, title: name, key: `acc:${c}` });
-        if (c) b.style.setProperty('--c', c);
-        return b;
-      })),
-      el('div', 'row-wrap', el('span', 'muted', 'Tamaño'), segmented(DENSITIES, ui.density, (v) => set({ density: v }), 'Densidad')),
-      el('h3', '', 'Fondo'),
-      el('div', 'row-wrap', select({ label: 'Imagen', className: 'inline', key: 'set-scene', options: [['auto', 'La del estilo de cada canción'], ['off', 'Ninguna'], ...scenes()], value: ui.scene, onChange: (v) => set({ scene: v }) }),
-        slider({ label: 'Presencia', min: 0.15, max: 1, step: 0.05, value: ui.sceneLevel, format: fmt.pct, onInput: (v) => { ui.sceneLevel = v; app.saveUi(); app.refresh(); } })),
-      !ui.glass && ui.scene !== 'off' ? el('p', 'muted', 'El fondo se ve a través del cristal: actívalo aquí abajo para verlo.') : '',
-      checkbox({ label: 'Iconos ilustrados en las pistas', checked: ui.richIcons !== false, onChange: (v) => set({ richIcons: v }) }),
-      checkbox({ label: 'Efecto cristal en paneles y menús', checked: ui.glass, onChange: (v) => set({ glass: v }) }),
-      checkbox({ label: 'El arreglo sigue a la música mientras suena', checked: ui.follow, onChange: (v) => set({ follow: v }) }),
-      el('h3', '', 'Guardado'),
-      el('p', '', 'La canción se guarda sola en este navegador a cada cambio, y cada pocos minutos se añade una versión que puedes recuperar.'),
-      storage,
-      el('div', 'row-wrap', button('Ver versiones', () => { d.close(); versionsDialog(app); }, { icon: 'clock' }), button('Guardar en un archivo', () => saveSongFile(app), { icon: 'save' }), button('Atajos de teclado', () => { d.close(); shortcutsDialog(app); }, { icon: 'keyboard' })));
-    const { usage = 0, quota = 0 } = (await navigator.storage?.estimate?.().catch(() => null)) ?? {};
-    const kept = await navigator.storage?.persisted?.().catch(() => false);
-    storage.textContent = `Canciones y tomas ocupan ${megabytes(usage)} de ${megabytes(quota)} disponibles.${kept ? ' El navegador no las borrará por su cuenta.' : ''}`;
-    if (!kept && navigator.storage?.persist) storage.after(button('Pedir al navegador que no las borre', async () => { app.status(await navigator.storage.persist() ? 'Concedido: tus canciones quedan protegidas.' : 'El navegador no lo concedió. Guarda también en un archivo.', 'info'); draw(); }, { className: 'btn small' }));
-  };
-  draw();
-}
+// ---------- shortcuts ----------
 
 export function shortcutsDialog(app) {
   const body = el('div', 'shortcuts');

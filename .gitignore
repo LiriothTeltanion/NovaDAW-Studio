@@ -19,3 +19,9 @@ data/
 desktop.ini
 .claude/
 nova-engines.json
+
+# VST3 helper: compiler, SDK and binary
+native/vst-bridge/build/
+native/vst-bridge/tools/
+library-hq/
+!library/**/*.ogg

@@ -1,17 +1,21 @@
 // Project model v3: free tracks, patterns A–Z, a timeline of clips, sections, notes and a lyric book.
 // Everything here is plain data (JSON-safe); recorded audio lives in IndexedDB (see store.js).
+import { normalizeExpression } from './notedetail.js';
 import { clamp, uid } from './util.js';
 import { MODE_IDS } from './theory.js';
 import { KINDS } from './tracks.js';
 import { normalizeChords } from './chords.js';
 import { normalizeCurves } from './curves.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, engineDefaults } from './engines.js';
+import { GRAIN_SPEC, LAYER_ENGINES, normalizeHz } from './horizonte.js';
+import { normalizeFm } from './operador.js';
 import { normalizeDetail } from './stepdetail.js';
 import { normalizeFx, normalizeRouting } from './groups.js';
 import { normalizeReference } from './reference.js';
 import { normalizeFrozen } from './frozen.js';
 import { normalizeComp } from './takes.js';
 import { normalizeWarp } from './warp.js';
+import { normalizeEffects, normalizeRef } from './vst/model.js';
 
 export const PROJECT_VERSION = 3;
 export const STEPS_PER_BAR = 16;
@@ -76,7 +80,7 @@ export const SYNTH_SPEC = {
 export const SYNTH_ENUMS = { wave: WAVES, wave2: WAVES, filterType: FILTER_TYPES, lfoWave: LFO_WAVES, lfoTarget: LFO_TARGETS };
 const SYNTH_ENUM_DEFAULTS = { wave: 'sawtooth', wave2: 'sawtooth', filterType: 'lowpass', lfoWave: 'sine', lfoTarget: 'cutoff' };
 /** Sound engines of the synth tracks: subtractive oscillators or a plucked string (Karplus-Strong), palm-muted electric guitar or an imported sample. */
-export const SYNTH_ENGINES = ['subtractive', 'pluck', 'guitar', 'sampler', ...Object.keys(ENGINE_SPEC)];
+export const SYNTH_ENGINES = ['subtractive', 'pluck', 'guitar', 'sampler', 'vst', ...Object.keys(ENGINE_SPEC)];
 
 /** Singing-voice engine (formant synthesis) used by the «voice» track. */
 export const VOWELS = ['a', 'e', 'i', 'o', 'u'];
@@ -93,6 +97,11 @@ export const VOICE_SPEC = {
 };
 const VOICE_SYNTH = { octave: 0, attack: 0.04, decay: 0.3, sustain: 0.85, release: 0.18, velSens: 0.5 };
 
+/** Microphones of a recorded kit: close, over the kit and in the room. */
+export const MIC_SPEC = { cerca: [0, 1.5, 1], aire: [0, 1.5, 0.75], sala: [0, 1.5, 0.35] };
+/** Written only when they are used, so that songs without them stay exactly as they were:
+ * the room the app works out for kits recorded without one, and how far to the side each microphone stands. */
+export const MIC_MORE_SPEC = { simulada: [0, 1.5, 0], cercaLado: [-1, 1, 0], aireLado: [-1, 1, 0], salaLado: [-1, 1, 0] };
 export const DRUM_SPEC = {
   tune: [-12, 12, 0],
   decay: [0.3, 2.5, 1],
@@ -219,7 +228,7 @@ export const AUTO_DEFS = {
 export const MIXER_AUTO = ['volume', 'pan', 'reverb', 'delay', 'fxFreq'];
 const SYNTH_AUTO = ['cutoff', 'resonance', 'envAmount', 'oscMix', 'lfoDepth', 'drive'];
 const VOICE_AUTO = ['formant', 'vibDepth', 'breath'];
-const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : SYNTH_AUTO);
+const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : t.synth?.engine === 'vst' ? [] : SYNTH_AUTO);
 const MASTER_AUTO = ['volume', 'delayFeedback'];
 
 // ---------- helpers ----------
@@ -388,6 +397,8 @@ export const isSynthAutoParam = (param) => SYNTH_AUTO.includes(param) || VOICE_A
 // ---------- validation ----------
 
 const text = (v, max, fallback = '') => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fallback);
+/** Id of a recorded instrument, articulation or drum piece. */
+const libId = (v) => typeof v === 'string' && /^[\w:-]{1,64}$/.test(v) && !['__proto__', 'constructor', 'prototype'].includes(v);
 const idText = (v) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v) && !['__proto__', 'constructor', 'prototype', 'master'].includes(v);
 const int = (v, min, max, fallback) => Math.round(clamp(v, min, max, fallback));
 const tick = (v) => Math.round(v * TICKS) / TICKS;
@@ -397,12 +408,14 @@ function normalizeNotes(list) {
     .filter((n) => n && Number.isFinite(n.step) && Number.isFinite(n.pitch))
     .map((n) => {
       const step = tick(clamp(n.step, 0, MAX_STEPS - 1));
+      const x = normalizeExpression(n.x);
       return {
         step,
         pitch: int(n.pitch, 12, 108),
         length: tick(clamp(n.length, 1 / 4, MAX_STEPS - step, 1)),
         velocity: clamp(n.velocity, 0.05, 1, 0.8),
         ...(typeof n.syl === 'string' && n.syl.trim() ? { syl: n.syl.trim().slice(0, 12) } : {}),
+        ...(x ? { x } : {}),
       };
     })
     .slice(0, 4096);
@@ -672,8 +685,12 @@ function normalizeTrack(src, kind) {
   t.preset = typeof src.preset === 'string' ? src.preset.slice(0, 40) : null;
   t.mixer = { ...pick(MIXER_SPEC, src.mixer, t.mixer), mute: src.mixer?.mute === true, solo: src.mixer?.solo === true };
   t.fx = normalizeFx(src.fx);
+  const vstfx = normalizeEffects(src.vstfx);
+  if (vstfx) t.vstfx = vstfx;
   if (t.type === 'drum') {
     t.drumParams = { ...pick(DRUM_SPEC, src.drumParams), model: DRUM_MODELS.includes(src.drumParams?.model) ? src.drumParams.model : 'analog', sample: idText(src.drumParams?.sample) ? src.drumParams.sample : null };
+    const { kit, piece } = src.drumParams ?? {};
+    if (libId(kit)) Object.assign(t.drumParams, { kit, ...(libId(piece) ? { piece } : {}) }, pick(MIC_SPEC, src.drumParams), Object.fromEntries(Object.entries(pick(MIC_MORE_SPEC, src.drumParams)).filter(([, v]) => v)));
   }
   if (t.type === 'synth') {
     const s = src.synth ?? {};
@@ -683,9 +700,12 @@ function normalizeTrack(src, kind) {
     t.synth.octave = Math.round(t.synth.octave);
     t.synth.osc2Semi = Math.round(t.synth.osc2Semi);
     if (!vocal && SYNTH_ENGINES.includes(s.engine) && s.engine !== 'subtractive') t.synth.engine = s.engine;
-    if (ENGINE_SPEC[t.synth.engine]) {
-      Object.assign(t.synth, pick(ENGINE_SPEC[s.engine], s, engineDefaults(s.engine)));
-      for (const [key, values] of Object.entries(ENGINE_ENUMS[s.engine] ?? {})) t.synth[key] = values.includes(s[key]) ? s[key] : values[0];
+    if (ENGINE_SPEC[t.synth.engine]) Object.assign(t.synth, engineSettings(s));
+    if (t.synth.engine === 'horizonte') t.synth.hz = normalizeHz(s.hz, normalizeLayerSound);
+    if (t.synth.engine === 'vst') t.synth.vst = normalizeRef(s.vst);
+    if (t.synth.engine === 'library') {
+      t.synth.lib = libId(s.lib) ? s.lib : null;
+      if (libId(s.art)) t.synth.art = s.art;
     }
     if (t.synth.engine === 'sampler') {
       t.synth.sample = idText(s.sample) ? s.sample : null;
@@ -699,6 +719,26 @@ function normalizeTrack(src, kind) {
   return t;
 }
 
+/** Controls that only the engine of `s` has. */
+function engineSettings(s) {
+  const own = pick(ENGINE_SPEC[s.engine], s, engineDefaults(s.engine));
+  for (const [key, values] of Object.entries(ENGINE_ENUMS[s.engine] ?? {})) own[key] = values.includes(s[key]) ? s[key] : values[0];
+  if (s.engine === 'operador') own.fm = normalizeFm(s.fm);
+  return own;
+}
+
+/** Sound of one layer of «Horizonte»: the settings of another synth, or grains of a sample of the song. */
+export function normalizeLayerSound(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const engine = LAYER_ENGINES.includes(s.engine) ? s.engine : 'neon';
+  const out = { ...pick(SYNTH_SPEC, s, defaultSynth()), engine };
+  for (const [key, values] of Object.entries(SYNTH_ENUMS)) out[key] = values.includes(s[key]) ? s[key] : SYNTH_ENUM_DEFAULTS[key];
+  out.octave = Math.round(out.octave);
+  out.osc2Semi = Math.round(out.osc2Semi);
+  if (engine !== 'grano') return Object.assign(out, engineSettings({ ...s, engine }));
+  return Object.assign(out, pick(GRAIN_SPEC, s), { sample: idText(s.sample) ? s.sample : null, root: int(s.root, 12, 108, 60) });
+}
+
 /** Every audio take id the project can play (timeline regions and samples). */
 export function referencedTakes(p) {
   const ids = new Set();
@@ -706,6 +746,7 @@ export function referencedTakes(p) {
   for (const t of p.tracks) {
     if (t.drumParams?.sample) ids.add(t.drumParams.sample);
     if (t.synth?.sample) ids.add(t.synth.sample);
+    for (const l of t.synth?.hz?.layers ?? []) if (l.sound.sample) ids.add(l.sound.sample);
   }
   return ids;
 }

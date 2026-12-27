@@ -10,4 +10,12 @@ export const TEMPLATE_LEVELS = {
   lofi: { kick: 0.94, snare: 0.63, hat: 0.75, rim: 0.37, bass: 1.0, ep: 0.38, vibes: 0.36, gtr: 0.36, pad: 0.16 },
   ambient: { tom: 0.61, crash: 0.4, perc: 0.5, bass: 0.75, air: 0.18, strings: 0.31, glass: 0.18, bells: 0.4, piano: 0.41 },
   electronicore: { kick: 0.42, snare: 0.6, hat: 0.5, lead: 0.5 },
+  epica: { kick: 0.45, tom: 0.29, snare: 0.18, crash: 0.36, timp: 0.24, vln1: 0.51, vln2: 0.21, vla: 0.19, vc: 0.21, cb: 0.2, hn: 0.27, tpt: 0.11, tbn: 0.1, tuba: 0.23, harp: 0.22, choir: 0.15 },
+  camara: { vln1: 0.3, vln2: 0.28, vla: 0.45, vc: 0.23, piano: 0.26, pizz: 0.24 },
+  misterio: { kick: 0.56, tom: 0.31, box: 0.22, bow: 0.27, trem: 0.14, cb: 0.17, bsn: 0.18, piano: 0.24, fog: 0.1, pizz: 0.34, cl: 0.42 },
+  aventura: { snare: 0.35, kick: 0.6, perc: 0.38, crash: 0.32, fl: 0.25, hn: 0.24, tpt: 0.24, glock: 0.21, str: 0.43, vc: 0.45, cb: 0.17, oca: 0.44, harp: 0.22, ob: 0.25, pizz: 0.26 },
+  directo: { kick: 0.78, snare: 0.55, openhat: 0.28, ride: 0.48, crash: 0.36, tom: 0.48, bass: 0.38, gtrL: 0.53, gtrR: 0.37, org: 0.25, ghost: 0.4, hat: 0.76, clean: 0.41, solo: 0.61 },
+  jazznoche: { ride: 0.34, hat: 0.32, snare: 0.26, kick: 0.34, bass: 0.55, piano: 0.18, sax: 0.29, tpt: 0.27, gtr: 0.25, vibes: 0.18 },
+  sinfometal: { kick: 0.21, snare: 0.53, ride: 0.4, crash: 0.28, bass: 0.97, gtrL: 0.94, gtrR: 0.94, vln: 0.27, str: 0.58, hn: 0.34, timp: 0.4, choir: 0.24, hat: 0.77, tom: 0.49, solo: 0.63, piano: 0.65 },
+  cinehibrido: { kick: 0.58, tom: 0.52, hat: 0.19, crash: 0.45, bass: 1.0, pulse: 0.18, pad: 0.24, vc: 0.28, str: 0.61, cb: 0.37, hn: 0.37, tbn: 0.13, piano: 0.57 },
 };

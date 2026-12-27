@@ -34,6 +34,7 @@ export function bounceSong(p, id, { effects = true } = {}) {
     const plain = makeTrack({ kind: 'audio' });
     t.mixer = { ...plain.mixer, volume: 1 };
     t.fx = plain.fx;
+    delete t.vstfx;
     q.curves = (q.curves ?? []).filter((l) => l.target.split('.')[0] !== id || !MIXER_AUTO.includes(l.target.split('.')[1]));
     for (const pattern of Object.values(q.patterns)) pattern.automation = pattern.automation.filter((l) => l.target.split('.')[0] !== id || !MIXER_AUTO.includes(l.target.split('.')[1]));
   }
@@ -62,6 +63,7 @@ export function placeBounce(p, id, take, { range = null, effects = true } = {}) 
   else {
     t.mixer = { ...structuredClone(src.mixer) };
     t.fx = structuredClone(src.fx);
+    if (src.vstfx) t.vstfx = structuredClone(src.vstfx);
   }
   t.group = src.group ?? null;
   t.mixer.mute = src.mixer.mute;

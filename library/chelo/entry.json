@@ -1,0 +1,1 @@
+{"id": "chelo", "name": "Chelo solista", "family": "cuerdas", "kind": "lead", "desc": "Un solo chelo, con arco y pizzicato.", "credit": "Karoryfer Samples (CC0)", "set": {"attack": 0.03, "release": 0.25}, "arts": [{"id": "largo", "name": "Arco"}, {"id": "pizz", "name": "Pizzicato"}], "lo": 36, "hi": 84, "notes": 77, "mb": 2.6}

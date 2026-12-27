@@ -1,7 +1,10 @@
 // Sound workshop: what each instrument exposes, its big macro controls, invented sounds and user presets.
+import { FAMILIES } from './library/presets.js';
 import { ENGINE_SPEC, engineDefaults, SYNTHS } from './engines.js';
 import { SYNTH_PRESETS, setTrackPreset } from './genres.js';
-import { createEmptyProject, defaultFx, defaultSynth, editNotes, FX_SPEC, makeTrack, SYNTH_SPEC, VOICE_SPEC } from './project.js';
+import { normalizeHz } from './horizonte.js';
+import { normalizeFm } from './operador.js';
+import { createEmptyProject, defaultFx, defaultSynth, editNotes, FX_SPEC, makeTrack, normalizeLayerSound, SYNTH_SPEC, VOICE_SPEC } from './project.js';
 import { rngFrom } from './rand.js';
 import { CATS, inventName, inventSound } from './sounds.js';
 import { clamp, uid } from './util.js';
@@ -19,8 +22,11 @@ export const USES = {
   prisma: new Set([...SHARED, 'detune']),
   madera: new Set([...SHARED, 'width']),
   niebla: new Set(SHARED),
+  operador: new Set([...SHARED, 'width']),
+  horizonte: new Set(SHARED),
   pluck: new Set(['level', 'octave', 'cutoff', 'decay', 'release', 'velSens', 'width']),
   guitar: new Set(['octave', 'cutoff', 'decay', 'release', 'velSens', 'detune', 'lfoRate', 'lfoDepth']),
+  library: new Set(['level', 'octave', 'cutoff', 'resonance', 'drive', 'attack', 'decay', 'sustain', 'release', 'velSens', 'lfoRate', 'lfoDepth']),
   sampler: new Set(['level', 'octave', 'cutoff', 'resonance', 'attack', 'decay', 'sustain', 'release', 'velSens']),
   vocal: new Set(['octave', 'attack', 'decay', 'sustain', 'release', 'velSens']),
 };
@@ -34,8 +40,11 @@ export const MACROS = {
   prisma: [['Cristal', ['index', 0, 0.8]], ['Golpe metálico', ['mix2', 0, 0.8]], ['Caída', ['indexDecay', 0.05, 3, 'log'], ['decay', 0.1, 2, 'log']], ['Cola', ['release', 0.04, 3, 'log']]],
   madera: [['Maza', ['hardness', 0, 1]], ['Resonancia', ['ring', 0.2, 3, 'log'], ['release', 0.1, 2.5, 'log']], ['Giro', ['tremRate', 0, 9]], ['Brillo', ['cutoff', 800, 13000, 'log']]],
   niebla: [['Bruma', ['blur', 0, 1]], ['Luz', ['color', 0, 1], ['cutoff', 900, 12000, 'log']], ['Entrada', ['attack', 0.01, 2, 'log']], ['Cola', ['release', 0.1, 4, 'log']]],
+  operador: [['Brillo FM', ['fmIndex', 0.2, 1.8]], ['Metal', ['fmMetal', 0, 1]], ['Duración', ['fmTime', 0.25, 4, 'log']], ['Movimiento', ['fmTrem', 0, 1], ['lfoDepth', 0, 0.35]]],
+  horizonte: [['Brillo', ['cutoff', 300, 14000, 'log']], ['Órbita', ['orbitSize', 0, 1]], ['Movimiento', ['motion', 0, 2]], ['Cola', ['release', 0.1, 4, 'log']]],
   guitar: [['Distorsión', ['fx.amp', 0, 1]], ['Brillo', ['cutoff', 1500, 9000, 'log']], ['Sostenido', ['decay', 0.1, 2, 'log']], ['Final', ['release', 0.03, 0.8, 'log']]],
   pluck: [['Brillo', ['cutoff', 900, 9000, 'log']], ['Sostenido', ['decay', 0.1, 2, 'log']], ['Anchura', ['width', 0, 1]], ['Final', ['release', 0.05, 2, 'log']]],
+  library: [['Brillo', ['cutoff', 500, 14000, 'log']], ['Cuerpo', ['body', -12, 12]], ['Anchura', ['double', 0, 1]], ['Cola', ['release', 0.03, 3, 'log']]],
   sampler: [['Brillo', ['cutoff', 300, 14000, 'log']], ['Entrada', ['attack', 0.003, 1.5, 'log']], ['Sostenido', ['sustain', 0, 1]], ['Cola', ['release', 0.03, 3, 'log']]],
   vocal: [['Tamaño', ['formant', 0.7, 1.5]], ['Brillo', ['brightness', 0, 1]], ['Aliento', ['breath', 0, 1]], ['Vibrato', ['vibDepth', 0, 120]]],
 };
@@ -74,12 +83,14 @@ export function invent(cat, random = Math.random) {
     if (spec) synth[key] = clamp(value, spec[0], spec[1], spec[2]);
     else if (key in synth) synth[key] = value;
   }
+  if (raw.fm) synth.fm = normalizeFm(raw.fm);
+  if (raw.hz) synth.hz = normalizeHz(raw.hz, normalizeLayerSound);
   if (ENGINE_SPEC[raw.engine].voices) synth.voices = Math.round(synth.voices);
   return { name: inventName(cat, random), cat, synth };
 }
 export const inventFrom = (cat, seed) => invent(cat, rngFrom(seed));
 
-/** Short phrase that shows a sound of a family: chords, a bass line or a melody. */
+/** Short phrase that shows a sound of a family: chords, a bass line, one long low note or a melody. */
 function phrase(synth, cat) {
   const p = createEmptyProject();
   p.bpm = 120;
@@ -88,7 +99,8 @@ function phrase(synth, cat) {
   p.tracks = [t];
   p.patterns.A.bars = 1;
   const notes = editNotes(p.patterns.A, 'x');
-  if (CHORDS.includes(cat)) for (const step of [0, 8]) for (const pitch of [57, 60, 64]) notes.push({ step, pitch, length: 8, velocity: 0.8 });
+  if (cat === 'hits') notes.push({ step: 0, pitch: 48, length: 14, velocity: 0.9 });
+  else if (CHORDS.includes(cat)) for (const step of [0, 8]) for (const pitch of [57, 60, 64]) notes.push({ step, pitch, length: 8, velocity: 0.8 });
   else for (let step = 0; step < 16; step += 2) notes.push({ step, pitch: cat === 'bass' ? [33, 33, 36, 31][step >> 2] : [69, 72, 76, 74][(step >> 1) & 3], length: 2, velocity: 0.8 });
   return p;
 }
@@ -116,7 +128,11 @@ export const ownSound = (ui, preset) => ownSounds(ui).find((x) => x.id === ownId
 export const ownPreset = (sound) => OWN + sound.id;
 
 export function saveOwn(ui, t, name, cat) {
-  const sound = { id: uid('s'), name: String(name).trim().slice(0, 40) || 'Sonido sin nombre', cat, synth: structuredClone(t.synth), amp: t.fx.amp ?? 0 };
+  return addOwn(ui, { name, cat, synth: t.synth, amp: t.fx.amp ?? 0 });
+}
+/** Keep a sound that is not on any track, such as one that comes from a file. */
+export function addOwn(ui, { name, cat, synth, amp = 0 }) {
+  const sound = { id: uid('s'), name: String(name).trim().slice(0, 40) || 'Sonido sin nombre', cat, synth: structuredClone(synth), amp };
   ui.mySounds = [...ownSounds(ui), sound];
   return sound;
 }
@@ -140,7 +156,7 @@ export function soundOptions(ui, none) {
   const own = ownSounds(ui);
   return [
     ['', none], own.length && { group: 'Mis sonidos', options: own.map((x) => [ownPreset(x), x.name]) },
-    ...Object.entries(CATS).map(([cat, group]) => ({ group, options: Object.entries(SYNTH_PRESETS).filter(([, p]) => p.cat === cat).map(([id, p]) => [id, p.name]) })),
+    ...Object.entries({ ...FAMILIES, ...CATS }).map(([cat, group]) => ({ group, options: Object.entries(SYNTH_PRESETS).filter(([, p]) => p.cat === cat).map(([id, p]) => [id, p.name]) })).filter((x) => x.options.length),
   ].filter(Boolean);
 }
 
@@ -148,12 +164,15 @@ export function soundOptions(ui, none) {
 export function soundsOf(instrument) {
   const { engine } = SYNTHS[instrument];
   const list = Object.entries(SYNTH_PRESETS).filter(([, p]) => (p.synth.engine ?? 'subtractive') === engine);
-  return Object.entries(CATS).map(([cat, name]) => [name, list.filter(([, p]) => p.cat === cat)]).filter(([, x]) => x.length);
+  return Object.entries(engine === 'library' ? FAMILIES : CATS).map(([cat, name]) => [name, list.filter(([, p]) => p.cat === cat)]).filter(([, x]) => x.length);
 }
 
 export const ENUM_NAMES = {
   table: { sierra: 'Sierra', hueco: 'Hueca', voz: 'Voz', metal: 'Metal', digital: 'Digital', tubos: 'Tubos de órgano' },
   material: { marimba: 'Marimba', vibrafono: 'Vibráfono', kalimba: 'Kalimba', pailas: 'Pailas', vidrio: 'Vidrio', campana: 'Campana', balafon: 'Balafón' },
+  fmWave: { sine: 'Seno', triangle: 'Triángulo', sawtooth: 'Sierra', square: 'Cuadrada', random: 'Al azar' },
+  orbitShape: { circulo: 'Círculo', ocho: 'Ocho', linea: 'Vaivén', azar: 'Al azar' },
+  orbitSync: { libre: 'Libre', '1/16': 'Semicorchea', '1/8': 'Corchea', '1/4': 'Negra', '1/2': 'Blanca', '1/1': '1 compás', '2/1': '2 compases', '4/1': '4 compases' },
   cloud: { coro: 'Coro', cuerdas: 'Cuerdas', cristal: 'Cristal', abismo: 'Abismo', aire: 'Aire' },
 };
 export const KIT_NAMES = { analog: 'Analógica', acoustic: 'Acústica', metal: 'Metal', trap: 'Trap', retro80: 'Años 80', rock: 'Rock', urbano: 'Urbana', lofi: 'Lo-fi', club: 'Club' };
