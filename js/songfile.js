@@ -2,6 +2,7 @@
 import { decodeWavFloat, encodeWavFloat } from './audio/wav.js';
 import { normalizeProject, referencedTakes } from './project.js';
 import { getTake, putTake } from './store.js';
+import { packPlugins, unpackPlugins } from './vst/songparts.js';
 import { makeZip, readZip } from './zip.js';
 
 export async function packSong(p) {
@@ -12,7 +13,9 @@ export async function packSong(p) {
     if (take) files.push({ name: `audio/${id}.wav`, data: encodeWavFloat(take.channels, take.sampleRate) });
     else if (referencedTakes(p).has(id)) missing.push(id);
   }
-  return { blob: makeZip(files), takes: files.length - 1, missing };
+  const takes = files.length - 1;
+  files.push(...await packPlugins(p));
+  return { blob: makeZip(files), takes, missing };
 }
 
 /** Open a .novadaw package or a .json project. Takes already in this browser are left as they are. */
@@ -30,5 +33,6 @@ export async function unpackSong(file) {
     if (!(await getTake(id))) await putTake(id, { ...decodeWavFloat(data), name: project.pool.find((x) => x.id === id)?.name ?? 'Toma', createdAt: new Date().toISOString() });
     takes++;
   }
+  await unpackPlugins(files);
   return { project, takes };
 }

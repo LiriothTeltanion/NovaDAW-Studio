@@ -1,4 +1,6 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
+import { createPlugins } from './vst/studio.js';
+import { vstGallery } from './ui/vst-gallery.js';
 import { fetchZones, prepareLibrary, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
 import { LOCAL_SERVER } from './runtime.js';
@@ -356,6 +358,7 @@ async function togglePlay() {
   ensureAudio();
   // A song with recorded instruments waits for its notes instead of starting with holes.
   if (!recorded.ready) await syncLibrary();
+  await app.vst.ready();
   if (!audio.transport.playing) play();
 }
 
@@ -622,6 +625,7 @@ const run = {
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: () => settingsDialog(app), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   importMidi: () => pickMidi(app),
+  vst: () => vstGallery(app),
 };
 DOCK_TABS.forEach((t, i) => { run[`dock${i + 1}`] = () => setUi({ dockTab: t.id, dockOpen: !(ui.dockOpen && ui.dockTab === t.id && document.activeElement === document.body) }); });
 
@@ -682,6 +686,7 @@ const app = {
   cloneProject: () => cloneProject(project),
 };
 
+app.vst = createPlugins(app);
 const moves = createMoves(app);
 const control = createControl(app);
 const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')) };
@@ -695,6 +700,7 @@ function refresh() {
     fixSelection();
     spellChordsIn(project.key, project.mode);
     syncLibrary();
+    app.vst.sync();
     document.body.dataset.inspector = ui.inspector ? 'on' : 'off';
     applyScene(ui, sceneOf(project));
     panels.top.render();

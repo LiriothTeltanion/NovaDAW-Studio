@@ -5,6 +5,7 @@ import { mkdir, readFile, rename, stat, statfs, writeFile } from 'node:fs/promis
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aiEngine } from './ai-engine.mjs';
+import { vstEngine } from './vst-engine.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PORT = Number(process.env.PORT ?? 5180);
@@ -76,6 +77,7 @@ async function saveBackup(req, res, url) {
 }
 
 const ai = aiEngine(ROOT);
+const vst = vstEngine(ROOT);
 const isOwnHost = (req) => [`${HOST}:${PORT}`, `localhost:${PORT}`].includes(req.headers.host);
 /** Only this app's own page may write: another website open in the browser must not. */
 const isOwnPage = (req) => isOwnHost(req) && req.headers.origin === `http://${req.headers.host}`;
@@ -89,9 +91,11 @@ const server = createServer(async (req, res) => {
       if (url.pathname === '/__export') return await saveExport(req, res, url);
       if (url.pathname === '/__backup') return await saveBackup(req, res, url);
       if (url.pathname.startsWith('/__ai/')) return await ai.post(req, res, url);
+      if (url.pathname.startsWith('/__vst/')) return await vst.post(req, res, url);
       return res.writeHead(404).end('Not found');
     }
     if (url.pathname.startsWith('/__ai/')) return isOwnHost(req) ? await ai.get(req, res, url) : res.writeHead(403).end('Forbidden');
+    if (url.pathname.startsWith('/__vst/')) return await vst.get(req, res, url);
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(ROOT, path));

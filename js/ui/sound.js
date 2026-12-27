@@ -11,6 +11,7 @@ import { midiToName } from '../util.js';
 import { button, closeMenu, el, fmt, group, iconButton, knob, menu, redraw, select, textField } from './controls.js';
 import { filePicker } from './files.js';
 import { trackArt } from './icons.js';
+import { pluginButton, pluginEffects, pluginHead, pluginList } from './vst.js';
 import { filterOptions, FILTER_NAMES, fxKnob, specKnob } from './params.js';
 
 const WAVE_NAMES = { sine: 'Seno', triangle: 'Triángulo', sawtooth: 'Sierra', square: 'Cuadrada' };
@@ -117,7 +118,7 @@ export function soundPanel(app) {
       b.append(instrumentArt(id, 'thumb'), el('span', 'inst-name', s.name));
       return b;
     });
-    const box = el('div', 'rack', ...tiles);
+    const box = el('div', 'rack', ...tiles, pluginButton(app, current === 'vst', () => { view.instrument = 'vst'; app.refresh(); }));
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Instrumentos');
     box.dataset.scroll = 'rack';
@@ -152,6 +153,7 @@ export function soundPanel(app) {
     const item = (preset, name) => button(name, () => load(t, preset), { className: 'sound-item', pressed: t.preset === preset, key: `sound:${preset}` });
     const own = ownSounds(app.ui);
     const parts = [];
+    if (current === 'vst') return pluginList(app, t);
     if (own.length || view.removed) parts.push(el('h3', '', 'Mis sonidos'), ...own.map((x) => el('div', 'own-row', item(ownPreset(x), x.name), iconButton('dots', `Cambiar nombre o borrar «${x.name}»`, (e) => ownMenu(e.currentTarget, x), { className: 'btn icon-btn', key: `own:${x.id}` }))));
     if (view.removed) {
       const note = el('p', 'own-undo', `«${view.removed.sound.name}» borrado.`, button('Deshacer', restore, { className: 'btn small', key: 'own-undo' }));
@@ -249,6 +251,7 @@ export function soundPanel(app) {
   }
 
   function head(t) {
+    if (t.synth.engine === 'vst') return pluginHead(app, t, keyboard(t));
     const id = synthOfEngine(t.synth.engine);
     const s = SYNTHS[id];
     const vocal = s.engine === 'vocal';
@@ -268,6 +271,7 @@ export function soundPanel(app) {
 
   function synth(t) {
     const engine = t.synth.engine ?? 'subtractive';
+    if (engine === 'vst') return [];
     const uses = USES[engine];
     const S = (key, label, format, opts) => uses.has(key) && specKnob(app, SYNTH_SPEC, key, label, synthOf(t.id), format, { key: `snd:${key}`, ...opts });
     const box = (title, list) => { const own = list.filter(Boolean); return own.length > 0 && group(title, own); };
@@ -376,13 +380,13 @@ export function soundPanel(app) {
         t.type !== 'audio' && button('Probar', () => (t.type === 'drum' ? app.audition(t.id, 60, 0.9) : hear(t.id, vocal ? 1.2 : 0.7)), { className: 'btn small', icon: 'play', key: 'snd-try' }),
         t.type !== 'audio' && !vocal && filePicker('Usar un sonido mío', (files) => ownSample(files, t), { accept: 'audio/*' }));
       const body = vocal ? voice(t) : t.type === 'synth' ? synth(t) : t.type === 'drum' ? drum(t) : [];
-      const groups = el('div', 'groups', ...[...body, effects(t)].filter(Boolean));
+      const groups = el('div', 'groups', ...[...body, effects(t), pluginEffects(app, t)].filter(Boolean));
       const color = trackLook(t).color;
       const main = el('div', 'sound-main', t.type === 'synth' && head(t), t.type === 'drum' && kits(t), groups);
       main.dataset.scroll = 'sound';
       main.style.setProperty('--c', color);
       if (!playable) return redraw(root, bar, el('div', 'sound-panel solo', main));
-      const current = view.instrument ?? synthOfEngine(t.synth.engine);
+      const current = view.instrument ?? (t.synth.engine === 'vst' ? 'vst' : synthOfEngine(t.synth.engine));
       redraw(root, bar, el('div', 'sound-panel', el('div', 'sound-browser', rack(t, current), el('div', 'sound-side', inventor(t), soundList(t, current))), main));
     },
   };

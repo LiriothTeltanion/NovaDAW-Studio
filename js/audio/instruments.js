@@ -2,6 +2,7 @@
 // noise, drive and a per-voice LFO. Every function takes the context and destination,
 // so the same code drives live playback and offline rendering.
 import { playRecordedDrum, startLibrary } from './library-voice.js';
+import { startPlugin } from '../vst/live.js';
 import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
 import { NOVA_SOURCES } from './nova-synths.js';
@@ -609,6 +610,7 @@ function startVocal(ctx, s, midi, time, velocity, dest, syl) {
  */
 export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null) {
   if (s.engine === 'vocal') return startVocal(ctx, s, midi, time, velocity, dest, syl);
+  if (s.engine === 'vst') return startPlugin(ctx, s, midi, time, velocity, dest);
   if (s.engine === 'pluck' || s.engine === 'guitar') return startPluck(ctx, s, midi, time, velocity, dest);
   if (s.engine === 'library') return startLibrary(ctx, s, midi, time, velocity, dest, { filter, shaper, voiceHandle });
   if (s.engine === 'sampler') {
