@@ -14,7 +14,7 @@ import { frameReader } from '../js/vst/frames.js';
 import { fingerprint, instrumentWork, normalizeEffects, normalizeRef, RATE, trackSignature, turnsOf } from '../js/vst/model.js';
 import { audioKeys, pluginState, pluginTurns, preparePlugins, setBackend } from '../js/vst/playback.js';
 import { wheelAt } from '../js/vst/live.js';
-import { packPlugins, unpackPlugins } from '../js/vst/songparts.js';
+import { backupText, packPlugins, restoreSounds, unpackPlugins } from '../js/vst/songparts.js';
 import { filterParams, statusOf, unassigned, valueWords } from '../js/vst/words.js';
 import { asksForSetup, jobLines, liveLine, splitBody, vstEngine } from '../scripts/vst-engine.mjs';
 import { verdict } from '../scripts/vst-scan.mjs';
@@ -333,4 +333,22 @@ test('the wheel of the keyboard uses the range of the plugin', () => {
   assert.equal(wheelAt(150, { up: 300, down: 200 }), 0.75);
   assert.equal(wheelAt(-200, { up: 300, down: 200 }), 0);
   assert.equal(wheelAt(100, { up: 0, down: 0 }), 0.75);
+});
+
+test('the copy of the server carries the chosen sounds, and says which ones do not fit', async () => {
+  const { p, id } = song();
+  const bytes = new Uint8Array(1000).map((_, i) => i * 7);
+  const hash = fingerprint(bytes);
+  p.tracks.find((x) => x.id === id).synth.vst.state = hash;
+  const from = { getState: async () => bytes };
+  const whole = await backupText(p, { from });
+  assert.deepEqual(whole.left, []);
+  const back = new Map();
+  const to = { putState: async (key, data) => back.set(key, data) };
+  assert.equal(await restoreSounds(JSON.parse(whole.text), to), 1);
+  assert.deepEqual(back.get(hash), bytes);
+  assert.ok(!('vstSounds' in normalizeProject(JSON.parse(whole.text))));
+  assert.equal(await restoreSounds({ vstSounds: { [hash]: btoa('other') } }, to), 0, 'a sound that is not the one of the song stays out');
+  assert.deepEqual((await backupText(p, { from, most: 500 })).left, [{ name: 'Fake synth', size: 1000 }]);
+  assert.deepEqual((await backupText(p, { from: { getState: async () => null } })).left, [{ name: 'Fake synth', size: 0 }]);
 });

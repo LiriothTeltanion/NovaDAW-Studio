@@ -1,5 +1,6 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
 import { createPlugins } from './vst/studio.js';
+import { backupText, restoreSounds } from './vst/songparts.js';
 import { vstGallery } from './ui/vst-gallery.js';
 import { knobsWindow } from './ui/vst-knobs.js';
 import { createDemo, DEMO } from './demo.js';
@@ -154,10 +155,19 @@ async function version(reason, options) {
   backupToDisk();
 }
 
+let backupTold = '';
 /** Extra copy as a file when the app runs from its local server; silent if it does not. */
-function backupToDisk() {
+async function backupToDisk() {
   if (SINGLE_FILE || !LOCAL_SERVER) return;
-  fetch(`/__backup?name=${encodeURIComponent(slug(project.name))}&id=${project.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(project) }).catch(() => {});
+  const { id, name } = project;
+  const { text, left } = await backupText(project);
+  // What the copy cannot carry is said once for each song and sound.
+  const big = left.map((x) => x.name).join(', ');
+  if (big && backupTold !== `${id}|${big}`) {
+    backupTold = `${id}|${big}`;
+    status(`La copia automática en disco no lleva el sonido elegido en ${big}: ${left.every((x) => x.size) ? 'ocupa demasiado' : 'no está en este navegador'}. Guarda la canción con Ctrl + S para llevarlo todo.`, 'warn');
+  }
+  fetch(`/__backup?name=${encodeURIComponent(slug(name))}&id=${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }).catch(() => {});
 }
 
 function status(message, kind = 'info') {
@@ -917,7 +927,9 @@ async function boot() {
   const open = params.get('open');
   if (LOCAL_SERVER && open && /^exports\/[\w.-]+\.json$/.test(open)) {
     try {
-      const next = normalizeProject(await (await fetch(`/${open}`)).json());
+      const raw = await (await fetch(`/${open}`)).json();
+      const next = normalizeProject(raw);
+      await restoreSounds(raw).catch(() => {});
       await openProject(next, `«${next.name}» abierta. Pulsa reproducir para escucharla.`);
       history.replaceState(null, '', location.pathname);
     } catch (err) {
