@@ -30,6 +30,9 @@ export function pluginArt(plugin, className = '') {
   return box;
 }
 
+/** What to call a sound that is not in the list of presets: the plugin, or simply «adjusted by hand». */
+export const looseName = (t) => (t.synth?.engine === 'vst' && t.synth.vst?.name) || 'Ajustado a mano';
+
 export const STATUS = {
   ready: ['Funciona', 'good'],
   empty: ['Elige un sonido en su ventana', 'info'],

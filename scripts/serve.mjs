@@ -23,6 +23,7 @@ const TYPES = {
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
   '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
   '.md': 'text/plain; charset=utf-8',
 };
 

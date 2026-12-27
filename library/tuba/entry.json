@@ -1,0 +1,1 @@
+{"id":"tuba","name":"Tuba","family":"metales","kind":"bass","desc":"El suelo de los metales.","credit":"Versilian Studios, VSCO 2 Community Edition (CC0)","set":{"attack":0.02,"release":0.16},"arts":[{"id":"largo","name":"Sostenida"},{"id":"corto","name":"Staccato","short":true}],"lo":29,"hi":62,"notes":71,"mb":1.4}

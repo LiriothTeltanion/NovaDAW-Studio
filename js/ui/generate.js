@@ -5,6 +5,9 @@ import { sectionKey } from '../lyrics.js';
 import { MOMENTS, PARTS, pourStyle } from '../pour.js';
 import { cloneProject, makeTrack, STEPS_PER_BAR } from '../project.js';
 import { FAMILIES, styleById, STYLES } from '../styles.js';
+import { isOrchestra, orchestrate, ORCHESTRA_STYLES, removeOrchestra } from '../orchestra.js';
+import { KITS, playForReal } from '../realband.js';
+import { libraryEntries } from '../library/bank.js';
 import { stepSeconds, uid } from '../util.js';
 import { button, checkbox, el, redraw, segmented, select, textField } from './controls.js';
 import { trackArt } from './icons.js';
@@ -66,6 +69,65 @@ export function generatePanel(app) {
       el('div', 'gen-parts', ...PARTS.map((x) => button('', () => { parts.next = null; parts.on.has(x.id) ? parts.on.delete(x.id) : parts.on.add(x.id); app.refresh(); }, { className: 'gen-part', pressed: parts.on.has(x.id), label: x.name, key: `gen:${x.id}` })).map((b, i) => { b.append(trackArt(PARTS[i].icon, 38), el('span', '', PARTS[i].name)); return b; })),
       el('div', 'row-wrap', button(parts.next ? 'Usar la que sonó' : 'Generar', pour, { className: 'btn accent', icon: 'spark', key: 'gen-go' }), button(parts.next ? 'Escuchar otra' : 'Escuchar antes', listen, { icon: 'play', key: 'gen-listen' })),
       el('p', 'hint', parts.last ? `Hecho: ${parts.last}` : 'Sustituye solo las partes marcadas. Lo demás no se toca.'));
+  }
+
+  // ---------- orchestra and recorded band ----------
+
+  const orq = { style: 'amplia', all: false, next: null, last: '' };
+  const band = { kit: KITS[0][0], last: '' };
+  const orqPatterns = (p) => (orq.all ? Object.keys(p.patterns) : [p.currentPattern]);
+
+  function addOrchestra() {
+    const seed = orq.next ?? newSeed();
+    orq.next = null;
+    let r;
+    app.commit('Orquestar', (p) => { r = orchestrate(p, { style: orq.style, patterns: orqPatterns(p), seed }); });
+    orq.last = r.tracks.length ? `${r.tracks.join(', ')}.` : 'En este momento de la canción ese carácter no pide a nadie. Prueba en el coro.';
+    app.status(r.tracks.length ? `Orquesta «${ORCHESTRA_STYLES[orq.style].name}» escrita ${orq.all ? 'en toda la canción' : `en el patrón ${app.project.currentPattern}`}. Cada nota se puede editar.` : orq.last, r.tracks.length ? 'good' : 'warn');
+    app.refresh();
+  }
+  async function hearOrchestra() {
+    orq.next = newSeed();
+    const copy = cloneProject(app.project);
+    orchestrate(copy, { style: orq.style, patterns: [copy.currentPattern], seed: orq.next });
+    const id = copy.currentPattern;
+    const length = copy.patterns[id].bars * STEPS_PER_BAR;
+    copy.clips = copy.tracks.filter((t) => t.type !== 'audio').map((t) => ({ id: uid('c'), track: t.id, start: 0, length, mute: false, pattern: id, offset: 0 }));
+    copy.sections = [{ id: 's', label: 'Coro', start: 0, length }];
+    app.refresh();
+    app.status('Preparando la orquesta…');
+    await app.preview(copy, null);
+  }
+
+  function orchestraCard() {
+    if (!libraryEntries().length) return null;
+    const has = app.project.tracks.some(isOrchestra);
+    return el('section', 'gen-card',
+      el('h3', '', 'Orquesta alrededor de tu canción'),
+      el('p', 'muted', 'Lee tus acordes y escribe cuerdas, vientos, arpa y timbales grabados. Lo tuyo no se toca.'),
+      el('div', 'gen-styles', ...Object.entries(ORCHESTRA_STYLES).map(([id, x]) => button(x.name, () => { orq.style = id; orq.next = null; app.refresh(); }, { className: 'art-chip', pressed: orq.style === id, title: x.desc, key: `orq:${id}` }))),
+      el('p', 'hint', ORCHESTRA_STYLES[orq.style].desc),
+      checkbox({ label: 'En toda la canción, más o menos llena según la sección', checked: orq.all, key: 'orq-all', onChange: (v) => { orq.all = v; } }),
+      el('div', 'row-wrap', button(orq.next ? 'Usar la que sonó' : 'Orquestar', addOrchestra, { className: 'btn accent', icon: 'spark', key: 'orq-go' }), button(orq.next ? 'Escuchar otra' : 'Escuchar antes', hearOrchestra, { icon: 'play', key: 'orq-listen' }),
+        has && button('Quitar la orquesta', () => { app.commit('Quitar la orquesta', removeOrchestra); orq.last = ''; }, { icon: 'trash', key: 'orq-off' })),
+      orq.last && el('p', 'hint', `Hecho: ${orq.last}`));
+  }
+
+  function bandCard() {
+    if (!libraryEntries().length) return null;
+    const go = (what) => {
+      let r;
+      app.commit('Pasar a instrumentos grabados', (p) => { r = playForReal(p, { kit: band.kit, ...what }); });
+      band.last = r.changed.length ? `${r.changed.join(', ')} ahora ${r.changed.length === 1 ? 'suena grabada' : 'suenan grabadas'}.${r.kept.length ? ` Se queda como estaba: ${r.kept.join(', ')}.` : ''}` : 'Todo lo que se puede pasar ya está grabado.';
+      app.status(band.last, 'good');
+      app.refresh();
+    };
+    return el('section', 'gen-card',
+      el('h3', '', 'Tocada de verdad'),
+      el('p', 'muted', 'Cambia baterías, bajos, guitarras, pianos y cuerdas de sinte por instrumentos grabados. Tus notas y tu mezcla se quedan.'),
+      select({ label: 'Batería', key: 'band-kit', options: KITS, value: band.kit, onChange: (v) => { band.kit = v; } }),
+      el('div', 'row-wrap', button('Toda la canción', () => go({}), { className: 'btn accent', icon: 'spark', key: 'band-go' }), button('Solo la batería', () => go({ instruments: false }), { key: 'band-drums' })),
+      band.last && el('p', 'hint', band.last));
   }
 
   // ---------- lyrics ----------
@@ -211,7 +273,7 @@ export function generatePanel(app) {
   return {
     render(root) {
       if (Date.now() - asked > 60000) look();
-      redraw(root, (() => { const box = el('div', 'gen', partsCard(), lyricsCard(), audioCard()); box.dataset.scroll = 'gen'; return box; })());
+      redraw(root, (() => { const box = el('div', 'gen', ...[partsCard(), orchestraCard(), bandCard(), lyricsCard(), audioCard()].filter(Boolean)); box.dataset.scroll = 'gen'; return box; })());
     },
   };
 }

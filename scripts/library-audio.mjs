@@ -34,7 +34,7 @@ export async function encode(ch, file, kbps, mono) {
   const all = new Float32Array(mono ? n : n * 2);
   if (mono) for (let i = 0; i < n; i++) all[i] = (ch[0][i] + ch[1][i]) / 2;
   else for (let i = 0; i < n; i++) { all[2 * i] = ch[0][i]; all[2 * i + 1] = ch[1][i]; }
-  await ffmpeg(['-y', '-f', 'f32le', '-ar', String(RATE), '-ac', mono ? '1' : '2', '-i', '-', '-c:a', 'libopus', '-b:a', `${kbps}k`, '-vbr', 'on', '-map_metadata', '-1', '-fflags', '+bitexact', file], Buffer.from(all.buffer));
+  await ffmpeg(['-y', '-f', 'f32le', '-ar', String(RATE), '-ac', mono ? '1' : '2', '-i', '-', ...(file.endsWith('.flac') ? ['-c:a', 'flac', '-sample_fmt', 's32', '-bits_per_raw_sample', '24', '-compression_level', '8'] : ['-c:a', 'libopus', '-b:a', `${kbps}k`, '-vbr', 'on']), '-map_metadata', '-1', '-fflags', '+bitexact', file], Buffer.from(all.buffer));
 }
 
 /** RMS of both channels in windows of `ms`. */

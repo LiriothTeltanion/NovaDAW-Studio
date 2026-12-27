@@ -26,6 +26,18 @@ test('every module imports the functions it calls', () => {
   assert.deepEqual([...code].flatMap(([f, s]) => missing(s).map((name) => `${f}: ${name}`)), []);
 });
 
+/** The same for shared tables and constants, written in capitals. */
+function missingTables(source) {
+  const bare = source.replace(/`(?:\\.|[^`\\$]|\$(?!\{))*`/g, '``');
+  return [...new Set([...bare.matchAll(/(?<![.\w$'"#-])([A-Z][A-Z0-9]*_[A-Z0-9_]+)\b(?!\s*:)/g)].map((m) => m[1]))]
+    .filter((name) => exported.has(name) && !new RegExp(`import[^;]*\\b${name}\\b[^;]*from`).test(source) && !new RegExp(`(?:const|let|var|class)\\s+${name}\\b`).test(source) && !new RegExp(`export\\s*\\{[^}]*\\b${name}\\b`).test(source));
+}
+
+test('every module imports the tables it reads', () => {
+  assert.deepEqual([...code].flatMap(([f, s]) => missingTables(s).map((name) => `${f}: ${name}`)), []);
+  assert.deepEqual(missingTables('use(SYNTH_PRESETS);'), ['SYNTH_PRESETS']);
+});
+
 test('the check notices a missing import', () => {
   assert.deepEqual(missing('lyricSheet(p);'), ['lyricSheet']);
   assert.deepEqual(missing("import { lyricSheet } from '';\nlyricSheet(p);"), []);

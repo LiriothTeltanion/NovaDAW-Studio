@@ -1,8 +1,9 @@
 // Sounds made with the recorded instruments: one per instrument, plus finished settings for common jobs.
-import { CATALOG, FAMILIES } from './catalog.js';
+import { CATALOG, FAMILIES } from './bank.js';
+import { LIBRARY_LEVELS } from './levels.js';
 
 /** What every recorded instrument starts from: open filter, natural decay, clear response to strength. */
-const BASE = { engine: 'library', cutoff: 14000, resonance: 0.7, envAmount: 0, drive: 0, attack: 0.002, decay: 0.5, sustain: 1, release: 0.2, velSens: 0.8, lfoDepth: 0, level: 1 };
+const BASE = { engine: 'library', cutoff: 14000, resonance: 0.7, envAmount: 0, drive: 0, attack: 0.003, decay: 0.5, sustain: 1, release: 0.2, velSens: 0.8, lfoDepth: 0, level: 1 };
 
 export const libraryPreset = (entry) => ({ name: entry.name, cat: entry.family, synth: { ...BASE, lib: entry.id, art: entry.arts[0]?.id ?? 'normal', ...entry.set } });
 
@@ -45,4 +46,5 @@ for (const [id, name, cat, lib, art, set, amp] of MADE) {
   const entry = CATALOG.find((x) => x.id === lib);
   if (entry) LIBRARY_PRESETS[`lib-${id}`] = { name, cat, made: true, synth: { ...libraryPreset(entry).synth, art, ...set }, ...(amp ? { fx: { amp } } : {}) };
 }
+for (const [id, preset] of Object.entries(LIBRARY_PRESETS)) preset.synth.level = LIBRARY_LEVELS[id] ?? 1;
 export { FAMILIES };

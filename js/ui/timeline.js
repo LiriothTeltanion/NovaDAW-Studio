@@ -1,4 +1,7 @@
 // Arrangement: track headers, section ruler with the energy skyline, clips, loop and playhead.
+import { applySound } from '../soundlab.js';
+import { trackWith } from './explorer.js';
+import { sampleById, useSample } from './samples.js';
 import * as arrange from '../arrange.js';
 import { audible, groupById, membersOf } from '../groups.js';
 import { mixEditor } from './mix-editor.js';
@@ -11,6 +14,7 @@ import { KIND_IDS, KINDS, trackLook } from '../tracks.js';
 import { clamp, clock, uid } from '../util.js';
 import { button, closeMenu, el, iconButton, menu, redraw, segmented, select, textField } from './controls.js';
 import { bounceDialog, restoreNotes } from './bounce.js';
+import { humDialog } from './hum.js';
 import { icon, trackArt } from './icons.js';
 import { isMidiFile, midiDialog } from './midi-import.js';
 import { chordLane, followTrack, writeMenu } from './chordlane.js';
@@ -76,10 +80,19 @@ export function timeline(app, root) {
     menu(anchor, types.flatMap(([type, title]) => [{ title }, ...KIND_IDS.filter((k) => KINDS[k].type === type).map((k) => ({ text: KINDS[k].name, art: KINDS[k].icon, run: () => addTrack(app, k) }))]), { className: 'menu-columns' });
   }
 
+  /** An instrument dropped on a track changes its sound; anywhere else it brings its own track. */
+  function dropSound([preset, name], t) {
+    if (t?.type !== 'synth' || t.kind === 'voice') return trackWith(app, preset, name);
+    app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), preset, app.ui));
+    app.selectTrack(t.id);
+    app.status(`${t.name} suena ahora con «${name}».`, 'good');
+  }
+
   function trackMenu(anchor, t) {
     const i = app.project.tracks.indexOf(t);
     menu(anchor, [
       { title: t.name },
+      t.type !== 'audio' && { text: 'Abrir su instrumento', icon: 'keys', hint: 'Intro', run: () => app.panels.windows.show(t.id) },
       { text: 'Mezcla, EQ y grupos', icon: 'faders', run: () => mixEditor(app, t.id) },
       { text: 'Editar sonido', icon: 'gear', run: () => { app.sel.track = t.id; app.setUi({ dockTab: 'sound', dockOpen: true }); } },
       t.frozen && trackOf(app.project, t.frozen.to) ? { text: 'Volver a las notas', icon: 'undo', run: () => restoreNotes(app, t.id) } : { text: 'Pasar a audio', icon: 'wave', run: () => bounceDialog(app, t.id) },
@@ -109,6 +122,7 @@ export function timeline(app, root) {
     const others = Object.keys(app.project.patterns).filter((id) => id !== c.pattern && hasContent(app.project.patterns[id], c.track));
     menu(at, [
       { text: c.takes ? 'Ajustar la toma' : 'Editar el patrón', icon: 'pencil', hint: 'Intro', run: () => openClip(c) },
+      c.takes && { text: 'Pasar a notas (tarareo → instrumento)', icon: 'pencil', run: () => humDialog(app, c.id) },
       { text: 'Duplicar', icon: 'copy', run: app.run.duplicate },
       { text: c.mute ? 'Activar' : 'Silenciar', icon: 'wave', run: () => app.commit(c.mute ? 'Activar clips' : 'Silenciar clips', each((x) => { x.mute = !c.mute; })) },
       { text: 'Cortar aquí', icon: 'scissors', disabled: step <= c.start || step >= arrange.clipEnd(c), run: () => app.commit('Cortar clip', (p) => arrange.splitClip(p, c.id, step)) },
@@ -401,7 +415,7 @@ export function timeline(app, root) {
     node.style.setProperty('--c', look.color);
     node.draggable = true;
     node.addEventListener('click', (e) => { if (e.target === node || e.target.closest('.track-icon')) app.selectTrack(t.id); });
-    node.addEventListener('dblclick', () => { app.sel.track = t.id; app.setUi({ dockTab: 'sound', dockOpen: true }); });
+    node.addEventListener('dblclick', (e) => { app.sel.track = t.id; if (t.type !== 'audio' && !e.target.closest('button, input')) app.panels.windows.show(t.id); else app.setUi({ dockTab: 'sound', dockOpen: true }); });
     node.addEventListener('contextmenu', (e) => { e.preventDefault(); trackMenu({ x: e.clientX, y: e.clientY }, t); });
     node.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-track', t.id); e.dataTransfer.effectAllowed = 'move'; });
     node.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-track')) { e.preventDefault(); node.classList.add('drop'); } });
@@ -517,13 +531,17 @@ export function timeline(app, root) {
       lane.append(...p.clips.filter((c) => c.track === lane.dataset.track).map((c) => clipNode(p, c, look)));
       lane.addEventListener('pointerdown', (e) => laneDown(e, lane));
       lane.addEventListener('dblclick', (e) => { if (e.target === lane && t && t.type !== 'audio' && app.ui.tool === 'select') paint(t.id, t, stepAt(e)); });
-      lane.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); lane.classList.add('drop'); } });
+      lane.addEventListener('dragover', (e) => { if (e.dataTransfer.types.some((x) => x === 'Files' || x.startsWith('text/x-nova-'))) { e.preventDefault(); lane.classList.add('drop'); } });
       lane.addEventListener('dragleave', () => lane.classList.remove('drop'));
       lane.addEventListener('drop', (e) => {
         const midi = [...e.dataTransfer.files].find(isMidiFile);
         const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith('audio/') && !isMidiFile(f));
         e.preventDefault();
         lane.classList.remove('drop');
+        const sample = sampleById(e.dataTransfer.getData('text/x-nova-sample'));
+        if (sample) return useSample(app, sample, t?.type === 'drum' ? 'golpe' : t?.type === 'synth' ? 'nota' : 'audio', { track: t?.id, step: Math.max(0, snap(stepAt(e), Math.floor)) });
+        const sound = e.dataTransfer.getData('text/x-nova-sound');
+        if (sound) return dropSound(JSON.parse(sound), t);
         if (midi) midiDialog(app, midi, { at: Math.max(0, Math.floor(stepAt(e) / STEPS_PER_BAR) * STEPS_PER_BAR) });
         if (files.length) app.panels.dock.record.importFiles(files, t?.id, Math.max(0, snap(stepAt(e), Math.floor)));
       });

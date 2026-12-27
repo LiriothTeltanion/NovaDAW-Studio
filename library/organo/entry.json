@@ -1,0 +1,1 @@
+{"id":"organo","name":"Órgano de tubos","family":"teclas","kind":"keys","desc":"Órgano de iglesia, fuerte y suave.","credit":"Versilian Studios, VCSL (CC0)","set":{"attack":0.02,"release":0.4},"arts":[{"id":"fuerte","name":"Lleno"},{"id":"suave","name":"Suave"}],"lo":36,"hi":97,"notes":42,"mb":5.4}

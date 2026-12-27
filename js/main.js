@@ -1,7 +1,8 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
 import { createPlugins } from './vst/studio.js';
 import { vstGallery } from './ui/vst-gallery.js';
-import { fetchZones, prepareLibrary, warmUp, zonesReady } from './library/bank.js';
+import { SYNTH_PRESETS } from './genres.js';
+import { fetchZones, prepareLibrary, setLibraryMemory, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
 import { LOCAL_SERVER } from './runtime.js';
 import { legacySettings } from './profile.js';
@@ -27,12 +28,23 @@ import { topbar } from './ui/topbar.js';
 import { timeline } from './ui/timeline.js';
 import { inspector } from './ui/inspector.js';
 import { dock, DOCK_TABS } from './ui/dock.js';
-import { exportDialog, paletteDialog, saveSongFile, settingsDialog, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
+import { paletteDialog } from './ui/finder.js';
+import { humDialog } from './ui/hum.js';
+import { explorer } from './ui/explorer.js';
+import { menubar } from './ui/menubar.js';
+import { instrumentWindows } from './ui/plugins/index.js';
+import { samplesDialog } from './ui/samples.js';
+import { getExtra } from './samples.js';
+import { optionsDialog } from './ui/options.js';
+import { ownLibraryDialog } from './ui/own-library.js';
+import { loadOwn } from './library/own.js';
+import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
 import { pickMidi } from './ui/midi-import.js';
+import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
-import { applyScene, applyTheme } from './ui/theme.js';
+import { applyScene, applyTheme, setOwnPicture, cssVar } from './ui/theme.js';
 import { sceneOf } from './styles.js';
 import { clamp, slug, stepSeconds } from './util.js';
 
@@ -54,13 +66,14 @@ function readLocal(key) {
   }
 }
 
-function loadUi() {
-  const defaults = {
+const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
-  };
+    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+});
+function loadUi() {
+  const defaults = uiDefaults();
   try {
     const current = localStorage.getItem(UI_KEY);
     if (current) return { ...defaults, ...JSON.parse(current) };
@@ -271,10 +284,10 @@ async function loadBuffers() {
 
 function ensureAudio() {
   if (!audio) {
-    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    const ctx = new AudioContext({ latencyHint: ui.latencyHint });
     const monitor = createMonitor(ctx);
     const graph = buildGraph(ctx, project, { meters: true, output: monitor.input });
-    audio = { ctx, graph, monitor, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
+    audio = { ctx, graph, monitor, hint: ui.latencyHint, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
   }
   if (audio.ctx.state === 'suspended') audio.ctx.resume();
   return audio;
@@ -426,6 +439,52 @@ function peakOf(analyser) {
   for (const v of meterData) if (Math.abs(v) > peak) peak = Math.abs(v);
   return peak;
 }
+/** Bars of the whole mix in the menu bar, and the background that breathes with the low end. */
+const bins = new Uint8Array(1024);
+const tall = new Float32Array(32);
+let pulse = 0;
+function paintSpectrum() {
+  const still = document.documentElement.dataset.motion;
+  const beat = ui.scenePulse && still === 'full';
+  document.documentElement.dataset.pulse = beat ? 'on' : 'off';
+  spectrum.hidden = !ui.spectrum;
+  if (still === 'off' || (!ui.spectrum && !beat)) return 0;
+  const { analyser } = audio.graph;
+  analyser.getByteFrequencyData(bins);
+  const low = Math.max(bins[2], bins[3], bins[4]) / 255;
+  if (beat) {
+    pulse = Math.max(low > 0.72 ? (low - 0.72) * 3 : 0, pulse * 0.88);
+    document.documentElement.style.setProperty('--pulse', pulse.toFixed(3));
+  }
+  if (!ui.spectrum) return 0;
+  const g = spectrum.getContext('2d');
+  const { width: w, height: h } = spectrum;
+  g.clearRect(0, 0, w, h);
+  const ink = g.createLinearGradient(0, h, 0, 0);
+  ink.addColorStop(0, '#6f5bff');
+  ink.addColorStop(0.6, accentInk());
+  ink.addColorStop(1, '#ffffff');
+  g.fillStyle = ink;
+  let top = 0;
+  for (let i = 0; i < 32; i++) {
+    const from = Math.floor(1.5 * 1.21 ** i) + 1;
+    const to = Math.min(bins.length - 1, Math.max(from, Math.floor(1.5 * 1.21 ** (i + 1))));
+    let m = 0;
+    for (let j = Math.min(from, bins.length - 1); j <= to; j++) m = Math.max(m, bins[j]);
+    tall[i] = Math.max(m / 255, tall[i] * 0.86);
+    top = Math.max(top, tall[i]);
+    g.fillRect(i * (w / 32) + 1, h - tall[i] * h, w / 32 - 2, tall[i] * h);
+  }
+  return top > 0.02 ? 0.01 : 0;
+}
+let ink = ['', ''];
+/** The accent colour, read once per theme change. */
+function accentInk() {
+  const key = `${ui.theme}${ui.accent}`;
+  if (ink[0] !== key) ink = [key, cssVar('--accent') || '#3ef0ff'];
+  return ink[1];
+}
+
 /** Draw loop for playheads and meters: only runs while something sounds. */
 let frame = null;
 let quiet = 0;
@@ -454,6 +513,7 @@ function draw() {
       if (level >= 0.999 && id !== 'master') node.classList.add('hot');
     }
   }
+  if (audio) loudest = Math.max(loudest, paintSpectrum());
   quiet = loudest < 0.002 && pos === null ? quiet + 1 : 0;
   if (quiet < 30) frame = requestAnimationFrame(draw);
 }
@@ -621,11 +681,21 @@ const run = {
   soloTrack: () => commit('Solo de pista', (p) => { const m = trackOf(p, sel.track).mixer; m.solo = !m.solo; }),
   addTrack: () => panels.timeline.addTrackMenu(),
   inspector: () => setUi({ inspector: !ui.inspector }),
+  explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
-  palette: () => paletteDialog(app), settings: () => settingsDialog(app), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
+  palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   importMidi: () => pickMidi(app),
   vst: () => vstGallery(app),
+  importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
+  hum: () => {
+    const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
+    if (clip) return humDialog(app, clip.id);
+    ui.dockTab = 'record';
+    ui.dockOpen = true;
+    app.refresh();
+    status('Graba primero tu tarareo en una pista de voz. Después vuelve aquí y lo paso a notas.', 'warn');
+  },
 };
 DOCK_TABS.forEach((t, i) => { run[`dock${i + 1}`] = () => setUi({ dockTab: t.id, dockOpen: !(ui.dockOpen && ui.dockTab === t.id && document.activeElement === document.body) }); });
 
@@ -656,6 +726,13 @@ function setUi(patch) {
   refresh();
 }
 
+/** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
+function resetUi() {
+  const { mySounds, spaces, keys, midi, seenVersion } = ui;
+  localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
+  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion });
+}
+
 // ---------- panels ----------
 
 const app = {
@@ -674,7 +751,7 @@ const app = {
   get redoLabel() { return redoStack.at(-1)?.label ?? null; },
   ui, sel, save, buffers, run,
   heard: null, // while a tool shows a draft: () => the song as it would be, for the transport only
-  commit, live, status, refresh, setUi, saveUi, setMode, setPlayheadStart, position,
+  commit, live, status, refresh, setUi, saveUi, resetUi, uiDefaults, setMode, setPlayheadStart, position,
   ensureAudio, getRecorder, audition, auditionNote, preview, noteOn, noteOff, bendHeld, sustain, gesture, play, stop, enableMidi, loadBuffers, openProject, version, animate,
   setRecordingNotes(on) {
     recordingNotes = on;
@@ -689,7 +766,8 @@ const app = {
 app.vst = createPlugins(app);
 const moves = createMoves(app);
 const control = createControl(app);
-const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')) };
+const { spectrum } = menubar(app, $('menubar'));
+const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')), explorer: explorer(app, $('explorer')), windows: instrumentWindows(app) };
 app.panels = panels;
 
 let pending = null;
@@ -707,6 +785,8 @@ function refresh() {
     panels.timeline.render();
     panels.inspector.render();
     panels.dock.render();
+    panels.explorer.render();
+    panels.windows.render();
   });
 }
 
@@ -749,11 +829,17 @@ const keyboardBase = () => (noteTrack()?.kind === 'bass' ? 36 : 60) + 12 * ui.kb
 
 // A file dropped outside a track must not make the browser leave the page.
 for (const type of ['dragover', 'drop']) addEventListener(type, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+// Projects of FL Studio and Cubase open wherever they are dropped.
+addEventListener('drop', (e) => { const file = [...(e.dataTransfer?.files ?? [])].find(isProjectFile); if (file) projectDialog(app, file); });
 
 // ---------- start ----------
 
 async function boot() {
   applyTheme(ui);
+  useStudioSounds(ui.studioSounds !== false);
+  setLibraryMemory(ui.libraryMemory);
+  if (ui.scene === 'own') setOwnPicture(await getExtra('picture').catch(() => null));
+  await Promise.race([loadOwn(SYNTH_PRESETS), new Promise((done) => setTimeout(done, 3000))]).catch(() => {});
   const crashed = localStorage.getItem(SESSION_KEY) === 'open';
   const stored = localStorage.getItem(KEY);
   project = readLocal(KEY);

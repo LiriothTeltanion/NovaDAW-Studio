@@ -1,5 +1,6 @@
 // Turns recorded open libraries (SFZ + WAV or FLAC) into the compact instruments the app loads.
-// Usage: node scripts/build-library.mjs <recipes.json> <folder with the libraries> [only,these,ids]
+// Usage: node scripts/build-library.mjs <recipes.json> <folder with the libraries> [only,these,ids] [--studio]
+// --studio writes library-hq/ instead: every key, more strengths and takes, 24-bit FLAC. It stays on this computer (not in Git).
 // Each instrument becomes library/<id>/ with its notes and an index.json; js/library/catalog.js lists them all.
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -11,13 +12,15 @@ setPriority(constants.priority.PRIORITY_BELOW_NORMAL); // leaves the computer fr
 import { decode, encode, loudest, makeLoop, peakOf, pitchError, trim } from './library-audio.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const [recipeFile, sources, only] = process.argv.slice(2);
+const STUDIO = process.argv.includes('--studio');
+const OUT = STUDIO ? 'library-hq' : 'library';
+const [recipeFile, sources, only] = process.argv.slice(2).filter((x) => x !== '--studio');
 const { instruments, families } = JSON.parse(await readFile(recipeFile, 'utf8'));
 const wanted = only ? new Set(only.split(',')) : null;
 const TARGET = -20; // dB: every note is brought to this level, and the player adds the dynamics
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
-const lanes = Math.max(2, Math.min(10, availableParallelism() - 6));
+const lanes = Math.max(2, Math.min(STUDIO ? 16 : 10, availableParallelism() - 6));
 let running = 0;
 const queue = [];
 const limited = (job) => new Promise((ok, no) => {
@@ -60,10 +63,11 @@ function thin(zones, { every = 1, layers = 9, takes = 2, lo = 0, hi = 127, art, 
 }
 
 async function build(recipe) {
-  const folder = join(ROOT, 'library', recipe.id);
+  const folder = join(ROOT, OUT, recipe.id);
   await rm(folder, { recursive: true, force: true }); // only ever holds files made by this script
   await mkdir(folder, { recursive: true });
   const zones = [];
+  const up = recipe.shift ?? 0; // some makers name the octaves differently from how they sound
   const notes = { off: [], loops: 0, noloop: 0, missing: 0 };
   let bytes = 0;
   let n = 0;
@@ -74,6 +78,7 @@ async function build(recipe) {
     const at = o.map ? dirname(map).replaceAll('\\', '/') : base;
     const file = o.map ? map.slice(dirname(map).length + 1) : o.sfz;
     const { zones: all } = await readSfz(file, (p) => readFile(join(at, p), 'utf8'), { cc: o.cc, defines: o.defines });
+    if (STUDIO) Object.assign(o, { every: 1, layers: 12, takes: Math.max(4, o.takes ?? 1), max: Math.min(14, (o.max ?? 8) * 1.5) });
     const picked = thin(all, { ...o, art: o.pick });
     if (!picked.length) throw new Error(`${recipe.id}: ${o.sfz ?? o.map} gives no notes`);
     await Promise.all(picked.map((z) => limited(async () => {
@@ -95,12 +100,12 @@ async function build(recipe) {
       const peak = peakOf(ch);
       const boost = 0.7 / peak;
       for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= boost;
-      const name = `${String(n++).padStart(3, '0')}.ogg`;
+      const name = `${String(n++).padStart(3, '0')}.${STUDIO ? 'flac' : 'ogg'}`;
       await encode(ch, join(folder, name), o.kbps ?? (o.mono ? 80 : 128), o.mono);
       bytes += (await stat(join(folder, name))).size;
       const down = 20 * Math.log10(boost);
       zones.push({
-        f: name, a: o.art ?? 'normal', lo: z.lo, hi: z.hi, k: z.root, v0: r3(z.vlo), v1: r3(z.vhi), r: z.take, g: Math.round((TARGET - level - down) * 10) / 10,
+        f: name, a: o.art ?? 'normal', lo: z.lo + up, hi: z.hi + up, k: z.root + up, v0: r3(z.vlo), v1: r3(z.vhi), r: z.take, g: Math.round((TARGET - level - down) * 10) / 10,
         ...(cents !== null && Math.abs(cents) > 3 && Math.abs(cents) < 36 ? { t: -Math.round(cents) } : {}),
         ...(loop ? { ls: r3(loop.ls), le: r3(loop.le) } : {}),
       });
@@ -111,7 +116,7 @@ async function build(recipe) {
   const arts = [...new Map(recipe.parts.filter((p) => p.name).map((p) => [p.art, { id: p.art, name: p.name, ...(p.short ? { short: true } : {}) }])).values()];
   await writeFile(join(folder, 'index.json'), JSON.stringify({ id: recipe.id, credit: recipe.credit, zones }));
   const { id, name, family, kind, desc, credit, set = {} } = recipe;
-  const entry = { id, name, family, kind, desc, credit, set, arts, lo: Math.min(...zones.map((z) => z.lo)), hi: Math.max(...zones.map((z) => z.hi)), notes: zones.length, mb: Math.round(bytes / 1048576 * 10) / 10 };
+  const entry = { id, name, family, kind, desc, credit, set, arts, lo: recipe.range?.[0] ?? Math.min(...zones.map((z) => z.lo)), hi: recipe.range?.[1] ?? Math.max(...zones.map((z) => z.hi)), notes: zones.length, mb: Math.round(bytes / 1048576 * 10) / 10 };
   await writeFile(join(folder, 'entry.json'), JSON.stringify(entry));
   console.log(`${id}: ${zones.length} notas, ${entry.mb} MB, bucles ${notes.loops}/${notes.loops + notes.noloop}${notes.missing ? `, FALTAN ${notes.missing}` : ''}${notes.off.length ? `, afinadas ${notes.off.length} (${notes.off.slice(0, 3).join(', ')})` : ''}`);
 }
@@ -150,7 +155,7 @@ function punch(ch) {
 }
 
 async function buildKit(recipe) {
-  const folder = join(ROOT, 'library', recipe.id);
+  const folder = join(ROOT, OUT, recipe.id);
   await rm(folder, { recursive: true, force: true });
   await mkdir(folder, { recursive: true });
   const base = join(sources, recipe.from);
@@ -175,7 +180,7 @@ async function buildKit(recipe) {
       });
       const hits = [...groups.values()].sort((a, b) => a.vlo - b.vlo || a.take - b.take);
       if (!hits.length) continue;
-      const chosen = spread(hits, o.layers ?? recipe.layers, o.takes ?? recipe.takes);
+      const chosen = STUDIO ? spread(hits, Math.max(8, recipe.layers), Math.max(5, recipe.takes)) : spread(hits, o.layers ?? recipe.layers, o.takes ?? recipe.takes);
       const top = Math.max(...chosen.map((h) => h.layer)) + 1;
       for (const h of chosen) parts.push({ piece, mic, ...h, top, max: (o.max ?? 2) * (mic === 'sala' ? 1.3 : 1) });
     }
@@ -202,7 +207,7 @@ async function buildKit(recipe) {
     const level = punch(ch);
     const boost = 0.7 / peakOf(ch);
     for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= boost;
-    const name = `${String(n++).padStart(3, '0')}.ogg`;
+    const name = `${String(n++).padStart(3, '0')}.${STUDIO ? 'flac' : 'ogg'}`;
     const mono = h.mic === 'cerca';
     await encode(ch, join(folder, name), mono ? 112 : 144, mono);
     bytes += (await stat(join(folder, name))).size;
@@ -238,8 +243,9 @@ for (const recipe of instruments) {
 }
 const entries = [];
 for (const { id } of instruments) {
-  const text = await readFile(join(ROOT, 'library', id, 'entry.json'), 'utf8').catch(() => null);
+  const text = await readFile(join(ROOT, OUT, id, 'entry.json'), 'utf8').catch(() => null);
   if (text) entries.push(JSON.parse(text));
 }
-await writeFile(join(ROOT, 'js/library/catalog.js'), `// Generated by scripts/build-library.mjs. Recorded instruments that travel with the app.\nexport const FAMILIES = ${JSON.stringify(families)};\nexport const CATALOG = [\n${entries.map((e) => `  ${JSON.stringify(e)},`).join('\n')}\n];\n`);
+if (STUDIO) await writeFile(join(ROOT, OUT, 'list.json'), JSON.stringify(entries.map((e) => e.id)));
+else await writeFile(join(ROOT, 'js/library/catalog.js'), `// Generated by scripts/build-library.mjs. Recorded instruments that travel with the app.\nexport const FAMILIES = ${JSON.stringify(families)};\nexport const CATALOG = [\n${entries.map((e) => `  ${JSON.stringify(e)},`).join('\n')}\n];\n`);
 console.log(`Catálogo: ${entries.length} instrumentos, ${Math.round(entries.reduce((s, e) => s + e.mb, 0))} MB${failed.length ? `. Fallaron: ${failed.join(', ')}` : ''}`);

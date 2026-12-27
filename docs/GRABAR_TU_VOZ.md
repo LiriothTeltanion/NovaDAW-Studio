@@ -1,6 +1,6 @@
 # Grabar una voz o un instrumento
 
-Nova DAW 0.4.0 · 27-12-2026
+Nova DAW 0.5.0 · 27-12-2026
 
 La pestaña **Grabar** ofrece dos formas de empezar. Con **Importar audio** puedes practicar el montaje de tomas sin abrir el micrófono. Para hacer una grabación nueva, abre la aplicación en el servidor local o en un origen seguro y concede el permiso de entrada cuando el navegador lo solicite.
 
