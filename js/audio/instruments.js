@@ -1,6 +1,7 @@
 // Synthesized instruments: drum voices and a two-oscillator subtractive synth with sub,
 // noise, drive and a per-voice LFO. Every function takes the context and destination,
 // so the same code drives live playback and offline rendering.
+import { horizonte } from './horizonte.js';
 import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
 import { NOVA_SOURCES } from './nova-synths.js';
@@ -600,6 +601,9 @@ function startVocal(ctx, s, midi, time, velocity, dest, syl) {
   return voiceHandle(vca.gain, nodes, time, release, { onRelease: (end) => { state.end = end; }, tuned: [src, body] });
 }
 
+/** Settings that also know the tempo, for the synth whose movements can follow it. */
+export const inTempo = (s, bpm) => (s.engine === 'horizonte' ? { ...s, bpm } : s);
+
 /**
  * Start a synth voice and return a handle whose release(at) ends it.
  * @param {object} s synth settings
@@ -664,8 +668,9 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
     return o;
   };
   const own = NOVA_SOURCES[s.engine];
-  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, extra: (n) => nodes.push(n), onRelease: undefined };
-  if (own) own(source);
+  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, extra: (n) => nodes.push(n), onRelease: undefined, buffers };
+  if (s.engine === 'horizonte') horizonte(source, startVoice);
+  else if (own) own(source);
   else {
     osc(s.wave, freq, -s.detune / 2, 1 - s.oscMix * 0.9, -s.width);
     osc(s.wave2, freq * 2 ** (s.osc2Semi / 12), s.detune / 2 + s.osc2Fine, 0.1 + s.oscMix * 0.9, s.width);
@@ -695,7 +700,9 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
     nodes.push(lfo);
   }
 
-  return voiceHandle(vca.gain, nodes, time, release, { onRelease: source.onRelease, tuned: oscs });
+  const voice = voiceHandle(vca.gain, nodes, time, release, { onRelease: source.onRelease, tuned: oscs });
+  voice.parts = { vcf, tuned: oscs };
+  return voice;
 }
 
 /** Place and brightness of one note, between its voice and the track. */

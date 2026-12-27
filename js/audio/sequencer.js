@@ -8,7 +8,9 @@ import { detailOf, stepSounds } from '../stepdetail.js';
 import { stepSeconds } from '../util.js';
 import { frozenAt, heardAs, isFrozen } from '../frozen.js';
 import { buildGraph, buildMaster } from './engine.js';
-import { playClick, playDrum, playSynthNote } from './instruments.js';
+import { inTempo, playClick, playDrum, playSynthNote } from './instruments.js';
+import { prepareOperador } from './operador.js';
+import { usesOperators } from '../horizonte.js';
 import { duckedByHit, duckHeld } from '../duck.js';
 import { audible, groupsOf, isGroup, renderUnits, stemUnits } from '../groups.js';
 import { playRegion } from './region.js';
@@ -143,7 +145,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     }
     const notes = plays && pattern.notes[t.id];
     if (!notes) continue;
-    const synth = overrides[t.id] ? { ...t.synth, ...overrides[t.id] } : t.synth;
+    const synth = inTempo(overrides[t.id] ? { ...t.synth, ...overrides[t.id] } : t.synth, p.bpm);
     const gate = synth.engine === 'vocal' ? 1 : 0.95;
     notes.forEach((n, i) => {
       const into = n.step - local;
@@ -292,9 +294,10 @@ export class Transport {
 }
 
 /** Render a set of tracks without the master section. */
-function renderPart(p, { mode, from, to, buffers, sampleRate, frames, only, onBar, chase = from > 0 }) {
+async function renderPart(p, { mode, from, to, buffers, sampleRate, frames, only, onBar, chase = from > 0 }) {
   const sps = stepSeconds(p.bpm);
   const ctx = new OfflineAudioContext(2, frames, sampleRate);
+  if (p.tracks.some((t) => (!only || only.has(t.id)) && usesOperators(t.synth))) await prepareOperador(ctx);
   const graph = buildGraph(ctx, p, { raw: true });
   const automated = new Set();
   const bar = (start) => {
@@ -320,7 +323,7 @@ const LEAD = 0.02;
 
 /** Tracks that make a sound, split into sets of similar cost for parallel rendering. The tracks of one mixer group stay together. */
 function renderGroups(p, count, mode) {
-  const cost = (t) => (t.type === 'synth' ? { vocal: 6, guitar: 3, pluck: 2, sampler: 1 }[t.synth.engine] ?? 1 + t.synth.unison : 1) + (t.fx.amp > 0 ? 3 : 0);
+  const cost = (t) => (t.type === 'synth' ? { vocal: 6, guitar: 3, pluck: 2, sampler: 1, operador: 5, horizonte: 16 }[t.synth.engine] ?? 1 + t.synth.unison : 1) + (t.fx.amp > 0 ? 3 : 0);
   const heard = renderUnits(p, p.tracks.filter((t) => audible(p, t) && (mode !== 'song' || !isFrozen(p, t)))).map((u) => ({ ids: u.tracks.map((t) => t.id), cost: u.tracks.reduce((sum, t) => sum + cost(t), 0) })).sort((a, b) => b.cost - a.cost);
   const groups = Array.from({ length: Math.max(1, Math.min(count, heard.length)) }, () => ({ ids: new Set(), cost: 0 }));
   for (const unit of heard) {
