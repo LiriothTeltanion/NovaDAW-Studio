@@ -95,6 +95,36 @@ export const RECORD = [
       { t: 'Tocar sin teclado MIDI', p: 'Las teclas de la fila central del ordenador son las blancas y las de la fila de arriba, las negras. `Z` y `X` cambian de octava.' , oops: 'Tener abierto otro programa de música que ya usa el teclado. En Windows, a veces solo uno puede recibir sus notas: cierra el otro.' },
     ],
   },
+  {
+    id: 'escenas', part: 'grabar', title: 'Escenas: tocar la canción por partes', icon: 'route', words: 'session view clip launcher lanzador de clips escenas directo live performance launch loops improvisar',
+    what: 'Una mesa de luces. Cada columna es una parte de la canción y cada fila una pista: las pulsas en el orden que quieras y todo entra a tiempo.',
+    when: 'Cuando tienes buenos trozos y no sabes en qué orden van. También para tocar en directo.',
+    sections: [
+      { t: 'Empezar', pic: 'escenas', steps: [
+        'Pulsa `Mayús + E`, o la pestaña «Escenas» del panel de abajo.',
+        'Pulsa «Montar escenas con mi canción». Sale una por cada parte distinta de tu arreglo.',
+        'Pulsa el botón redondo de una escena. Empieza a sonar.',
+        'Pulsa otra: parpadea hasta que llega su momento y entonces entra.',
+      ], go: 'escenas' },
+      { t: 'Celdas sueltas', table: { head: ['Pulsas…', 'Y pasa'], rows: [
+        ['Una celda apagada', 'Esa pista cambia a esa parte. Las demás siguen.'], ['La que está sonando', 'Se calla.'], ['Una que parpadea', 'Se arrepiente: ya no entra.'], ['Un hueco vacío', 'La pista calla. Con todo parado, eliges qué suena ahí.'],
+      ] }, p: 'Con el botón derecho eliges otro patrón o «Seguir con lo que suene», para que un cambio de escena no toque esa pista.' },
+      { t: 'Cuándo entra', p: '«Entra» decide la espera: «Ya», «Al tiempo», «Al compás», cada dos o cada cuatro compases. «Al compás» es la que mejor suena casi siempre.' },
+      { t: 'Que avance sola', steps: [
+        'Pulsa el engranaje de una escena.',
+        'En «Dura» pon sus compases.',
+        'En «Y después» elige: pasar a la siguiente, saltar a otra al azar, volver a la primera o callar todo.',
+      ], p: '«Avance solo» lo hace con todas de una vez. Si pulsas tú, mandas tú.' },
+      { t: 'Convertirlo en el arreglo', steps: [
+        'Toca. Todo se va apuntando, no hay que grabar nada.',
+        'Pulsa «Parar». Aparece tu interpretación dibujada.',
+        '«Oírla» para escucharla entera.',
+        '«Añadir al final del arreglo» la pone detrás de lo que ya tienes. «Que sea el arreglo» la pone en su lugar y guarda antes una versión.',
+      ], tip: 'Haz tres pasadas sin pensar y quédate con la mejor. El orden que sale tocando suele ser mejor que el que sale dibujando.', oops: 'Lanzar todo a la vez desde el principio. Empieza con una sola celda y ve sumando.' },
+      { t: 'Teclas', p: 'Dentro de la mesa: las flechas te mueven, `Intro` lanza y del `1` al `9` lanzas una escena entera.' },
+      { t: 'Lo que no hace', p: 'Las pistas con un instrumento VST callan aquí, porque su sonido se prepara de antemano. Suenan al pasar la interpretación al arreglo.' },
+    ],
+  },
 ];
 
 export const CREATE = [
@@ -249,7 +279,7 @@ export const FINISH = [
         'Añade lo demás, de una en una, y para cuando moleste.',
         'Abre a los lados: bombo, bajo y voz al centro; guitarras, coros y percusión, hacia fuera.',
       ], tip: 'Mezcla bajito. Si a volumen de conversación se entiende la voz y se siente el ritmo, a todo volumen también.', oops: 'Subir lo que no se oye. Casi siempre es mejor bajar lo que lo tapa.' },
-      { t: 'Escuchar de otra manera', p: 'La barra de arriba del mezclador tiene tres pruebas: «Mono», para saber si algo desaparece en un móvil; «−15 dB», para mezclar en voz baja; y «Solo graves», para oír la pelea entre bombo y bajo.' },
+      { t: 'Escuchar de otra manera', p: 'La barra de arriba del mezclador tiene tres pruebas: «Mono», para saber si algo desaparece en un móvil; «−15 dB», para mezclar en voz baja; y «Solo graves», para oír la pelea entre bombo y bajo. Con «Solo suave», al pulsar S las demás pistas no se callan: se quedan de fondo, para juzgar una sin perder el sitio que ocupa.' },
     ],
   },
   {
@@ -271,6 +301,28 @@ export const FINISH = [
         'Si quieres afinar, marca «Control completo». Aparecen umbral, proporción, ataque, relajación, codo y ganancia.',
         'Ataque lento deja pasar el golpe. Ataque rápido lo aplasta.',
       ], tip: 'Compara siempre al mismo volumen. Lo que suena más fuerte parece mejor aunque no lo sea.', oops: 'Comprimir todas las pistas porque sí. Si una ya es estable, déjala en paz.', go: 'compresor' },
+    ],
+  },
+  {
+    id: 'cadenas', part: 'terminar', title: 'Cadenas de efectos y mezclas guardadas', icon: 'spark', words: 'rack effect chain fx chain channel strip preset mix template plantilla de mezcla recall pedalera pedales',
+    what: 'Efectos ya combinados que pruebas de un clic, los tuyos para usarlos en cualquier canción, y mezclas enteras que viajan de una a otra.',
+    when: 'Para partir de algo que ya suena, y para que tus canciones se parezcan entre sí.',
+    sections: [
+      { t: 'Probar una', pic: 'cadenas', steps: [
+        'Elige una pista y pulsa `Mayús + F`.',
+        'Arriba salen las pensadas para ese tipo de pista. Pulsa una y dale a «Oírlo».',
+        'Mueve «Cantidad» hasta que se note sin molestar.',
+        'Pasa de «Antes» a «Ahora» con los ojos cerrados.',
+        '«Quedármela», o cierra y todo queda como estaba.',
+      ], tip: 'Prueba al 40 % antes que al 100 %. Casi siempre basta.', go: 'cadenas' },
+      { t: 'Guardar la tuya', steps: ['Deja la pista como te gusta.', 'Escribe un nombre y pulsa «Guardar la de esta pista».', 'La tendrás en «Tuyas», en todas tus canciones.'], p: 'Lleva efectos, tono, compresor, reverb y eco. No toca el volumen ni el sitio de la pista. Los efectos VST tampoco.' },
+      { t: 'Llevar una mezcla entera a otra canción', pic: 'mezclas', steps: [
+        'En la canción que suena bien, abre «Mezclas enteras», ponle nombre y guárdala.',
+        'Abre la otra canción y elige esa mezcla.',
+        'Mira las parejas: qué pista recibe la mezcla de cuál.',
+        'Marca qué quieres traer y compara «Tu mezcla» con la guardada.',
+        'Pulsa «Ponerla». `Ctrl + Z` la quita.',
+      ], oops: 'Traer también el máster a una canción más suave. Viene apagado por eso: enciéndelo solo si las dos piden lo mismo.', go: 'mezclas' },
     ],
   },
   {
@@ -320,6 +372,24 @@ export const FINISH = [
     ],
   },
   {
+    id: 'sonoridad', part: 'terminar', title: 'Sonoridad: cómo sonará en cada plataforma', icon: 'wave', words: 'loudness lufs spotify youtube apple music tidal deezer amazon normalizacion true peak dbtp streaming loudness meter',
+    what: 'Mide tu mezcla sin exportarla y te dice qué hará con ella cada plataforma: si la baja, si la sube y cuánto.',
+    when: 'Con la mezcla terminada y antes de subirla.',
+    sections: [
+      { t: 'Medir', pic: 'sonoridad', steps: [
+        'Pulsa `Mayús + L`, o «Sonoridad» en el mezclador.',
+        'Espera: mezcla la canción entera en silencio. Tarda más cuanto más larga es.',
+        'Mira el número grande: es la sonoridad media, en LUFS.',
+        'Pulsa una plataforma para ver qué hará, y «Oír lo más fuerte» para escucharla a ese volumen.',
+      ], go: 'sonoridad' },
+      { t: 'Qué dice cada cosa', table: { head: ['Dato', 'Cómo leerlo'], rows: [
+        ['Media', 'Más cerca de cero, más fuerte. −14 es la cifra que usan varias plataformas.'], ['Pico real', 'El punto más alto, contando lo que aparece entre muestra y muestra. Mejor por debajo de −1, o de −2 si la mezcla va fuerte.'], ['Variación', 'La distancia entre lo suave y lo fuerte. Menos de 4 es muy pareja.'], ['El dibujo', 'Cómo sube y baja por secciones. El coro debería asomar.'],
+      ] } },
+      { t: 'Acercarla', p: '«Acercarla a…» mueve solo el empuje y el volumen del máster, midiendo cada prueba. Es un paso de deshacer.', tip: 'Una balada puede quedarse en −18. Si la subes a la fuerza pierdes justo lo que la hace íntima.', oops: 'Aplastarla para ganar volumen. La plataforma la bajará igual y solo quedará aplastada.' },
+      { t: 'De dónde salen las cifras', p: 'Spotify publica las suyas. Las de Apple Music y Tidal vienen de una guía de masterización de 2025. Las de YouTube, Amazon y Deezer son aproximadas, y la ventana lo dice.' },
+    ],
+  },
+  {
     id: 'exportar', part: 'terminar', title: 'Exportar', icon: 'share', words: 'export render wav stems pistas dawproject midi bounce compartir cubase enviar',
     what: 'Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como proyecto para otro programa.',
     when: 'Para escucharla en el coche, subirla o seguir en otro estudio.',
@@ -342,6 +412,19 @@ export const FINISH = [
         'Pulsa «Comparar» en una antigua: te dice en palabras qué cambió y te deja oír las dos al mismo volumen.',
         '«Recuperar» la abre. Lo que tenías también queda guardado.',
       ], tip: 'La mayoría de las canciones se estropean en las últimas dos horas. Compara siempre con la versión del día anterior.', oops: 'Fiarse solo de las versiones si vas a limpiar el navegador. Viven en él: saca antes el archivo con `Ctrl + S`.', go: 'versiones' },
+    ],
+  },
+  {
+    id: 'historial', part: 'terminar', title: 'Historial: cada paso y los caminos que dejaste', icon: 'undo', words: 'undo history redo deshacer rehacer pasos ramas caminos visual history',
+    what: 'La lista de todo lo que has hecho desde que abriste la canción. Pulsas un paso y vuelves ahí.',
+    when: 'Cuando hace veinte minutos sonaba mejor y no sabes qué cambió.',
+    sections: [
+      { t: 'Volver a un punto', pic: 'historial', steps: [
+        'Pulsa `Ctrl + H`, o menú **Editar**, «Historial».',
+        'Elige un paso. Ves el dibujo de cómo estaba la canción y qué ha cambiado, en palabras.',
+        'Pulsa el botón para volver ahí. Lo de después sigue en la lista hasta que hagas otra cosa.',
+      ], go: 'historial' },
+      { t: 'Los caminos que dejaste', p: 'Si deshaces y sigues por otro lado, lo anterior no se pierde: queda como un camino aparte. «Tomar este camino» te lo devuelve, y lo de ahora queda a un `Ctrl + Z`.', tip: 'Prueba dos coros distintos sin duplicar nada: haz uno, deshaz, haz el otro y salta entre los dos.', oops: 'Contar con él para mañana. El historial se borra al cerrar la app: lo que quieras conservar, guárdalo en [[versiones|Versiones]].' },
     ],
   },
   {

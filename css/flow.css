@@ -239,3 +239,5 @@
 .sound-map-name b { color: var(--text); }
 .samples-dialog .sound-map { aspect-ratio: 1.9; }
 @media (prefers-reduced-motion: reduce) { .sound-dot { transition: none; } }
+.sample-main { position: relative; }
+.sample-main > .like { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }

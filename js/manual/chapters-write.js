@@ -286,4 +286,22 @@ export const WRITE = [
       ], tip: 'Un filtro que se abre durante ocho compases hace más por una subida que diez efectos.', oops: 'Mover el fader de una pista con curva de volumen y ver que vuelve a su sitio. La curva manda: cambia la curva.', go: 'mandos' },
     ],
   },
+  {
+    id: 'movimiento', part: 'escribir', title: 'Movimiento: que algo respire a ritmo', icon: 'route', words: 'modulator modulation lfo modulador moduladores envelope follower step sequencer trance gate tremolo autopan random wobble vaiven',
+    what: 'Hasta cuatro motores por pista que mueven sus mandos sin que dibujes nada: una onda, dieciséis pasos, un azar controlado u otra pista que manda.',
+    when: 'Si un sonido largo se queda quieto, o quieres un corte a ritmo.',
+    sections: [
+      { t: 'Poner el primero', pic: 'movimiento', steps: [
+        'Elige la pista y pulsa `Mayús + V`, o «Movimiento» en su ficha.',
+        'Pulsa una de las ideas: «Respirar», «Pasear», «Puerta»…',
+        'Dale a «Oírlo». El punto del dibujo te dice por dónde va.',
+        'Mueve la cantidad de cada mando en «Mueve». Hacia la izquierda, al revés.',
+      ], go: 'movimiento' },
+      { t: 'Los cuatro motores', table: { head: ['Motor', 'Qué hace', 'Para'], rows: [
+        ['Onda', 'Va y viene con la forma que elijas.', 'Filtros que se abren, paneo que pasea.'], ['Pasos', 'Dieciséis alturas que dibujas.', 'Cortar un colchón a ritmo.'], ['Azar', 'Cambia solo, despacio o a saltos.', 'Que un bucle no canse.'], ['Escucha', 'Sigue los golpes o notas de otra pista.', 'Dejar sitio al bombo o a la voz guía.'],
+      ] }, p: 'El azar sale igual cada vez que reproduces y al exportar. Si no te gusta, pulsa el dado.' },
+      { t: 'Conectar más', p: 'Un motor mueve hasta cuatro mandos. Elige otro en «Conectar a…». El arco de color de cada mando es el recorrido, y la aguja, dónde está ahora.', tip: 'Dos ondas lentas de distinta duración sobre el brillo y el paneo suenan vivas durante minutos.', oops: 'Mover tres cosas a la vez y mucho. Con un 20 % ya se nota.' },
+      { t: 'Con tus curvas', p: 'Se suma a lo que ya haga la [[automatizacion|automatización]]: la curva pone el sitio y el movimiento tiembla alrededor. «Escucha» funciona aunque la otra pista esté callada, pero no con pistas de audio.' },
+    ],
+  },
 ];
