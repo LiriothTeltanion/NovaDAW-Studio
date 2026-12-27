@@ -6,7 +6,12 @@ import { playRecordedDrum, startLibrary } from './library-voice.js';
 import { startPlugin } from '../vst/live.js';
 import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
+import { isCrafted } from '../craft.js';
+import { startCrafted } from './craft-voice.js';
 import { NOVA_SOURCES } from './nova-synths.js';
+import { FORMANTS, syllableSound } from './vowels.js';
+
+export { syllableSound };
 import { NOVA_DRUM_GAIN } from '../sound-levels.js';
 
 const noiseCache = new WeakMap();
@@ -339,7 +344,7 @@ function fadeOut(param, at, seconds) {
 }
 
 /** Handle shared by every voice: release(at) lets it ring out, kill(at) silences it right away. */
-function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes } = {}) {
+function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes, tail = 1.6 } = {}) {
   let released = false;
   const rest = new Map();
   const stop = (at) => nodes.forEach((n) => { try { n.stop(at); } catch { /* already stopped */ } });
@@ -350,7 +355,7 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes } = 
       const end = Math.max(when, start + 0.005);
       onRelease?.(end);
       fadeOut(vca, end, release);
-      this.end = end + release * 1.6 + 0.05;
+      this.end = end + release * tail + 0.05;
       stop(this.end);
     },
     /** Slide in, slide out and vibrato of a single note with a known end. */
@@ -475,29 +480,7 @@ function glottalWave(ctx) {
 
 // ---------- singing voice (formant synthesis) ----------
 
-/** Formants (Hz) and relative levels of the five Spanish vowels for an adult voice. */
-const FORMANTS = {
-  a: [[800, 1], [1200, 0.5], [2500, 0.25]],
-  e: [[450, 1], [1900, 0.45], [2550, 0.3]],
-  i: [[300, 1], [2250, 0.35], [3000, 0.3]],
-  o: [[500, 1], [900, 0.55], [2400, 0.15]],
-  u: [[330, 1], [800, 0.3], [2300, 0.1]],
-};
 const lastVocal = new WeakMap();
-
-/** Vowel and onset consonant of a sung syllable (accents and ñ handled). */
-export function syllableSound(syl, fallback = 'a') {
-  const text = String(syl ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^h/, '');
-  // Sing the nucleus' strong vowel (cIEn → e, qUIEro → e); with two weak ones, the last (ciUdad → u).
-  const nucleus = text.replace(/^(q|g)u(?=[ei])/, '$1').match(/[aeiou]+/)?.[0];
-  const vowel = nucleus ? (nucleus.match(/[aeo]/)?.[0] ?? nucleus[nucleus.length - 1]) : text.includes('y') ? 'i' : fallback;
-  const head = text.match(/^[^aeiou]*/)[0];
-  let onset = 'none';
-  if (/^(s|z|f|j|x|ch|sh|c(?=[ei]))/.test(text)) onset = 'hiss';
-  else if (/^(t|k|p|q|c|b|d|g)/.test(head)) onset = 'plosive';
-  else if (/^(m|n|l|r|y|ll|v|w)/.test(head) && head.length) onset = 'voiced';
-  return { vowel, onset };
-}
 
 function startVocal(ctx, s, midi, time, velocity, dest, syl) {
   const freq = midiToHz(midi + 12 * s.octave);
@@ -605,8 +588,8 @@ function startVocal(ctx, s, midi, time, velocity, dest, syl) {
   return voiceHandle(vca.gain, nodes, time, release, { onRelease: (end) => { state.end = end; }, tuned: [src, body] });
 }
 
-/** Settings that also know the tempo, for the synth whose movements can follow it. */
-export const inTempo = (s, bpm) => (s.engine === 'horizonte' ? { ...s, bpm } : s);
+/** Settings that also know the tempo, for the synths whose movements can follow it. */
+export const inTempo = (s, bpm) => (s.engine === 'horizonte' || isCrafted(s) ? { ...s, bpm } : s);
 
 /** The slow oscillator of a sound, scaled for what it moves: cents, or its share of the level or the image. */
 export function voiceLfo(ctx, s, time, sources) {
@@ -629,6 +612,7 @@ export function voiceLfo(ctx, s, time, sources) {
  *   Constant gains are worked out beforehand, and whoever starts it connects its LFO (see horizonte.js).
  */
 export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null, lean = false) {
+  if (isCrafted(s) && !lean) return startCrafted(ctx, s, midi, time, velocity, dest, homes.get(dest) ?? dest, syl, buffers, { noiseSource, startVoice, voiceHandle, voiceLfo });
   if (s.engine === 'vocal') return startVocal(ctx, s, midi, time, velocity, dest, syl);
   if (s.engine === 'vst') return startPlugin(ctx, s, midi, time, velocity, dest);
   if (s.engine === 'pluck' || s.engine === 'guitar') return startPluck(ctx, s, midi, time, velocity, dest);
@@ -742,6 +726,8 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
   return voice;
 }
 
+/** Input of the track behind the path of a single note: what a note knows about the one before is kept there. */
+const homes = new WeakMap();
 /** Place and brightness of one note, between its voice and the track. */
 function notePath(ctx, { pan = 0, tone = 0 }, dest) {
   let out = dest;
@@ -761,6 +747,7 @@ function notePath(ctx, { pan = 0, tone = 0 }, dest) {
     shelf.connect(out);
     out = shelf;
   }
+  if (out !== dest) homes.set(out, dest);
   return out;
 }
 

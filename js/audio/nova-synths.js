@@ -3,6 +3,7 @@
 import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
 import { grano } from './horizonte.js';
+import { MODES } from './modes.js';
 import { operador } from './operador.js';
 
 // ---------- wavetables ----------
@@ -72,12 +73,13 @@ function oscillator(v, frequency, detune, dest, wave = 'sawtooth') {
 function neon(v) {
   const { s, freq } = v;
   // Tiny random detune per note keeps repeated chords alive without phase tricks.
-  stack(v, (bus, cents) => oscillator(v, freq, cents + (rand() - 0.5) * 3, bus, s.wave));
-  if (s.oscMix > 0.02) {
+  stack(v, (bus, cents) => oscillator(v, freq, cents + (rand() - 0.5) * 3, bus, v.free?.(s.wave) ?? s.wave));
+  if (s.oscMix > 0.02 || v.wantsShape) {
     const g = v.ctx.createGain();
     g.gain.value = (s.oscMix * 0.8) / (v.scale ?? 1);
     g.connect(v.mix);
-    oscillator(v, freq * 2 ** (s.osc2Semi / 12), s.osc2Fine, g, s.wave2);
+    v.shapes?.push({ param: g.gain, scale: 0.8 });
+    oscillator(v, freq * 2 ** (s.osc2Semi / 12), s.osc2Fine, g, v.free?.(s.wave2) ?? s.wave2);
   }
 }
 
@@ -94,6 +96,7 @@ function pliegue(v) {
   const real = v.mix;
   fades.forEach((g, end) => {
     g.connect(real);
+    v.shapes?.push({ param: g.gain, scale: end ? 1 : -1 });
     v.mix = g;
     const wave = tableWave(ctx, s.table, end);
     stack(v, (bus, cents) => oscillator(v, freq, cents, bus, wave));
@@ -110,9 +113,10 @@ function grave(v) {
   const slide = s.glide > 1 && prev && time >= prev.time && time - prev.end < 0.06 && prev.freq !== freq;
   const body = ctx.createGain();
   body.connect(mix);
-  const oscs = [[1, 'sine', 1], [2, 'sine', s.grit * 0.45], [3, 'triangle', s.grit * 0.28]].filter(([, , g]) => g > 0.01).map(([ratio, type, level]) => {
+  const oscs = [[1, 'sine', 1], [2, 'sine', s.grit * 0.45], [3, 'triangle', s.grit * 0.28]].filter(([, , g]) => g > 0.01 || v.wantsShape).map(([ratio, type, level]) => {
     const g = ctx.createGain();
     g.gain.value = level;
+    if (ratio > 1) v.shapes?.push({ param: g.gain, scale: ratio === 2 ? 0.45 : 0.28 });
     g.connect(body);
     const o = oscillator(v, freq * ratio, 0, g, type);
     if (slide) {
@@ -164,8 +168,9 @@ function prisma(v) {
   // Very high notes get less modulation, which keeps them clean instead of harsh.
   const tame = clamp(1.4 - v.freq / 2400, 0.25, 1);
   // While automation moves the index, a gain of its own carries it: the envelope stays as it was.
-  const reach = s.moving?.includes('index') ? v.ctx.createGain() : null;
+  const reach = s.moving?.includes('index') || v.wantsShape ? v.ctx.createGain() : null;
   if (reach) {
+    v.shapes?.push({ param: reach.gain, scale: 1 });
     reach.gain.value = s.index;
     v.moves.index = (x, at, glide) => reach.gain.setTargetAtTime(x, at, glide);
   }
@@ -175,16 +180,6 @@ function prisma(v) {
 
 // ---------- struck bars and bells (modal synthesis) ----------
 
-/** [frequency ratio, level, seconds to fade] of each mode at 440 Hz. */
-const MODES = {
-  marimba: [[1, 1, 0.9], [3.93, 0.32, 0.22], [9.4, 0.12, 0.07]],
-  vibrafono: [[1, 1, 3.6], [3.99, 0.28, 1.3], [10.1, 0.1, 0.35]],
-  kalimba: [[1, 1, 1.4], [2.01, 0.12, 0.5], [5.42, 0.24, 0.25], [12.2, 0.12, 0.08]],
-  pailas: [[1, 1, 1.5], [2.003, 0.75, 1.1], [2.99, 0.3, 0.7], [4.02, 0.24, 0.5], [5.36, 0.1, 0.25]],
-  vidrio: [[1, 1, 2.6], [2.76, 0.42, 1.5], [5.4, 0.26, 0.8], [8.93, 0.13, 0.4]],
-  campana: [[0.5, 0.4, 5], [1, 1, 4], [1.19, 0.45, 3.2], [1.5, 0.3, 2.6], [2, 0.6, 2.4], [2.66, 0.32, 1.5], [3.01, 0.24, 1.2], [4.1, 0.16, 0.7]],
-  balafon: [[1, 1, 0.6], [2.72, 0.4, 0.28], [4.9, 0.22, 0.14], [7.6, 0.14, 0.06]],
-};
 const struck = new Map();
 /** One struck note rendered to a buffer: decaying sines plus the tap of the mallet. */
 export function modalBuffer(ctx, material, midi, hardness, ring) {

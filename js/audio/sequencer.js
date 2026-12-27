@@ -3,7 +3,7 @@
 // its own randomness, so what plays live is what gets exported.
 import { baseValue, denorm, isSynthAutoParam, parseTarget, patternSteps, songSteps, STEPS_PER_BAR } from '../project.js';
 import { curveWrites, curveValue } from '../curves.js';
-import { macroOf, macroValue, movesInside, onTrack, withMacros } from '../macros.js';
+import { macroOf, macroValue, movesInside, onTrack, valueOf, withMacros } from '../macros.js';
 import { rand, seedAudio } from '../rand.js';
 import { voiceCost } from '../strain.js';
 import { detailOf, stepSounds } from '../stepdetail.js';
@@ -68,9 +68,10 @@ function moveHeld(graph, t, writes, params, time) {
     for (const key of synth.moving) {
       if (key in params) continue;
       for (const v of voices) {
-        if (v.from > at || v.now[key] === synth[key]) continue;
-        v.now[key] = synth[key];
-        v.moves[key]?.(synth[key], at, GLIDE);
+        const value = valueOf(synth, key);
+        if (v.from > at || v.now[key] === value) continue;
+        v.now[key] = value;
+        v.moves[key]?.(value, at, GLIDE);
       }
     }
   }
@@ -80,7 +81,7 @@ function hold(graph, id, voice, synth, from) {
   if (!held.has(graph)) held.set(graph, new Map());
   const tracks = held.get(graph);
   if (!tracks.has(id)) tracks.set(id, []);
-  tracks.get(id).push({ end: voice.end, from, moves: voice.moves, now: Object.fromEntries(synth.moving.map((key) => [key, synth[key]])) });
+  tracks.get(id).push({ end: voice.end, from, moves: voice.moves, now: Object.fromEntries(synth.moving.map((key) => [key, valueOf(synth, key)])) });
 }
 
 const seedFor = (trackIndex, step, n) => (trackIndex + 1) * 73856093 ^ (step + 1) * 19349663 ^ (n + 1) * 83492791;

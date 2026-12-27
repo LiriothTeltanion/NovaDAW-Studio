@@ -36,7 +36,7 @@ function walk(ctx, stepped) {
 }
 
 /** Signal between −1 and 1 that repeats `rate` times per second. */
-function signal(v, shape, rate) {
+export function signal(v, shape, rate) {
   const { ctx, time } = v;
   let node;
   if (shape === 'random' || shape === 'steps') {
