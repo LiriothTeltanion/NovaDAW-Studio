@@ -1,4 +1,4 @@
-<p align="center"><img src="icons/icon-192.png" width="78" alt=""></p>
+<p align="center"><img src="icons/icon-192.png" width="78" alt="Nova DAW icon with a cyan, violet and pink waveform"></p>
 
 <h1 align="center">Nova DAW · Studio 0.3.0</h1>
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
@@ -6,7 +6,7 @@ A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
 <p align="center"><a href="https://liriothteltanion.github.io/NovaDAW-Studio/"><b>Open the live studio ↗</b></a><br><sub>Try a drum pattern without signing in. Export a project file before switching browsers or devices.</sub></p>
 
-<p align="center"><a href="docs/GUIA.md">Guía en español</a> · <a href="#-one-minute-soundcheck">One-minute soundcheck</a> · <a href="#-inside-the-studio">Architecture</a> · <a href="CHANGELOG.md">Change log</a></p>
+<p align="center"><a href="docs/GUIA.md">Guía en español</a> · <a href="#phone-tour">Phone tour</a> · <a href="#-one-minute-soundcheck">One-minute soundcheck</a> · <a href="#-inside-the-studio">Architecture</a> · <a href="CHANGELOG.md">Change log</a></p>
 
 [![The arrangement, chord lane and multicolour step sequencer in Nova DAW 0.3.0](docs/screens/arrange.jpg)](docs/screens/arrange.jpg)
 
@@ -27,7 +27,20 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
 
-[See the phone layout](docs/screens/phone.jpg) · [See the optional generator panel](docs/screens/generate.jpg) · [Recording guide](docs/GRABAR_TU_VOZ.md) · [Compatibility notes](docs/PARIDAD.md)
+[See the optional generator panel](docs/screens/generate.jpg) · [Recording guide](docs/GRABAR_TU_VOZ.md) · [Compatibility notes](docs/PARIDAD.md)
+
+## Phone tour
+
+Want to start with a synth sound? Open **Estilos** and scroll to the search field. Type `synth` to find eight styles, including Synthwave, Outrun and Dreamwave. The cards show each tempo before you choose.
+
+<p align="center">
+  <a href="docs/screens/mobile-start.jpg"><img src="docs/screens/mobile-start.jpg" width="300" alt="All four start tabs in two rows, with Estilos selected and the tempo, key and start controls visible"></a>
+  <a href="docs/screens/mobile-browse.jpg"><img src="docs/screens/mobile-browse.jpg" width="300" alt="Style search for synth showing complete cards with tempo labels, including Synthwave, Outrun and Dreamwave"></a>
+</p>
+
+For a [blank session](docs/screens/mobile-blank.jpg), choose **En blanco → Empezar en blanco**. You get ten tracks at 110 BPM. Swipe the lower tab strip sideways for more editing tools.
+
+*Nova DAW 0.3.0 · Browser captures at 390 × 844 CSS pixels, 27 December 2026. The screenshots use a clean profile and the built-in catalog.*
 
 ## Run locally
 
@@ -84,4 +97,8 @@ Built with AI-assisted tooling; I reviewed, tested and can explain every change.
 
 ### Phone layout · 27 December 2026
 
+[Earlier phone view](docs/screens/phone.jpg) · The older picker clipped the last tab and compressed the style cards. The [current phone tour](#phone-tour) shows the revised layout.
+
 The opening panel keeps the style tabs, tempo, key and start button in view. On small screens the tabs wrap into two columns. Scroll down through the complete songs or search the full collection. The selected tab receives keyboard focus when the panel opens on a phone. On desktop the current style keeps focus.
+
+The browser checks used 320 × 720, 390 × 844, 844 × 390 and 1440 × 900 viewports. They covered initial focus, all four tab bounds, style search, an empty result and opening a blank session. Microphone, MIDI and playback were outside this visual check.
