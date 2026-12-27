@@ -92,6 +92,7 @@ export const PLACES = [
   ]],
   ['La app a tu gusto', 'gear', [
     ['Calidad de los instrumentos grabados', 'Opciones › Audio y calidad', 'estudio sin perdida ligera memoria', (a) => a.run.settings('audio')],
+    ['Subir samples', 'Explorador › Samples', 'subir sample muestra audio wav mp3 carpeta loop bucle golpe', (a) => a.run.samples()],
     ['Temas, colores y fondos', 'Opciones › Aspecto', 'aspecto imagen cristal oscuro claro tamaño', (a) => a.run.settings()],
     ['Atajos de teclado', 'Opciones › Teclado', 'teclas shortcuts', (a) => a.run.help()],
     ['Guía de diez minutos', 'Carpeta › Guía', 'ayuda empezar tutorial', (a) => a.run.guide()],
