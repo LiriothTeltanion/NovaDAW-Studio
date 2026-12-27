@@ -104,6 +104,7 @@ export function timeline(app, root) {
       { text: 'Bajar', icon: 'down', hint: 'Alt + ↓', disabled: i === app.project.tracks.length - 1, run: () => moveTrack(app, t.id, i + 1) },
       t.type === 'synth' && { text: 'Seguir los acordes', icon: 'keys', run: () => followTrack(app, t.id) },
       t.type === 'synth' && t.kind !== 'voice' && { text: 'Escribir los acordes aquí', icon: 'pencil', run: () => writeMenu(app, anchor, t.id) },
+      { text: 'Movimiento', icon: 'route', run: () => { app.selectTrack(t.id); app.run.movement(); } },
       { text: 'Curvas de automatización', icon: 'curve', run: () => curves.addMenu(anchor, t.id) },
       { text: 'Seleccionar sus clips', icon: 'cursor', run: () => { app.sel.clips = new Set(app.project.clips.filter((c) => c.track === t.id).map((c) => c.id)); app.refresh(); } },
       '-',

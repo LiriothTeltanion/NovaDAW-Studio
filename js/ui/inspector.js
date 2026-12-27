@@ -52,6 +52,7 @@ export function inspector(app, root) {
       el('div', 'knobs', m('volume'), m('pan'), m('reverb'), m('delay'), t.fx.compMode === 'full' ? button('Dinámica', () => mixEditor(app, t.id), { className: 'btn small' }) : fxKnob(app, t.id, 'comp', 'Compresión', fmt.pct, { scope: 'i' }), t.kind !== 'kick' && m('duck')),
       button('Abrir instrumento', () => app.panels.windows.show(t.id), { className: 'btn small accent', icon: 'keys', key: 'open-plugin' }),
       button('Todo el sonido', () => app.setUi({ dockTab: 'sound', dockOpen: true }), { className: 'btn small', icon: 'gear', key: 'open-sound' }),
+      button(t.mods?.length ? `Movimiento · ${t.mods.length}` : 'Movimiento', () => app.run.movement(), { className: 'btn small', icon: 'curve', key: 'open-movement', title: 'Mandos que se mueven solos, a ritmo' }),
     );
   }
 
