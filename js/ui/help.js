@@ -2,6 +2,7 @@
 import { button, dialog, el, segmented } from './controls.js';
 import { download } from './files.js';
 import { VERSION } from './news.js';
+import { LOCAL_SERVER } from '../runtime.js';
 
 const STEPS = [
   ['Elige un estilo y escúchalo', 'Un clic en una portada y «Escuchar». Cuando uno te mueva, «Empezar»: se abre una canción a medio hacer.', 'Abrir estilos', (app) => app.run.start()],
@@ -16,6 +17,16 @@ const STEPS = [
 export function guideDialog(app) {
   const d = dialog('Tu primera idea en diez minutos', el('ol', 'news-list guide-list', ...STEPS.map(([title, text, go, run], i) => el('li', '', el('b', 'guide-n', String(i + 1)), el('div', '', el('strong', '', title), el('p', '', text)),
     go && button(go, () => { d.close(); run(app); }, { className: 'btn small' })))), { className: 'wide' });
+  if (LOCAL_SERVER) {
+    // Only explicit navigation leaves the local app. Never pass the song or local URL.
+    const link = (name, href) => Object.assign(el('a', 'btn small', name), {
+      href, target: '_blank', rel: 'noopener noreferrer',
+    });
+    d.node.querySelector('.dialog-body').append(el('footer', 'row-wrap',
+      link('Estudio web', 'https://liriothteltanion.github.io/NovaDAW-Studio/'),
+      link('Manual en línea', 'https://github.com/LiriothTeltanion/NovaDAW-Studio/blob/main/docs/GUIA.md'),
+      el('small', 'muted', 'La web abre otra biblioteca. Para pasar una canción, guárdala primero con Ctrl + S.')));
+  }
 }
 
 const QUESTIONS = [
