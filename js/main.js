@@ -38,6 +38,7 @@ import { humDialog } from './ui/hum.js';
 import { humSongDialog } from './ui/humsong.js';
 import { explorer } from './ui/explorer.js';
 import { historyDialog } from './ui/history.js';
+import { chainsDialog } from './ui/chains.js';
 import { loudnessDialog } from './ui/loudness.js';
 import { movementDialog } from './ui/movement.js';
 import { createStage } from './stage.js';
@@ -82,7 +83,7 @@ const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+    chains: [], mixes: [], chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
 });
 function loadUi() {
   const defaults = uiDefaults();
@@ -731,7 +732,7 @@ const run = {
   inspector: () => setUi({ inspector: !ui.inspector }),
   explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
-  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app),
+  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.
@@ -785,9 +786,9 @@ function setUi(patch) {
 
 /** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
 function resetUi() {
-  const { mySounds, spaces, keys, midi, seenVersion } = ui;
+  const { mySounds, chains, mixes, spaces, keys, midi, seenVersion } = ui;
   localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
-  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion });
+  setUi({ ...uiDefaults(), mySounds, chains, mixes, spaces, keys, midi, seenVersion });
 }
 
 // ---------- panels ----------

@@ -43,6 +43,8 @@ export const ACTIONS = [
   ['inspector', 'Mostrar u ocultar el inspector', 'I', 'Paneles'],
   ['explorer', 'Mostrar u ocultar el explorador de sonidos', 'Shift+B', 'Paneles'],
   ['movement', 'Movimiento: mandos que se mueven solos', 'Shift+V', 'Pistas'],
+  ['chains', 'Cadenas de efectos: probar, guardar y repetir', 'Shift+F', 'Pistas'],
+  ['mixes', 'Llevar la mezcla de una canción a otra', '', 'Pistas'],
   ['instrument', 'Abrir la ventana del instrumento', 'Enter', 'Pistas'],
   ['drums', 'Abrir la batería completa', '', 'Pistas'],
   ['octaveDown', 'Teclado: octava abajo', 'Z', 'Teclado de notas'],

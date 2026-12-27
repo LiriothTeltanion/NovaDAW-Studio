@@ -181,3 +181,42 @@
 .mod-mini { width: 100%; height: auto; aspect-ratio: 420 / 118; border-radius: 8px; background: color-mix(in srgb, #05070f, transparent 45%); }
 @media (max-width: 720px) { .mod-body { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .mod-idea { transition: none; } .mod-idea:hover { transform: none; } }
+
+/* ---------- chains and mixes ---------- */
+.dialog-body > .chain-tabs { display: flex; margin-bottom: 12px; }
+.dialog-body > .chain-top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.chain-who { display: flex; align-items: center; gap: 8px; }
+.chain-face { flex: 1 1 320px; min-height: 104px; display: grid; align-items: center; padding: 10px 16px; border: 1px solid var(--edge); border-radius: 15px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text), transparent 97%) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--raised), color-mix(in srgb, var(--surface), black 12%)); box-shadow: inset 0 1px 0 var(--edge-top); overflow-x: auto; }
+.pedalboard { position: relative; display: flex; align-items: center; gap: 7px; min-height: 34px; }
+.pedalboard::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: color-mix(in srgb, var(--text), transparent 78%); }
+.pedal { position: relative; display: grid; justify-items: center; gap: 3px; width: 25px; padding: 4px 0 5px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--c), black 25%); background: linear-gradient(175deg, color-mix(in srgb, var(--c), white 18%), color-mix(in srgb, var(--c), black 32%)); box-shadow: 0 3px 7px -2px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .45); }
+.pedal-led { width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px color-mix(in srgb, var(--c), white 50%); }
+.pedal-knob { position: relative; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #5a6078, #14161f 72%); }
+.pedal-knob::after { content: ''; position: absolute; left: calc(50% - 1px); top: 1px; width: 2px; height: 6.5px; border-radius: 2px; background: #fff; transform-origin: 50% 100%; transform: rotate(calc(-135deg + var(--v) * 270deg)); }
+.pedalboard.big { gap: 14px; min-height: 84px; }
+.pedalboard.big .pedal { width: 74px; padding: 8px 2px 7px; gap: 6px; border-radius: 10px; flex: none; }
+.pedalboard.big .pedal-led { width: 7px; height: 7px; }
+.pedalboard.big .pedal-knob { width: 32px; height: 32px; }
+.pedalboard.big .pedal-knob::after { width: 3px; left: calc(50% - 1.5px); top: 2px; height: 14px; }
+.pedalboard.big b { font-size: 10.5px; color: #0f1119; letter-spacing: -.01em; padding: 1px 4px; border-radius: 4px; background: rgb(255 255 255 / .78); }
+.pedalboard > .muted { position: relative; padding: 0 8px; margin-inline-start: 14px; background: var(--raised); border-radius: 6px; }
+.dialog-body > .chain-try { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; min-height: 48px; }
+.chain-try .hint { margin: 0; flex: 1 1 260px; }
+.chain-amount { flex: 1 1 240px; }
+.dialog-body > .chain-save { display: flex; gap: 8px; margin: 10px 0 4px; }
+.chain-save .text { flex: 1 1 200px; min-width: 0; }
+.dialog-body > .chain-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 44%), 1fr)); gap: 10px; }
+.chains h3 { margin: 16px 0 8px; }
+.chain-card { display: grid; gap: 5px; align-content: start; width: 100%; height: 100%; padding: 11px 12px; border: 1px solid var(--edge); border-top-color: var(--edge-top); border-radius: 13px; background: linear-gradient(170deg, var(--raised-2), var(--raised)); color: var(--text); text-align: start; cursor: pointer; transition: border-color .15s, transform .15s; }
+.chain-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.chain-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 26px -14px var(--accent); }
+.chain-card small { color: var(--muted); line-height: 1.35; }
+.chain-mine { position: relative; }
+.chain-mine > .icon-btn, .chain-mine > .btn:last-child { position: absolute; right: 6px; bottom: 6px; opacity: .6; }
+.chain-mine > .icon-btn:is(:hover, :focus-visible) { opacity: 1; }
+.mix-strips { display: flex; align-items: flex-end; gap: 4px; height: 44px; padding: 5px 7px; border-radius: 8px; background: color-mix(in srgb, #05070f, transparent 55%); }
+.mix-strips i { flex: 1; max-width: 9px; height: calc(12% + var(--v) * 88%); border-radius: 3px; background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c), transparent 65%)); }
+.mix-match ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mix-match li { display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--edge); border-inline-start: 3px solid var(--c); border-radius: 8px; background: var(--raised); }
+.mix-match li span { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .chain-card { transition: none; } .chain-card:hover { transform: none; } }
