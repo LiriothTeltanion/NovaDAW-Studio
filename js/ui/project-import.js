@@ -14,7 +14,7 @@ import { trackArt } from './icons.js';
 export const PROJECT_ACCEPT = '.flp,.cpr';
 export const isProjectFile = (f) => /\.(flp|cpr)$/i.test(f.name);
 const MAX_AUDIO = 300 * 1048576;
-let busy = false;
+let reading = false; // one project at a time
 
 /** Open the file picker of the browser. */
 export function pickProject(app) {
@@ -26,16 +26,17 @@ export function pickProject(app) {
 
 /** @param {{ onOpen?: () => void, onError?: (text: string) => void }} o what to do when the song opens or cannot be read */
 export async function projectDialog(app, file, { onOpen, onError = (text) => app.status(text, 'bad') } = {}) {
-  if (busy) return;
-  busy = true;
+  if (reading || document.querySelector('.project-dialog[open]')) return;
+  reading = true;
   let song;
   try {
     if (file.size > MAX_FILE) throw new Error('Ese proyecto pesa más de 64 MB. Guárdalo sin los audios dentro y vuelve a probar.');
     app.status(`Leyendo «${file.name}»…`);
     song = parseProject(new Uint8Array(await file.arrayBuffer()));
   } catch (err) {
-    busy = false;
     return onError(err.message);
+  } finally {
+    reading = false;
   }
   const name = song.name || file.name.replace(/\.(flp|cpr)$/i, '');
   const rows = songRows(song);
@@ -48,7 +49,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
   headline.setAttribute('role', 'status');
   const audio = el('div', 'pi-audio');
   const go = button('Abrir la canción', () => accept(), { className: 'btn accent big', key: 'pi-go' });
-  const d = dialog(`Abrir «${name.slice(0, 60)}»`, body, { className: 'wide project-dialog', onClose: () => { busy = false; } });
+  const d = dialog(`Abrir «${name.slice(0, 60)}»`, body, { className: 'wide project-dialog' });
 
   const known = () => new Map([...takes].map(([key, t]) => [key, t.take]));
   const build = () => buildSong(song, { rows, bpm: state.bpm, takes: known(), name });
