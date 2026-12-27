@@ -42,7 +42,7 @@ import { feedbackDialog, guideDialog } from './ui/help.js';
 import { pickMidi } from './ui/midi-import.js';
 import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
-import { applyScene, applyTheme, setOwnPicture } from './ui/theme.js';
+import { applyScene, applyTheme, setOwnPicture, cssVar } from './ui/theme.js';
 import { sceneOf } from './styles.js';
 import { clamp, slug, stepSeconds } from './util.js';
 
@@ -436,6 +436,52 @@ function peakOf(analyser) {
   for (const v of meterData) if (Math.abs(v) > peak) peak = Math.abs(v);
   return peak;
 }
+/** Bars of the whole mix in the menu bar, and the background that breathes with the low end. */
+const bins = new Uint8Array(1024);
+const tall = new Float32Array(32);
+let pulse = 0;
+function paintSpectrum() {
+  const still = document.documentElement.dataset.motion;
+  const beat = ui.scenePulse && still === 'full';
+  document.documentElement.dataset.pulse = beat ? 'on' : 'off';
+  spectrum.hidden = !ui.spectrum;
+  if (still === 'off' || (!ui.spectrum && !beat)) return 0;
+  const { analyser } = audio.graph;
+  analyser.getByteFrequencyData(bins);
+  const low = Math.max(bins[2], bins[3], bins[4]) / 255;
+  if (beat) {
+    pulse = Math.max(low > 0.72 ? (low - 0.72) * 3 : 0, pulse * 0.88);
+    document.documentElement.style.setProperty('--pulse', pulse.toFixed(3));
+  }
+  if (!ui.spectrum) return 0;
+  const g = spectrum.getContext('2d');
+  const { width: w, height: h } = spectrum;
+  g.clearRect(0, 0, w, h);
+  const ink = g.createLinearGradient(0, h, 0, 0);
+  ink.addColorStop(0, '#6f5bff');
+  ink.addColorStop(0.6, accentInk());
+  ink.addColorStop(1, '#ffffff');
+  g.fillStyle = ink;
+  let top = 0;
+  for (let i = 0; i < 32; i++) {
+    const from = Math.floor(1.5 * 1.21 ** i) + 1;
+    const to = Math.min(bins.length - 1, Math.max(from, Math.floor(1.5 * 1.21 ** (i + 1))));
+    let m = 0;
+    for (let j = Math.min(from, bins.length - 1); j <= to; j++) m = Math.max(m, bins[j]);
+    tall[i] = Math.max(m / 255, tall[i] * 0.86);
+    top = Math.max(top, tall[i]);
+    g.fillRect(i * (w / 32) + 1, h - tall[i] * h, w / 32 - 2, tall[i] * h);
+  }
+  return top > 0.02 ? 0.01 : 0;
+}
+let ink = ['', ''];
+/** The accent colour, read once per theme change. */
+function accentInk() {
+  const key = `${ui.theme}${ui.accent}`;
+  if (ink[0] !== key) ink = [key, cssVar('--accent') || '#3ef0ff'];
+  return ink[1];
+}
+
 /** Draw loop for playheads and meters: only runs while something sounds. */
 let frame = null;
 let quiet = 0;
@@ -464,6 +510,7 @@ function draw() {
       if (level >= 0.999 && id !== 'master') node.classList.add('hot');
     }
   }
+  if (audio) loudest = Math.max(loudest, paintSpectrum());
   quiet = loudest < 0.002 && pos === null ? quiet + 1 : 0;
   if (quiet < 30) frame = requestAnimationFrame(draw);
 }
@@ -714,7 +761,7 @@ const app = {
 
 const moves = createMoves(app);
 const control = createControl(app);
-menubar(app, $('menubar'));
+const { spectrum } = menubar(app, $('menubar'));
 const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')), explorer: explorer(app, $('explorer')), windows: instrumentWindows(app) };
 app.panels = panels;
 
