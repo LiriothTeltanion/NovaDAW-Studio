@@ -4,7 +4,8 @@ import { asset } from '../assets.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS, synthOfEngine } from '../engines.js';
 import { libraryEntries, libraryEntry } from '../library/bank.js';
 import { FAMILIES } from '../library/presets.js';
-import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, MIC_SPEC, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
+import { micField, MICS_SPEC, movableMics, putKit, roomRecorded } from '../drumkit.js';
+import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
 import { applySound, balance, ENUM_NAMES, invent, KIT_NAMES, MACROS, macroValue, ownPreset, ownSound, ownSounds, saveOwn, setMacro, soundName, soundOptions, soundsOf, USES } from '../soundlab.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
 import { trackLook } from '../tracks.js';
@@ -59,7 +60,7 @@ function instrumentArt(id, className, picture = null) {
 }
 
 /** Photo of a recorded kit. */
-const KIT_PHOTO = { 'percusion-latina': 'latina', 'bateria-marcha': 'marcha', 'bateria-oxido': 'oxido', 'bateria-salvaje': 'salvaje' };
+const KIT_PHOTO = { palmadas: 'palmadas', 'percusion-latina': 'latina', 'bateria-marcha': 'marcha', 'bateria-oxido': 'oxido', 'bateria-salvaje': 'salvaje' };
 function kitPhoto(id) {
   const img = document.createElement('img');
   Object.assign(img, { src: asset(`art/synths/${KIT_PHOTO[id] ?? 'estudio2'}.webp`), alt: '', draggable: false, decoding: 'async' });
@@ -67,8 +68,8 @@ function kitPhoto(id) {
   return img;
 }
 
-const MIC_NAMES = { cerca: 'Cercano', aire: 'Aéreo', sala: 'Sala' };
-const micsOf = (kit) => libraryEntry(kit)?.mics ?? [];
+const MIC_NAMES = { cerca: 'Cercano', aire: 'Aéreo', sala: 'Sala', simulada: 'Sala simulada' };
+const MIC_KEYS = Object.keys(MICS_SPEC);
 /** Give a drum track the kit of another one, with the piece that suits it. */
 function useKit(track, from) {
   const d = track.drumParams;
@@ -78,8 +79,9 @@ function useKit(track, from) {
   const { pieces } = libraryEntry(from.kit);
   const piece = pieces[track.kind] ? track.kind : Object.keys(pieces).find((id) => pieces[id].kind === track.kind);
   if (!piece) return null;
-  Object.assign(d, { kit: from.kit, sample: null, ...Object.fromEntries(Object.keys(MIC_SPEC).map((k) => [k, from[k]])) });
-  if (piece !== track.kind) d.piece = piece;
+  for (const k of MIC_KEYS) { if (from[k] === undefined) delete d[k]; else d[k] = from[k]; }
+  d.simulada = roomRecorded(from.kit, from.piece) ? from.sala : from.simulada ?? 0;
+  putKit(d, track.kind, from.kit, piece);
   return d;
 }
 
@@ -340,10 +342,7 @@ export function soundPanel(app) {
     const { kit, piece } = t.drumParams;
     const use = (entry, id) => {
       app.commit('Cambiar batería', (p) => {
-        const d = trackOf(p, t.id).drumParams;
-        Object.assign(d, { kit: entry.id, sample: null, ...Object.fromEntries(Object.entries(MIC_SPEC).map(([k, v]) => [k, d[k] ?? v[2]])) });
-        if (id === t.kind) delete d.piece;
-        else d.piece = id;
+        putKit(trackOf(p, t.id).drumParams, t.kind, entry.id, id);
       });
       app.audition(t.id, 60, 0.9);
     };
@@ -378,7 +377,7 @@ export function soundPanel(app) {
         D('tune', 'Afinación', fmt.semi), D('decay', 'Duración', fmt.times), D('tone', 'Brillo', fmt.pct), D('drive', 'Saturación', fmt.pct),
         !t.drumParams.sample && button('Esta batería en todas las pistas', () => app.commit('Cambiar toda la batería', (p) => { for (const x of p.tracks) if (x.type === 'drum') useKit(x, t.drumParams); }), { className: 'btn small', key: 'kit-all' }),
       ].filter(Boolean)),
-      t.drumParams.kit && micsOf(t.drumParams.kit).length > 1 && group('Micrófonos', micsOf(t.drumParams.kit).map((m) => specKnob(app, MIC_SPEC, m, MIC_NAMES[m], where, fmt.pct, { key: `mic:${m}` }))),
+      t.drumParams.kit && group('Micrófonos', movableMics(t).map((m) => { const k = micField(t, m); return specKnob(app, MICS_SPEC, k, MIC_NAMES[k], where, fmt.pct, { key: `mic:${m}` }); })),
       group('Toque humano', [D('humanTime', 'Tiempo', fmt.ms), D('humanVel', 'Fuerza', fmt.pct)]),
     ];
   }

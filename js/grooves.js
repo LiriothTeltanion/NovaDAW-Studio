@@ -1,7 +1,7 @@
 // Library of drum grooves written for this studio, and the drummer that plays them softer, harder, plainer or busier.
 // Straight grooves have 16 places per bar. Ternary ones have 12 (three per beat) and reach the grid of the song
 // with the micro timing every step already has, so a shuffle or a 6/8 is exact and not rounded to sixteenths.
-import { pieceFor, putSettings } from './drumkit.js';
+import { LENDERS, pieceFor, putSettings, roomRecorded } from './drumkit.js';
 import { libraryEntry } from './library/bank.js';
 import { drumTracks, editSteps, makeTrack, MAX_STEPS, MAX_TRACKS, STEPS_PER_BAR } from './project.js';
 import { dropDetail, setDetail } from './stepdetail.js';
@@ -236,9 +236,10 @@ export function addDrum(p, kind, { piece = null, tune = 0, kit = null } = {}) {
     t.group = like?.group ?? null;
   } else if (like) {
     const d = like.drumParams;
-    const from = d.kit ? [d.kit, 'percusion-latina'].find((kit) => pieceFor(kit, kind)) : null;
+    const from = d.kit ? [d.kit, ...LENDERS].find((kit) => pieceFor(kit, kind)) : null;
     const own = from && libraryEntry(from).pieces[piece] ? piece : null;
-    const plain = { ...d, kit: from ?? null, piece: from ? own ?? pieceFor(from, kind) : null, sample: null, tune: from ? 0 : tune, decay: 1, tone: 0.5, drive: 0 };
+    const play = from ? own ?? pieceFor(from, kind) : null;
+    const plain = { ...d, simulada: from && !roomRecorded(from, play) ? d.simulada ?? d.sala : 0, kit: from ?? null, piece: play, sample: null, tune: from ? 0 : tune, decay: 1, tone: 0.5, drive: 0 };
     putSettings(t, { drum: plain, reverb: 0, fx: {} });
     t.group = like.group ?? null;
   }

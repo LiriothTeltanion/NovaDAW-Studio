@@ -1,7 +1,7 @@
 // Plays recorded instruments: strength layers, alternating takes, articulations, doubling and drum microphones.
 import { rand } from '../rand.js';
 import { clamp } from '../util.js';
-import { sampleOf, zonesFor, zonesOf } from '../library/bank.js';
+import { hasRoom, roomSample, sampleOf, zonesFor, zonesOf } from '../library/bank.js';
 import { LIBRARY_DRUM_GAIN } from '../library/levels.js';
 
 const db = (x) => 10 ** (x / 20);
@@ -122,6 +122,21 @@ export function startLibrary(ctx, s, midi, time, velocity, dest, { filter, shape
 /** Default blend of the microphones of a kit. */
 export const MIC_LEVEL = { cerca: 1, aire: 0.75, sala: 0.35 };
 
+/**
+ * A microphone moved to one side. One channel is panned; a stereo pair leans, keeping its own picture.
+ * In the middle nothing is added, and the level does not jump when it starts to move.
+ */
+function toSide(ctx, side, channels, alone) {
+  const p = ctx.createStereoPanner();
+  p.pan.value = side;
+  // Alone in the drum, one channel already loses those 3 dB later, in the pan of the track.
+  if (channels > 1 || alone) return [p, p];
+  const g = ctx.createGain();
+  g.gain.value = Math.SQRT2; // a panner lowers one channel by 3 dB in the middle
+  p.connect(g);
+  return [p, g];
+}
+
 /** One hit of a recorded drum kit. Returns false when nothing of it is in memory yet. */
 export function playRecordedDrum(ctx, kind, time, v, dest, dp, { filter }) {
   const zones = zonesOf(dp.kit);
@@ -141,17 +156,24 @@ export function playRecordedDrum(ctx, kind, time, v, dest, dp, { filter }) {
     end = out.connect(f);
   }
   end.connect(dest);
-  for (const z of hits) {
-    const level = db(z.g) * (z.m ? dp[z.m] ?? MIC_LEVEL[z.m] ?? 1 : 1);
+  const heard = hits.map((z) => ({ buffer: sampleOf(dp.kit, z.f), mic: z.m, level: db(z.g) * (z.m ? dp[z.m] ?? MIC_LEVEL[z.m] ?? 1 : 1) }));
+  if (dp.simulada > 0 && !hasRoom(zones, piece)) heard.push({ buffer: roomSample(dp.kit, hits), mic: 'sala', level: dp.simulada });
+  const mono = heard.every((h) => h.level < 0.0005 || h.buffer.numberOfChannels === 1);
+  for (const { buffer, mic, level } of heard) {
     if (level < 0.0005) continue;
     const src = ctx.createBufferSource();
-    src.buffer = sampleOf(dp.kit, z.f);
+    src.buffer = buffer;
     src.playbackRate.value = rate;
     const g = ctx.createGain();
     const full = src.buffer.duration / rate;
     g.gain.setValueAtTime(level, time);
     if (dp.decay < 0.99) g.gain.setTargetAtTime(0, time + 0.02 + 0.1 * dp.decay, Math.max(0.02, full * 0.16 * dp.decay));
-    src.connect(g).connect(out);
+    const side = dp[`${mic}Lado`] ?? 0;
+    if (Math.abs(side) > 0.005) {
+      const [into, from] = toSide(ctx, side, buffer.numberOfChannels, mono);
+      src.connect(g).connect(into);
+      from.connect(out);
+    } else src.connect(g).connect(out);
     src.start(time);
     src.stop(time + full);
   }
