@@ -2,8 +2,9 @@
 import { LOCAL_SERVER } from '../runtime.js';
 import { CATALOG as ALL, FAMILIES } from './catalog.js';
 
-/** The single-file edition only offers the instruments packed inside it. */
-export const CATALOG = globalThis.NOVA_ASSETS ? ALL.filter((x) => globalThis.NOVA_ASSETS[`library/${x.id}/index.json`]) : ALL;
+export const CATALOG = ALL;
+/** The single-file edition carries no recordings: it asks the public web edition for the ones a song uses. */
+const HOME = globalThis.NOVA_ASSETS ? 'https://liriothteltanion.github.io/NovaDAW-Studio/' : null;
 export { FAMILIES };
 const own = new Map(); // instruments the user brought: id → { entry, zones, blob(file) }
 const loaded = new Map(); // id → { zones }
@@ -28,7 +29,7 @@ export function removeOwnInstrument(id) {
   for (const key of samples.keys()) if (key.startsWith(`${id}/`)) samples.delete(key);
 }
 
-const address = (path, folder = 'library') => new URL(`${folder}/${path}`, globalThis.document?.baseURI ?? 'http://localhost/').href;
+const address = (path, folder = 'library') => new URL(`${folder}/${path}`, HOME ?? globalThis.document?.baseURI ?? 'http://localhost/').href;
 /** The local studio can keep a lossless edition with more strengths and takes beside the one that travels. */
 let studio = null;
 let wantStudio = true;
