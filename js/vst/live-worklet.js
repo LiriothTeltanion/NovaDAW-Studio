@@ -16,7 +16,7 @@ class NovaVstPlayer extends AudioWorkletProcessor {
     this.gaps = 0;
     this.port.onmessage = ({ data }) => {
       if (data.port) data.port.onmessage = (e) => this.store(e.data);
-      if (data.ask) this.port.postMessage({ frames: Math.round(this.level), gaps: this.gaps, target: this.target });
+      if (data.ask) this.port.postMessage({ frames: Math.round(this.level), gaps: this.gaps, target: this.target, at: currentFrame, read: this.read });
     };
   }
 
@@ -37,10 +37,12 @@ class NovaVstPlayer extends AudioWorkletProcessor {
     if (!this.running) {
       if (have < this.target) return true;
       this.running = true;
-      this.level = have;
+      this.read = this.write - this.target; // what piled up while it opened is old
+      this.level = this.target;
     }
     this.level += (have - this.level) * 0.02;
     if (this.level > this.target * 3 + 1024) { this.read = this.write - this.target; this.level = this.target; }
+    let loud = 0;
     const speed = 1 + Math.max(-0.004, Math.min(0.004, ((this.level - this.target) / this.target) * 0.004));
     for (let i = 0; i < n; i++) {
       const whole = Math.floor(this.read);
@@ -59,11 +61,45 @@ class NovaVstPlayer extends AudioWorkletProcessor {
         const a = d[(whole - 1 + SIZE) % SIZE], b = d[whole % SIZE], e = d[(whole + 1) % SIZE], f = d[(whole + 2) % SIZE];
         out[c][i] = this.gain * (b + 0.5 * x * (e - a + x * (2 * a - 5 * b + 4 * e - f + x * (3 * (b - e) + f - a))));
       }
+      loud = Math.max(loud, Math.abs(out[0][i]), Math.abs(out[1][i]));
       this.read += speed;
     }
+    // While nothing sounds, what piled up is skipped: the next key is heard sooner and nobody hears the jump.
+    if (this.running && loud < 1e-5 && this.level > this.target + n) { this.read += n; this.level -= n; }
     this.calm += n;
     if (this.calm > sampleRate * 20 && this.target > 1024) { this.target -= 256; this.calm = 0; }
     return true;
   }
 }
 registerProcessor('nova-vst-player', NovaVstPlayer);
+
+/** Sends what a track plays to an effect, in small interleaved pieces, silence included. */
+class NovaVstCapture extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.piece = new Float32Array(512);
+    this.at = 0;
+    this.from = null; // moment of the first frame
+    this.port.onmessage = ({ data }) => {
+      if (data.port) this.line = data.port;
+      if (data.ask) this.port.postMessage({ from: this.from });
+    };
+  }
+
+  process([input]) {
+    if (!this.line) return true;
+    this.from ??= currentFrame;
+    const [left, right = left] = input;
+    for (let i = 0; i < 128; i++) {
+      this.piece[this.at++] = left?.[i] ?? 0;
+      this.piece[this.at++] = right?.[i] ?? 0;
+    }
+    if (this.at === this.piece.length) {
+      this.line.postMessage(this.piece, [this.piece.buffer]);
+      this.piece = new Float32Array(512);
+      this.at = 0;
+    }
+    return true;
+  }
+}
+registerProcessor('nova-vst-capture', NovaVstCapture);

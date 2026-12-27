@@ -5,6 +5,7 @@ import { audible } from '../groups.js';
 import { isFrozen } from '../frozen.js';
 import { effectsOf, fingerprint, instrumentWork, RATE, TAIL, trackSignature, turnsOf, usesPlugin } from './model.js';
 import { interleave, renderPlugin } from './client.js';
+import { blend } from './expression.js';
 import { getAudio, getState, putAudio } from './store.js';
 
 const KEEP_BUFFERS = 700 * 1024 * 1024;
@@ -99,6 +100,16 @@ async function compute(job, hash, input, signal) {
   return backend.render(job, saved, input, signal);
 }
 
+/** The audio of one turn. Its layers are kept apart too: touching one note does not compute the others again. */
+async function computeTurn(x, signal) {
+  if (!x.layers) return compute(x.job, x.state, null, signal);
+  const claim = {};
+  signal.addEventListener('abort', () => release(claim), { once: true });
+  const parts = await Promise.all(x.layers.map((l) => obtain(l.key, claim, (stop) => compute(l.job, l.state, null, stop))));
+  signal.throwIfAborted();
+  return blend(parts.map((b, i) => ({ channels: [b.getChannelData(0), b.getChannelData(1)], marks: x.layers[i].marks })), RATE);
+}
+
 const listsOf = (p) => { if (!lists.has(p)) lists.set(p, new Map()); return lists.get(p); };
 const nameOf = (t) => (t.synth?.engine === 'vst' ? t.synth.vst?.name : effectsOf(t)[0]?.name) ?? 'el plugin';
 
@@ -127,7 +138,7 @@ async function prepareInstrument(p, t, mode, claim, step) {
   const turns = instrumentTurns(p, t, mode);
   const keys = new Map(turns.map((x) => [x.key, x]));
   let done = 0;
-  const work = Promise.all([...keys].map(async ([key, x]) => { await obtain(key, claim, (signal) => compute(x.job, x.state, null, signal)); step(++done, keys.size); }));
+  const work = Promise.all([...keys].map(async ([key, x]) => { await obtain(key, claim, (signal) => computeTurn(x, signal)); step(++done, keys.size); }));
   if (claim.old) release(claim.old);
   await work;
   if (claim.current()) use(p, t, mode, turns.map((x) => ({ ...x, buffer: ready(x.key) })));

@@ -2,7 +2,7 @@
 import { decodeWavFloat, encodeWavFloat } from './audio/wav.js';
 import { normalizeProject, referencedTakes } from './project.js';
 import { getTake, putTake } from './store.js';
-import { packPlugins, unpackPlugins } from './vst/songparts.js';
+import { packPlugins, restoreSounds, unpackPlugins } from './vst/songparts.js';
 import { makeZip, readZip } from './zip.js';
 
 export async function packSong(p) {
@@ -21,7 +21,12 @@ export async function packSong(p) {
 /** Open a .novadaw package or a .json project. Takes already in this browser are left as they are. */
 export async function unpackSong(file) {
   const bytes = await file.arrayBuffer();
-  if (new Uint8Array(bytes, 0, 1)[0] !== 0x50) return { project: normalizeProject(JSON.parse(new TextDecoder().decode(bytes))), takes: 0 };
+  if (new Uint8Array(bytes, 0, 1)[0] !== 0x50) {
+    const raw = JSON.parse(new TextDecoder().decode(bytes));
+    const project = normalizeProject(raw);
+    await restoreSounds(raw);
+    return { project, takes: 0 };
+  }
   const files = readZip(bytes);
   const json = files.get('proyecto.json');
   if (!json) throw new Error('El paquete no contiene una canción de Nova DAW.');

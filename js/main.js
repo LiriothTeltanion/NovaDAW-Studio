@@ -1,6 +1,8 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
 import { createPlugins } from './vst/studio.js';
+import { backupText, restoreSounds } from './vst/songparts.js';
 import { vstGallery } from './ui/vst-gallery.js';
+import { knobsWindow } from './ui/vst-knobs.js';
 import { createDemo, DEMO } from './demo.js';
 import { SYNTH_PRESETS } from './genres.js';
 import { fetchZones, prepareLibrary, setLibraryMemory, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
@@ -155,10 +157,19 @@ async function version(reason, options) {
   backupToDisk();
 }
 
+let backupTold = '';
 /** Extra copy as a file when the app runs from its local server; silent if it does not. */
-function backupToDisk() {
+async function backupToDisk() {
   if (SINGLE_FILE || !LOCAL_SERVER) return;
-  fetch(`/__backup?name=${encodeURIComponent(slug(project.name))}&id=${project.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(project) }).catch(() => {});
+  const { id, name } = project;
+  const { text, left } = await backupText(project);
+  // What the copy cannot carry is said once for each song and sound.
+  const big = left.map((x) => x.name).join(', ');
+  if (big && backupTold !== `${id}|${big}`) {
+    backupTold = `${id}|${big}`;
+    status(`La copia automática en disco no lleva el sonido elegido en ${big}: ${left.every((x) => x.size) ? 'ocupa demasiado' : 'no está en este navegador'}. Guarda la canción con Ctrl + S para llevarlo todo.`, 'warn');
+  }
+  fetch(`/__backup?name=${encodeURIComponent(slug(name))}&id=${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }).catch(() => {});
 }
 
 function status(message, kind = 'info') {
@@ -313,8 +324,8 @@ function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
     return;
   }
   const at = ctx.currentTime + 0.01;
-  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
-  if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, graph.input(trackId), t.drumParams, buffers);
+  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, app.vst.entry(trackId, graph.input(trackId)), undefined, buffers).release(at + duration);
+  if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, app.vst.entry(trackId, graph.input(trackId)), t.drumParams, buffers);
 }
 
 /** One written note exactly as it will sound, with its own character. */
@@ -323,7 +334,7 @@ async function auditionNote(trackId, n) {
   const t = trackOf(project, trackId);
   const s = n.x?.art ? { ...t.synth, art: n.x.art } : t.synth;
   if (s.engine === 'library') await fetchZones(s.lib, { art: s.art, midi: n.pitch + 12 * s.octave, vel: n.velocity });
-  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, graph.input(trackId), n.syl, buffers, n.x);
+  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, app.vst.entry(trackId, graph.input(trackId)), n.syl, buffers, n.x);
 }
 
 let previewing = null;
@@ -550,11 +561,11 @@ function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
   if (!t) return;
   const { ctx, graph, transport } = ensureAudio();
   animate();
-  if (t.type === 'drum') playDrum(ctx, t.kind, ctx.currentTime + 0.005, velocity, graph.input(t.id), t.drumParams, buffers);
+  if (t.type === 'drum') playDrum(ctx, t.kind, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), t.drumParams, buffers);
   else {
     held.get(key)?.release(ctx.currentTime);
     pedal.delete(key);
-    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, graph.input(t.id), undefined, buffers));
+    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), undefined, buffers));
   }
   panels.dock.onNote?.(pitch, true);
   const at = transport.playing ? Math.max(0, transport.now()) : 0;
@@ -788,7 +799,7 @@ const app = {
   cloneProject: () => cloneProject(project),
 };
 
-app.vst = createPlugins(app);
+app.vst = createPlugins(app, { knobs: knobsWindow });
 const moves = createMoves(app);
 const control = createControl(app);
 const { spectrum } = menubar(app, $('menubar'));
@@ -925,7 +936,9 @@ async function boot() {
   const open = params.get('open');
   if (LOCAL_SERVER && open && /^exports\/[\w.-]+\.json$/.test(open)) {
     try {
-      const next = normalizeProject(await (await fetch(`/${open}`)).json());
+      const raw = await (await fetch(`/${open}`)).json();
+      const next = normalizeProject(raw);
+      await restoreSounds(raw).catch(() => {});
       await openProject(next, `«${next.name}» abierta. Pulsa reproducir para escucharla.`);
       history.replaceState(null, '', location.pathname);
     } catch (err) {

@@ -1,11 +1,12 @@
 // Gallery of the VST3 plugins installed on this computer, each one with the picture of its real window.
+import { statusOf, usable } from '../vst/words.js';
 import { asset } from '../assets.js';
 import { askFolder, forgetFolder, takePicture } from '../vst/client.js';
 import { trackOf } from '../project.js';
 import { button, dialog, el, iconButton, redraw, segmented, select } from './controls.js';
 import { icon } from './icons.js';
 import { addTrack } from './tools.js';
-import { listNote, makerColor, pluginArt, STATUS, usable } from './vst.js';
+import { listNote, makerColor, pluginArt } from './vst.js';
 
 const KIND = { instrument: 'Instrumento', effect: 'Efecto' };
 const plain = (v) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -22,9 +23,10 @@ export function filterPlugins(plugins, { text = '', kind = 'all', maker = '', fa
 /** Sentence at the top: how many there are and how many work. */
 export function countPlugins(plugins, broken = []) {
   const total = plugins.length + broken.length;
-  const works = plugins.filter((x) => ['ready', 'empty', 'silent'].includes(x.status)).length;
+  const works = plugins.filter((x) => x.status === 'ready').length;
+  const choose = plugins.filter((x) => ['empty', 'silent'].includes(x.status)).length;
   const setup = plugins.filter((x) => x.status === 'setup').length;
-  return `${total} ${total === 1 ? 'plugin encontrado' : 'plugins encontrados'} · ${works} ${works === 1 ? 'funciona' : 'funcionan'}${setup ? ` · ${setup} por activar` : ''}${total - works - setup ? ` · ${total - works - setup} con problemas` : ''}`;
+  return `${total} ${total === 1 ? 'plugin encontrado' : 'plugins encontrados'} · ${works} ${works === 1 ? 'funciona' : 'funcionan'}${choose ? ` · ${choose} ${choose === 1 ? 'espera' : 'esperan'} que elijas un sonido` : ''}${setup ? ` · ${setup} por activar` : ''}${total - works - choose - setup ? ` · ${total - works - choose - setup} con problemas` : ''}`;
 }
 
 export function vstGallery(app) {
@@ -46,7 +48,7 @@ export function vstGallery(app) {
     draw();
     try {
       const answer = await takePicture(plugin.id, AbortSignal.any([stop.signal, shooting.job.signal]));
-      Object.assign(vst.find(plugin.id) ?? {}, { picture: answer.picture, noPicture: !answer.picture, ...(answer.setup ? { status: 'setup' } : {}) });
+      Object.assign(vst.find(plugin.id) ?? {}, { picture: answer.picture, noPicture: !answer.picture, noWindow: Boolean(answer.noWindow), ...(answer.setup ? { status: 'setup' } : {}) });
     } catch (err) {
       if (shooting.job.signal.aborted) shooting.tried.delete(plugin.id); // music started: later
       else if (!stop.signal.aborted) Object.assign(vst.find(plugin.id) ?? {}, { noPicture: true, pictureError: err.message });
@@ -88,7 +90,8 @@ export function vstGallery(app) {
     else vst.setInstrument(id, x);
     done(id);
     const where = t.name.startsWith(x.name) ? `${x.name} ya tiene su pista.` : `${x.name} está en ${t.name}.`;
-    app.status(x.status === 'empty' ? `${where} Abre su ventana y elige un sonido.` : where, 'good');
+    const [, , todo] = statusOf(x);
+    app.status(todo ? `${where} ${todo}` : where, 'good');
   }
 
   // ---------- drawing ----------
@@ -97,14 +100,15 @@ export function vstGallery(app) {
     const loved = favourites().includes(x.id);
     const t = trackOf(app.project, app.sel.track);
     const fits = usable(x) && (x.kind === 'effect' || (t?.type === 'synth' && t.synth.engine !== 'vocal'));
-    const [words, tone] = STATUS[x.status] ?? STATUS.error;
+    const [words, tone, todo] = statusOf(x);
     const chip = el('p', 'vst-status', words);
     chip.dataset.kind = tone;
     const art = pluginArt(x, 'card');
     if (shooting.id === x.id) art.append(el('span', 'vst-shooting', 'Fotografiando su ventana…'));
     const more = [
+      todo && el('p', 'vst-detail', todo),
       ['bad', 'warn'].includes(tone) && x.detail && el('p', 'vst-detail', x.detail),
-      x.noPicture && el('p', 'vst-detail', `No pude ver su ventana.`, ' ', button('Probar otra vez', () => { delete x.noPicture; if (!shooting.id) shoot(x); }, { className: 'vst-link', key: `shot:${x.id}`, disabled: Boolean(shooting.id) || app.playing })),
+      x.noPicture && !x.noWindow && el('p', 'vst-detail', `No pude ver su ventana.`, ' ', button('Probar otra vez', () => { delete x.noPicture; if (!shooting.id) shoot(x); }, { className: 'vst-link', key: `shot:${x.id}`, disabled: Boolean(shooting.id) || app.playing })),
     ];
     const node = el('article', 'vst-card', art, el('div', 'vst-card-text',
       el('div', 'vst-card-head', el('h3', '', x.name), button('', () => favourite(x.id), { className: 'btn icon-btn vst-heart', icon: 'heart', pressed: loved, key: `fav:${x.id}`, label: `${loved ? 'Quitar de favoritos' : 'Añadir a favoritos'}: ${x.name}`, title: loved ? 'Quitar de favoritos' : 'Añadir a favoritos' })),
@@ -112,11 +116,13 @@ export function vstGallery(app) {
       el('div', 'vst-actions',
         button('En una pista nueva', () => onNewTrack(x), { className: 'btn small accent', icon: 'plus', key: `new:${x.id}`, disabled: !usable(x) }),
         button(x.kind === 'effect' ? `Añadir a ${t.name}` : `Usar en ${t.name}`, () => use(x, t.id), { className: 'btn small', key: `use:${x.id}`, disabled: !fits, title: fits ? undefined : 'Elige antes una pista de instrumento.' }),
-        button('Abrir su ventana', () => vst.openWindow(mine(x)?.owner ?? { track: null, uid: null }, mine(x)?.ref ?? { id: x.id, name: x.name, vendor: x.vendor, state: null }), { className: 'btn small', icon: 'pencil', key: `open:${x.id}`, disabled: !usable(x) }))));
+        !x.noWindow && button('Abrir su ventana', () => look(vst.openWindow, x), { className: 'btn small', icon: 'pencil', key: `open:${x.id}`, disabled: !usable(x) }),
+        button(x.noWindow ? 'Abrir sus mandos' : 'Mandos', () => { d.close(); look(vst.openControls, x); }, { className: 'btn small', icon: 'sliders', key: `knobs:${x.id}`, disabled: !usable(x), title: 'Todos sus controles, en una ventana de Nova DAW.' }))));
     node.style.setProperty('--c', makerColor(x.vendor));
     node.setAttribute('aria-label', x.name);
     return node;
   }
+  const look = (open, x) => open(mine(x)?.owner ?? { track: null, uid: null }, mine(x)?.ref ?? { id: x.id, name: x.name, vendor: x.vendor, state: null });
   /** Where the selected track already has this plugin. */
   function mine(x) {
     const t = trackOf(app.project, app.sel.track);
@@ -125,7 +131,7 @@ export function vstGallery(app) {
     return fx ? { ref: fx, owner: { track: t.id, uid: fx.uid } } : null;
   }
   const brokenCard = (x) => {
-    const chip = el('p', 'vst-status', (STATUS[x.status] ?? STATUS.error)[0]);
+    const chip = el('p', 'vst-status', statusOf(x)[0]);
     chip.dataset.kind = 'bad';
     return el('article', 'vst-card broken', pluginArt({ name: x.name, vendor: '' }, 'card'), el('div', 'vst-card-text', el('h3', '', x.name), chip, x.detail && el('p', 'vst-detail', x.detail)));
   };

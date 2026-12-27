@@ -6,9 +6,9 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LIST_TIME = 60_000;
-const PROBE_TIME = 90_000;
+const PROBE_TIME = 150_000; // the first start after a restart of Windows can take half a minute
 const TOGETHER = 3;
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 
 export const HELPER = 'native/vst-bridge/build/nova-vst.exe';
 /** Folders the VST3 standard reserves on Windows. */
@@ -97,7 +97,7 @@ async function check(helper, path) {
       categories: (Array.isArray(c.categories) ? c.categories : []).map((x) => words(x, 30)).slice(0, 8),
       status: probe ? verdict(c.kind, probe) : r.late ? 'timeout' : 'crash',
       detail: words(probe?.windows?.join(' · ') || probe?.error || (probe ? '' : r.error), 200),
-      ...(probe?.type === 'probe' ? { peak: probe.peak, load: probe.load, settle: probe.settle, latency: probe.latency, state: probe.state } : {}),
+      ...(probe?.type === 'probe' ? { peak: probe.peak, load: probe.load, settle: probe.settle, latency: probe.latency, state: probe.state, wheel: probe.wheel === true, expression: probe.expression ?? [], programs: (probe.programs ?? []).map((x) => words(x)) } : {}),
     });
   }
   return out;

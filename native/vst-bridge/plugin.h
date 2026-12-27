@@ -8,7 +8,9 @@
 #include "pluginterfaces/vst/ivstcomponent.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include "pluginterfaces/vst/ivstnoteexpression.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
+#include "pluginterfaces/vst/ivstunits.h"
 #include "public.sdk/source/vst/hosting/connectionproxy.h"
 #include "public.sdk/source/vst/hosting/eventlist.h"
 #include "public.sdk/source/vst/hosting/hostclasses.h"
@@ -32,6 +34,21 @@ struct ParamEdit {
 	int offset;
 };
 
+/** One control of the plugin as it describes it. */
+struct Parameter {
+	Steinberg::Vst::ParamID id;
+	std::string title, units, group;
+	int steps, flags;
+	double initial;
+};
+
+/** A sound that the plugin itself offers in a program list, and the parameter that selects it. */
+struct Program {
+	Steinberg::Vst::ParamID param;
+	double value;
+	std::string name;
+};
+
 /** Receives what the plugin tells its host. Edits travel from the window to the audio thread. */
 class Handler final
     : public Steinberg::U::Implements<Steinberg::U::Directly<Steinberg::Vst::IComponentHandler,
@@ -47,6 +64,8 @@ public:
 	Steinberg::tresult PLUGIN_API finishGroupEdit () override { return Steinberg::kResultOk; }
 
 	void take (std::vector<ParamEdit>& out);
+	/** A change made from outside the plugin's own window: it travels the same way. */
+	void push (Steinberg::Vst::ParamID id, double value) { performEdit (id, value); }
 
 	std::atomic<bool> changed {false};
 	std::atomic<int> restart {0};
@@ -77,6 +96,7 @@ public:
 	void noteOn (int offset, int pitch, float velocity, int id, float cents, int length);
 	void noteOff (int offset, int pitch, int id);
 	void control (int offset, int controller, double value); // 0..127, 128 pressure, 129 pitch bend
+	void express (int offset, int id, unsigned type, double value); // one note, VST3 note expression
 	void param (int offset, Steinberg::Vst::ParamID id, double value) { pending.push_back ({id, value, offset}); }
 
 	/** Compute one block. `in` and `out` are interleaved stereo; `in` may be null. */
@@ -90,6 +110,18 @@ public:
 	int inputs () const { return audioIn; }
 	int outputs () const { return audioOut; }
 	int params () { return controller ? controller->getParameterCount () : 0; }
+
+	/** The pitch wheel is connected to something. */
+	bool wheel ();
+	/** What single notes can receive (VST3 note expression). */
+	std::vector<unsigned> expressions ();
+	/** Its controls, without the hidden ones nor the places it keeps for MIDI. */
+	std::vector<Parameter> parameters ();
+	std::string valueText (Steinberg::Vst::ParamID id, double value);
+	double value (Steinberg::Vst::ParamID id) { return controller ? controller->getParamNormalized (id) : 0; }
+	/** Move a control: its window half at once, its sound half in the next block. */
+	void set (Steinberg::Vst::ParamID id, double value);
+	std::vector<Program> programs (size_t most);
 
 	Steinberg::Vst::ProcessContext context {};
 	Handler handler;

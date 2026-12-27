@@ -4,6 +4,7 @@
 #include <psapi.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -78,6 +79,10 @@ bool readJob (Job& job)
 			in >> e.at >> e.number >> e.value;
 			e.kind = key == "cc" ? NoteEvent::cc : NoteEvent::param;
 			job.events.push_back (e);
+		} else if (key == "cents") { // frame value
+			double value = 0;
+			in >> e.at >> value;
+			job.cents.push_back ({e.at, value});
 		} else job.text[key] = line.substr (cut + 1);
 	}
 	return false;
@@ -107,6 +112,13 @@ std::string quote (const std::string& text)
 		} else out += static_cast<char> (c);
 	}
 	return out + '"';
+}
+
+std::string number (double value)
+{
+	char text[40];
+	std::snprintf (text, sizeof text, "%.6g", std::isfinite (value) ? value : 0);
+	return text;
 }
 
 void say (const std::string& json)
