@@ -2,6 +2,7 @@
 import { encodeWav } from './audio/wav.js';
 import { renderProject, renderStems } from './audio/sequencer.js';
 import { measureLoudness } from './audio/loudness.js';
+import { coverFile, withCover } from './cover/output.js';
 import { dawProjectXml } from './dawproject.js';
 import { projectToMidi } from './midifile.js';
 import { chordSheet } from './chords.js';
@@ -18,7 +19,8 @@ export async function exportMix(p, { range, mode, bits, buffers, onProgress }) {
   const audio = await renderProject(p, { mode, range, buffers, onProgress });
   const channels = channelsOf(audio);
   const report = measureLoudness(channels, audio.sampleRate);
-  return { bytes: encodeWav(channels, audio.sampleRate, { bitDepth: bits, dither: bits === 16 }), report, seconds: audio.duration, audio };
+  const bytes = await withCover(p, encodeWav(channels, audio.sampleRate, { bitDepth: bits, dither: bits === 16 }));
+  return { bytes, report, seconds: audio.duration, audio };
 }
 
 /** Plain reading of the measurement, with one suggestion. */
@@ -79,6 +81,7 @@ export async function exportPackage(p, { buffers, onProgress }) {
     { name: 'mezcla.wav', data: mix.bytes },
     ...stems.map((s) => ({ name: `pistas/${s.name}`, data: s.data })),
   ];
+  if (p.cover) files.push({ name: 'portada.jpg', data: new Uint8Array(await (await coverFile(p.cover, 'classic')).arrayBuffer()) });
   const words = lyricSheet(p);
   if (words) files.push({ name: 'letra.txt', data: `\ufeff${words.replace(/\n/g, '\r\n')}` });
   return { blob: makeZip(files), stems: stems.length, report: mix.report };

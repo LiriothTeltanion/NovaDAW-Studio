@@ -6,15 +6,15 @@ import { lyricText, notesOf, patternSteps, songSteps, stepsOf, STEPS_PER_BAR } f
 import { sceneOf, STYLES } from '../styles.js';
 import { MODES } from '../theory.js';
 import { clamp } from '../util.js';
+import { SLICES } from './shape.js';
 
-export const SLICES = 64;
 const LOW = new Set(['kick', 'bass', 'tom']);
 const HIGH = new Set(['hat', 'openhat', 'ride', 'crash', 'perc', 'cowbell', 'bells', 'arp']);
 const PLAYED = new Set(['acoustic', 'keys', 'strings']);
 const pc = (x) => Math.round(clamp(x, 0, 1, 0) * 100);
 
 /** Places and weather a song talks about, in Spanish, English and Hebrew. The most named one wins. */
-const MOTIFS = {
+const WORDS = {
   noche: /\b(noches?|luna|estrellas?|madrugada|oscur\w*|sombras?|nights?|moon|stars?|midnight|dark\w*|shadows?)\b|ליל\S*|ירח|כוכב\S*|חושך/g,
   mar: /\b(mar|mares|olas?|playa|oc[eé]ano|orilla|barcos?|r[ií]o|agua|sea|ocean|waves?|beach|shore|river|water)\b|(?<![א-ת])ה?ים(?![א-ת])|גלים|חוף|מים|נהר/g,
   fuego: /\b(fuego|arde\w*|llamas?|cenizas?|quema\w*|incendio|fire|burn\w*|flames?|ash(?:es)?)\b|אש(?![א-ת])|להב\S*|אפר/g,
@@ -29,7 +29,7 @@ export function motifOf(text) {
   const low = text.toLowerCase();
   let best = null;
   let most = 0;
-  for (const [id, words] of Object.entries(MOTIFS)) {
+  for (const [id, words] of Object.entries(WORDS)) {
     const n = low.match(words)?.length ?? 0;
     if (n > most) [best, most] = [id, n];
   }
@@ -130,26 +130,6 @@ export function songTraits(p) {
     solo: recorded.map((x) => LIBRARY_PRESETS[x.preset].synth?.lib ?? LIBRARY_PRESETS[x.preset].synth?.library ?? null).find(Boolean) ?? null,
     mood: { dark: pc((minor ? 0.6 : 0.2) + (['phrygian', 'locrian', 'harmonicMinor'].includes(p.mode) ? 0.25 : 0) + (0.5 - clamp((p.bpm - 60) / 130, 0, 1)) * 0.2), force: pc(force), acoustic: pc(sum((x) => PLAYED.has(x.kind) || LIBRARY_PRESETS[x.preset]) / amount) },
     motif: motifOf(`${p.name}\n${p.name}\n${lyricText(p)}`),
-  };
-}
-
-const list = (raw, n, max = 100) => Array.from({ length: n }, (_, i) => Math.round(clamp(raw?.[i], 0, max, 0)));
-const word = (x, n = 40) => (typeof x === 'string' ? x.slice(0, n) : '');
-/** Traits read from a file: every number in its range, nothing else kept. */
-export function normalizeTraits(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const bands = Object.fromEntries(['energy', 'low', 'mid', 'high'].map((k) => [k, list(raw[k], SLICES)]));
-  return {
-    v: 1, bpm: Math.round(clamp(raw.bpm, 40, 220, 110)), key: Math.round(clamp(raw.key, 0, 11, 9)), mode: MODES[raw.mode] ? raw.mode : 'aeolian', minor: raw.minor === true,
-    id: word(raw.id), family: word(raw.family) || 'pop', scene: /^[a-z0-9]{1,40}$/.test(raw.scene ?? '') ? raw.scene : null, ...bands,
-    sections: (Array.isArray(raw.sections) ? raw.sections : []).slice(0, 24).map((s) => ({ label: word(s?.label, 24), at: Math.round(clamp(s?.at, 0, 1000, 0)), len: Math.round(clamp(s?.len, 0, 1000, 0)), energy: Math.round(clamp(s?.energy, 0, 100, 0)) })),
-    beat: Object.fromEntries(['kick', 'snare', 'hat'].map((k) => [k, list(raw.beat?.[k], 16)])),
-    tune: (Array.isArray(raw.tune) ? raw.tune : []).slice(0, 48).map((n) => [Math.round(clamp(n?.[0], 0, 1000, 0)), Math.round(clamp(n?.[1], 0, 100, 0)), Math.round(clamp(n?.[2], 1, 64, 1))]),
-    parts: (Array.isArray(raw.parts) ? raw.parts : []).slice(0, 14).map((x) => ({ kind: word(x?.kind, 12), amount: Math.round(clamp(x?.amount, 0, 100, 0)), play: /^[01]{48}$/.test(x?.play ?? '') ? x.play : '1'.repeat(48) })),
-    solo: /^[a-z0-9-]{1,40}$/.test(raw.solo ?? '') ? raw.solo : null,
-    mood: Object.fromEntries(['dark', 'force', 'acoustic'].map((k) => [k, Math.round(clamp(raw.mood?.[k], 0, 100, 50))])),
-    motif: MOTIFS[raw.motif] ? raw.motif : null,
-    ...(raw.heard === true && { heard: true }),
   };
 }
 

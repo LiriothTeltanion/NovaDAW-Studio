@@ -2,6 +2,7 @@
 // Everything here is plain data (JSON-safe); recorded audio lives in IndexedDB (see store.js).
 import { normalizeExpression } from './notedetail.js';
 import { clamp, uid } from './util.js';
+import { normalizeCover } from './cover/recipe.js';
 import { MODE_IDS } from './theory.js';
 import { KINDS } from './tracks.js';
 import { normalizeChords } from './chords.js';
@@ -648,6 +649,9 @@ export function normalizeProject(input) {
       metronome: raw.master?.metronome === true,
     },
   };
+  // Only songs with a cover carry one, so the others keep the same file.
+  const cover = normalizeCover(raw.cover);
+  if (cover) p.cover = cover;
   p.master.countIn = Math.round(p.master.countIn);
   if (p.loop.end <= p.loop.start) p.loop.end = p.loop.start + STEPS_PER_BAR;
 

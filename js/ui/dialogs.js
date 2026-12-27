@@ -9,6 +9,7 @@ import { clock, slug } from '../util.js';
 import { makeZip } from '../zip.js';
 import { button, checkbox, dialog, el, fmt, segmented, select, slider } from './controls.js';
 import { download, megabytes } from './files.js';
+import { coverThumb } from './cover-thumb.js';
 import { icon } from './icons.js';
 import { compareVersion } from './compare.js';
 import { VERSION } from './news.js';
@@ -104,7 +105,8 @@ export function exportDialog(app) {
       el('div', 'row-wrap',
         segmented([hasSong && ['song', `Canción (${clock(songSeconds(p))})`], hasSong && ['loop', 'Solo el bucle'], ['pattern', `Patrón ${p.currentPattern}`]].filter(Boolean), state.range, (v) => { state.range = v; draw(); }, 'Qué exportar'),
         select({ label: 'Calidad', className: 'inline', options: [[24, '24 bits (para seguir trabajando)'], [16, '16 bits (compatible con todo)']], value: app.ui.exportBits, onChange: (v) => { app.ui.exportBits = Number(v); app.saveUi(); } })),
-      card('wave', 'Mezcla final', 'Un WAV estéreo a 48 kHz, con medida de volumen.', 'Exportar WAV', mix),
+      card('wave', 'Mezcla final', 'Un WAV estéreo a 48 kHz, con medida de volumen.' + (p.cover ? ' Lleva dentro la carátula, el título y el artista.' : ''), 'Exportar WAV', mix),
+      el('div', 'export-row', p.cover ? coverThumb(p.cover) : icon('image', 24), el('div', '', el('h3', '', 'Carátula'), el('p', 'muted', 'Imagen para tiendas y redes hecha a partir de tu canción, también animada.')), button(p.cover ? 'Abrir la carátula' : 'Crear carátula', () => { d.close(); app.run.cover(); }, { className: 'btn', disabled: state.busy, key: 'exp:cover' })),
       card('faders', 'Una pista por archivo', 'WAV de 24 bits alineados, sin el máster.', 'Exportar pistas', stems, state.range === 'pattern' || !hasSong),
       card('route', 'Abrir en Cubase, Studio One o Bitwig', 'Un archivo DAWproject con el tempo, las secciones, cada pista en su sitio y sus notas en una pista silenciada.', 'Crear proyecto', dawproject, state.range !== 'song'),
       card('share', 'Seguir en FL Studio o a mano', 'Pistas, MIDI con marcadores, mezcla de referencia, letra y una guía de importación.', 'Crear paquete', pack, state.range !== 'song'),

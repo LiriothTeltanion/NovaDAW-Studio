@@ -43,6 +43,7 @@ import { getExtra } from './samples.js';
 import { optionsDialog } from './ui/options.js';
 import { ownLibraryDialog } from './ui/own-library.js';
 import { loadOwn } from './library/own.js';
+import { coverDialog } from './ui/cover.js';
 import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
@@ -713,7 +714,7 @@ const run = {
   inspector: () => setUi({ inspector: !ui.inspector }),
   explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
-  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
+  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), cover: () => coverDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.

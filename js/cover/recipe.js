@@ -4,7 +4,7 @@ import { clamp } from '../util.js';
 import { FAMILIES, familiesFor, familyById } from './families.js';
 import { ALIGNS, FACES, FINISHES, PLACES } from './lettering.js';
 import { isHex, keyHue, PALETTES, paletteById, palettesFor, tuned } from './palette.js';
-import { normalizeTraits } from './traits.js';
+import { normalizeTraits } from './shape.js';
 
 export const LOOKS = { natural: 'Al natural', tinta: 'A dos tintas', puntos: 'Impresa en puntos' };
 /** What can be kept while everything else changes. */
