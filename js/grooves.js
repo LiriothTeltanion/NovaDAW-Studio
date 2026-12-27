@@ -2,6 +2,7 @@
 // Straight grooves have 16 places per bar. Ternary ones have 12 (three per beat) and reach the grid of the song
 // with the micro timing every step already has, so a shuffle or a 6/8 is exact and not rounded to sixteenths.
 import { pieceFor, putSettings } from './drumkit.js';
+import { libraryEntry } from './library/bank.js';
 import { drumTracks, editSteps, makeTrack, MAX_STEPS, MAX_TRACKS, STEPS_PER_BAR } from './project.js';
 import { dropDetail, setDetail } from './stepdetail.js';
 import { KINDS } from './tracks.js';
@@ -223,8 +224,8 @@ export function buildGroove(id, { bars = 2, intensity = 0.7, complexity = 0.5, g
   return { steps: total, lanes };
 }
 
-/** A new drum track that sounds like the ones the song has. */
-export function addDrum(p, kind) {
+/** A new drum track that sounds like the ones the song has. `piece` and `tune` say which of several drums of a kind it is. */
+export function addDrum(p, kind, { piece = null, tune = 0 } = {}) {
   if (p.tracks.length >= MAX_TRACKS) return null;
   const drums = drumTracks(p);
   const like = drums.find((t) => t.drumParams.kit) ?? drums[0];
@@ -232,17 +233,21 @@ export function addDrum(p, kind) {
   if (like) {
     const d = like.drumParams;
     const from = d.kit ? [d.kit, 'percusion-latina'].find((kit) => pieceFor(kit, kind)) : null;
-    const plain = { ...d, kit: from ?? null, piece: from ? pieceFor(from, kind) : null, sample: null, tune: 0, decay: 1, tone: 0.5, drive: 0 };
+    const own = from && libraryEntry(from).pieces[piece] ? piece : null;
+    const plain = { ...d, kit: from ?? null, piece: from ? own ?? pieceFor(from, kind) : null, sample: null, tune: from ? 0 : tune, decay: 1, tone: 0.5, drive: 0 };
     putSettings(t, { drum: plain, reverb: 0, fx: {} });
     t.group = like.group ?? null;
   }
+  const same = p.tracks.filter((x) => x.name === t.name || x.name.startsWith(`${t.name} `)).length;
+  if (same) t.name = `${t.name} ${same + 1}`;
   const at = p.tracks.findLastIndex((x) => x.type === 'drum');
   p.tracks.splice(at + 1, 0, t);
   return t;
 }
 
-/** Give a new track a clip wherever the drums of the song already play this pattern. */
+/** Give a drum that never sounded in this pattern a clip wherever the other drums of the song play it. */
 function placeLike(p, t, patternId) {
+  if (p.clips.some((c) => c.track === t.id && c.pattern === patternId)) return;
   const model = drumTracks(p).find((x) => x.id !== t.id && p.clips.some((c) => c.track === x.id && c.pattern === patternId));
   if (!model) return;
   for (const c of p.clips.filter((c) => c.track === model.id && c.pattern === patternId)) p.clips.push({ ...c, id: uid('c'), track: t.id });
@@ -264,10 +269,10 @@ export function writeGroove(p, patternId, id, { mode = 'replace', ...options } =
     if (!t) {
       t = addDrum(p, kind);
       if (!t) { missing.push(KINDS[kind].name); continue; }
-      placeLike(p, t, patternId);
       added.push(t.name);
     }
     used.add(t.id);
+    placeLike(p, t, patternId);
     const steps = editSteps(pattern, t.id);
     steps.fill(0);
     delete pattern.rolls[t.id];

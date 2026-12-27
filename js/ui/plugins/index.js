@@ -2,6 +2,7 @@
 import { synthOfEngine } from '../../engines.js';
 import { pluginWindows } from './window.js';
 import './synths.js';
+import './drums.js';
 
 /** Id of the window that suits a track: 'bateria' for drums, or the instrument that sounds. */
 export const faceOf = (t) => (t.type === 'drum' ? 'bateria' : t.type === 'synth' ? synthOfEngine(t.synth.engine) : null);
