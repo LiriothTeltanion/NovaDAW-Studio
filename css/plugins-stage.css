@@ -176,6 +176,9 @@
 .plugin .kit-tab { min-height: 36px; font-weight: 650; }
 .plugin .pad > * { margin: 0; }
 .plugin :is(.kit-card, .groove-item) { color: #fff; cursor: pointer; }
+.plugin .groove-item { display: grid; align-content: center; justify-content: stretch; justify-items: start; gap: 1px; width: auto; height: auto; min-height: 42px; padding: 5px 11px; text-align: left; line-height: 1.2; }
+.plugin .groove-item > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plugin .groove-item small { color: #d3cde2; font-size: .84em; }
 @container (max-width: 900px) {
   [data-plugin="sonoteca"] .plugin-body { overflow: auto; }
   .hall-front { grid-template-columns: 1fr; flex: none; }
