@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 · 2026-12-27
+
+### Recorded instruments
+- Add 47 recorded instruments with their own articulations, four drum kits and a Latin percussion table. Each drum mixes its close, overhead and room microphones. Sources and licences are listed in [docs/LIBRERIAS.md](docs/LIBRERIAS.md).
+- Load SFZ libraries or folders of recordings named by note. They stay in the browser of the person who adds them.
+- Upload samples, browse them beside the arrangement and drag them to a track, to the pads or to the timeline. Edit start, end, fades, pitch and direction.
+- Shape single notes: slide in, fall, vibrato, tone, place and articulation.
+
+### Instrument windows
+- Open every synthesizer in a floating window with its own illustration, a live display that is also a control, large knobs, envelope and keyboard. On a phone the window fills the screen.
+
+### Writing
+- Open native FL Studio (.flp) and Cubase (.cpr) projects: notes, patterns, arrangement, names, colours and mix, with a report of what arrives, what changes and what is missing.
+- Write orchestra parts around an existing song, and swap synthesizers for recorded players.
+- Add eight templates for recorded instruments and an original demonstration song, «Donde termina la noche», with a guided tour on the ruler.
+
+### Workspace
+- Add a menu bar with every command and a full options window: themes, own colours, own background picture, fonts, text size, panels, motion, audio, recording, editing, keys, export and storage. Options can be exported and imported.
+- Save workspaces, show a sound explorer beside the arrangement and a spectrum in the menu bar.
+- Keep names visible in the style gallery and fit options and instrument windows on narrow screens.
+- The single-file edition carries the new artwork and downloads recorded instruments from the web edition when a song needs them.
+
 ## 0.4.0 · 2026-12-27
 
 - Compare a saved version with the current song. A list says what changed in tempo, structure, notes, sound, mix and lyrics. Both versions play in sync at matched loudness, so switching sides keeps the place.
