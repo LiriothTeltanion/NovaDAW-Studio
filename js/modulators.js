@@ -133,21 +133,24 @@ export function cablesOf(p) {
   return out;
 }
 
+/** The volume moves in proportion to where it is: −40 % is the same dip on a loud track and on a quiet one. */
+export const push = (param, from, amount) => clamp(param === 'volume' ? from * (1 + amount) : from + amount, 0, 1, from);
+
 /** What gets written on a control during a step, [[moment 0…1, position 0…1]…], with its movement added. */
-export function moveWrites(cables, writes, step, hear) {
+export function moveWrites(cables, writes, step, hear, param = '') {
   return [0, 0.25, 0.5, 0.75].map((x) => {
     const from = writes.findLast(([y]) => y <= x)[1];
-    return [x, clamp(cables.reduce((sum, [m, depth]) => sum + depth * modValue(m, step + x, hear), from), 0, 1, from)];
+    return [x, push(param, from, cables.reduce((sum, [m, depth]) => sum + depth * modValue(m, step + x, hear), 0))];
   });
 }
 export const restingAt = (p, target) => norm(target.split('.')[1], baseValue(p, target));
 
 /** Ready-made movements. `need` says what the track must have. */
 export const IDEAS = [
-  { id: 'breath', name: 'Respirar', text: 'El volumen sube y baja despacio.', make: () => makeMod('wave', { rate: 32, to: [{ param: 'volume', depth: -0.18 }] }) },
+  { id: 'breath', name: 'Respirar', text: 'El volumen sube y baja despacio.', make: () => makeMod('wave', { rate: 32, to: [{ param: 'volume', depth: -0.3 }] }) },
   { id: 'open', name: 'Abrir y cerrar', text: 'El primer mando del instrumento va y viene cada dos compases.', need: 'm1', make: () => makeMod('wave', { rate: 32, shape: 'triangle', to: [{ param: 'm1', depth: 0.3 }] }) },
   { id: 'walk', name: 'Pasear', text: 'Se mueve de un oído al otro.', make: () => makeMod('wave', { rate: 16, to: [{ param: 'pan', depth: 0.35 }] }) },
-  { id: 'gate', name: 'Puerta', text: 'Corta el sonido a ritmo.', make: () => makeMod('steps', { rate: 1, values: [0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1], to: [{ param: 'volume', depth: -0.7 }] }) },
-  { id: 'room', name: 'Dejar sitio', text: 'Baja cuando suena otra pista, aunque esté silenciada.', make: (source) => makeMod('follow', { source, hold: 2, to: [{ param: 'volume', depth: -0.4 }] }) },
+  { id: 'gate', name: 'Puerta', text: 'Corta el sonido a ritmo.', make: () => makeMod('steps', { rate: 1, values: [0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1], to: [{ param: 'volume', depth: -0.85 }] }) },
+  { id: 'room', name: 'Dejar sitio', text: 'Baja cuando suena otra pista, aunque esté silenciada.', make: (source) => makeMod('follow', { source, hold: 2, to: [{ param: 'volume', depth: -0.5 }] }) },
   { id: 'alive', name: 'Que no se repita', text: 'Un cambio lento y distinto en cada vuelta.', need: 'm1', make: () => makeMod('chance', { rate: 16, shape: 'drift', to: [{ param: 'm1', depth: 0.22 }, { param: 'pan', depth: 0.15 }] }) },
 ];

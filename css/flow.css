@@ -173,7 +173,8 @@
 .mod-dial::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 25%, var(--raised-2), var(--surface)); box-shadow: 0 2px 6px rgb(0 0 0 / .45); }
 .mod-dial i { position: absolute; left: 50%; top: 50%; width: 3px; height: 14px; margin: -14px 0 0 -1.5px; border-radius: 3px; background: var(--text); transform-origin: 50% 100%; transform: rotate(calc(-135deg + var(--now) * 270deg)); }
 .mod-new h3 { margin: 16px 0 8px; }
-.mod-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.mod-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(188px, 42%), 1fr)); gap: 10px; margin-bottom: 12px; }
+.mod-controls .segmented { flex-wrap: wrap; }
 .mod-idea { display: grid; gap: 4px; align-content: start; padding: 9px; border: 1px solid var(--edge); border-top-color: var(--edge-top); border-radius: 13px; background: var(--raised); color: var(--text); text-align: start; cursor: pointer; transition: transform .15s, border-color .15s; }
 .mod-idea:hover { border-color: var(--accent); transform: translateY(-2px); }
 .mod-idea small { color: var(--muted); line-height: 1.35; }

@@ -133,7 +133,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
   const drive = (target, writes) => {
     const own = cables?.get(target);
     if (own) cables.delete(target);
-    return own && !touched?.has(target) ? moveWrites(own, writes, step, hear) : writes;
+    return own && !touched?.has(target) ? moveWrites(own, writes, step, hear, parseTarget(target).param) : writes;
   };
   for (const { track, pattern, local } of spans) {
     for (const lane of pattern.automation) {

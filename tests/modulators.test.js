@@ -54,6 +54,7 @@ test('movement adds to the control and stays inside it', () => {
   const m = makeMod('steps', { rate: 1, values: Array(16).fill(1) });
   assert.deepEqual(moveWrites([[m, 0.3]], [[0, 0.5]], 0).map(([x, v]) => [x, Math.round(v * 100)]), [[0, 80], [0.25, 80], [0.5, 80], [0.75, 80]]);
   assert.equal(moveWrites([[m, 1]], [[0, 0.5]], 0)[0][1], 1);
+  assert.equal(moveWrites([[m, -0.5]], [[0, 0.2]], 0, null, 'volume')[0][1], 0.1, 'the volume moves in proportion');
   assert.equal(moveWrites([[m, -0.2], [m, 0.1]], [[0, 0.5], [0.5, 0.7]], 0)[2][1].toFixed(2), '0.60');
 });
 

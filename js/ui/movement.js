@@ -1,5 +1,5 @@
 // Movement window: the modulators of a track, each with its drawing and the cables to what it moves.
-import { CHANCES, IDEAS, KINDS_OF_MOD, listener, makeMod, MAX_CABLES, MAX_MODS, modValue, RATES, restingAt, SHAPES, STEP_RATES } from '../modulators.js';
+import { CHANCES, IDEAS, KINDS_OF_MOD, listener, makeMod, MAX_CABLES, MAX_MODS, modValue, push, RATES, restingAt, SHAPES, STEP_RATES } from '../modulators.js';
 import { autoName, automationTargets, trackOf } from '../project.js';
 import { heardWhen } from '../macros.js';
 import { trackLook } from '../tracks.js';
@@ -24,7 +24,7 @@ export function movementDialog(app, trackId = app.sel.track) {
   const track = () => trackOf(app.project, trackId);
   const change = (label, fn) => { app.commit(label, (p) => { const t = trackOf(p, trackId); fn((t.mods ??= []), t, p); if (!t.mods.length) delete t.mods; }); draw(); };
   const live = (i, fn) => { app.live((p) => fn(trackOf(p, trackId).mods[i], p)); paint(true); };
-  const mode = () => (app.playing ? app.audio.transport.mode : app.project.playMode);
+  const mode = () => (app.playing ? app.audio.transport.mode : 'pattern');
 
   function add(m) {
     if ((track().mods?.length ?? 0) >= MAX_MODS) return app.status(`Caben ${MAX_MODS} movimientos por pista.`, 'warn');
@@ -72,7 +72,7 @@ export function movementDialog(app, trackId = app.sel.track) {
     g.globalAlpha = 1;
     if (now !== null) {
       const x = ((now - start) / span) * W;
-      g.fillStyle = cssVar('--text') || '#fff';
+      g.fillStyle = '#fff';
       g.beginPath(); g.arc(x, y(modValue(m, now, hear)), 5, 0, 7); g.fill();
     }
   }
@@ -86,9 +86,9 @@ export function movementDialog(app, trackId = app.sel.track) {
     for (const n of d.node.querySelectorAll('[data-dial]')) {
       const param = n.dataset.dial;
       const base = restingAt(p, `${trackId}.${param}`);
-      let moved = base;
-      let low = base;
-      let high = base;
+      let moved = 0;
+      let low = 0;
+      let high = 0;
       for (const m of t.mods ?? []) {
         if (!m.on) continue;
         for (const c of m.to) {
@@ -98,9 +98,9 @@ export function movementDialog(app, trackId = app.sel.track) {
           high += bipolar(m) ? Math.abs(c.depth) : Math.max(0, c.depth);
         }
       }
-      n.style.setProperty('--now', clamp(moved, 0, 1, base).toFixed(3));
-      n.style.setProperty('--low', clamp(low, 0, 1, 0).toFixed(3));
-      n.style.setProperty('--high', clamp(high, 0, 1, 1).toFixed(3));
+      n.style.setProperty('--now', push(param, base, moved).toFixed(3));
+      n.style.setProperty('--low', push(param, base, low).toFixed(3));
+      n.style.setProperty('--high', push(param, base, high).toFixed(3));
     }
   }
 
