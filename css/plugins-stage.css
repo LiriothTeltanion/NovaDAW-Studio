@@ -189,3 +189,12 @@
   .pedals { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 }
 @media (prefers-reduced-transparency: reduce) { .hall-title, .hall-readout { background: #14101a; backdrop-filter: none; } }
+
+/* Phone: the musician stays in sight; names and buttons move out of the picture. */
+@container (max-width: 520px) {
+  .hall-stage { display: flex; flex-direction: column; aspect-ratio: auto; height: auto; }
+  .hall-stage > canvas { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 3 / 2; }
+  .hall-title { display: none; }
+  .hall-actions { position: static; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 10px; }
+  .hall-actions .plugin-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+}
