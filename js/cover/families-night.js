@@ -1,5 +1,5 @@
 // Compositions of light and landscape. Each one draws in layers (see render.js) and lets the song shape something in it.
-import { blurred, canvasOf, curve, field, glow, gradient, lerp, level, mixHex, ramp, rgba, shade, smooth, TAU } from './paint.js';
+import { blurred, canvasOf, curve, field, glow, sweep, lerp, level, mixHex, ramp, rgba, shade, smooth, TAU } from './paint.js';
 import { rgbOf } from './palette.js';
 
 /** Ridge line from left to right: the energy of the song with the texture of a mountain. */
@@ -95,7 +95,7 @@ function neon(s) {
   s.layer({ z: 0.14, pulse: 0.5 }, (g) => {
     g.save();
     g.beginPath(); g.arc(cx, sunY, R, 0, TAU); g.clip();
-    g.fillStyle = gradient(g, [0, sunY - R, 0, sunY + R], [[0, light], [0.38, mixHex(light, hot, 0.6)], [0.72, hot], [1, mid]]);
+    g.fillStyle = sweep(g, [0, sunY - R, 0, sunY + R], [[0, light], [0.38, mixHex(light, hot, 0.6)], [0.72, hot], [1, mid]]);
     g.fillRect(cx - R, sunY - R, R * 2, R * 2);
     g.globalCompositeOperation = 'destination-out';
     const slats = Math.min(10, Math.max(5, s.t.sections.length));
@@ -105,9 +105,9 @@ function neon(s) {
   // Far mountains, near mountains: the soft and the loud sides of the mix.
   const far = ridgeLine(s, s.t.high, { base: horizon + 4, tall: H * 0.15, rough: 0.55, seed: 3.3, offset: 0.4 });
   const near = ridgeLine(s, s.t.energy, { base: horizon + 6, tall: H * 0.17, rough: 0.42, seed: 8.1, scale: 120 });
-  s.layer({ z: 0.22 }, (g) => { hill(g, s, far, gradient(g, [0, horizon - H * 0.2, 0, horizon], [[0, mixHex(dark, mid, 0.55)], [1, mixHex(mid, hot, 0.5)]])); });
+  s.layer({ z: 0.22 }, (g) => { hill(g, s, far, sweep(g, [0, horizon - H * 0.2, 0, horizon], [[0, mixHex(dark, mid, 0.55)], [1, mixHex(mid, hot, 0.5)]])); });
   s.layer({ z: 0.3 }, (g) => {
-    hill(g, s, near, gradient(g, [0, horizon - H * 0.18, 0, horizon], [[0, deep], [1, mixHex(deep, mid, 0.45)]]));
+    hill(g, s, near, sweep(g, [0, horizon - H * 0.18, 0, horizon], [[0, deep], [1, mixHex(deep, mid, 0.45)]]));
     // Facets that catch the sun.
     g.save();
     g.beginPath(); g.moveTo(-60, horizon); for (const p of near) g.lineTo(...p); g.lineTo(W + 60, horizon); g.clip();
@@ -173,7 +173,7 @@ function mist(s) {
     const ink = mixHex(mixHex(soft, mid, 0.55), deep, near ** 1.25);
     const veil = mixHex(ink, soft, 0.8 - near * 0.35);
     s.layer({ z: 0.08 + near * 0.4 }, (g) => {
-      hill(g, s, line, gradient(g, [0, base - H * 0.16, 0, base + H * 0.12], [[0, ink], [1, near > 0.95 ? deep : veil]]));
+      hill(g, s, line, sweep(g, [0, base - H * 0.16, 0, base + H * 0.12], [[0, ink], [1, near > 0.95 ? deep : veil]]));
       if (near > 0.45) {
         g.fillStyle = ink;
         const trees = Math.round(lerp(150, 60, near));
@@ -254,7 +254,7 @@ function eclipse(s) {
       g.save();
       g.beginPath(); g.moveTo(-60, H + 60); curveOn(g, line); g.lineTo(W + 60, H + 60); g.closePath();
       g.clip();
-      g.fillStyle = gradient(g, [0, base - H * 0.13, 0, base + H * 0.14], [[0, mixHex(dark, hot, 0.62 * (1 - near) + 0.12)], [0.5, mixHex(deep, dark, 1 - near * 0.6)], [1, deep]]);
+      g.fillStyle = sweep(g, [0, base - H * 0.13, 0, base + H * 0.14], [[0, mixHex(dark, hot, 0.62 * (1 - near) + 0.12)], [0.5, mixHex(deep, dark, 1 - near * 0.6)], [1, deep]]);
       g.fillRect(-60, 0, W + 120, H + 60);
       g.lineWidth = 0.8;
       for (let k = 0; k < 26; k++) {
@@ -296,7 +296,7 @@ function city(s) {
       const w = (W / count) * (0.62 + s.r() * 0.85);
       const e = level(list, (x + w / 2) / W);
       const top = street - tall * (0.22 + 0.86 * e) * (0.86 + s.r() * 0.28);
-      g.fillStyle = gradient(g, [0, top, 0, street], [[0, mixHex(deep, tone, depth ? 0.3 : 0.75)], [1, mixHex(depth ? mixHex(deep, tone, 0.6) : tone, hot, 0.1 + 0.2 * (1 - depth))]]);
+      g.fillStyle = sweep(g, [0, top, 0, street], [[0, mixHex(deep, tone, depth ? 0.3 : 0.75)], [1, mixHex(depth ? mixHex(deep, tone, 0.6) : tone, hot, 0.1 + 0.2 * (1 - depth))]]);
       g.fillRect(x, top, w + 1, street - top + 2);
       if (s.r() < 0.35) g.fillRect(x + w * (0.3 + s.r() * 0.4), top - 14 - s.r() * 52, 2.4, 70);
       if (s.r() < 0.3) g.fillRect(x + w * 0.2, top - 12, w * 0.4, 14);
@@ -323,7 +323,7 @@ function city(s) {
   s.layer({ z: 0.22, blend: 'screen' }, (g) => g.drawImage(blurred(small(front), 24), 0, 0, W, H));
   // Wet street.
   s.layer({ z: 0.3 }, (g) => {
-    g.fillStyle = gradient(g, [0, street, 0, H], [[0, mixHex(dark, hot, 0.2)], [0.35, deep], [1, mixHex(deep, '#000000', 0.5)]]);
+    g.fillStyle = sweep(g, [0, street, 0, H], [[0, mixHex(dark, hot, 0.2)], [0.35, deep], [1, mixHex(deep, '#000000', 0.5)]]);
     g.fillRect(0, street, W, H - street);
     const wet = blurred(small(front), 4);
     g.save();
@@ -456,7 +456,7 @@ function tropic(s) {
   const sky = ramp([[0, mixHex(dark, mid, 0.35)], [0.45, mid], [0.8, hot], [1, light]]);
   s.layer({ z: 0.02 }, (g) => g.drawImage(field(W, H, 420, (x, y, o) => shade(o, sky, (y / sea) ** 1.15 * 0.98 + s.n.fbm(x / 520, y / 60, 4) * 0.12)), 0, 0, W, H));
   s.layer({ z: 0.06, pulse: 0.5, blend: 'screen' }, (g) => glow(g, cx, cy, R * 2.3, light, 0.55));
-  s.layer({ z: 0.07, pulse: 0.5 }, (g) => { g.fillStyle = gradient(g, [0, cy - R, 0, cy + R], [[0, light], [1, mixHex(hot, light, 0.35)]]); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill(); });
+  s.layer({ z: 0.07, pulse: 0.5 }, (g) => { g.fillStyle = sweep(g, [0, cy - R, 0, cy + R], [[0, light], [1, mixHex(hot, light, 0.35)]]); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill(); });
   // Sea whose waves are the low end of the song.
   s.layer({ z: 0.15 }, (g) => {
     const lut = ramp([[0, mixHex(mid, hot, 0.35)], [0.35, mixHex(dark, mid, 0.6)], [1, deep]]);

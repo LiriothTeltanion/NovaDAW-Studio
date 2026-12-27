@@ -1,5 +1,5 @@
 // Every composition of the cover studio, and which ones suit a song.
-import { gradient, mixHex, paper, TAU, tones } from './paint.js';
+import { sweep, mixHex, paper, TAU, tones } from './paint.js';
 import { MATTER } from './families-matter.js';
 import { NIGHT } from './families-night.js';
 
@@ -8,7 +8,7 @@ function photo(s) {
   const { W, H } = s;
   const [deep, dark, mid, hot, light] = s.c;
   const img = s.art.photo;
-  if (!img) return s.layer({ z: 0.05 }, (g) => { g.fillStyle = gradient(g, [0, 0, W, H], [[0, dark], [1, deep]]); g.fillRect(0, 0, W, H); });
+  if (!img) return s.layer({ z: 0.05 }, (g) => { g.fillStyle = sweep(g, [0, 0, W, H], [[0, dark], [1, deep]]); g.fillRect(0, 0, W, H); });
   const [iw, ih] = [img.naturalWidth ?? img.width, img.naturalHeight ?? img.height];
   const cover = Math.max(W / iw, H / ih);
   const box = [(W - iw * cover) / 2, (H - ih * cover) / 2, iw * cover, ih * cover];
@@ -20,7 +20,7 @@ function photo(s) {
       g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = 'multiply'; g.fillStyle = mixHex(light, hot, 0.18); g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = 'lighten'; g.fillStyle = mixHex(deep, dark, 0.6); g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'soft-light'; g.fillStyle = gradient(g, [0, 0, W, H], [[0, hot], [1, mid]]); g.globalAlpha = 0.75; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'soft-light'; g.fillStyle = sweep(g, [0, 0, W, H], [[0, hot], [1, mid]]); g.globalAlpha = 0.75; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
     } else if (s.look === 'puntos') {
       g.drawImage(paper(W, H, s.n, light, 1, 700), 0, 0, W, H);
       const tone = tones(img, 320);

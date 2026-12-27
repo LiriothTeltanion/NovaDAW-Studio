@@ -1,5 +1,5 @@
 // Compositions of materials: iron, chrome, cut paper, ink, thread, gold, glass, print and collage.
-import { blurred, calm, canvasOf, curve, field, glow, gradient, lerp, level, mixHex, paper, ramp, rgba, shade, smooth, TAU, tones } from './paint.js';
+import { blurred, calm, canvasOf, curve, field, glow, sweep, lerp, level, mixHex, paper, ramp, rgba, shade, smooth, TAU, tones } from './paint.js';
 import { luminance, rgbOf } from './palette.js';
 
 // ---------- 7. sigil ----------
@@ -145,7 +145,7 @@ function papercut(s) {
   const weave = paper(W, H, s.n, '#808080', 1.6, 800);
   // From the deepest sheet to the nearest: each one leaves a hole with the shape of its stretch of the song.
   s.layer({ z: 0.03 }, (g) => {
-    g.fillStyle = gradient(g, [0, cy - 200, 0, cy + 260], [[0, order[0]], [1, mixHex(order[0], hot, 0.22)]]); g.fillRect(0, 0, W, H);
+    g.fillStyle = sweep(g, [0, cy - 200, 0, cy + 260], [[0, order[0]], [1, mixHex(order[0], hot, 0.22)]]); g.fillRect(0, 0, W, H);
     const R = 74;
     g.fillStyle = hot; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
   });
@@ -449,7 +449,7 @@ function glass(s) {
   const [deep, dark, mid, hot, light] = s.c;
   const lights = Array.from({ length: 7 }, (_, i) => { const e = level(s.t.energy, i / 6); return [W * (0.08 + s.r() * 0.84), H * (0.08 + s.r() * 0.84), 190 + e * 250, [hot, mid, light, hot, mixHex(hot, light, 0.5), mid, dark][i]]; });
   const scene = (g) => {
-    g.fillStyle = gradient(g, [0, 0, W, H], [[0, dark], [0.55, mixHex(dark, mid, 0.55)], [1, deep]]); g.fillRect(0, 0, W, H);
+    g.fillStyle = sweep(g, [0, 0, W, H], [[0, dark], [0.55, mixHex(dark, mid, 0.55)], [1, deep]]); g.fillRect(0, 0, W, H);
     for (const [x, y, r, c] of lights) glow(g, x, y, r * 1.55, c, 0.9, { blend: 'source-over' });
     const [x, y] = [W * 0.5, H * 0.45];
     const ball = g.createRadialGradient(x - 90, y - 110, 10, x, y, 268);
@@ -486,7 +486,7 @@ function glass(s) {
     g.shadowColor = rgba(deep, 0.55); g.shadowBlur = 50 * k; g.shadowOffsetY = 22 * k;
     g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.roundRect(px, py, pw, ph, 30); g.fill();
     g.restore();
-    g.strokeStyle = gradient(g, [px, py, px + pw, py + ph], [[0, 'rgba(255,255,255,0.95)'], [0.4, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0.6)']]); g.lineWidth = 2; g.beginPath(); g.roundRect(px, py, pw, ph, 30); g.stroke();
+    g.strokeStyle = sweep(g, [px, py, px + pw, py + ph], [[0, 'rgba(255,255,255,0.95)'], [0.4, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0.6)']]); g.lineWidth = 2; g.beginPath(); g.roundRect(px, py, pw, ph, 30); g.stroke();
     const n = 64;
     for (let i = 0; i < n; i++) { const e = s.t.energy[i] / 100; const h = 5 + e * ph * 0.62; const x = px + 34 + (i / (n - 1)) * (pw - 68); g.fillStyle = `rgba(255,255,255,${0.5 + e * 0.5})`; g.beginPath(); g.roundRect(x - 1.9, py + ph / 2 - h / 2, 3.8, h, 2); g.fill(); }
   });
@@ -637,12 +637,12 @@ function portrait(s) {
     g.globalAlpha = 0.75; g.drawImage(blurred(pad, 40), x - 104, y - 92); g.globalAlpha = 1;
     // The photograph turned to the two inks of the cover, with a coloured light on each side.
     b.globalCompositeOperation = 'color'; b.fillStyle = mixHex(mid, hot, 0.4); b.globalAlpha = 0.6; b.fillRect(0, 0, src.width, src.height); b.globalAlpha = 1;
-    b.globalCompositeOperation = 'soft-light'; b.fillStyle = gradient(b, [0, 0, src.width, 0], [[0, light], [0.5, '#808080'], [1, deep]]); b.fillRect(0, 0, src.width, src.height);
-    b.globalCompositeOperation = 'screen'; b.fillStyle = gradient(b, [0, 0, src.width, src.height * 0.2], [[0, rgba(hot, 0.5)], [0.45, rgba(hot, 0)], [0.8, rgba(mid, 0)], [1, rgba(mid, 0.6)]]); b.fillRect(0, 0, src.width, src.height);
+    b.globalCompositeOperation = 'soft-light'; b.fillStyle = sweep(b, [0, 0, src.width, 0], [[0, light], [0.5, '#808080'], [1, deep]]); b.fillRect(0, 0, src.width, src.height);
+    b.globalCompositeOperation = 'screen'; b.fillStyle = sweep(b, [0, 0, src.width, src.height * 0.2], [[0, rgba(hot, 0.5)], [0.45, rgba(hot, 0)], [0.8, rgba(mid, 0)], [1, rgba(mid, 0.6)]]); b.fillRect(0, 0, src.width, src.height);
     b.globalCompositeOperation = 'destination-in'; b.drawImage(f.canvas, 0, 0, src.width, src.height);
     g.drawImage(src, x, y, w, h);
   });
-  s.layer({ z: 0.35 }, (g) => { g.fillStyle = gradient(g, [0, H * 0.62, 0, H], [[0, rgba(deep, 0)], [0.6, rgba(deep, 0.85)], [1, deep]]); g.fillRect(0, H * 0.6, W, H * 0.4); });
+  s.layer({ z: 0.35 }, (g) => { g.fillStyle = sweep(g, [0, H * 0.62, 0, H], [[0, rgba(deep, 0)], [0.6, rgba(deep, 0.85)], [1, deep]]); g.fillRect(0, H * 0.6, W, H * 0.4); });
 }
 
 // ---------- 17. print ----------

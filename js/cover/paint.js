@@ -108,7 +108,7 @@ export function mixHex(a, b, t) {
 }
 
 /** Vertical (or any) gradient from stops [[0, colour], …]. */
-export function gradient(g, [x0, y0, x1, y1], stops) {
+export function sweep(g, [x0, y0, x1, y1], stops) {
   const r = g.createLinearGradient(x0, y0, x1, y1);
   for (const [at, c] of stops) r.addColorStop(at, c);
   return r;
