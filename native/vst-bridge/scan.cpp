@@ -52,43 +52,64 @@ int scan (const std::string& path, const std::string& classId)
 		const auto& subs = c.subCategories ();
 		instrument = std::find (subs.begin (), subs.end (), "Instrument") != subs.end ();
 	}
-	std::atomic<bool> finished {false}, settled {false};
+	const auto programs = plugin->programs (256);
+	std::atomic<bool> finished {false}, ready {false}, silent {false};
 	std::atomic<double> own {0};
-	double peak = 0, inPeak = 0, settle = 0;
+	double peak = 0;
 	std::thread audio ([&] {
 		std::vector<float> in (block * 2), out (block * 2);
-		while (!settled) {
-			plugin->process (block, nullptr, out.data ());
-			own = threadSeconds ();
-			std::this_thread::sleep_for (std::chrono::milliseconds (5));
+		while (!finished) {
+			while (!ready && !finished) {
+				plugin->process (block, nullptr, out.data ());
+				own = threadSeconds ();
+				std::this_thread::sleep_for (std::chrono::milliseconds (5));
+			}
+			if (finished) return;
+			unsigned seed = 1;
+			for (int n = 0; n < rate * 2 / block; n++) {
+				if (n == 0 && instrument) plugin->noteOn (0, 60, 0.8f, 1, 0, rate);
+				if (n == rate / block && instrument) plugin->noteOff (0, 60, 1);
+				for (auto& x : in) x = instrument ? 0.f : (static_cast<int> ((seed = seed * 1664525u + 1013904223u) >> 16) - 32768) / 131072.f;
+				plugin->process (block, in.data (), out.data ());
+				for (float x : out) peak = std::max<double> (peak, std::fabs (x));
+				std::this_thread::sleep_for (std::chrono::milliseconds (3));
+			}
+			silent = peak < 1e-4;
+			ready = false;
+			if (!silent) finished = true;
 		}
-		unsigned seed = 1;
-		for (int n = 0; n < rate * 2 / block; n++) {
-			if (n == 0 && instrument) plugin->noteOn (0, 60, 0.8f, 1, 0, rate);
-			if (n == rate / block && instrument) plugin->noteOff (0, 60, 1);
-			for (auto& x : in) x = instrument ? 0.f : (static_cast<int> ((seed = seed * 1664525u + 1013904223u) >> 16) - 32768) / 131072.f;
-			for (float x : in) inPeak = std::max<double> (inPeak, std::fabs (x));
-			plugin->process (block, in.data (), out.data ());
-			for (float x : out) peak = std::max<double> (peak, std::fabs (x));
-			std::this_thread::sleep_for (std::chrono::milliseconds (3));
-		}
-		finished = true;
 	});
-	Settle wait (0.6, 30);
+	// Silent as it comes: a sound from its own program list may change that. Only a few are tried.
+	constexpr size_t tries = 12;
+	size_t program = 0;
+	double settle = 0;
+	auto* wait = new Settle (0.6, 30);
 	while (!finished) {
 		pump ();
 		plugin->syncController ();
 		plugin->obeyRestart ();
-		if (!settled && wait.done (own)) {
-			settle = wait.seconds ();
-			settled = true;
+		if (silent.exchange (false)) {
+			if (program >= std::min (tries, programs.size ())) {
+				finished = true;
+				break;
+			}
+			plugin->set (programs[program].param, programs[program].value);
+			program++;
+			wait = new Settle (0.4, 6);
+		} else if (!ready && !finished && wait->done (own)) {
+			if (!program) settle = wait->seconds ();
+			ready = true;
 		}
 		std::this_thread::sleep_for (std::chrono::milliseconds (5));
 	}
 	audio.join ();
+	std::string more = std::string (",\"wheel\":") + (plugin->wheel () ? "true" : "false") + ",\"expression\":[";
+	for (const auto type : plugin->expressions ()) more += (more.back () == '[' ? "" : ",") + std::to_string (type);
+	more += "],\"programs\":" + std::to_string (programs.size ());
+	if (program && peak > 1e-4) more += ",\"program\":{\"index\":" + std::to_string (program - 1) + ",\"name\":" + quote (programs[program - 1].name) + "}";
 	char numbers[400];
 	std::snprintf (numbers, sizeof numbers, "\"peak\":%.6f,\"load\":%.2f,\"settle\":%.2f,\"latency\":%d,\"tail\":%u,\"inputs\":%d,\"outputs\":%d,\"params\":%d,\"state\":%zu", peak, created, settle, plugin->latency (), plugin->tail (), plugin->inputs (), plugin->outputs (), plugin->params (), plugin->state ().size ());
-	say (std::string ("{\"type\":\"probe\",") + numbers + ",\"windows\":" + list (openWindows ()) + "}");
+	say (std::string ("{\"type\":\"probe\",") + numbers + more + ",\"windows\":" + list (openWindows ()) + "}");
 	leave (0);
 }
 

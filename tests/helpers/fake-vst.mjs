@@ -1,6 +1,6 @@
 // Stands in for the native helper: same orders and answers, no plugin and no window.
 // Its instrument plays one sine per note; its effect halves the sound. The saved sound is a gain in text.
-import { readFileSync, writeFileSync, writeSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const say = (x) => process.stdout.write(`${JSON.stringify(x)}\n`);
@@ -34,7 +34,7 @@ if (mode === 'scan') {
   else say({ type: 'probe', peak: kind === 'empty' ? 0 : 0.5, load: 0.1, settle: 0, latency: 0, state: 4, windows: [] });
 } else if (mode === 'folder') say({ type: 'folder', path: process.env.FAKE_FOLDER ?? null });
 else {
-  const job = { note: [] };
+  const job = { note: [], cents: [] };
   const lines = createInterface({ input: process.stdin });
   let live = false;
   lines.on('line', (line) => {
@@ -42,13 +42,14 @@ else {
     if (line === 'go') { live = mode === 'live'; return start(); }
     const [word] = line.split(' ', 1);
     const rest = line.slice(word.length + 1);
-    if (word === 'note') job.note.push(rest.split(' ').map(Number));
+    if (word === 'note' || word === 'cents') job[word].push(rest.split(' ').map(Number));
     else job[word] = rest;
   });
   if (mode === 'live') lines.on('close', () => process.exit(0));
 
   const start = () => {
     if (/crash/.test(job.module)) process.exit(70);
+    if (mode === 'bend') { appendFileSync(`${job.module}.log`, 'bend\n'); say({ type: 'bend', up: 300, down: 200 }); return process.stdin.destroy(); }
     if (mode === 'picture') {
       const aside = file === 'aside';
       if (/empty/.test(job.module) && !aside) return say({ type: 'picture', ok: false, windows: [] });
@@ -67,6 +68,7 @@ else {
       out[i * 2 + 1] += v;
     }
     wav(job.output, out);
+    if (job.up) appendFileSync(`${job.module}.log`, `range ${job.up} ${job.down} points ${job.cents.length}\n`);
     say({ type: 'done', frames: out.length / 2, latency: 0, peak: 0.5, load: 0, settle: 0, work: 0, windows: [] });
     process.stdin.destroy();
     return undefined;

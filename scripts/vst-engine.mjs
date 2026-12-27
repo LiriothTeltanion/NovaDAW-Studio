@@ -2,7 +2,7 @@
 // The page only sends the id of a scanned plugin, numbers and opaque bytes: never a path nor a command.
 import { runHelper, scanPlugins, systemFolders, HELPER } from './vst-scan.mjs';
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { access, mkdir, open, readFile, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { basename, join, resolve, sep } from 'node:path';
 
@@ -51,6 +51,15 @@ export function jobLines(json) {
     const start = whole(from, 0, frames, 'nota');
     lines.push(`note ${start} ${whole(to, start, frames * 2 + 48000 * 60, 'nota')} ${whole(pitch, 0, 127, 'altura')} ${num(velocity, 0, 1, 'fuerza').toFixed(5)} ${num(cents, -120, 120, 'afinación').toFixed(3)}`);
   }
+  const cents = json.cents ?? [];
+  if (!Array.isArray(cents) || cents.length > MAX_EVENTS) throw problem(400, 'Demasiada expresión.');
+  let last = -1;
+  for (const point of cents) {
+    const [at, value] = Array.isArray(point) ? point : [];
+    const frame = whole(at, last + 1, frames * 2 + 48000 * 60, 'expresión');
+    last = frame;
+    lines.push(`cents ${frame} ${num(value, -2400, 2400, 'expresión').toFixed(2)}`);
+  }
   return lines;
 }
 
@@ -97,6 +106,37 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
     await mkdir(dataDir, { recursive: true });
     await writeFile(`${settingsFile}.tmp`, JSON.stringify(await settings, null, 1));
     await rename(`${settingsFile}.tmp`, settingsFile);
+  }
+
+  // ---------- pitch wheel ----------
+
+  const bendsFile = join(dataDir, 'bends.json');
+  const bends = readFile(bendsFile, 'utf8').then((x) => new Map(JSON.parse(x))).catch(() => new Map());
+  const measuring = new Map();
+  let saving = Promise.resolve();
+  const bendKey = (plugin, state) => `${plugin.id}|${plugin.version}|${state.length ? createHash('sha256').update(state).digest('hex').slice(0, 24) : ''}`;
+  /** How far the wheel goes in this sound. Each sound has its own range, so it is measured once and remembered. */
+  async function rangeOf(plugin, state) {
+    const key = bendKey(plugin, state);
+    const known = await bends;
+    if (known.has(key)) return known.get(key);
+    if (!measuring.has(key)) measuring.set(key, (async () => {
+      const dir = await folder();
+      try {
+        const text = [...await lay(dir, plugin, { state, input: Buffer.alloc(0) }), 'go', ''].join('\n');
+        const said = (await runHelper(helper, ['bend'], { time: PICTURE_TIME, input: text })).lines.find((l) => l.type === 'bend');
+        if (!said) return { up: 0, down: 0 }; // then the whole slide is made on its audio
+        const range = { up: Number(said.up) || 0, down: Number(said.down) || 0 };
+        known.set(key, range);
+        while (known.size > 2000) known.delete(known.keys().next().value);
+        saving = saving.then(async () => { await writeFile(`${bendsFile}.tmp`, JSON.stringify([...known])); await rename(`${bendsFile}.tmp`, bendsFile); }).catch(() => {});
+        return range;
+      } finally {
+        measuring.delete(key);
+        await rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
+      }
+    })());
+    return measuring.get(key);
   }
 
   function scan(again = false) {
@@ -169,7 +209,8 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       if (job.gone) return;
       dir = await folder();
       const output = join(dir, 'output.wav');
-      const text = [...await lay(dir, plugin, { state, input }), `output ${output}`, ...lines, 'go', ''].join('\n');
+      const range = json.cents?.length ? await rangeOf(plugin, state) : null;
+      const text = [...await lay(dir, plugin, { state, input }), `output ${output}`, ...lines, ...(range ? [`up ${range.up}`, `down ${range.down}`] : []), 'go', ''].join('\n');
       let r;
       for (let i = 0; i < 2 && !job.gone; i++) {
         r = await runHelper(helper, ['render'], { time: RENDER_TIME, input: text, job });
@@ -180,7 +221,7 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       if (!done) throw problem(502, r.late ? 'El plugin tardó demasiado.' : r.lines.some((l) => l.type === 'error') ? explain(r.lines.find((l) => l.type === 'error').error) : 'El plugin se cerró solo dos veces.');
       const { size } = await stat(output);
       const { type, windows, ...facts } = done;
-      res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': size, 'Cache-Control': 'no-store', 'X-Nova-Vst': JSON.stringify(facts) });
+      res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': size, 'Cache-Control': 'no-store', 'X-Nova-Vst': JSON.stringify({ ...facts, ...(range ? { range } : {}) }) });
       const file = await open(output);
       await new Promise((end) => { file.createReadStream().on('error', end).pipe(res).on('close', end); });
     } finally {

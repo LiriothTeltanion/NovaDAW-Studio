@@ -1,6 +1,7 @@
 // What a song keeps about a VST3 plugin, and the work list its notes turn into. Pure data, no audio here.
 import { frozenAt } from '../frozen.js';
 import { clamp, stepSeconds } from '../util.js';
+import { layersOf, usable } from './expression.js';
 
 export const RATE = 48000;
 export const TAIL = 8; // seconds a sound may ring after its last bar
@@ -65,7 +66,7 @@ const swingOf = (step, swing, sps) => (step % 2 === 1 ? swing * sps : 0); // the
 
 /**
  * What an instrument track plays, one entry per turn of a pattern:
- * { start (step), steps, notes: [[from, to, pitch, velocity]…] in frames from that step }.
+ * { start (step), steps, notes: [[from, to, pitch, velocity, expression?]…] in frames from that step }.
  * Turns with the same notes share their audio, wherever they are in the song.
  */
 export function turnsOf(p, t, mode) {
@@ -84,6 +85,8 @@ export function turnsOf(p, t, mode) {
       const pitch = n.pitch + octave;
       if (pitch < 0 || pitch > 127) continue;
       notes.push([Math.round(time * RATE), Math.round((time + Math.max(0.05, length * GATE) * sps) * RATE), pitch, Math.round(clamp(n.velocity, 0.01, 1, 0.8) * 1e4) / 1e4]);
+      const x = usable(n.x);
+      if (x) notes.at(-1).push(x);
     }
     if (notes.length) out.push({ start, steps, notes: notes.sort((a, b) => a[0] - b[0] || a[2] - b[2]) });
   };
@@ -108,10 +111,16 @@ export function turnsOf(p, t, mode) {
   return out;
 }
 
-/** The order for the plugin and the name its audio is kept under. */
+/** The order for the plugin and the name its audio is kept under. With expression, one order per layer. */
 export function instrumentWork(p, t, { steps, notes }) {
-  const job = { plugin: t.synth.vst.id, tempo: p.bpm, rate: RATE, frames: Math.round(steps * stepSeconds(p.bpm) * RATE), tail: TAIL, notes };
-  return { job, state: t.synth.vst.state, key: fingerprint(JSON.stringify(['i1', job, t.synth.vst.state])) };
+  const { id: plugin, state } = t.synth.vst;
+  const work = (list, cents) => {
+    const job = { plugin, tempo: p.bpm, rate: RATE, frames: Math.round(steps * stepSeconds(p.bpm) * RATE), tail: TAIL, notes: list, ...(cents ? { cents } : {}) };
+    return { job, state, key: fingerprint(JSON.stringify(['i1', job, state])) };
+  };
+  if (!notes.some((n) => n[4])) return work(notes);
+  const layers = layersOf(notes, RATE).map(({ notes: list, cents, marks }) => ({ ...work(list, cents), ...(marks ? { marks } : {}) }));
+  return { layers, state, key: fingerprint(JSON.stringify(['x1', layers.map((l) => [l.key, l.marks ?? 0])])) };
 }
 
 /** The same text for the same settings: a song that was saved and opened again keeps its order of keys, or its blanks, no longer. */
@@ -127,5 +136,6 @@ export function trackSignature(p, t, mode) {
     vstfx.filter((x) => x.on).map((x) => [x.id, x.state]),
     [...ids].sort().map((id) => { const x = p.patterns[id]; return x && [id, x.bars, own(x.notes), own(x.drums), own(x.rolls), own(x.detail), x.automation.filter((l) => l.target.startsWith(`${t.id}.`))]; }),
     mode === 'song' && [p.clips.filter((c) => c.track === t.id), p.curves.filter((c) => c.target.startsWith(`${t.id}.`)), Math.max(0, ...p.clips.map((c) => c.start + c.length))],
+    ...(t.synth?.engine === 'vst' && [...ids].some((id) => p.patterns[id]?.notes[t.id]?.some((n) => usable(n.x))) ? ['x1'] : []), // its slides reach the plugin since 0.5.1
   ], steady);
 }

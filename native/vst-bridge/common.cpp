@@ -78,6 +78,10 @@ bool readJob (Job& job)
 			in >> e.at >> e.number >> e.value;
 			e.kind = key == "cc" ? NoteEvent::cc : NoteEvent::param;
 			job.events.push_back (e);
+		} else if (key == "cents") { // frame value
+			double value = 0;
+			in >> e.at >> value;
+			job.cents.push_back ({e.at, value});
 		} else job.text[key] = line.substr (cut + 1);
 	}
 	return false;

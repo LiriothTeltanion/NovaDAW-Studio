@@ -5,8 +5,10 @@
 #include "public.sdk/source/vst/vstpresetfile.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstring>
+#include <map>
 
 using namespace Steinberg;
 using namespace Steinberg::Vst;
@@ -264,6 +266,16 @@ void Plugin::control (int offset, int number, double value)
 	if (midi && midi->getMidiControllerAssignment (0, 0, static_cast<CtrlNumber> (number), id) == kResultTrue && id != kNoParamId) param (offset, id, value);
 }
 
+void Plugin::express (int offset, int id, unsigned type, double value)
+{
+	Event e {};
+	e.sampleOffset = offset;
+	e.ppqPosition = context.projectTimeMusic;
+	e.type = Event::kNoteExpressionValueEvent;
+	e.noteExpressionValue = {type, id, value};
+	events.addEvent (e);
+}
+
 void Plugin::process (int frames, const float* in, float* out)
 {
 	std::lock_guard<std::mutex> hold (processing);
@@ -338,6 +350,95 @@ void Plugin::syncController ()
 		list.swap (outEdits);
 	}
 	if (controller) for (const auto& p : list) controller->setParamNormalized (p.id, p.value);
+}
+
+// ---------- what it offers ----------
+
+bool Plugin::wheel ()
+{
+	ParamID id = kNoParamId;
+	return midi && midi->getMidiControllerAssignment (0, 0, kPitchBend, id) == kResultTrue && id != kNoParamId;
+}
+
+std::vector<unsigned> Plugin::expressions ()
+{
+	std::vector<unsigned> out;
+	auto notes = U::cast<INoteExpressionController> (controller);
+	const int32 n = notes ? notes->getNoteExpressionCount (0, 0) : 0;
+	for (int32 i = 0; i < n; i++) {
+		NoteExpressionTypeInfo info {};
+		if (notes->getNoteExpressionInfo (0, 0, i, info) == kResultTrue) out.push_back (info.typeId);
+	}
+	return out;
+}
+
+static std::string plain (const TChar* text) { return StringConvert::convert (text); }
+
+std::vector<Parameter> Plugin::parameters ()
+{
+	std::vector<Parameter> out;
+	if (!controller) return out;
+	std::map<UnitID, std::string> groups;
+	if (auto units = U::cast<IUnitInfo> (controller)) for (int32 i = 0, n = units->getUnitCount (); i < n; i++) {
+		UnitInfo info {};
+		if (units->getUnitInfo (i, info) == kResultTrue && info.id != kRootUnitId) groups[info.id] = plain (info.name);
+	}
+	for (int32 i = 0, n = controller->getParameterCount (); i < n; i++) {
+		ParameterInfo info {};
+		if (controller->getParameterInfo (i, info) != kResultTrue) continue;
+		const auto group = groups.find (info.unitId);
+		out.push_back ({info.id, plain (info.title), plain (info.units), group == groups.end () ? "" : group->second, info.stepCount, info.flags, info.defaultNormalizedValue});
+	}
+	return out;
+}
+
+std::string Plugin::valueText (ParamID id, double value)
+{
+	String128 text {};
+	return controller && controller->getParamStringByValue (id, value, text) == kResultTrue ? plain (text) : "";
+}
+
+void Plugin::set (ParamID id, double value)
+{
+	if (!controller) return;
+	controller->setParamNormalized (id, value);
+	handler.push (id, value);
+}
+
+/** Many plugins fill their list with «<empty>», «-» or «Program 12»: those are places, not sounds. */
+static bool realName (const std::string& name)
+{
+	std::string low;
+	for (const unsigned char c : name) low += static_cast<char> (c < 128 ? std::tolower (c) : c);
+	const auto last = low.find_last_not_of ("0123456789. ");
+	if (last == std::string::npos || low[0] == '<') return false;
+	low.resize (last + 1);
+	const auto ends = [&] (const std::string& word) { return low.size () >= word.size () && low.compare (low.size () - word.size (), word.size (), word) == 0; };
+	return low.find_first_not_of ("-_") != std::string::npos && !(low.size () != name.size () && (ends ("program") || ends ("programchange") || ends ("program change")));
+}
+
+std::vector<Program> Plugin::programs (size_t most)
+{
+	std::vector<Program> out;
+	if (!controller) return out;
+	auto units = U::cast<IUnitInfo> (controller);
+	for (int32 i = 0, n = controller->getParameterCount (); i < n; i++) {
+		ParameterInfo info {};
+		if (controller->getParameterInfo (i, info) != kResultTrue || !(info.flags & ParameterInfo::kIsProgramChange) || info.stepCount < 1) continue;
+		ProgramListID list = kNoProgramListId;
+		if (units) for (int32 u = 0, m = units->getUnitCount (); u < m; u++) {
+			UnitInfo unit {};
+			if (units->getUnitInfo (u, unit) == kResultTrue && unit.id == info.unitId) list = unit.programListId;
+		}
+		for (int32 p = 0; p <= info.stepCount && out.size () < most; p++) {
+			const double value = static_cast<double> (p) / info.stepCount;
+			String128 name {};
+			const bool named = units && list != kNoProgramListId && units->getProgramName (list, p, name) == kResultTrue && name[0];
+			const auto text = named ? plain (name) : valueText (info.id, value);
+			if (realName (text)) out.push_back ({info.id, value, text});
+		}
+	}
+	return out;
 }
 
 } // namespace nova
