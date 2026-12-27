@@ -1,5 +1,6 @@
 // «Tararear y crear música»: from a hum, a whistle or some beatbox to editable music. Pure data, no sound and no page.
-// pitch.js follows the voice, listen.js finds the notes, pulse.js the tempo and key.
+// pitch.js follows the voice, listen.js finds the notes, pulse.js the tempo and key, beatbox.js the hits,
+// play.js gives the line to an instrument, harmony.js puts chords under it and build.js writes the band.
 import { heardNotes, inKey } from './humsong/listen.js';
 import { voiceLine } from './humsong/pitch.js';
 import { findBar, findKey, findPulse, followBeats, onGrid } from './humsong/pulse.js';
@@ -26,3 +27,9 @@ export function understand(line, found, { bpm = null, first = null, key = null, 
   const clock = { beat: pulse.beat, first: start, beats: free ? followBeats(times, { beat: pulse.beat, first: start }) : null };
   return { line, heard, notes: onGrid(heard, clock, { grid }), bpm: Math.round(pulse.bpm * 10) / 10, first: start, clock, key: tone.key, mode: tone.mode, sure: { tempo: pulse.sure, key: tone.sure } };
 }
+
+export { beatPattern, heardHits, looksLikeBeats } from './humsong/beatbox.js';
+export { addToSong, barsOf, buildSong, layersOf, sketchOf } from './humsong/build.js';
+export { agreement, choicesFor, harmonies } from './humsong/harmony.js';
+export { bestOctave, perform, PLAYER, registerOf, singers } from './humsong/play.js';
+export { FORMS, LAYER_IDS, LAYERS, STYLES, styleOf } from './humsong/styles.js';

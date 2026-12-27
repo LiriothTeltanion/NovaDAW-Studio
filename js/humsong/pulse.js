@@ -148,7 +148,7 @@ export function onGrid(notes, clock, { grid = 1 } = {}) {
   const out = [];
   for (const n of notes) {
     const exact = at(n.start);
-    let step = snapStep(exact, secs, grid);
+    let step = Math.max(0, snapStep(exact, secs, grid));
     const last = out.at(-1);
     if (last && step <= last.step) step = last.step + (grid || 0.25);
     out.push({ ...n, step, exact });
