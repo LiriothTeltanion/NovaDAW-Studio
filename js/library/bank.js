@@ -1,6 +1,9 @@
 // Bank of recorded instruments: which ones exist, which notes are in memory and which one answers to a key.
-import { CATALOG, FAMILIES } from './catalog.js';
+import { LOCAL_SERVER } from '../runtime.js';
+import { CATALOG as ALL, FAMILIES } from './catalog.js';
 
+/** The single-file edition only offers the instruments packed inside it. */
+export const CATALOG = globalThis.NOVA_ASSETS ? ALL.filter((x) => globalThis.NOVA_ASSETS[`library/${x.id}/index.json`]) : ALL;
 export { FAMILIES };
 const own = new Map(); // instruments the user brought: id → { entry, zones, blob(file) }
 const loaded = new Map(); // id → { zones }
@@ -24,13 +27,24 @@ export function removeOwnInstrument(id) {
   for (const key of samples.keys()) if (key.startsWith(`${id}/`)) samples.delete(key);
 }
 
-const address = (path) => new URL(`library/${path}`, globalThis.document?.baseURI ?? 'http://localhost/').href;
+const address = (path, folder = 'library') => new URL(`${folder}/${path}`, globalThis.document?.baseURI ?? 'http://localhost/').href;
+/** The local studio can keep a lossless edition with more strengths and takes beside the one that travels. */
+let studio = null;
+let wantStudio = true;
+const studioList = () => (studio ??= LOCAL_SERVER ? fetch(address('list.json', 'library-hq')).then((r) => (r.ok ? r.json() : [])).then((x) => new Set(x), () => new Set()) : Promise.resolve(new Set()));
+export const studioSounds = async () => (await studioList()).size;
+export function useStudioSounds(on) {
+  if (on === wantStudio) return;
+  wantStudio = on;
+  for (const id of [...loaded.keys()]) if (!own.has(id)) loaded.delete(id);
+  samples.clear();
+}
 async function bytesOf(id, file) {
   const mine = own.get(id);
   if (mine) return (await mine.blob(file)).arrayBuffer();
   const packed = globalThis.NOVA_ASSETS?.[`library/${id}/${file}`];
   if (packed) return Uint8Array.from(atob(packed), (c) => c.charCodeAt(0)).buffer;
-  const r = await fetch(address(`${id}/${file}`));
+  const r = await fetch(address(`${id}/${file}`, wantStudio && (await studioList()).has(id) ? 'library-hq' : 'library'));
   if (!r.ok) throw new Error(`No se encuentra ${id}/${file}`);
   return r.arrayBuffer();
 }

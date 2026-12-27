@@ -57,7 +57,7 @@ export function topbar(app, root) {
       { text: 'Traer un archivo MIDI', icon: 'keys', run: r.importMidi },
       { text: 'Exportar audio, MIDI o pistas', icon: 'share', hint: k('export'), run: r.export },
       '-',
-      { text: 'Buscar una orden', icon: 'search', hint: k('palette'), run: r.palette },
+      { text: 'Dónde está todo', icon: 'search', hint: k('palette'), run: r.palette },
       { text: 'Atajos de teclado', icon: 'keyboard', hint: k('help'), run: r.help },
       { text: 'Ajustes', icon: 'gear', run: r.settings },
       { text: 'Guía de diez minutos', icon: 'route', run: r.guide },
@@ -146,7 +146,7 @@ export function topbar(app, root) {
         button(`${KEY_LETTERS[p.key]} ${{ aeolian: 'menor', ionian: 'mayor' }[p.mode] ?? MODES[p.mode].name.split(' ')[0].toLowerCase()}`, keyMenu, { className: 'chip', key: 'key', title: `Tonalidad: ${keyLabel(p.key)}, ${MODES[p.mode].name}` })),
       path,
       el('div', 'top-right', undoBtn, redoBtn,
-        iconButton('search', hint('palette', 'Buscar una orden'), app.run.palette, { key: 'palette' }),
+        button('Dónde está…', app.run.palette, { className: 'btn finder-btn', icon: 'search', key: 'palette', title: hint('palette', 'Encuentra cualquier opción y ve a ella') }),
         iconButton('gear', 'Ajustes', app.run.settings, { key: 'settings' }),
         button('Exportar', app.run.export, { className: 'btn accent', icon: 'share', key: 'export', title: hint('export', 'Exportar') })),
     );

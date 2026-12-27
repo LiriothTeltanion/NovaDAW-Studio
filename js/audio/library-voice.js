@@ -2,6 +2,7 @@
 import { rand } from '../rand.js';
 import { clamp } from '../util.js';
 import { sampleOf, zonesFor, zonesOf } from '../library/bank.js';
+import { LIBRARY_DRUM_GAIN } from '../library/levels.js';
 
 const db = (x) => 10 ** (x / 20);
 
@@ -132,7 +133,7 @@ export function playRecordedDrum(ctx, kind, time, v, dest, dp, { filter }) {
   const rate = 2 ** ((dp.tune ?? 0) / 12);
   const out = ctx.createGain();
   // The layers are recordings of soft and hard hits; this adds how loud each one leaves.
-  out.gain.value = 0.9 * v ** 1.6;
+  out.gain.value = 0.9 * v ** 1.6 * (LIBRARY_DRUM_GAIN[dp.kit]?.[piece] ?? 1);
   let end = out;
   if (Math.abs((dp.tone ?? 0.5) - 0.5) > 0.02) {
     const f = filter(ctx, 'highshelf', 3500);

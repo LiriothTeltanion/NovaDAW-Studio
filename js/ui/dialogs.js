@@ -5,7 +5,6 @@ import { projectToMidi } from '../midifile.js';
 import { normalizeProject, songSeconds, songSteps } from '../project.js';
 import { packSong } from '../songfile.js';
 import { getVersion, listVersions } from '../store.js';
-import { trackLook } from '../tracks.js';
 import { clock, slug } from '../util.js';
 import { makeZip } from '../zip.js';
 import { button, checkbox, dialog, el, fmt, segmented, select, slider } from './controls.js';
@@ -117,56 +116,6 @@ export function exportDialog(app) {
   }
   draw();
   return d;
-}
-
-// ---------- command palette ----------
-
-export function paletteDialog(app) {
-  const p = app.project;
-  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const all = [
-    ...ACTIONS.map((a) => ({ name: a.name, group: a.group, hint: comboText(keyFor(app.ui, a.id)), icon: 'right', run: () => app.run[a.id]() })),
-    ...p.tracks.map((t) => ({ name: `Ir a la pista ${t.name}`, group: 'Pistas', art: trackLook(t).icon, run: () => app.selectTrack(t.id) })),
-    ...p.sections.map((s) => ({ name: `Ir a ${s.label}, compás ${s.start / 16 + 1}`, group: 'Secciones', icon: 'route', run: () => { app.setPlayheadStart(s.start); app.sel.section = s.id; app.refresh(); } })),
-    ...THEMES.map(([id, name]) => ({ name: `Tema: ${name}`, group: 'Aspecto', icon: 'sun', run: () => app.setUi({ theme: id }) })),
-  ];
-  const input = document.createElement('input');
-  Object.assign(input, { type: 'text', className: 'text palette-input', placeholder: 'Escribe qué quieres hacer', autocomplete: 'off', spellcheck: false });
-  input.setAttribute('role', 'combobox');
-  input.setAttribute('aria-label', 'Buscar una orden');
-  input.setAttribute('aria-expanded', 'true');
-  input.setAttribute('aria-controls', 'palette-list');
-  const list = el('div', 'palette-list');
-  list.id = 'palette-list';
-  list.setAttribute('role', 'listbox');
-  let hits = [];
-  let at = 0;
-  const go = (x) => { d.close(); x.run(); };
-  const draw = () => {
-    const words = fold(input.value).split(/\s+/).filter(Boolean);
-    hits = all.filter((x) => words.every((w) => fold(`${x.name} ${x.group}`).includes(w))).slice(0, 60);
-    at = Math.min(at, Math.max(0, hits.length - 1));
-    list.replaceChildren(...hits.map((x, i) => {
-      const b = button(x.name, () => go(x), { className: 'menu-item', icon: x.icon, art: x.art });
-      b.id = `pal-${i}`;
-      b.tabIndex = -1;
-      b.setAttribute('role', 'option');
-      b.setAttribute('aria-selected', String(i === at));
-      b.append(el('kbd', '', x.hint || x.group));
-      return b;
-    }), hits.length ? '' : el('p', 'hint', 'Nada con ese nombre. Prueba con «grabar», «tema» o el nombre de una pista.'));
-    input.setAttribute('aria-activedescendant', hits.length ? `pal-${at}` : '');
-    list.children[at]?.scrollIntoView({ block: 'nearest' });
-  };
-  input.addEventListener('input', () => { at = 0; draw(); });
-  input.addEventListener('keydown', (e) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (step && hits.length) { e.preventDefault(); at = (at + step + hits.length) % hits.length; draw(); }
-    if (e.key === 'Enter' && hits[at]) { e.preventDefault(); go(hits[at]); }
-  });
-  const d = dialog('Buscar una orden', [input, list], { className: 'palette' });
-  draw();
-  input.focus();
 }
 
 // ---------- settings and shortcuts ----------

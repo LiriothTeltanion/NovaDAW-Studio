@@ -46,7 +46,7 @@ export const ACTIONS = [
   ['export', 'Exportar', 'Ctrl+E', 'Canción'],
   ['importMidi', 'Traer un archivo MIDI', '', 'Canción'],
   ['versions', 'Versiones guardadas', '', 'Canción'],
-  ['palette', 'Buscar una orden', 'Ctrl+K', 'Canción'],
+  ['palette', 'Dónde está todo: buscar una opción', 'Ctrl+K', 'Canción'],
   ['settings', 'Ajustes', 'Comma', 'Canción'],
   ['help', 'Atajos de teclado', 'F1', 'Canción'],
   ['news', 'Novedades', '', 'Canción'],
