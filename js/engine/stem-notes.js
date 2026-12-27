@@ -12,6 +12,8 @@ export function lineNotes(channels, sampleRate, { bpm, key, mode, low = false, f
   const rate = low ? sampleRate * 2 : sampleRate;
   const options = { bpm: low ? bpm * 2 : bpm, key, mode, grid: 1, scale: false, octave: low ? -1 : 0 };
   const notes = notesFromAudio(cut, rate, options).filter((n) => n.velocity > 0.2);
+  const late = first < 0 ? Math.round(-first / (60 / bpm / 4)) : 0;
+  for (const n of notes) n.step += late;
   if (notes.length < 4) return { notes: [], sure: 0 };
   const frames = pitchTrack(cut, rate);
   const top = Math.max(...frames.map((f) => f.level));

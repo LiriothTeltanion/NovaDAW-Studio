@@ -249,7 +249,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     const sung = !s?.instrumental && Boolean(String(s?.lyrics ?? '').trim());
     return { caption: text(s?.caption, 500) || 'original song', lyrics: sung ? String(s.lyrics).replace(/[<>]/g, '').slice(0, 4000) : text(s?.lyrics, 4000).startsWith('[Instrumental]') ? String(s.lyrics).slice(0, 1000) : '[Instrumental]', instrumental: !sung, bpm: whole(s?.bpm, 30, 300, 120), keyscale: key, meter: '4', language: sung && LANGS.includes(s?.language) ? s.language : 'unknown', seconds, sections: (Array.isArray(s?.sections) ? s.sections : []).slice(0, 60).map((x) => ({ label: text(x?.label, 30), start: num(x?.start, 0, 600, 0), seconds: num(x?.seconds, 0, 600, 0), bars: whole(x?.bars, 1, 400, 4) })) };
   };
-  const tone = (s) => ({ bpm: num(s?.bpm, 30, 300, 120), key: whole(s?.key, 0, 11, 0), mode: /^[a-z]{3,20}$/i.test(s?.mode ?? '') ? s.mode : 'aeolian', first: num(s?.first, 0, 30, 0) });
+  const tone = (s) => ({ bpm: num(s?.bpm, 30, 300, 120), key: whole(s?.key, 0, 11, 0), mode: /^[a-z]{3,20}$/i.test(s?.mode ?? '') ? s.mode : 'aeolian', first: num(s?.first, -1, 30, 0) });
 
   const orders = {
     async song(p) {
