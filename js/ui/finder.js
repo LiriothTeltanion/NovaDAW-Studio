@@ -94,6 +94,7 @@ export const PLACES = [
     ['Calidad de los instrumentos grabados', 'Opciones › Audio y calidad', 'estudio sin perdida ligera memoria', (a) => a.run.settings('audio')],
     ['Subir samples', 'Explorador › Samples', 'subir sample muestra audio wav mp3 carpeta loop bucle golpe', (a) => a.run.samples()],
     ['Temas, colores y fondos', 'Opciones › Aspecto', 'aspecto imagen cristal oscuro claro tamaño', (a) => a.run.settings()],
+    ['Batería completa: piezas y micrófonos', 'Sonidos › Batería completa', 'bateria drums kit caja bombo micros microfonos ritmos', (a) => a.run.drums()],
     ['Canción de demostración', 'Archivo o Ayuda', 'demo ejemplo donde termina la noche orquesta guitarras escuchar', (a) => a.run.demo()],
     ['Atajos de teclado', 'Opciones › Teclado', 'teclas shortcuts', (a) => a.run.help()],
     ['Guía de diez minutos', 'Carpeta › Guía', 'ayuda empezar tutorial', (a) => a.run.guide()],

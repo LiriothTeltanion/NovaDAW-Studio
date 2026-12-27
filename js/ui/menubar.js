@@ -21,7 +21,7 @@ const MENUS = [
   ]],
   ['Sonidos', [
     ['Explorador: instrumentos y samples', 'search', 'explorer'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], ['Mis VST instalados', 'keys', 'vst'], '-',
-    ['Instrumento de la pista', 'gear', 'dock4'], ['Mi teclado Arturia', 'keyboard', 'dock8'],
+    ['Batería completa', 'grid', 'drums'], ['Instrumento de la pista', 'gear', 'dock4'], ['Mi teclado Arturia', 'keyboard', 'dock8'],
   ]],
   ['Generar', [['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
   ['Ver', [

@@ -703,6 +703,11 @@ const run = {
   demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
   importMidi: () => pickMidi(app),
   vst: () => vstGallery(app),
+  drums: () => {
+    const t = [trackOf(project, sel.track), ...project.tracks].find((x) => x?.type === 'drum');
+    if (t) panels.windows.show(t.id);
+    else status('Esta canción no tiene batería. Añade una pista de bombo o caja y vuelve a abrirla.', 'warn');
+  },
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);

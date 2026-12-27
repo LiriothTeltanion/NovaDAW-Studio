@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/icon-192.png" width="78" alt="Nova DAW icon with a cyan, violet and pink waveform"></p>
 
-<h1 align="center">Nova DAW · Studio 0.4.0</h1>
+<h1 align="center">Nova DAW · Studio 0.5.0</h1>
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
 A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
@@ -28,6 +28,20 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Instrument presets and sound controls](docs/screens/sound.jpg)](docs/screens/sound.jpg) | [![Mixer channels and master level](docs/screens/mixer.jpg)](docs/screens/mixer.jpg) |
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
+
+### New in 0.5.0
+
+| Play the drums on the picture | Place recorded players on a stage |
+| --- | --- |
+| [![Maple drum kit in a wooden studio with movable overhead, close and room microphones, and tuning, mix and microphone knobs](docs/screens/drums.jpg)](docs/screens/drums.jpg) | [![Six violins on an opera stage with four articulations, a response curve and a keyboard coloured by recorded note](docs/screens/stage.jpg)](docs/screens/stage.jpg) |
+| Strike a piece, tune it, choose another recording or drag a microphone closer. 17 kits and 40 grooves. | Drag the player to change pan, distance and tone. Choose how it is played and press its pedals. |
+| **Patch six operators** | **Mix four sounds in orbit** |
+| [![Six brass portholes showing live waveforms joined by light beams around the algorithm](docs/screens/operator.jpg)](docs/screens/operator.jpg) | [![Four planets orbiting a live waveform above an aurora](docs/screens/horizon.jpg)](docs/screens/horizon.jpg) |
+| Drag inside a porthole for level and ratio. Pull a cable from its ring to connect two operators. | Drag inside the rings to blend four layers. |
+
+Every built-in instrument has a window like these. The studio also brings 47 recorded instruments ([sources and licences](docs/LIBRERIAS.md)), your own samples and SFZ libraries, FL Studio and Cubase project import, and [«Donde termina la noche»](docs/screens/song-05.jpg), an original demonstration song you can take apart. On Windows, the local edition can play the VST3 plugins installed on that computer.
+
+[Options](docs/screens/options.jpg) · [Start gallery](docs/screens/start-05.jpg) · [Neón](docs/screens/neon.jpg) · [Válvula](docs/screens/valve.jpg)
 
 ### New in 0.4.0
 

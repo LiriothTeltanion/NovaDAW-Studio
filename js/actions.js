@@ -41,6 +41,7 @@ export const ACTIONS = [
   ['inspector', 'Mostrar u ocultar el inspector', 'I', 'Paneles'],
   ['explorer', 'Mostrar u ocultar el explorador de sonidos', 'B', 'Paneles'],
   ['instrument', 'Abrir la ventana del instrumento', 'Enter', 'Pistas'],
+  ['drums', 'Abrir la batería completa', '', 'Pistas'],
   ['octaveDown', 'Teclado: octava abajo', 'Z', 'Teclado de notas'],
   ['octaveUp', 'Teclado: octava arriba', 'X', 'Teclado de notas'],
   ['start', 'Empezar: estilos y mis canciones', 'Ctrl+O', 'Canción'],
