@@ -8,12 +8,16 @@ import { detailOf, stepSounds } from '../stepdetail.js';
 import { stepSeconds } from '../util.js';
 import { frozenAt, heardAs, isFrozen } from '../frozen.js';
 import { buildGraph, buildMaster } from './engine.js';
-import { playClick, playDrum, playSynthNote } from './instruments.js';
+import { inTempo, playClick, playDrum, playSynthNote } from './instruments.js';
+import { prepareOperador } from './operador.js';
+import { usesOperators } from '../horizonte.js';
 import { duckedByHit, duckHeld } from '../duck.js';
 import { audible, groupsOf, isGroup, renderUnits, stemUnits } from '../groups.js';
 import { playRegion } from './region.js';
 import { prepareWarps } from './stretcher.js';
 import { prepareLibrary } from '../library/bank.js';
+import { bounceSong, rangeSeconds, trimRender } from '../bounce.js';
+import { playPlugins, pluginTurns, preparePlugins, setDryRenderer } from '../vst/playback.js';
 
 const LOOKAHEAD = 0.12;
 const TICK_MS = 25;
@@ -135,7 +139,8 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
   for (const { track: t, pattern, local, left } of spans) {
     if (!t) continue;
     const index = p.tracks.indexOf(t);
-    const plays = !only || only.has(t.id);
+    const prepared = pluginTurns(p, t, mode); // its audio comes from a plugin
+    const plays = !prepared && (!only || only.has(t.id));
     if (t.type === 'drum') {
       const shift = detailOf(pattern, t.id, local)?.shift ?? 0;
       // An early hit was already scheduled together with the step before it.
@@ -144,7 +149,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     }
     const notes = plays && pattern.notes[t.id];
     if (!notes) continue;
-    const synth = overrides[t.id] ? { ...t.synth, ...overrides[t.id] } : t.synth;
+    const synth = inTempo(overrides[t.id] ? { ...t.synth, ...overrides[t.id] } : t.synth, p.bpm);
     const gate = synth.engine === 'vocal' ? 1 : 0.95;
     notes.forEach((n, i) => {
       const into = n.step - local;
@@ -165,11 +170,13 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     }
   }
 
+  playPlugins(ctx, graph, { project: p, mode, step, time: grid, sps, chase, only, skip, onRegion });
   if (mode !== 'song' || !buffers) return;
   for (const c of p.clips) {
     if (!c.takes || c.mute || c.track === skip || (only && !only.has(c.track))) continue;
     if (!(c.start === step || (chase && step > c.start && step < c.start + c.length))) continue;
-    if (frozen(p.tracks.find((t) => t.id === c.track), c.start)) continue;
+    const owner = p.tracks.find((t) => t.id === c.track);
+    if (frozen(owner, c.start) || (owner && pluginTurns(p, owner, mode))) continue;
     // Regions follow the grid, not the swing: a voice take must not be pushed late.
     const voice = playRegion(ctx, p, c, buffers, time - swingOffset(step, p.swing, sps), sps, graph.input(c.track), (step - c.start) * sps);
     if (voice) onRegion?.(voice);
@@ -293,9 +300,10 @@ export class Transport {
 }
 
 /** Render a set of tracks without the master section. */
-function renderPart(p, { mode, from, to, buffers, sampleRate, frames, only, onBar, chase = from > 0 }) {
+async function renderPart(p, { mode, from, to, buffers, sampleRate, frames, only, onBar, chase = from > 0 }) {
   const sps = stepSeconds(p.bpm);
   const ctx = new OfflineAudioContext(2, frames, sampleRate);
+  if (p.tracks.some((t) => (!only || only.has(t.id)) && usesOperators(t.synth))) await prepareOperador(ctx);
   const graph = buildGraph(ctx, p, { raw: true });
   const automated = new Set();
   const bar = (start) => {
@@ -321,7 +329,7 @@ const LEAD = 0.02;
 
 /** Tracks that make a sound, split into sets of similar cost for parallel rendering. The tracks of one mixer group stay together. */
 function renderGroups(p, count, mode) {
-  const cost = (t) => (t.type === 'synth' ? { vocal: 6, guitar: 3, pluck: 2, sampler: 1 }[t.synth.engine] ?? 1 + t.synth.unison : 1) + (t.fx.amp > 0 ? 3 : 0);
+  const cost = (t) => (t.type === 'synth' ? { vocal: 6, guitar: 3, pluck: 2, sampler: 1, operador: 5, horizonte: 16 }[t.synth.engine] ?? 1 + t.synth.unison : 1) + (t.fx.amp > 0 ? 3 : 0);
   const heard = renderUnits(p, p.tracks.filter((t) => audible(p, t) && (mode !== 'song' || !isFrozen(p, t)))).map((u) => ({ ids: u.tracks.map((t) => t.id), cost: u.tracks.reduce((sum, t) => sum + cost(t), 0) })).sort((a, b) => b.cost - a.cost);
   const groups = Array.from({ length: Math.max(1, Math.min(count, heard.length)) }, () => ({ ids: new Set(), cost: 0 }));
   for (const unit of heard) {
@@ -349,7 +357,7 @@ function renderRange(p, { mode = 'song', range = null, sampleRate = 48000, tail 
  */
 export async function renderProject(p, { buffers = null, onProgress, ...options } = {}) {
   const r = renderRange(p, options);
-  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
+  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p), preparePlugins(p, { mode: r.mode, buffers, strict: true })]);
   const groups = renderGroups(p, GROUPS, r.mode);
   const total = groups.length * Math.ceil((r.to - r.from) / STEPS_PER_BAR);
   let done = 0;
@@ -403,6 +411,7 @@ export async function renderStems(p, { buffers = null, onProgress, ...options } 
   await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
   const open = structuredClone(p);
   for (const t of [...open.tracks, ...groupsOf(open)]) Object.assign(t.mixer, { mute: false, solo: false });
+  await preparePlugins(open, { mode: r.mode, buffers, strict: true });
   const stems = stemUnits(open, open.tracks.filter((t) => !isFrozen(open, t) && open.clips.some((c) => c.track === t.id && !c.mute) || r.mode === 'pattern'));
   const out = new Array(stems.length);
   let next = 0;
@@ -419,10 +428,21 @@ export async function renderStems(p, { buffers = null, onProgress, ...options } 
 }
 
 /** One track before the master section, only what starts inside the range, with room for its tail. */
-export async function renderTrack(p, id, { buffers = null, range = null, tail = 8, onProgress } = {}) {
-  const r = renderRange(p, { range, tail });
-  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
+export async function renderTrack(p, id, { buffers = null, range = null, tail = 8, mode = 'song', onProgress } = {}) {
+  const r = renderRange(p, { mode, range, tail });
+  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p), preparePlugins(p, { mode, buffers, strict: true, only: new Set([id]) })]);
   const bars = Math.ceil((r.to - r.from) / STEPS_PER_BAR);
   let done = 0;
   return renderPart(p, { ...r, buffers, only: new Set([id]), chase: false, onBar: () => onProgress?.(++done / bars) });
 }
+
+/** What a track sends to its plugin effects: its sound before its own channel, from the first step. */
+setDryRenderer(async (p, id, { buffers, tail, mode }) => {
+  const q = bounceSong(p, id, { effects: false });
+  const t = q.tracks.find((x) => x.id === id);
+  const { frozen } = p.tracks.find((x) => x.id === id);
+  if (frozen) t.frozen = { ...frozen };
+  const audio = await renderTrack(q, id, { buffers, tail, mode });
+  const seconds = mode === 'song' ? rangeSeconds(p) : patternSteps(p.patterns[p.currentPattern]) * stepSeconds(p.bpm);
+  return trimRender([audio.getChannelData(0), audio.getChannelData(1)], audio.sampleRate, seconds);
+});

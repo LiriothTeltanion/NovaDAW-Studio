@@ -5,6 +5,7 @@ import { trackLook } from '../../tracks.js';
 import { applySound, soundName, soundOptions } from '../../soundlab.js';
 import { el, iconButton, redraw, select } from '../controls.js';
 import { trackArt } from '../icons.js';
+import { looseName } from '../vst.js';
 
 const WAVE = 1024;
 /** How each kind of instrument draws its window: id → { title, width, height, color, build(ctx) → { render?, frame? } }. */
@@ -66,7 +67,7 @@ export function pluginWindows(app, faceOf) {
   function header(w) {
     const t = trackOf(app.project, w.track);
     const look = trackLook(t);
-    const list = t.type === 'synth' && t.synth.engine !== 'vocal' && t.synth.engine !== 'sampler' ? soundOptions(app.ui, 'Ajustado a mano') : null;
+    const list = t.type === 'synth' && t.synth.engine !== 'vocal' && t.synth.engine !== 'sampler' ? soundOptions(app.ui, looseName(t)) : null;
     const pick = (preset) => { app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), preset, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.8); };
     const art = trackArt(look.icon, 24);
     return [el('span', 'plugin-id', art, el('b', '', t.name), el('small', 'muted', w.face.title ?? w.def.title)),
@@ -98,7 +99,8 @@ export function pluginWindows(app, faceOf) {
     box.append(node);
     open.set(id, w);
     const n = open.size - 1;
-    place(w, (was?.x ?? (innerWidth - def.width) / 2) + 26 * n, (was?.y ?? Math.max(50, (innerHeight - def.height) / 2.4)) + 26 * n);
+    // A place remembered on a larger screen must not leave the window half outside.
+    place(w, Math.min(was?.x ?? innerWidth, (was ? innerWidth - node.offsetWidth - 4 : (innerWidth - node.offsetWidth) / 2)) + 26 * n, (was?.y ?? Math.max(50, (innerHeight - def.height) / 2.4)) + 26 * n);
     const get = () => trackOf(app.project, id);
     w.face = def.build({
       app, body, node, state: w.state, track: get,

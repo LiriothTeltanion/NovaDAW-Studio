@@ -1,5 +1,6 @@
 // Every command of the app with its default shortcut. Letters A–P of the two middle rows play notes,
 // so shortcuts stay away from them. Combos use physical keys: they work with a Hebrew layout too.
+import { LOCAL_SERVER } from './runtime.js';
 
 export const ACTIONS = [
   ['play', 'Reproducir o parar', 'Space', 'Transporte'],
@@ -40,6 +41,7 @@ export const ACTIONS = [
   ['inspector', 'Mostrar u ocultar el inspector', 'I', 'Paneles'],
   ['explorer', 'Mostrar u ocultar el explorador de sonidos', 'B', 'Paneles'],
   ['instrument', 'Abrir la ventana del instrumento', 'Enter', 'Pistas'],
+  ['drums', 'Abrir la batería completa', '', 'Pistas'],
   ['octaveDown', 'Teclado: octava abajo', 'Z', 'Teclado de notas'],
   ['octaveUp', 'Teclado: octava arriba', 'X', 'Teclado de notas'],
   ['start', 'Empezar: estilos y mis canciones', 'Ctrl+O', 'Canción'],
@@ -51,14 +53,17 @@ export const ACTIONS = [
   ['ownLibrary', 'Traer mis sonidos (SFZ o carpeta de grabaciones)', '', 'Canción'],
   ['samples', 'Subir y ver mis samples', '', 'Canción'],
   ['hum', 'Pasar un tarareo a notas', '', 'Canción'],
+  ['humSong', 'Tararear y crear música', '', 'Canción'],
   ['versions', 'Versiones guardadas', '', 'Canción'],
   ['palette', 'Dónde está todo: buscar una opción', 'Ctrl+K', 'Canción'],
   ['settings', 'Opciones', 'Comma', 'Canción'],
   ['help', 'Atajos de teclado', 'F1', 'Canción'],
   ['manual', 'Manual y glosario', 'F2', 'Canción'],
   ['news', 'Novedades', '', 'Canción'],
+  ...(LOCAL_SERVER ? [['vst', 'Mis VST: instrumentos y efectos instalados', '', 'Canción']] : []),
   ['guide', 'Guía de diez minutos', '', 'Canción'],
   ['feedback', 'Tu opinión', '', 'Canción'],
+  ['demo', 'Abrir la canción de demostración', '', 'Canción'],
 ].map(([id, name, combo, group]) => ({ id, name, combo, group }));
 
 const NAMES = { Space: 'Espacio', Home: 'Inicio', End: 'Fin', Delete: 'Supr', Equal: '+', Minus: '−', Comma: ',', Period: '.', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Intro', Escape: 'Esc', Backquote: 'º' };

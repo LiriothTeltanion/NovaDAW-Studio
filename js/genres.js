@@ -1,6 +1,7 @@
 // Genre and subgenre templates, synth presets and the pattern generator.
 import { LIBRARY_PRESETS } from './library/presets.js';
-import { bookFromText, cloneProject, createEmptyProject, defaultSynth, emptyPattern, ensureTrack, layoutSong, lyricText, makeTrack, MAX_STEPS, normalizeProject, STEPS_PER_BAR } from './project.js';
+import { bookFromText, cloneProject, createEmptyProject, defaultSynth, emptyPattern, ensureTrack, layoutSong, lyricText, makeTrack, MAX_STEPS, normalizeLayerSound, normalizeProject, STEPS_PER_BAR } from './project.js';
+import { normalizeHz } from './horizonte.js';
 import { dropDetail } from './stepdetail.js';
 import { degreePitch, MODES, triad } from './theory.js';
 import { rngFrom } from './rand.js';
@@ -44,7 +45,11 @@ export const SYNTH_PRESETS = {
 };
 
 for (const [id, cat] of Object.entries(CLASSIC_CATS)) SYNTH_PRESETS[id].cat = cat;
-for (const [id, preset] of Object.entries(NOVA_PRESETS)) SYNTH_PRESETS[id] = { ...preset, synth: { ...preset.synth, level: NOVA_LEVELS[id] ?? 1 } };
+for (const [id, preset] of Object.entries(NOVA_PRESETS)) {
+  const synth = { ...preset.synth, level: NOVA_LEVELS[id] ?? 1 };
+  if (synth.hz) synth.hz = normalizeHz(synth.hz, normalizeLayerSound);
+  SYNTH_PRESETS[id] = { ...preset, synth };
+}
 
 Object.assign(SYNTH_PRESETS, LIBRARY_PRESETS);
 
@@ -78,7 +83,7 @@ const DRUM_MODEL_BY_GENRE = { metal: 'metal', trap: 'trap', hiphop: 'trap', synt
 
 export function applyPreset(synth, presetId) {
   const preset = SYNTH_PRESETS[presetId];
-  return preset ? { ...defaultSynth(), ...engineDefaults(preset.synth.engine), ...preset.synth, octave: synth?.octave ?? 0 } : synth;
+  return preset ? { ...defaultSynth(), ...engineDefaults(preset.synth.engine), ...structuredClone(preset.synth), octave: synth?.octave ?? 0 } : synth;
 }
 
 // ---------- genres ----------

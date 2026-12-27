@@ -1,0 +1,78 @@
+/* Installed VST3 plugins: gallery, panel of one track and their pictures. */
+
+.vst-art { position: relative; pointer-events: none; display: grid; place-items: center; overflow: hidden; border-radius: 10px; color: #fff;
+  background: radial-gradient(circle at 78% 18%, color-mix(in oklab, var(--c) 70%, transparent), transparent 58%), linear-gradient(150deg, #14102a, color-mix(in oklab, var(--c) 34%, #100d20)); }
+.vst-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vst-letters { font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 10px rgb(0 0 0 / .5); }
+.vst-art.card { aspect-ratio: 16 / 10; border-radius: 0; }
+.vst-art.card .vst-letters { font-size: 2.6rem; }
+.vst-art.card img { object-fit: contain; background: #0c0a18; }
+.vst-art.chip { flex: none; width: 58px; height: 38px; border-radius: 7px; font-size: .85em; }
+.vst-shooting { position: absolute; inset: auto 8px 8px; padding: 3px 9px; border-radius: 999px; background: rgb(8 6 20 / .78); font-size: .86em; justify-self: center; }
+
+.dialog.vst-dialog { width: min(1240px, calc(100vw - 32px)); height: min(900px, calc(100vh - 32px)); }
+.vst-dialog .dialog-body { flex: 1; min-height: 0; }
+.dialog-body > .vst-gallery { display: flex; flex-direction: column; gap: 12px; }
+.vst-top, .vst-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vst-summary { margin-right: auto; font-weight: 600; }
+.vst-filters input[type="search"] { flex: 1 1 220px; min-height: var(--ctl); }
+.vst-pictures { display: flex; max-width: none; align-items: center; gap: 6px; }
+.vst-link { padding: 2px 4px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vst-link:disabled { opacity: .5; cursor: default; }
+.vst-folders { display: grid; gap: 6px; justify-items: start; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised); }
+.vst-folder { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.vst-folder code { overflow-wrap: anywhere; }
+
+.vst-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 14px; }
+.vst-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c, var(--edge)) 34%, var(--edge)); border-top-color: color-mix(in srgb, var(--c, #fff) 55%, var(--edge-top)); border-radius: 14px; background: color-mix(in srgb, var(--surface) 62%, transparent); box-shadow: 0 6px 20px rgb(0 0 0 / .22); }
+.vst-card:hover { border-color: color-mix(in srgb, var(--c, #fff) 70%, var(--edge)); }
+.vst-card-text { flex: 1; display: grid; align-content: start; gap: 5px; padding: 10px 12px 12px; }
+.vst-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vst-card h3 { font-size: 1.08em; overflow-wrap: anywhere; }
+.vst-maker { color: color-mix(in oklab, var(--c), var(--text) 45%); font-size: .93em; }
+.vst-heart { flex: none; background: none; }
+.vst-heart[aria-pressed="true"] { color: #ff7ab8; }
+.vst-heart[aria-pressed="true"] .icon { color: inherit; fill: currentColor; }
+.vst-status { font-size: .93em; }
+.vst-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--dot, var(--accent)); }
+.vst-status[data-kind="good"] { --dot: var(--good); }
+.vst-status[data-kind="warn"] { --dot: var(--warn); }
+.vst-status[data-kind="bad"] { --dot: var(--bad); }
+.vst-detail { color: var(--muted); font-size: .88em; overflow-wrap: anywhere; }
+.vst-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+.vst-actions .btn { max-width: 100%; }
+
+.vst-tile { --c: #ff5fa8; }
+.vst-head .vst-art.wide { position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+.vst-head .vst-art.wide .vst-letters { display: none; }
+.vst-head .vst-art.wide img { object-position: 60% 30%; opacity: .55; }
+.vst-head .vst-art.wide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 6 20 / .94) 30%, rgb(8 6 20 / .66)); }
+.vst-octave { display: flex; align-items: center; gap: 6px; color: #f4f2fc; white-space: nowrap; }
+.vst-state { padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / .12); }
+.vst-state[data-kind="working"]::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: vst-turn 1s linear infinite; }
+.vst-state[data-kind="missing"] { color: var(--warn); }
+.vst-state[data-kind="error"] { color: var(--bad); }
+@keyframes vst-turn { to { transform: rotate(1turn); } }
+
+.vst-chain { display: grid; gap: 7px; justify-items: start; min-width: min(420px, 100%); }
+.vst-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 5px 7px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raised); }
+.vst-fx.off { opacity: .62; }
+.vst-fx-name { display: grid; margin-right: auto; }
+.vst-fx-name small { color: var(--muted); }
+.vst-pending { flex-basis: 100%; color: var(--warn); }
+
+.plugin-body:has(.plugin-installed) { display: block; }
+.plugin-installed { display: grid; gap: 12px; padding: 12px; }
+.vst-art.front { width: 100%; aspect-ratio: 16 / 9; }
+.vst-art.front img { object-fit: contain; background: #0c0a18; }
+.vst-art.front .vst-letters { font-size: 3.4rem; }
+
+@media (prefers-reduced-transparency: reduce) { .vst-card { background: var(--surface); } }
+@media (prefers-reduced-motion: reduce) { .vst-state[data-kind="working"]::before { animation: none; } }
+@media (max-width: 700px) { .vst-cards { grid-template-columns: 1fr; } }
+.vst-head .btn.accent, .plugin-installed .btn.accent { background: var(--accent); color: var(--on-accent); }
+.vst-head .btn.accent:hover, .plugin-installed .btn.accent:hover { background: color-mix(in oklab, var(--accent), white 18%); }
+.vst-elsewhere { display: grid; align-content: end; gap: 10px; min-height: min(46vh, 420px); padding: 26px; border-radius: 16px; border: 1px solid var(--edge); color: #fff;
+  background: linear-gradient(0deg, rgb(8 8 20 / .9) 10%, rgb(8 8 20 / .15) 75%), var(--img) center / cover; }
+.vst-elsewhere h3 { font-size: 22px; margin: 0; }
+.vst-elsewhere p { margin: 0; max-width: 60ch; }
