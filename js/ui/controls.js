@@ -27,6 +27,39 @@ function finishSoon() {
   idle = setTimeout(finish, 500);
 }
 
+/**
+ * Drag on a graph with the same undo rules as a knob: one step per gesture.
+ * `onMove` receives the pointer event, also for the press itself.
+ */
+export function draggable(node, label, onMove) {
+  node.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    node.focus({ preventScroll: true });
+    node.setPointerCapture(e.pointerId);
+    let moved = false;
+    const move = (m) => {
+      if (!moved && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 3) return;
+      moved = true;
+      begin(label);
+      onMove(m, e);
+    };
+    node.addEventListener('pointermove', move);
+    node.addEventListener('lostpointercapture', () => {
+      node.removeEventListener('pointermove', move);
+      node.dataset.moved = moved ? '1' : '';
+      finish();
+    }, { once: true });
+  });
+}
+/** One change made with the keyboard; quick repeats join into a single undo step. */
+export function nudge(label, change) {
+  begin(label);
+  change();
+  finishSoon();
+}
+
 export function el(tag, className, ...children) {
   const node = document.createElement(tag);
   if (className) node.className = className;
