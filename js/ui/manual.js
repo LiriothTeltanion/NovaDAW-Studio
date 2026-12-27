@@ -58,7 +58,7 @@ function stepsCard(app, page, section) {
   const steps = section.steps ?? page.item.steps ?? [];
   card = el('section', 'manual-card glass',
     el('header', '', icon('route', 18), el('b', '', section.t ?? page.title), iconButton('close', 'Cerrar los pasos', () => { card.remove(); card = null; }, { key: 'manual-card-close' })),
-    steps.length ? el('ol', '', ...steps.map((s) => el('li', '', ...inline(parse(s))))) : el('p', 'muted', 'Este es el sitio.'),
+    steps.length ? el('ol', '', ...steps.map((s) => el('li', '', ...inline(parse(s), (id) => app.run.manual(id))))) : el('p', 'muted', 'Este es el sitio.'),
     button('Volver al manual', () => { const mine = card; card = null; mine.remove(); app.run.manual(page.id); }, { className: 'btn small accent', icon: 'left', key: 'manual-back' }));
   card.setAttribute('aria-label', 'Pasos del manual');
   card.setAttribute('popover', 'manual');
@@ -75,10 +75,10 @@ function stepsCard(app, page, section) {
 // ---------- text ----------
 
 let read = null; // reader of the open window: where a link takes you
-const inline = (pieces) => pieces.map((x) => {
+const inline = (pieces, follow = (id) => read?.(id)) => pieces.map((x) => {
   if (x.t === 'b') return el('b', '', x.v);
   if (x.t === 'k') return el('kbd', '', x.v);
-  if (x.t === 'a') return button(x.v ?? titleOf(x.id), () => (read ? read(x.id) : null), { className: 'man-link' });
+  if (x.t === 'a') return button(x.v ?? titleOf(x.id), () => follow(x.id), { className: 'man-link' });
   return document.createTextNode(x.v);
 });
 
@@ -104,6 +104,7 @@ function picture(id) {
     return d;
   });
   const frame = el('div', 'man-shot', el('div', 'man-shot-in', img, ...dots));
+  frame.style.setProperty('--wide', `${Math.round(marks.w / 1.125)}px`); // never larger than on the screen it was taken from
   const figure = el('figure', 'man-figure', frame, el('figcaption', '', names.length ? el('ol', 'man-names', ...items) : el('p', '', alt)));
   if (marks.w > 760) {
     const zoom = iconButton('search', 'Ampliar la imagen', () => { const on = figure.classList.toggle('big'); zoom.setAttribute('aria-pressed', String(on)); }, { className: 'icon man-zoom' });

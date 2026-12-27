@@ -46,6 +46,15 @@ const ui = async (patch) => { await page.evaluate((p) => window.__novaDaw.app.se
 const dock = (dockTab, more = {}) => ui({ dockTab, dockOpen: true, ...more });
 /** Choose the track that passes the test written as text: `t.kind === 'keys'`. */
 const pick = async (test) => { await page.evaluate((x) => { const { app } = window.__novaDaw; const t = app.project.tracks.find(new Function('t', `return ${x}`)); if (!t) throw new Error(`No track: ${x}`); app.selectTrack(t.id); }, test); await wait(250); };
+/** Scroll the piano roll until the notes of the track are in the middle. */
+const notesInSight = () => page.evaluate(() => {
+  const canvas = document.querySelector('.roll-canvas');
+  let box = canvas.parentElement;
+  while (box && box.scrollHeight <= box.clientHeight + 4) box = box.parentElement;
+  const { app } = window.__novaDaw; // the roll goes from key 108 down to 21
+  const notes = Object.values(app.project.patterns).flatMap((x) => x.notes?.[app.sel.track] ?? []).map((n) => n.pitch).sort((a, b) => a - b);
+  if (box && notes.length) box.scrollTop = ((108 - notes[notes.length >> 1]) / 88) * box.scrollHeight - box.clientHeight / 2 + 40;
+});
 const SYNTH = "t.type === 'synth' && t.kind !== 'voice'";
 const TIDY = { theme: 'noche', explorer: false, inspector: true, dockTab: 'channels', dockOpen: true, dockHeight: 330, noteStrip: false, curveLanes: false, chordLane: false, tool: 'select' };
 async function reset() {
@@ -136,12 +145,12 @@ const add = (id, make, crop = FULL, marks = [], more = {}) => { scenes[id] = { m
 add('estilos', async () => { await run('start'); }, DIALOG, ['.start > .segmented', '.style-filter input, .start input[type="search"], .start input[type="text"]', key('tpl:synthwave'), key('tpl-listen'), key('tpl-go')]);
 add('ideas', async () => { await run('ideas'); }, DIALOG, ['.start textarea, .start .ideas input, .idea-ask input', '.start .btn.accent']);
 add('pantalla-canciones', () => ui({ dockOpen: false }), '#timeline', ['[data-key^="mute:"]', '[data-key^="solo:"]', ['.clip', 'c']]);
-add('pantalla', () => ui({ explorer: true }), FULL, ['#menubar', TOP, '#inspector', ['.tl-grid', 'c'], '#explorer', DOCK]);
+add('pantalla', () => ui({ explorer: true }), FULL, ['#menubar', [TOP, 'l'], ['#inspector', 'l'], ['.clip >> nth=8', 'c'], ['#explorer', 'l'], [DOCK, 'l']]);
 add('donde-opciones', async () => { await ui({ dockOpen: false }); }, { h: 150 }, [[key('menu:Opciones'), 'b'], [key('settings'), 'b']]);
 add('opciones-aspecto', () => run('settings', 'look'), DIALOG, ['dialog input', 'dialog nav, .opt-nav, [role="tablist"]', '.theme-card, .themes button, [data-key^="theme:"]', '.dialog-head button']);
-add('opciones-paneles', async () => { await run('settings', 'look'); await click(key('page:layout')); }, DIALOG, ['.options-main .opt', '.options-main input[type="text"]']);
+add('opciones-paneles', async () => { await run('settings', 'look'); await click(key('page:layout')); }, DIALOG, ['.options-main button[data-key^="space"], .options-main .opt button', '.options-main input[type="text"]']);
 add('menu', () => click(key('menu:Archivo')), { w: 1280, h: 470 }, [key('menu:Archivo'), '.menu button, [role="menuitem"]', '.menu kbd, .menu small', key('space:componer')]);
-add('transporte', () => ui({}), TOP, ['to-start', 'play', 'record', 'moves', 'loop', 'metronome', 'tempo', 'key', 'path', 'undo'].map((k) => [key(k), 'b']));
+add('transporte', () => ui({}), { x: 250, y: 40, w: 880, h: 78 }, ['to-start', 'play', 'record', 'moves', 'loop', 'metronome', 'tempo', 'key', 'path', 'undo'].map((k) => [key(k), 'b']));
 add('tempo', () => click(key('tempo')), POP, ['.text', '.btn', 'input[type="range"]']);
 add('tonalidad', () => click(key('key')), POP, ['select >> nth=0', 'select >> nth=1', '.btn.accent']);
 add('ruta', () => click(key('path')), { x: 760, h: 560, w: 680 }, [[key('path'), 'b'], '.path-step:not(.done)']);
@@ -150,18 +159,39 @@ add('clip-menu', async () => { await ui({ dockOpen: false }); await page.locator
 add('acordes', async () => { await ui({ chordLane: true, dockOpen: false }); await click(key('chord-suggest')); await click(key('prog-go')); await wait(500); }, '#timeline', [['.chord-lane > *', 'c'], key('chord-add'), key('chord-melody'), key('chord-suggest')], { h: 330 });
 add('sugerir', async () => { await ui({ chordLane: true }); await click(key('chord-suggest')); }, DIALOG, ['.chord-option', key('prog-go')]);
 add('armonizar', async () => { await ui({ chordLane: true }); await click(key('chord-melody')); }, DIALOG, ['[data-key^="mel:"]', key('mel-hear'), key('mel-go')]);
-add('canales', () => dock('channels'), DOCK, ['[data-key^="pat:"]', '.step.on, .step[aria-pressed="true"]', '[data-key^="fill:"]', '[data-key^="open:"]']);
-add('canales-detalle', async () => { await pick("t.kind === 'hat'"); await dock('channels', { dockHeight: 470 }); }, DOCK, ['[data-key^="lane-tab:"]', ['[data-key="lane:2"]', 'c']]);
+add('canales', () => dock('channels'), DOCK, ['[data-key^="pat:"]', key('step:snare:12'), '[data-key^="fill:"]', '[data-key^="open:"]']);
+add('canales-detalle', async () => { await pick("t.kind === 'hat'"); await dock('channels', { dockHeight: 470 }); await page.evaluate(() => document.querySelector('[data-key^="lane-tab:"]')?.scrollIntoView({ block: 'center' })); await wait(200); }, DOCK, ['[data-key^="lane-tab:"]', ['[data-key^="lane:"] >> nth=2', 'c']]);
 add('piano-roll', async () => { await pick("t.kind === 'lead' || t.kind === 'keys'"); await dock('roll'); }, DOCK, [key('roll-snap'), key('roll-chord'), key('roll-lock'), key('roll-ghost'), key('roll-tools'), ['canvas', 'c']]);
-add('caracter', async () => { await pick("t.kind === 'lead' || t.kind === 'keys'"); await dock('roll', { noteStrip: true, dockHeight: 470 }); await page.locator('.roll-canvas').focus(); await page.keyboard.press('Control+a'); await wait(300); }, DOCK, [key('roll-strip'), '[data-key^="note:"]', key('note:hear'), key('note:plain')]);
-add('retocar', async () => { await pick("t.kind === 'lead' || t.kind === 'keys'"); await dock('roll'); await click(key('roll-tools')); await click('.menu button, [role="menuitem"]'); }, DOCK, ['[data-key^="np:"]', key('np-listen'), key('np-apply')]);
+add('caracter', async () => { await pick("t.kind === 'lead' || t.kind === 'keys'"); await dock('roll', { noteStrip: true, dockHeight: 470 }); await notesInSight(); await page.locator('.roll-canvas').focus(); await page.keyboard.press('Control+a'); await wait(300); }, DOCK, [key('roll-strip'), '[data-key^="note:"]', key('note:hear'), key('note:plain')]);
+add('retocar', async () => { await pick("t.kind === 'lead' || t.kind === 'keys'"); await dock('roll', { dockHeight: 420 }); await notesInSight(); await click(key('roll-tools')); await click('.menu button, [role="menuitem"]'); }, DOCK, ['[data-key^="np:"]', key('np-listen'), key('np-apply')]);
 add('letra', async () => { await dock('lyrics', { dockHeight: 420 }); await page.locator('.lyric-area').fill('La ciudad se apaga detrás del cristal\nLlueve sobre el tren que me lleva a casa\nTodo lo que dije te sonó tan mal\nY aquí sigo contando lo que nos pasa'); await wait(500); }, DOCK, ['.lyric-tab', '.gut', key('reading')]);
 add('automatizacion', async () => { await pick(SYNTH); await dock('auto', { dockHeight: 380 }); await click(key('shape:Colina')); }, DOCK, [key('auto-target'), '[data-key^="shape:"]', ['.auto-canvas', 'c']]);
 add('curvas', async () => { await page.evaluate(() => { const { app } = window.__novaDaw; app.selectTrack(app.project.tracks[0].id); }); await dock('auto'); await click(key('shape:Subida')); await click(key('auto-curve')); await ui({ curveLanes: true, dockOpen: false }); }, '#timeline', [['.curve-area, .curve-line', 'c'], key('curves')]);
 add('sonido', async () => { await pick(SYNTH); await dock('sound', { dockHeight: 440 }); }, DOCK, ['[data-key^="inst:"]', key('snd-invent'), '.macros', '.sound-main .group']);
 add('ventana', async () => { await plugin('prisma'); }, '.plugin-layer > *', ['[data-key^="plug-sound:"]', ['.plugin-view', 'c'], '.plugin-controls', '.plugin-keys', '.plugin-extra']);
+add('escenario', async () => { await plugin('sonoteca'); await click(key('hall-tab:tocar')); }, '.plugin-layer > *', [['.hall-photo', 'c'], '[data-key^="hall-tab:"]', '.hall-readout', '.hall-legend']);
+for (const id of ['operador', 'horizonte']) add(id, () => plugin(id), '.plugin-layer > *', id === 'operador'
+  ? [['[data-key="fm-lens:0"]', 'c'], ['[data-key="fm-lens:1"]', 'c'], key('fm-core'), '.plugin-controls', '[data-key^="fm-tab:"]', '[data-key^="fm-env:"]']
+  : ['[data-key="hz-planet:0"]', '[data-key="hz-point"]', '.plugin-controls', '.hz-rows', '.plugin-more, .plugin-extra']);
+const drumRoom = async (tab, recorded) => { await reset(); await run('drums'); if (recorded) { await click(key('kit-tab:baterias')); await click('.kit-card'); await wait(1500); } await click(key(`kit-tab:${tab}`)); await wait(700); };
+add('ventana-bateria', () => drumRoom('pieza'), '.plugin-layer > *', [['.kit-tag:has-text("Bombo")', 'c'], '.kit-tag.missing', '.kit-micbar', '.pad.missing', '[data-key^="kit-tab:"]', '.kit-tools .btn, .kit-foot .btn.accent']);
+add('baterias-enteras', () => drumRoom('baterias', true), '.plugin-layer > *', ['.kit-card >> nth=1', ['.mic', 'c'], '.kit-micbar .segmented']);
+add('ritmos-bateria', () => drumRoom('ritmos', true), '.plugin-layer > *', ['[data-key^="fam:"], .kit-panel .chip', '.groove-item', key('groove-hear'), key('groove-write')]);
+const humming = async (step) => {
+  await run('humSong');
+  if (!step) return;
+  // The window keeps the last tune while the page is open.
+  if (await page.locator(key('hs-file')).count()) await choose(() => click(`dialog label:has(${key('hs-file')}), dialog ${key('hs-file')}`), invented.sung(1));
+  else await click(key('hs-step-1'));
+  await page.locator(key('hs-next')).waitFor();
+  await wait(3500);
+  for (let i = 1; i < step; i++) { await click(key('hs-next')); await wait(1200); }
+};
+add('tararear', () => humming(0), DIALOG, [key('hs-step-0'), [key('hs-rec'), 'c'], '[data-key^="hs-kind-"], .hs-card button', '.hs-card .segmented', key('hs-file')]);
+add('tararear-notas', () => humming(1), DIALOG, [key('hs-bpm-tune'), key('hs-key'), key('hs-up'), key('hs-play-voz')]);
+add('tararear-banda', () => humming(3), DIALOG, ['[data-key^="hs-style-"]', '[data-key^="hs-har-"]', '[data-key^="hs-on-"]', key('hs-add')]);
 add('sonoteca', async () => { await pick(SYNTH); await dock('sound', { dockHeight: 440 }); await click(key('inst:sonoteca')); await click(key('sound:lib:violines')); await wait(900); }, DOCK, ['.sound-list .sound-item', '.arts button', '.macros']);
-add('bateria-sonido', async () => { await pick("t.type === 'drum'"); await dock('sound', { dockHeight: 440 }); }, DOCK, ['.recorded', '[data-key^="kit:"]', key('kit-all')]);
+add('bateria-sonido', async () => { await pick("t.type === 'drum'"); await dock('sound', { dockHeight: 560 }); await wait(1500); }, DOCK, ['.recorded', '[data-key^="kit:"]', key('kit-all')]);
 add('explorador', () => ui({ explorer: true, explorerTab: 'instruments', dockOpen: false }), '#explorer', [key('expt:instruments'), 'input', '.exp-item, [data-key^="exp:"]']);
 add('samples', async () => { await samples(); await run('samples'); }, DIALOG, [`label:has(${key('smp-add')}), ${key('smp-add')}`, 'dialog input[type="search"], dialog input[type="text"]', '.sample-main']);
 add('sample-editor', async () => { await samples(); await page.evaluate(async () => { const s = (await (await import('/js/samples.js')).listSamples()).find((x) => /Bucle/.test(x.name)); (await import('/js/ui/samples.js')).sampleEditor(window.__novaDaw.app, s); }); await wait(700); }, DIALOG, ['.sample-canvas', key('smp-sense'), key('smp-pads')]);
@@ -173,15 +203,15 @@ add('teclado', () => dock('midi', { dockHeight: 420 }), DOCK, [key('midi-panel-o
 add('generar', () => dock('generate', { dockHeight: 460 }), DOCK, [key('gen-style'), '[data-key^="gen:"]', key('gen-go'), key('gen-listen')]);
 add('tarareo', async () => { await voice(); await chooseVoice(); await run('hum'); await wait(2500); }, DIALOG, [key('hum-sound'), '[data-key^="seg:Ajuste al ritmo"]', key('hum-go')]);
 add('abrir-proyecto', async () => { await choose(() => run('importProject'), invented.flp()); }, DIALOG, ['[data-key^="pi-kind:"]', '.pi-foot .btn', '.pi-foot .btn.accent']);
-add('traer-midi', async () => { await choose(() => run('importMidi'), await inventedMidi()); }, DIALOG, ['.segmented', '.midi-art']);
+add('traer-midi', async () => { await choose(() => run('importMidi'), await inventedMidi()); }, DIALOG, ['dialog .segmented', '.midi-art']);
 add('mezclador', () => dock('mixer', { dockHeight: 470 }), DOCK, ['[data-key^="fader:"]', '[data-key^="eq-"]', '[data-key^="mm:"]', key('mix-groups'), '[data-key^="listen-"]', key('eq-master')]);
-add('ecualizador', async () => { await pick(SYNTH); await dock('mixer'); await page.evaluate(() => { const { app } = window.__novaDaw; document.querySelector(`[data-key="eq-${app.sel.track}"]`).click(); }); await wait(300); }, DIALOG, ['dialog svg, dialog canvas', '.mix-bands', key('full-comp'), key('duck-source')]);
+add('ecualizador', async () => { await pick(SYNTH); await dock('mixer'); await page.evaluate(() => { const { app } = window.__novaDaw; document.querySelector(`[data-key="eq-${app.sel.track}"]`).click(); }); await wait(300); }, DIALOG, [['.eq-plot', 'c'], '.mix-bands', key('full-comp'), key('duck-source')]);
 add('master', () => dock('mixer', { dockHeight: 470 }), '.strip.master, .strip:last-child', [key('fader:master'), key('limiter'), key('eq-master')]);
 add('exportar', () => run('export'), DIALOG, ['[data-key^="seg:Qué exportar"]', key('exp:wave'), key('exp:faders'), key('exp:route')]);
 add('versiones', async () => { await run('versions'); await page.locator('dialog .text').first().fill('Antes de cambiar el coro'); await click('dialog .btn.accent'); await wait(500); await page.locator('dialog .text').first().fill('Con la voz doblada').catch(() => run('versions')); await wait(300); }, DIALOG, ['.text', '[data-key^="compare:"]', '.version .btn:last-child']);
 add('atajos', () => run('help'), DIALOG, ['.key']);
 for (const id of ['neon', 'grave', 'prisma', 'pliegue', 'madera', 'valvula', 'cuerda', 'niebla', 'clasico', 'garganta', 'muestra']) add(id, () => plugin(id), '.plugin-layer > *', []);
-add('tema-claro', () => ui({ theme: 'papel' }), FULL, []);
+add('tema-claro', async () => { await song('synthwave'); await ui({ theme: 'papel' }); await wait(600); }, FULL, []);
 
 const inventedMidi = async () => ({ name: 'Canción de ejemplo.mid', type: 'audio/midi', bytes: await page.evaluate(async () => { const { projectToMidi } = await import('/js/midifile.js'); const { songSteps } = await import('/js/project.js'); const p = window.__novaDaw.project; return [...projectToMidi(p, songSteps(p))]; }) });
 

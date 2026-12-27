@@ -49,9 +49,10 @@
 .btn.man-go { width: auto; margin-top: 4px; }
 
 .man-figure { margin: 4px 0 18px; }
-.man-shot { position: relative; border: 1px solid var(--line-strong); border-radius: 12px; overflow: auto; background: var(--bg); box-shadow: 0 12px 34px rgb(0 0 0 / .28); }
+.man-shot { position: relative; max-width: var(--wide, none); border: 1px solid var(--line-strong); border-radius: 12px; overflow: auto; background: var(--bg); box-shadow: 0 12px 34px rgb(0 0 0 / .28); }
 .man-shot-in { position: relative; }
 .man-shot img { display: block; width: 100%; height: auto; }
+.man-figure.big .man-shot { max-width: none; }
 .man-figure.big .man-shot-in { width: max(100%, 1500px); }
 .man-shot > .man-zoom { position: absolute; inset-block-end: 8px; inset-inline-end: 8px; background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--line-strong); border-radius: 8px; }
 .man-dot { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 2px solid rgb(6 8 20 / .85); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .75), 0 3px 10px rgb(0 0 0 / .5); font: 750 13px/1 var(--font); transition: scale .15s; }

@@ -57,7 +57,7 @@ export const MANUAL_PLACES = {
   operador: { ...instrument('operador', 'Operador'), synth: 'operador', later: true },
   horizonte: { ...instrument('horizonte', 'Horizonte'), synth: 'horizonte', later: true },
   baterias: { name: 'los sonidos de batería', ui: dock('sound'), pick: 'drum', light: 'kit-all' },
-  ventanaBateria: { name: 'la ventana de batería', pick: 'drum', open: 'window', face: 'bateria', later: true },
+  ventanaBateria: { name: 'la batería completa', pick: 'drum', open: 'window', face: 'bateria', later: true },
   samples: { name: 'tus samples', run: ['samples'] },
   explorador: { name: 'el explorador', ui: { explorer: true, explorerTab: 'instruments' }, light: 'expt:instruments' },
   libreria: { name: 'Traer mis sonidos', run: ['ownLibrary'] },

@@ -132,39 +132,53 @@ export const SOUND = [
       { t: 'Hacer que parezca tocado', pic: 'sonoteca', table: { head: ['Mando', 'Para qué'], rows: [
         ['Articulación', 'La forma de tocar: arco largo, pizzicato, trémolo, sordina, staccato…'], ['Segundo músico', 'Dobla la parte con otra persona imaginaria.'], ['Ligado entre notas', 'Une las notas de una melodía.'], ['Afinación viva', 'Pequeñas imperfecciones, como en la vida.'],
       ] } },
-      { t: 'El instrumento dibujado', check: true, pic: 'escenario', p: 'La ventana de estos instrumentos enseña al músico sobre un escenario. Lo arrastras a los lados para colocarlo y hacia el fondo para alejarlo. El teclado marca qué notas se grabaron de verdad.', go: 'ventana' },
+      { t: 'La sala de músicos', pic: 'escenario', p: 'Es la ventana de estos instrumentos. Se abre con `Intro` o con doble clic en la pista.', list: [
+        '**El músico en el escenario**: arrástralo. A los lados cambia el paneo; hacia el fondo suena más lejos, más flojo y con más sala.',
+        '**Tocar**: la forma de tocar y cuánto responde a la fuerza.',
+        '**Sonido**: el timbre, el ataque y la sala.',
+        '**Pedales**: filtro, saturación, amplificador, baja fidelidad, chorus y compresor. Pisa el botón redondo para encenderlos.',
+        '**El teclado**: las teclas con un punto son las notas grabadas de verdad. Las grises quedan fuera de su alcance.',
+      ], tip: 'En las guitarras y los bajos, «Ver mástil» cambia el teclado por las cuerdas y enseña dónde se tocaría.', go: 'sonoteca' },
       { t: 'Más calidad', p: 'La versión instalada puede tocar las grabaciones de 24 bits: «Opciones», «Audio y calidad», «Calidad de estudio». En la web suena la edición ligera.' },
     ],
     tip: 'Una articulación por función: arco largo para el colchón, pizzicato para el ritmo, trémolo para la tensión.', oops: 'Escribir notas que el instrumento no alcanza. Un violín no baja del Sol3; más grave, dale la parte a un chelo.' }),
   {
-    id: 'operador', part: 'sonidos', title: 'Operador: seis ondas que se empujan', icon: 'bells', check: true, words: 'dx7 fm six operator operadores algoritmo syx yamaha electric piano',
-    what: 'Un sintetizador de seis operadores. Unos se oyen y otros solo empujan a los de abajo para darles color.',
+    id: 'operador', part: 'sonidos', title: 'Operador: seis ondas que se empujan', icon: 'bells', words: 'dx7 fm six operator operadores algoritmo syx yamaha electric piano',
+    what: 'Un sintetizador de seis operadores. Unos se oyen y otros solo empujan a sus vecinos para darles color.',
     when: 'Pianos eléctricos, bajos con cuerpo, metales y campanas de los ochenta, o para diseñar sonidos raros con paciencia.',
     sections: [
       { t: 'Empezar sin miedo', pic: 'operador', steps: [
-        'Elige la portada «Operador» y prueba los sonidos que trae.',
-        'Mueve «Brillo FM»: es cuánto empujan los operadores de arriba.',
+        'Elige la portada «Operador» en el panel Sonido y prueba los sonidos que trae.',
+        'Abre su ventana con `Intro`.',
+        'Mueve «Brillo FM»: es cuánto empujan los operadores que dan color.',
         'Usa «Metal», «Duración» y «Movimiento» para llevarlo a tu terreno.',
       ], go: 'operador' },
-      { t: 'Cuando quieras ir a fondo', list: [
-        '**Algoritmo**: el plano de quién empuja a quién. «Elegir algoritmo» enseña los treinta y dos dibujados.',
+      { t: 'Los seis visores', list: [
+        'Naranja: se oye, y su nivel es volumen. Violeta: da color, y su nivel es brillo.',
+        'Dentro de un visor, arrastra arriba o abajo para el nivel, y a los lados para la proporción de su afinación.',
+        'Desde su aro de latón, tira un cable hasta otro visor para que lo empuje. La cifra del haz es la fuerza.',
+        'En el centro, las flechas cambian de algoritmo. Pulsa su dibujo y verás los treinta y dos.',
+        'Los botones del `1` al `6` eligen el operador cuya envolvente ves debajo.',
+      ] },
+      { t: 'Ir a fondo', list: [
+        '**Editor completo y efectos**, al pie de la ventana, abre todos los mandos. Son los mismos del panel Sonido.',
         '**Conectar a mano**: una rejilla donde cada fila empuja a las columnas.',
-        'Cada operador tiene su onda, su afinación, su nivel y su propia envolvente.',
-        '**Bancos clásicos**: abre archivos `.syx` y convierte sus sonidos en sonidos tuyos. Se parecen mucho al original, aunque no son idénticos.',
-      ], tip: 'Los operadores de abajo son lo que se oye: su nivel es volumen. Los de arriba son color: su nivel es brillo.', oops: 'Cambiar de algoritmo y de niveles a la vez. Cambia uno, escucha, y sigue.' },
+        '**Bancos clásicos**, en el panel Sonido: «Traer un banco .syx» convierte sus sonidos en sonidos tuyos. Se parecen mucho al original, aunque no son idénticos.',
+      ], tip: 'Pulsa «Inventar» unas cuantas veces y guarda lo que te guste. Es la forma más rápida de entender este sinte.', oops: 'Cambiar de algoritmo y de niveles a la vez. Cambia uno, escucha, y sigue.' },
     ],
   },
   {
-    id: 'horizonte', part: 'sonidos', title: 'Horizonte: cuatro capas en órbita', icon: 'pad', check: true, words: 'omnisphere layers capas pad cinematic hybrid vector synthesis granular',
-    what: 'Cuatro sonidos en las esquinas de un cuadrado y un punto que viaja entre ellos. El timbre cambia mientras suena.',
+    id: 'horizonte', part: 'sonidos', title: 'Horizonte: cuatro capas en órbita', icon: 'pad', words: 'omnisphere layers capas pad cinematic hybrid vector synthesis granular',
+    what: 'Cuatro sonidos, uno en cada planeta, y un punto de luz que viaja entre ellos. El timbre cambia mientras suena.',
     when: 'Paisajes de cine, intros que respiran y teclas mezcladas con aire.',
     sections: [
       { t: 'Moverse entre capas', pic: 'horizonte', steps: [
-        'Elige la portada «Horizonte» y un sonido de la lista.',
-        'Arrastra el punto hacia la esquina que quieras oír más.',
-        'Sube «Tamaño» de la órbita y el punto se moverá solo. «Una vuelta cada» decide su velocidad.',
+        'Elige la portada «Horizonte» y un sonido de la lista. Abre su ventana con `Intro`.',
+        'Arrastra dentro de los anillos. Oirás más la capa a la que te acerques.',
+        'Arrastra un planeta arriba o abajo para cambiar su nivel. Con doble clic se apaga.',
+        'Sube «Órbita» y el punto se moverá solo. «Movimiento» y «Cola» deciden cuánto cambia y cuánto tarda en irse.',
       ], go: 'horizonte' },
-      { t: 'Las capas', p: 'Cada esquina se enciende o se apaga, y tiene su sonido, su filtro, su afinación y su volumen en el tiempo. Una capa puede sacar granos de un audio de tu canción.', tip: 'Dos capas bien elegidas suenan mejor que cuatro. Una con ataque, otra que llegue después.', oops: 'Usarlo con acordes cerrados en los graves. Con cuatro capas, dos notas ya son ocho sonidos.' },
+      { t: 'Las capas por dentro', p: 'Abre «Editor completo y efectos». Cada capa tiene su sonido, su filtro, su afinación y su volumen en el tiempo. «Una vuelta cada» ajusta la órbita al compás. Una capa puede sacar granos de un audio de tu canción.', tip: 'Dos capas bien elegidas suenan mejor que cuatro. Una con ataque, otra que llegue después.', oops: 'Usarlo con acordes cerrados en los graves. Con cuatro capas, dos notas ya son ocho sonidos.' },
     ],
   },
   {
@@ -184,21 +198,29 @@ export const SOUND = [
     ],
   },
   {
-    id: 'ventana-bateria', part: 'sonidos', title: 'La ventana de batería', icon: 'snare', check: true, words: 'superior drummer ezdrummer groove kit editor drum window ritmos relleno',
-    what: 'La batería completa en una ventana: la tocas con el ratón, mueves sus micrófonos y eliges ritmos por estilo.',
-    when: 'Para montar el kit con los ojos, o para encontrar un ritmo base y su relleno en segundos.',
+    id: 'ventana-bateria', part: 'sonidos', title: 'La batería completa', icon: 'snare', words: 'superior drummer ezdrummer groove kit editor drum window ritmos relleno ventana de bateria',
+    what: 'Todas tus pistas de batería juntas en un kit dibujado: lo tocas, cambias sus piezas, mueves los micrófonos y eliges ritmos por estilo.',
+    when: 'Para montar el kit con los ojos, o para encontrar un ritmo base y su redoble en segundos.',
     sections: [
       { t: 'El kit', pic: 'ventana-bateria', steps: [
         'Haz doble clic en cualquier pista de batería.',
-        'Pulsa una pieza para oírla. En la pestaña «Pieza» cambias su sonido, su afinación y su golpe.',
-        'Arrastra los micrófonos. Más cerca suena más fuerte. Puedes mover los de toda la batería o los de una sola pieza.',
-        'Si una pieza no tiene pista, pulsa su **+** para añadirla.',
-        'Cuando te guste, guárdala en «Tus baterías» con «Guardar la de ahora».',
+        'Pulsa una pieza para oírla. Más cerca de su centro suena más fuerte.',
+        'En la pestaña «Pieza» cambias su sonido, su afinación, su duración y su sitio en la mezcla.',
+        'Las piezas apagadas con un **+** no tienen pista. Púlsalas para añadirlas a la canción.',
+        'Debajo están las que no caben en el dibujo: palmada, aro, cencerro y percusión.',
       ], go: 'ventanaBateria' },
-      { t: 'Los ritmos', steps: [
-        'Abre la pestaña «Ritmos» y elige una familia y un estilo.',
-        'Mueve la fuerza y la complejidad, y añade un relleno si lo necesitas. «Escuchar» lo toca sin cambiar tu canción.',
-        'Pulsa «Poner en el patrón». Quedan golpes normales que puedes cambiar en «Canales».',
+      { t: 'Baterías enteras y micrófonos', pic: 'baterias-enteras', steps: [
+        'Abre la pestaña «Baterías». Hay diecisiete, y cada una dice si es grabada, sintetizada o mezcla de las dos.',
+        'Pulsa una para ponerla en todas las piezas a la vez. `Ctrl + Z` devuelve la anterior.',
+        'Con una batería grabada aparecen los micrófonos en el dibujo. Arrástralos: más cerca, más fuerte.',
+        'Elige si mueves los de «Toda la batería» o «Solo» los de la pieza elegida.',
+        'Ponle nombre en «Tus baterías» y pulsa «Guardar la de ahora». La tendrás en todas tus canciones.',
+      ], tip: 'Sube los micrófonos de sala en el coro y bájalos en el verso. La batería crece sin tocar una nota.', oops: 'Buscar micrófonos en una batería sintetizada. No los tiene, y la app te lo dice.' },
+      { t: 'Los ritmos', pic: 'ritmos-bateria', steps: [
+        'Abre la pestaña «Ritmos» y elige una familia y un estilo. Cada uno dice a qué tempos va bien.',
+        'Mueve «Intensidad» y «Complejidad». Puedes pedir notas fantasma y un redoble al final.',
+        '«Escuchar» lo toca sin cambiar tu canción. «Escuchar con la música» añade el resto de pistas.',
+        'Pulsa «Poner en el patrón». Quedan golpes normales que puedes cambiar en [[canales|Canales]].',
       ], tip: 'Pon un ritmo sencillo en el verso y el mismo con más intensidad en el coro. Es la misma batería, con más ganas.', oops: 'Elegir el ritmo más complicado. La voz necesita aire: empieza por el más simple y añade.' },
     ],
   },
@@ -255,15 +277,15 @@ export const SOUND = [
   {
     id: 'vst', part: 'sonidos', title: 'Tus VST instalados', icon: 'keys', check: true, words: 'vst3 plugin plugins instalados serum omnisphere native bridge efectos',
     what: 'La versión instalada en Windows puede tocar los plugins VST3 que ya tienes en tu equipo, dentro de una pista.',
-    when: 'Cuando tengas un instrumento comprado que quieras usar aquí. En la versión web no sale: un navegador no puede abrir plugins.',
+    when: 'Cuando tengas un instrumento comprado que quieras usar aquí. En la versión web no están: un navegador no puede abrir plugins, y esa ventana te enseña los instrumentos que ya trae la app.',
     sections: [
-      { t: 'Poner uno en una pista', pic: 'vst', steps: [
-        'Abre el menú **Sonidos** y «Mis VST instalados». La primera vez los prueba uno a uno: tarda un poco.',
+      { t: 'Poner uno en una pista', steps: [
+        'Abre el menú **Sonidos** y «Mis VST instalados». La primera vez los prueba uno a uno: tarda un poco. Puedes pausar y seguir.',
         'Elige un instrumento de la galería. También salen en el panel «Sonido», en «Mis VST».',
         'Pulsa «Abrir su ventana» para usar los mandos del propio plugin.',
         'Elige ahí un sonido. Al cambiar algo, pulsa «Actualizar sonido» o cierra su ventana para que la canción lo use.',
       ], go: 'vst' },
-      { t: 'Qué conviene saber', list: ['Solo VST3 de 64 bits. Los VST2 antiguos no se abren.', '«Mis efectos VST», en el panel Sonido, pone efectos tuyos sobre una pista. Van antes de los efectos y el volumen de la app.', 'Algunos plugins necesitan activarse antes en su propia aplicación. La galería te lo dice.', 'El sonido del plugin viaja dentro de la canción. En un equipo que no lo tenga suena el último audio guardado.'], tip: 'Antes de mandar la canción a alguien, usa «Pasar a audio» en esas pistas. Sonarán en cualquier sitio.', oops: 'Esperar respuesta instantánea al reproducir mientras cambias mandos. El plugin prepara el audio antes: espera a que termine «Preparando…».' },
+      { t: 'Qué conviene saber', list: ['Solo VST3 de 64 bits. Los VST2 antiguos no se abren.', 'Hace falta construir una vez el ayudante de VST. Si falta, la app te muestra la orden exacta.', '«Mis efectos VST», en el panel Sonido, pone efectos tuyos sobre una pista. Van antes de los efectos y el volumen de la app.', 'Algunos plugins necesitan activarse antes en su propia aplicación. La galería te lo dice.', 'El sonido del plugin viaja dentro de la canción. En un equipo que no lo tenga suena el último audio guardado.'], tip: 'Antes de mandar la canción a alguien, usa «Pasar a audio» en esas pistas. Sonarán en cualquier sitio.', oops: 'Esperar respuesta instantánea al reproducir mientras cambias mandos. El plugin prepara el audio antes: espera a que termine «Preparando…».' },
     ],
   },
 ];

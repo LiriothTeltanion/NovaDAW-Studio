@@ -11,7 +11,7 @@ export const START = [
         'Haz un clic en una portada y pulsa «Escuchar». Suena un trozo del coro. Pulsa «Parar» y prueba otra.',
         'Cuando una te mueva, pulsa «Empezar». Se abre como canción nueva y la que tenías sigue guardada en «Mis canciones».',
       ], tip: 'Antes de pulsar «Empezar» puedes cambiar ahí mismo el tempo y la tónica. Es útil si ya sabes en qué tono cantas cómodo.', go: 'empezar' },
-      { t: 'O abre la canción de demostración', check: true, p: '«Donde termina la noche» es una canción original hecha solo con esta app: piano, guitarras, orquesta y batería grabados. Ábrela desde «Empezar» o desde el menú **Ayuda** y mírala por dentro.', tip: 'Pulsa **S** en una pista de cuerdas y escucha cómo está escrita. Aprender de una canción terminada es más rápido que de cualquier manual.', go: 'demo' },
+      { t: 'O abre la canción de demostración', p: '«Donde termina la noche» es una canción original hecha solo con esta app: piano, guitarras, orquesta y batería grabados. Ábrela desde «Empezar» o desde el menú **Ayuda** y mírala por dentro: las chinchetas de la regla explican cada parte.', tip: 'Pulsa **S** en una pista de cuerdas y escucha cómo está escrita. Aprender de una canción terminada es más rápido que de cualquier manual.', go: 'demo' },
       { t: 'Escúchala y quita lo que sobre', pic: 'pantalla-canciones', steps: [
         'Pulsa la barra `Espacio`. La canción suena desde la línea vertical.',
         'Cada fila es una pista. Pulsa su botón **M** para callarla y **S** para oírla sola.',

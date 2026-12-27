@@ -150,18 +150,34 @@ export const CREATE = [
     ],
   },
   {
-    id: 'tarareo-cancion', part: 'crear', title: 'De un tarareo a una canción', icon: 'spark', check: true, words: 'hum to song beatbox cantar crear canción harmonize ritmo con la boca',
-    what: 'Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone acordes y arma la canción en el estilo que elijas.',
+    id: 'tarareo-cancion', part: 'crear', title: 'De un tarareo a una canción', icon: 'spark', words: 'hum to song beatbox cantar crear canción harmonize ritmo con la boca tararear musica',
+    what: 'Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone acordes y arma la canción con músicos grabados.',
     when: 'Cuando se te ocurre algo caminando y quieres oírlo vestido antes de que se te olvide.',
     sections: [
-      { t: 'Paso a paso', pic: 'tararear', steps: [
-        'Abre «Tararear y crear música» y graba, o elige un archivo o una toma que ya tengas.',
-        'Comprueba el tempo, la tonalidad y las notas. Corrige lo que no sea.',
-        'Si hiciste ritmo con la boca, revisa qué golpe es bombo, caja o charles.',
-        'Escucha las tres armonizaciones: sencilla, emotiva y sorprendente.',
-        'Elige un estilo y las capas que quieras.',
+      { t: '1 · Tu voz', pic: 'tararear', steps: [
+        'Abre el menú **Generar** y «Tararear y crear música».',
+        'Elige «Una melodía» o «Un ritmo» con la boca: «pum» para el bombo, «ka» para la caja, «ts» para el charles. Puedes hacer los dos.',
+        'Pulsa el botón redondo, tararea y púlsalo otra vez al terminar.',
+        'También vale «Elegir un archivo» con una voz sola, de hasta noventa segundos, o una toma de la canción.',
+      ], go: 'humSong' },
+      { t: '2 · Tu melodía', pic: 'tararear-notas', steps: [
+        'Mira el tempo. Si va al doble o a la mitad, pulsa **½** o **×2**, o marca el ritmo con «Marcar».',
+        'Revisa el tono. Todo lo demás cuelga de ahí.',
+        'La luz naranja es tu voz. Si una nota no la sigue, tócala y usa «Subir» o «Bajar», o arrástrala.',
+        'Compara con «Mi voz», «Las notas» y «Las dos juntas».',
+      ] },
+      { t: '3 · Quién la toca', steps: [
+        'Elige una familia y un instrumento. La app dice en qué notas suena mejor.',
+        'Decide cuánto sigue a tu voz: el tiempo, la fuerza, el vibrato y los deslizamientos.',
+        'Si queda muy grave o muy agudo, pulsa «Mejor registro».',
+      ] },
+      { t: '4 · La banda', pic: 'tararear-banda', steps: [
+        'Elige uno de los doce estilos.',
+        'Escucha las tres armonizaciones: sencilla, emotiva y sorprendente. Pulsa un acorde para cambiarlo.',
+        'Enciende o apaga bajo, piano, cuerdas, batería y las demás capas.',
+        'Decide si quieres solo la melodía, una canción corta o una completa.',
         'Pulsa «Crear canción nueva» o «Añadir a esta canción».',
-      ], tip: 'Tararea cuatro u ocho compases con un final claro. Un estribillo corto da mejor canción que un minuto de ideas.', oops: 'Aceptar una tonalidad equivocada. Si los acordes suenan raros, vuelve atrás y corrígela: todo lo demás cuelga de ahí.', go: 'humSong' },
+      ], tip: 'Tararea cuatro u ocho compases con un final claro. Un estribillo corto da mejor canción que un minuto de ideas.', oops: 'Aceptar una tonalidad equivocada. Si los acordes suenan raros, vuelve a «Tu melodía» y corrígela.' },
     ],
   },
 ];
