@@ -10,7 +10,7 @@ import { detailOf, stepSounds } from '../stepdetail.js';
 import { stepSeconds } from '../util.js';
 import { frozenAt, heardAs, isFrozen } from '../frozen.js';
 import { buildGraph, buildMaster } from './engine.js';
-import { inTempo, playClick, playDrum, playSynthNote } from './instruments.js';
+import { playClick, playDrum, playSynthNote, soundOfTrack } from './instruments.js';
 import { prepareOperador } from './operador.js';
 import { usesOperators } from '../horizonte.js';
 import { duckedByHit, duckHeld } from '../duck.js';
@@ -204,7 +204,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     }
     const notes = plays && pattern.notes[t.id];
     if (!notes) continue;
-    const synth = inTempo(overrides[t.id] ? synthAt(t, overrides[t.id]) : t.synth, p.bpm);
+    const synth = soundOfTrack(t, p.bpm, overrides[t.id] ? synthAt(t, overrides[t.id]) : t.synth);
     const gate = synth.engine === 'vocal' ? 1 : 0.95;
     notes.forEach((n, i) => {
       const into = n.step - local;

@@ -16,6 +16,7 @@ import { normalizeReference } from './reference.js';
 import { normalizeFrozen } from './frozen.js';
 import { normalizeComp } from './takes.js';
 import { normalizeWarp } from './warp.js';
+import { normalizeTuning } from './tuning.js';
 import { normalizeEffects, normalizeRef } from './vst/model.js';
 
 export const PROJECT_VERSION = 3;
@@ -704,6 +705,8 @@ function normalizeTrack(src, kind) {
   t.fx = normalizeFx(src.fx);
   const vstfx = normalizeEffects(src.vstfx);
   if (vstfx) t.vstfx = vstfx;
+  const tuning = t.type === 'synth' && normalizeTuning(src.tuning);
+  if (tuning) t.tuning = tuning;
   if (t.type === 'drum') {
     t.drumParams = { ...pick(DRUM_SPEC, src.drumParams), model: DRUM_MODELS.includes(src.drumParams?.model) ? src.drumParams.model : 'analog', sample: idText(src.drumParams?.sample) ? src.drumParams.sample : null };
     const { kit, piece } = src.drumParams ?? {};
