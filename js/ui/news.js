@@ -3,9 +3,15 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 
 const NEWS = [
+  { version: '0.5.1', date: '28 de diciembre de 2026', title: 'Tus VST, nota a nota', scene: 'epica', items: [
+    ['pencil', 'Tus VST siguen cada nota', 'Entrada deslizada, caída, vibrato, brillo y paneo llegan ahora a cualquier plugin. Se dibujan en el piano roll.', 'dock2'],
+    ['keyboard', 'Tocar con los efectos puestos', 'Las teclas suenan a través de los efectos VST de la pista, y ves cuánto retraso añaden.', 'vst'],
+    ['gear', 'Todos los mandos de cualquier plugin', 'Una ventana propia con sus nombres y valores reales, y un buscador.', 'vst'],
+    ['save', 'Más seguro', 'Recargar la página mientras un VST calcula ya no cierra el servidor. El respaldo guarda también el sonido de tus plugins.', null],
+  ] },
   { version: '0.5.0', date: '28 de diciembre de 2026', title: 'Entra la orquesta', scene: 'epica', items: [
     ['play', 'Una canción para abrir por dentro', '«Donde termina la noche»: piano, tormenta de guitarras y orquesta, y un amanecer. Las chinchetas te cuentan cada parte.', 'demo'],
     ['keys', 'Cada instrumento con su ventana', 'Trece sintes ilustrados con mandos de verdad y el sonido dibujado en directo. Arrastra sobre la imagen para cambiarlo.', 'instrument'],

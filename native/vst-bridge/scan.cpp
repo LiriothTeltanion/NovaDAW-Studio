@@ -54,7 +54,7 @@ int scan (const std::string& path, const std::string& classId)
 	}
 	std::atomic<bool> finished {false}, settled {false};
 	std::atomic<double> own {0};
-	double peak = 0, inPeak = 0, settle = 0;
+	double peak = 0, settle = 0;
 	std::thread audio ([&] {
 		std::vector<float> in (block * 2), out (block * 2);
 		while (!settled) {
@@ -67,7 +67,6 @@ int scan (const std::string& path, const std::string& classId)
 			if (n == 0 && instrument) plugin->noteOn (0, 60, 0.8f, 1, 0, rate);
 			if (n == rate / block && instrument) plugin->noteOff (0, 60, 1);
 			for (auto& x : in) x = instrument ? 0.f : (static_cast<int> ((seed = seed * 1664525u + 1013904223u) >> 16) - 32768) / 131072.f;
-			for (float x : in) inPeak = std::max<double> (inPeak, std::fabs (x));
 			plugin->process (block, in.data (), out.data ());
 			for (float x : out) peak = std::max<double> (peak, std::fabs (x));
 			std::this_thread::sleep_for (std::chrono::milliseconds (3));
@@ -86,9 +85,14 @@ int scan (const std::string& path, const std::string& classId)
 		std::this_thread::sleep_for (std::chrono::milliseconds (5));
 	}
 	audio.join ();
+	std::string more = std::string (",\"wheel\":") + (plugin->wheel () ? "true" : "false") + ",\"expression\":[";
+	for (const auto type : plugin->expressions ()) more += (more.back () == '[' ? "" : ",") + std::to_string (type);
+	more += "],\"programs\":["; // sounds it offers by name, if any
+	for (const auto& p : plugin->programs (8)) more += (more.back () == '[' ? "" : ",") + quote (p.name);
+	more += "]";
 	char numbers[400];
 	std::snprintf (numbers, sizeof numbers, "\"peak\":%.6f,\"load\":%.2f,\"settle\":%.2f,\"latency\":%d,\"tail\":%u,\"inputs\":%d,\"outputs\":%d,\"params\":%d,\"state\":%zu", peak, created, settle, plugin->latency (), plugin->tail (), plugin->inputs (), plugin->outputs (), plugin->params (), plugin->state ().size ());
-	say (std::string ("{\"type\":\"probe\",") + numbers + ",\"windows\":" + list (openWindows ()) + "}");
+	say (std::string ("{\"type\":\"probe\",") + numbers + more + ",\"windows\":" + list (openWindows ()) + "}");
 	leave (0);
 }
 

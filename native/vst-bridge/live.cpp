@@ -1,6 +1,8 @@
 // A plugin that stays loaded: notes in real time, and its own window when somebody asks for it.
 // Standard input: the job, then one command per line. Standard output: JSON lines.
 // File descriptor 3: interleaved stereo 32-bit float audio. The browser plays it; nothing here opens a device.
+// The effects of the same track can follow the plugin in this process, so that the keys are heard through them.
+// With «stream 1» the plugin is an effect and its input arrives in file descriptor 4, as it is played.
 #include "common.h"
 #include "picture.h"
 
@@ -15,6 +17,7 @@
 #include <cwchar>
 #include <deque>
 #include <io.h>
+#include <memory>
 #include <sstream>
 #include <thread>
 #include <utility>
@@ -40,10 +43,12 @@ public:
 struct Live {
 	Job job;
 	Plugin plugin;
+	std::vector<std::unique_ptr<Plugin>> chain; // effects after it
 	IPtr<IPlugView> view;
 	Frame frame;
 	HWND window = nullptr, messages = nullptr;
 	bool sizing = false, dirty = false;
+	bool streaming = false;
 	bool aside = false; // the window is only for its picture: it never takes the focus or the taskbar
 	std::atomic<bool> stop {false}, playing {false};
 	std::mutex lock;
@@ -53,6 +58,11 @@ struct Live {
 	std::vector<float> loop;          // what an effect hears while its window is open
 
 	void audio ();
+	void stream ();
+	void after (std::vector<float>& out, int frames);
+	void parameters ();
+	void values (std::istringstream& ids);
+	int latency ();
 	void note (const std::string& line);
 	void command (const std::string& line);
 	void tick ();
@@ -141,6 +151,43 @@ LRESULT CALLBACK onMessage (HWND w, UINT message, WPARAM wp, LPARAM lp)
 	return DefWindowProcW (w, message, wp, lp);
 }
 
+/** The effects of the track, one after the other. */
+void Live::after (std::vector<float>& out, int frames)
+{
+	static thread_local std::vector<float> wet (BLOCK * 2);
+	for (auto& fx : chain) {
+		fx->process (frames, out.data (), wet.data ());
+		out.swap (wet);
+	}
+}
+
+int Live::latency ()
+{
+	int n = plugin.latency ();
+	for (auto& fx : chain) n += fx->latency ();
+	return n;
+}
+
+/** What the page plays goes in and comes out at once: its own audio clock is the only one. */
+void Live::stream ()
+{
+	SetThreadPriority (GetCurrentThread (), THREAD_PRIORITY_TIME_CRITICAL);
+	_mm_setcsr (_mm_getcsr () | 0x8040);
+	constexpr int frames = 128;
+	constexpr size_t bytes = frames * 8;
+	std::vector<float> in (BLOCK * 2), out (BLOCK * 2);
+	size_t have = 0;
+	while (!stop) {
+		const int n = _read (4, reinterpret_cast<char*> (in.data ()) + have, static_cast<unsigned> (bytes - have));
+		if (n <= 0) return;
+		if ((have += static_cast<size_t> (n)) < bytes) continue;
+		have = 0;
+		plugin.process (frames, in.data (), out.data ());
+		after (out, frames);
+		if (_write (3, out.data (), static_cast<unsigned> (bytes)) < 0) return;
+	}
+}
+
 /** Blocks at the pace of the clock. The browser smooths the small differences with its own clock. */
 void Live::audio ()
 {
@@ -169,6 +216,7 @@ void Live::audio ()
 			at = (at + 1) % loop.size ();
 		}
 		plugin.process (BLOCK, feed ? in.data () : nullptr, out.data ());
+		after (out, BLOCK);
 		if (!aside && _write (3, out.data (), static_cast<unsigned> (out.size () * 4)) < 0) std::this_thread::sleep_for (std::chrono::milliseconds (1));
 		due += BLOCK / rate;
 		const double left = due - now ();
@@ -239,14 +287,62 @@ void Live::command (const std::string& line)
 		SetWindowPos (window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 		SetWindowPos (window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 		SetForegroundWindow (window);
+	} else if (line == "params") parameters ();
+	else if (line.rfind ("read ", 0) == 0) {
+		std::istringstream ids (line.substr (5));
+		values (ids);
+	} else if (line.rfind ("set ", 0) == 0) {
+		std::istringstream in (line.substr (4));
+		unsigned id = 0;
+		double value = 0;
+		in >> id >> value;
+		plugin.set (id, value);
+		std::istringstream ids (std::to_string (id));
+		values (ids);
+	} else if (line.rfind ("names ", 0) == 0) {
+		const auto id = static_cast<Vst::ParamID> (std::strtoul (line.c_str () + 6, nullptr, 10));
+		for (const auto& p : plugin.parameters ()) if (p.id == id && p.steps > 0 && p.steps < 256) {
+			std::string list;
+			for (int i = 0; i <= p.steps; i++) list += (i ? "," : "") + quote (plugin.valueText (id, static_cast<double> (i) / p.steps));
+			say ("{\"type\":\"names\",\"id\":" + std::to_string (id) + ",\"list\":[" + list + "]}");
+		}
 	} else if (line == "play" || line == "pause") playing = line == "play";
 	else if (line.rfind ("save ", 0) == 0) save (job.get ("save"), line.substr (5));
+}
+
+/** Every control with its name, its unit, its place and its present value, a few hundred per line. */
+void Live::parameters ()
+{
+	const auto all = plugin.parameters ();
+	for (size_t from = 0; from == 0 || from < all.size (); from += 200) {
+		std::string list;
+		for (size_t i = from; i < std::min (all.size (), from + 200); i++) {
+			const auto& p = all[i];
+			const double v = plugin.value (p.id);
+			list += (list.empty () ? "[" : ",[") + std::to_string (p.id) + "," + quote (p.title) + "," + quote (p.units) + "," + quote (p.group) + "," + std::to_string (p.steps) + "," + number (p.initial) + "," + number (v) + "," + quote (plugin.valueText (p.id, v)) + "]";
+		}
+		say ("{\"type\":\"params\",\"from\":" + std::to_string (from) + ",\"total\":" + std::to_string (all.size ()) + ",\"list\":[" + list + "]}");
+	}
+}
+
+void Live::values (std::istringstream& ids)
+{
+	std::string list;
+	for (unsigned id; ids >> id;) {
+		const double v = plugin.value (id);
+		list += (list.empty () ? "[" : ",[") + std::to_string (id) + "," + number (v) + "," + quote (plugin.valueText (id, v)) + "]";
+	}
+	say ("{\"type\":\"values\",\"list\":[" + list + "]}");
 }
 
 void Live::tick ()
 {
 	plugin.syncController ();
 	plugin.obeyRestart ();
+	for (auto& fx : chain) {
+		fx->syncController ();
+		fx->obeyRestart ();
+	}
 	if (plugin.handler.changed.exchange (false)) dirty = true;
 	else if (dirty) { // tell it once, when the hand rests
 		dirty = false;
@@ -356,6 +452,18 @@ bool begin (Live& live, std::string& error)
 		live.loop.assign (x, x + raw.size () / 8 * 2);
 	}
 	live.plugin.start ();
+	for (int i = 0;; i++) {
+		const auto key = "fx" + std::to_string (i);
+		if (live.job.get (key + "module").empty ()) break;
+		auto fx = std::make_unique<Plugin> ();
+		auto from = Plugin::load (live.job.get (key + "module"), error);
+		if (!from || !fx->create (from, live.job.get (key + "class"), error)) return false;
+		if (const auto bytes = readFile (live.job.get (key + "state")); !bytes.empty ()) fx->setState (bytes);
+		fx->context.tempo = live.plugin.context.tempo;
+		if (!fx->setup (false, live.job.number ("rate", 48000), BLOCK, error)) return false;
+		fx->start ();
+		live.chain.push_back (std::move (fx));
+	}
 	live.prepare ();
 	return true;
 }
@@ -374,7 +482,9 @@ int live ()
 	_setmode (3, 0x8000);
 	std::string error;
 	if (!begin (live, error)) fail (error);
-	std::thread sound ([&] { live.audio (); });
+	live.streaming = live.job.get ("stream") == "1";
+	if (live.streaming) _setmode (4, 0x8000);
+	std::thread sound ([&] { live.streaming ? live.stream () : live.audio (); });
 	SetTimer (live.messages, 1, 40, nullptr);
 	std::thread ([&] {
 		std::string line;
@@ -397,7 +507,7 @@ int live ()
 		PostMessageW (live.messages, WM_COMMAND_LINE, 0, 0);
 	}).detach ();
 	char line[80];
-	std::snprintf (line, sizeof line, "{\"type\":\"open\",\"block\":%d,\"latency\":%d}", BLOCK, live.plugin.latency ());
+	std::snprintf (line, sizeof line, "{\"type\":\"open\",\"block\":%d,\"latency\":%d}", live.streaming ? 128 : BLOCK, live.latency ());
 	say (line);
 	if (live.job.get ("window") == "1") live.show ();
 
@@ -407,7 +517,7 @@ int live ()
 		DispatchMessageW (&msg);
 	}
 	live.stop = true;
-	sound.join ();
+	if (!live.streaming) sound.join (); // the other one waits for audio that no longer comes
 	say ("{\"type\":\"closed\"}");
 	leave (0);
 }
@@ -431,6 +541,14 @@ int picture ()
 	std::thread ([&] { live.audio (); }).detach ();
 	SetTimer (live.messages, 1, 40, nullptr);
 	if (!live.attach ()) fail ("no window");
+	if (live.job.get ("trial") == "1") { // only whether it opens and stays open
+		for (const double until = now () + 2.5; now () < until;) {
+			pump ();
+			Sleep (10);
+		}
+		say ("{\"type\":\"trial\",\"ok\":true}");
+		leave (0);
+	}
 
 	const double least = live.job.number ("settle", 2.5), most = live.job.number ("limit", 14), born = now ();
 	Picture last;
