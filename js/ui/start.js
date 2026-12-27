@@ -14,6 +14,7 @@ import { button, checkbox, dialog, el, segmented, select } from './controls.js';
 import { filePicker } from './files.js';
 import { MIDI_ACCEPT, midiDialog } from './midi-import.js';
 import { trackArt } from './icons.js';
+import { isProjectFile, PROJECT_ACCEPT, projectDialog } from './project-import.js';
 
 const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const picture = (path, className) => { const i = document.createElement('img'); Object.assign(i, { src: asset(path), className, alt: '', loading: 'lazy', decoding: 'async', draggable: false }); i.addEventListener('error', () => i.remove(), { once: true }); return i; };
@@ -191,14 +192,15 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
       : [el('p', '', 'Aquí aparecerán tus canciones en cuanto cambies algo.')]))).catch((err) => list.replaceChildren(el('p', '', `No se puede leer la biblioteca: ${err.message}`)));
     const error = el('p', 'shortcut-problem');
     error.setAttribute('role', 'alert');
-    return [el('div', 'row-wrap', filePicker('Abrir un archivo .novadaw o .json', async ([file]) => {
+    return [el('div', 'row-wrap', filePicker('Abrir una canción o un proyecto de FL Studio o Cubase', async ([file]) => {
       try {
+        if (isProjectFile(file)) { error.textContent = ''; return await projectDialog(app, file, { onOpen: () => d.close(), onError: (text) => { error.textContent = text; } }); }
         const { project, takes } = await unpackSong(file);
         await open(project, `«${project.name}» abierta${takes ? ` con ${takes} tomas` : ''}.`);
       } catch (err) {
         error.textContent = err instanceof SyntaxError ? 'Ese archivo no es una canción de Nova DAW o está dañado.' : err.message;
       }
-    }, { accept: '.novadaw,.json,application/json', className: 'btn' }), filePicker('Traer un archivo MIDI', ([file]) => { d.close(); midiDialog(app, file); }, { accept: MIDI_ACCEPT, className: 'btn', name: 'keys' })), error, list];
+    }, { accept: `.novadaw,.json,application/json,${PROJECT_ACCEPT}`, className: 'btn', key: 'open-file' }), filePicker('Traer un archivo MIDI', ([file]) => { d.close(); midiDialog(app, file); }, { accept: MIDI_ACCEPT, className: 'btn', name: 'keys' })), el('p', 'hint', 'Abre .novadaw, .json, .flp (FL Studio) y .cpr (Cubase).'), error, list];
   }
 
   const empty = () => [el('p', '', 'Diez pistas básicas, sin notas ni golpes, a 110 BPM. Para cuando ya tienes la idea en la cabeza.'), el('div', 'row-wrap', el('span', 'spacer'), button('Empezar en blanco', () => open(createBlankProject(), 'Canción en blanco. Marca pasos en «Canales» para poner el ritmo.', 'Empezar en blanco'), { className: 'btn accent big' }))];
