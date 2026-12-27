@@ -152,7 +152,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
       if (frozen(t, step + Math.floor(into))) return;
       seedAudio(seedFor(index, step, i));
       const length = Math.min(starts ? n.length : n.step + n.length - local, left - Math.max(0, into));
-      playSynthNote(ctx, synth, n.pitch, time + Math.max(0, into) * sps, Math.max(0.05, length * gate) * sps, n.velocity, graph.input(t.id), n.syl, buffers);
+      playSynthNote(ctx, synth, n.pitch, time + Math.max(0, into) * sps, Math.max(0.05, length * gate) * sps, n.velocity, graph.input(t.id), n.syl, buffers, n.x);
     });
   }
 

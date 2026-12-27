@@ -1,5 +1,6 @@
 // Project model v3: free tracks, patterns A–Z, a timeline of clips, sections, notes and a lyric book.
 // Everything here is plain data (JSON-safe); recorded audio lives in IndexedDB (see store.js).
+import { normalizeExpression } from './notedetail.js';
 import { clamp, uid } from './util.js';
 import { MODE_IDS } from './theory.js';
 import { KINDS } from './tracks.js';
@@ -397,12 +398,14 @@ function normalizeNotes(list) {
     .filter((n) => n && Number.isFinite(n.step) && Number.isFinite(n.pitch))
     .map((n) => {
       const step = tick(clamp(n.step, 0, MAX_STEPS - 1));
+      const x = normalizeExpression(n.x);
       return {
         step,
         pitch: int(n.pitch, 12, 108),
         length: tick(clamp(n.length, 1 / 4, MAX_STEPS - step, 1)),
         velocity: clamp(n.velocity, 0.05, 1, 0.8),
         ...(typeof n.syl === 'string' && n.syl.trim() ? { syl: n.syl.trim().slice(0, 12) } : {}),
+        ...(x ? { x } : {}),
       };
     })
     .slice(0, 4096);

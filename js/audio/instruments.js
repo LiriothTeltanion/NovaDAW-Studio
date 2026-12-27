@@ -349,6 +349,36 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes } = 
       this.end = end + release * 1.6 + 0.05;
       stop(this.end);
     },
+    /** Slide in, slide out and vibrato of a single note with a known end. */
+    express({ bend = 0, fall = 0, vib = 0 }, end) {
+      const length = Math.max(0.02, end - start);
+      const ctx = nodes[0]?.context;
+      const moving = tuned.filter((n) => n.detune);
+      if (!ctx || !moving.length) return;
+      for (const n of moving) {
+        const base = n.detune.value;
+        if (bend) {
+          n.detune.setValueAtTime(base + bend, start);
+          n.detune.linearRampToValueAtTime(base, start + Math.min(0.14, length * 0.45));
+        }
+        if (fall) {
+          n.detune.setValueAtTime(base, Math.max(start + length * 0.5, end - 0.22));
+          n.detune.linearRampToValueAtTime(base + fall, end);
+        }
+      }
+      if (vib) {
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 5.4;
+        const depth = ctx.createGain();
+        const late = Math.min(0.25, length * 0.35);
+        depth.gain.setValueAtTime(0, start + late);
+        depth.gain.linearRampToValueAtTime(vib, start + late + Math.min(0.3, length * 0.4));
+        lfo.connect(depth);
+        moving.forEach((n) => depth.connect(n.detune));
+        lfo.start(start);
+        nodes.push(lfo);
+      }
+    },
     /** Pitch wheel, in cents from the played note. */
     bend(cents, at) {
       for (const n of tuned) {
@@ -668,10 +698,34 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
   return voiceHandle(vca.gain, nodes, time, release, { onRelease: source.onRelease, tuned: oscs });
 }
 
-/** One synth note with a known gate length. */
-export function playSynthNote(ctx, s, midi, time, duration, velocity, dest, syl, buffers) {
-  const voice = startVoice(ctx, s, midi, time, velocity, dest, syl, buffers);
-  voice.release(time + Math.max(0.01, duration));
+/** Place and brightness of one note, between its voice and the track. */
+function notePath(ctx, { pan = 0, tone = 0 }, dest) {
+  let out = dest;
+  if (pan) {
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    p.connect(out);
+    out = p;
+  }
+  if (tone < 0) {
+    const dark = filter(ctx, 'lowpass', 16000 * 2 ** (tone * 5.2));
+    dark.connect(out);
+    out = dark;
+  } else if (tone > 0) {
+    const shelf = filter(ctx, 'highshelf', 1800);
+    shelf.gain.value = tone * 14;
+    shelf.connect(out);
+    out = shelf;
+  }
+  return out;
+}
+
+/** One synth note with a known gate length. `x` is its own expression (see notedetail.js). */
+export function playSynthNote(ctx, s, midi, time, duration, velocity, dest, syl, buffers, x = null) {
+  const end = time + Math.max(0.01, duration);
+  const voice = startVoice(ctx, x?.art ? { ...s, art: x.art } : s, midi, time, velocity, x ? notePath(ctx, x, dest) : dest, syl, buffers);
+  if (x) voice.express?.(x, end);
+  voice.release(end);
   return voice;
 }
 
