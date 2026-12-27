@@ -212,6 +212,13 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
   draw();
   if (tab === 'templates') {
     if (!state.chosen.template) { state.family = state.chosen.family; draw(); }
-    grid.querySelector(`[data-key="${state.chosen.id}"]`)?.focus();
+    // On phones the whole dialog scrolls. Focusing a style immediately would
+    // hide the source tabs, the tempo, and the action that starts the song.
+    if (window.matchMedia('(max-width: 860px)').matches) {
+      body.querySelector('.segmented [aria-pressed="true"]')?.focus({ preventScroll: true });
+      body.parentElement.scrollTop = 0;
+    } else {
+      grid.querySelector(`[data-key="${state.chosen.id}"]`)?.focus();
+    }
   }
 }

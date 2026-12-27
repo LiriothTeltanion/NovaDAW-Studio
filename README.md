@@ -81,3 +81,7 @@ Run `node --test tests/` for regression coverage of editing, imports, older form
 The 0.3.0 browser checks covered a clean profile, desktop and phone layouts, portable file reopening, a synthetic reference, group processing and offline loading. A real MIDI controller, microphone latency and subjective sound quality still require a hardware listening session. A wide screen makes detailed arrangement editing easier.
 
 Built with AI-assisted tooling; I reviewed, tested and can explain every change.
+
+### Phone layout · 27 December 2026
+
+The opening panel keeps the style tabs, tempo, key and start button in view. On small screens the tabs wrap into two columns. Scroll down through the complete songs or search the full collection. The selected tab receives keyboard focus when the panel opens on a phone. On desktop the current style keeps focus.
