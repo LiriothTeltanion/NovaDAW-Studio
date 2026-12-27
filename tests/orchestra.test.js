@@ -37,7 +37,7 @@ test('chords are read from the bass and the harmony', () => {
   const coro = Object.values(p.patterns).find((x) => x.label === 'Coro');
   assert.deepEqual(patternChords(p, coro).map((c) => [c.root, c.quality]), [[5, 'maj'], [0, 'maj'], [2, 'min'], [9, 'min']]);
   // Against what the templates were written with: the chord on each degree of the key.
-  const expected = { synthwave: 0, altpop: 0, epica: 0, directo: 0, poppunk: 0 };
+  const expected = { synthwave: 0, altpop: 0, epica: 0, directo: 0, cinehibrido: 0 };
   for (const id of Object.keys(expected)) {
     const song = createFromTemplate(id);
     const def = TEMPLATES.find((t) => t.id === id).patterns.Coro;
