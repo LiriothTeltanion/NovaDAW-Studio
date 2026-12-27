@@ -1,4 +1,5 @@
 // Audio input: device selection, input gain, monitoring, level meter and take capture.
+import { trimOld } from '../lastminute.js';
 
 /** Join worklet chunks and cut the segment [startFrame, startFrame + length). Missing audio is silence. */
 export function extractSegment(chunks, startFrame, length, channels) {
@@ -20,6 +21,8 @@ export class InputRecorder {
     this.ctx = ctx;
     this.stream = null;
     this.chunks = [];
+    this.recent = []; // blocks of the last minute, only in memory and only while the input is open
+    this.rolling = false;
     this.channels = 1;
     this.inputLatency = 0;
     this.gain = ctx.createGain();
@@ -48,7 +51,13 @@ export class InputRecorder {
         this.gain.connect(this.node).connect(silent).connect(this.ctx.destination);
         this.node.port.onmessage = (e) => {
           if (e.data.done) this.onDone?.();
-          else this.chunks.push(e.data);
+          else {
+            if (e.data.take) this.chunks.push(e.data);
+            if (this.rolling) {
+              this.recent.push(e.data);
+              if (this.recent.length % 512 === 0) trimOld(this.recent, e.data.frame, this.ctx.sampleRate);
+            }
+          }
         };
       });
     }
@@ -85,6 +94,14 @@ export class InputRecorder {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.source = null;
+    this.keepLast(false);
+  }
+
+  /** Keep the last minute of the open input in memory. Turning it off forgets it. */
+  keepLast(on) {
+    this.rolling = on;
+    if (!on) this.recent = [];
+    this.node?.port.postMessage(on ? 'roll' : 'rest');
   }
 
   setGain(value) {

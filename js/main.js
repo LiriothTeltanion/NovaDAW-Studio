@@ -14,6 +14,8 @@ import { renderProject, renderStems, spansAt, Transport } from './audio/sequence
 import { InputRecorder } from './audio/recorder.js';
 import { createControl } from './control.js';
 import { createMoves } from './moves.js';
+import { chordLabel, spellChordsIn } from './chords.js';
+import { chordFromPitches } from './harmonize.js';
 import { lastPhrase, RECALL_SECONDS } from './recall.js';
 import { audioBufferToWav } from './audio/wav.js';
 import { getSong, getTake, listSongs, saveSong, saveVersion, takeToBuffer } from './store.js';
@@ -54,7 +56,7 @@ function loadUi() {
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
   };
   try {
     const current = localStorage.getItem(UI_KEY);
@@ -290,15 +292,15 @@ function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
 
 let previewing = null;
 /** Play a short piece of a song that is not open yet (start screen). `null` stops it. Resolves true if it sounded. */
-async function preview(next, onEnd) {
+async function preview(next, onEnd, { range = null, loops = 2 } = {}) {
   previewing?.stop();
   previewing = null;
   if (!next) return false;
   if (audio?.transport.playing) stop();
   const job = { stop() { this.off = true; onEnd?.(); } };
   previewing = job;
-  const best = ['Coro', 'Drop', 'Luz'].map((l) => next.sections.find((s) => s.label === l)).find(Boolean) ?? next.sections[0];
-  const buffer = await renderProject(next, { range: { start: best.start, end: best.start + Math.min(best.length, 32) }, tail: 0 });
+  const best = range ? null : ['Coro', 'Drop', 'Luz'].map((l) => next.sections.find((s) => s.label === l)).find(Boolean) ?? next.sections[0];
+  const buffer = await renderProject(next, { range: range ?? { start: best.start, end: best.start + Math.min(best.length, 32) }, tail: 0, buffers });
   if (job.off) return false;
   const { ctx } = ensureAudio();
   const node = new AudioBufferSourceNode(ctx, { buffer, loop: true }); // two bars, twice
@@ -307,7 +309,7 @@ async function preview(next, onEnd) {
   job.stop = () => { job.off = true; gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03); node.stop(ctx.currentTime + 0.15); };
   node.onended = () => { if (previewing === job) previewing = null; onEnd?.(); };
   node.start();
-  node.stop(ctx.currentTime + buffer.duration * 2);
+  node.stop(ctx.currentTime + buffer.duration * loops);
   return true;
 }
 
@@ -347,12 +349,19 @@ function onEnd() {
 }
 
 let lastBar = -1;
+/** Bars heard in the last minute, to put a rescued take where it was sung. */
+let heardBars = [];
 let previousStep = -1;
 function onStep(pos) {
   if (pos && pos.step < previousStep && !audio.transport.recording) syncReference(pos.time, pos.step);
   previousStep = pos?.step ?? -1;
   const bar = pos ? Math.floor(pos.step / STEPS_PER_BAR) : -1;
-  if (bar !== lastBar) panels.dock.onBar?.(pos);
+  if (bar !== lastBar) {
+    panels.dock.onBar?.(pos);
+    const now = audio.ctx.currentTime;
+    heardBars = heardBars.filter((b) => now - b.time < RECALL_SECONDS + 10);
+    heardBars.push(pos && audio.transport.mode === 'song' ? { time: pos.time, step: pos.step } : { time: now, step: null });
+  }
   lastBar = bar;
 }
 
@@ -427,6 +436,9 @@ function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
   const patternId = span ? Object.keys(project.patterns).find((id) => project.patterns[id] === span.pattern) : null;
   const now = ctx.currentTime;
   recent = recent.filter((e) => now - e.on < RECALL_SECONDS);
+  const together = t.type === 'synth' ? [...recent.filter((e) => e.off === null && e.track === t.id && e.key !== key).map((e) => e.pitch), pitch] : [];
+  const chord = together.length > 2 ? chordFromPitches(together) : null;
+  if (chord) status(`Estás tocando ${chordLabel(chord)}.`);
   recent.push({ key, track: t.id, pitch, velocity, on: now, off: null, pattern: patternId, local: span ? span.local + (at % 1) : 0 });
   if (!recordingNotes || !transport.playing) return;
   if (!span) return status(`Aquí no hay ningún patrón de ${t.name} en el arreglo. Coloca uno o graba en modo «Patrón».`, 'warn');
@@ -603,6 +615,7 @@ const app = {
   get moves() { return moves; },
   get lastUndo() { return undoStack.at(-1) ?? null; },
   mergeUndo,
+  get heardBars() { return heardBars; },
   get playhead() { return playhead; },
   get playing() { return audio?.transport.playing ?? false; },
   get recordingNotes() { return recordingNotes; },
@@ -633,6 +646,7 @@ function refresh() {
   pending ??= requestAnimationFrame(() => {
     pending = null;
     fixSelection();
+    spellChordsIn(project.key, project.mode);
     document.body.dataset.inspector = ui.inspector ? 'on' : 'off';
     applyScene(ui, sceneOf(project));
     panels.top.render();

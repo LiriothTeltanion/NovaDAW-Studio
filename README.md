@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/icon-192.png" width="78" alt="Nova DAW icon with a cyan, violet and pink waveform"></p>
 
-<h1 align="center">Nova DAW · Studio 0.3.1</h1>
+<h1 align="center">Nova DAW · Studio 0.4.0</h1>
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
 A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
@@ -26,6 +26,15 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Instrument presets and sound controls](docs/screens/sound.jpg)](docs/screens/sound.jpg) | [![Mixer channels and master level](docs/screens/mixer.jpg)](docs/screens/mixer.jpg) |
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
+
+### New in 0.4.0
+
+| Compare two versions | Harmonize a melody |
+| --- | --- |
+| [![Version comparison listing the changes in notes, mix and lyrics, with a before and after listening switch](docs/screens/compare.jpg)](docs/screens/compare.jpg) | [![Three chord proposals for a lead melody in C minor, each with its share of matching notes](docs/screens/harmony.jpg)](docs/screens/harmony.jpg) |
+| Save a version, change the song, then read what is different and switch between both by ear. | Three harmonies scored against your notes. Hear each one under the melody before placing it. |
+
+An open microphone also remembers its last minute, so a good line survives even if nothing was recording. **Exportar** can write a [DAWproject](https://github.com/bitwig/dawproject) file for Cubase, Studio One or Bitwig Studio.
 
 [See the optional generator panel](docs/screens/generate.jpg) · [Recording guide](docs/GRABAR_TU_VOZ.md) · [Compatibility notes](docs/PARIDAD.md)
 
@@ -85,13 +94,14 @@ flowchart LR
 - [Project normalization](js/project.js) migrates older pattern lists to explicit sections, clips and audio takes. Loading the migrated document again must preserve it.
 - [Arrangement edits](js/arrange.js) and [automation lanes](js/lanes.js) update positions together. [The sequencer](js/audio/sequencer.js) schedules live and offline playback.
 - [Exports](js/exporting.js) keep a nonlinearly processed group together. Compressing each drum separately changes the result, so an affected group is delivered as a single stem.
+- [Harmony](js/harmonize.js) scores the chords of the key against each bar and finds the best path. [Comparison](js/compare.js) turns two project files into sentences. Both are pure functions with tests.
 - [Hosting rules](js/runtime.js) keep local disk backups and model requests away from the static edition.
 
 ## Verification and limits
 
 Run `node --test tests/` for regression coverage of editing, imports, older formats, routing, timing and portable packages. A synthetic project exercises all eight legacy pattern slots. The [hosting tests](tests/hosting.test.js) check that install shortcuts stay inside the application path.
 
-The 0.3.0 browser checks covered a clean profile, desktop and phone layouts, portable file reopening, a synthetic reference, group processing and offline loading. A real MIDI controller, microphone latency and subjective sound quality still require a hardware listening session. A wide screen makes detailed arrangement editing easier.
+The 0.3.0 browser checks covered a clean profile, desktop and phone layouts, portable file reopening, a synthetic reference, group processing and offline loading. The 0.4.0 checks covered comparing and restoring a version, the three harmonies, a rescued take from a synthetic microphone, the light theme, a 390-pixel phone layout, and a DAWproject file validated against its published schema. That file has not been opened in Cubase, Studio One or Bitwig Studio yet. A real MIDI controller, microphone latency and subjective sound quality still require a hardware listening session. A wide screen makes detailed arrangement editing easier.
 
 Built with AI-assisted tooling; I reviewed, tested and can explain every change.
 

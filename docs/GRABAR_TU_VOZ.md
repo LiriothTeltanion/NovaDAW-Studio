@@ -1,6 +1,6 @@
 # Grabar una voz o un instrumento
 
-Nova DAW 0.3.0 · 27-12-2026
+Nova DAW 0.4.0 · 27-12-2026
 
 La pestaña **Grabar** ofrece dos formas de empezar. Con **Importar audio** puedes practicar el montaje de tomas sin abrir el micrófono. Para hacer una grabación nueva, abre la aplicación en el servidor local o en un origen seguro y concede el permiso de entrada cuando el navegador lo solicite.
 
@@ -10,6 +10,12 @@ La pestaña **Grabar** ofrece dos formas de empezar. Con **Importar audio** pued
 2. En **Dispositivo** elige tu interfaz. Selecciona **Entrada 1**, **Entrada 2** o **Las dos (estéreo)** según la conexión que uses.
 3. Prueba el pasaje más fuerte y ajusta la ganancia para que el medidor se mantenga fuera del rojo. Si ya escuchas la entrada desde la propia interfaz, deja desactivada la monitorización del navegador para evitar una señal duplicada.
 4. Comprueba el destino en **En la pista**. Configura una cuenta de uno o dos compases si necesitas prepararte.
+
+## Si no estabas grabando
+
+Con el micrófono abierto, la app recuerda el último minuto. Pulsa **Rescatar lo que acabo de cantar** y aparecerá como una toma. Si la canción sonaba, la toma vuelve al compás en el que cantaste. Si no, se coloca en el cursor.
+
+Ese minuto vive solo en la memoria. Se olvida al cerrar el micrófono o al desmarcar **Guardar siempre el último minuto**.
 
 ## Elegir una toma
 

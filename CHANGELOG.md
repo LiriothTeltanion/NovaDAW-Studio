@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 · 2026-12-27
+
+- Compare a saved version with the current song. A list says what changed in tempo, structure, notes, sound, mix and lyrics. Both versions play in sync at matched loudness, so switching sides keeps the place.
+- Suggest three harmonies for a melody, scored against its notes: close to the home chord, moving by fourths and fifths, or with sevenths and ninths. Preview them under the melody, then place them on the chord lane.
+- Name the chord held on a keyboard. Chord names use the accidentals of the key, so C minor shows Mi♭ instead of Re#.
+- Rescue the last minute of an open microphone, even when nothing was recording. A take sung over the music returns to its bar. The audio stays in memory until the input closes, and the option can be turned off.
+- Export a DAWproject 1.0 file with tempo, section markers, audio stems in place and a muted note track per instrument. The XML validates against the published schema.
+- Raise the contrast of the EQ button on the light theme.
+
 ## 0.3.1 · 2026-12-27
 
 - Fix the export window, which failed to open because the lyric sheet was used without importing it. Mix, stems, package, MIDI and lyrics download again.

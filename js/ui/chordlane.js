@@ -2,10 +2,11 @@
 // two bridges to the tracks (follow the chords, write the chords).
 import { bassClass, changeChord, chordAt, chordClasses, chordEnd, chordLabel, degreeChord, keyChords, layProgression, nearestTone, placeChord, progressionsFor, QUALITIES, voiceChord } from '../chords.js';
 import { followChords, listeningTrack, roleOf, ROLES, styleFor, writeChords } from '../follow.js';
-import { songSteps, STEPS_PER_BAR, trackOf } from '../project.js';
+import { STEPS_PER_BAR, trackOf } from '../project.js';
 import { KEY_LETTERS, keyLabel, MODES } from '../theory.js';
 import { clamp } from '../util.js';
 import { button, checkbox, closeMenu, dialog, el, iconButton, menu, select } from './controls.js';
+import { chordPlaces, melodyDialog } from './harmonize.js';
 import { icon } from './icons.js';
 
 const WHY = {
@@ -62,15 +63,7 @@ export function writeMenu(app, anchor, id = null) {
 export function suggestDialog(app) {
   const { key, mode } = app.project;
   const list = progressionsFor(key, mode);
-  const total = songSteps(app.project);
-  const from = Math.floor(app.playhead / STEPS_PER_BAR) * STEPS_PER_BAR;
-  const { loop, sections } = app.project;
-  const places = [
-    ...(total ? [['song', 'Toda la canción', 0, Math.ceil(total / STEPS_PER_BAR) * STEPS_PER_BAR]] : []),
-    ['cursor', `Desde el cursor (compás ${from / STEPS_PER_BAR + 1}), 8 compases`, from, 128],
-    ...(loop.on ? [['loop', 'El bucle marcado', loop.start, loop.end - loop.start]] : []),
-    ...sections.map((s) => [s.id, `${s.label} (compás ${Math.floor(s.start / STEPS_PER_BAR) + 1})`, s.start, s.length]),
-  ];
+  const places = chordPlaces(app);
   let pick = 0;
   let where = places.some((x) => x[0] === app.sel.section) ? app.sel.section : places[0][0];
   let each = 16;
@@ -231,6 +224,7 @@ export function chordLane(app, tl) {
     const p = app.project;
     const withNotes = instruments(p).filter((t) => p.clips.some((c) => c.track === t.id && p.patterns[c.pattern]?.notes[t.id]?.length));
     menu(anchor, [
+      { text: 'Acordes desde mi melodía', icon: 'note', run: () => melodyDialog(app) },
       { text: 'Sugerir una progresión', icon: 'spark', run: () => suggestDialog(app) },
       { text: 'Escribir los acordes en una pista', icon: 'pencil', disabled: !p.chords.length, run: () => writeMenu(app, anchor) },
       p.chords.length > 0 && withNotes.length > 0 && { title: 'Seguir los acordes' },
@@ -259,6 +253,7 @@ export function chordLane(app, tl) {
       el('span', 'track-icon', icon('keys', 18)), el('span', 'track-name', 'Acordes'),
       el('div', 'track-buttons',
         iconButton('plus', 'Poner un acorde en el cursor', () => add(app.playhead), { className: 'ms', key: 'chord-add' }),
+        iconButton('note', 'Acordes desde mi melodía', () => melodyDialog(app), { className: 'ms', key: 'chord-melody' }),
         iconButton('spark', 'Sugerir una progresión', () => suggestDialog(app), { className: 'ms', key: 'chord-suggest' }),
         iconButton('dots', 'Más opciones de los acordes', (e) => laneMenu(e.currentTarget), { className: 'ms', key: 'chord-more' })));
     return el('div', 'tl-row chord-row', head, lane);
