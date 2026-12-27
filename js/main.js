@@ -1,6 +1,7 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
 import { createPlugins } from './vst/studio.js';
 import { vstGallery } from './ui/vst-gallery.js';
+import { createDemo, DEMO } from './demo.js';
 import { SYNTH_PRESETS } from './genres.js';
 import { fetchZones, prepareLibrary, setLibraryMemory, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
@@ -13,7 +14,8 @@ import * as arrange from './arrange.js';
 import { createMonitor } from './audio/monitor.js';
 import { buildGraph } from './audio/engine.js';
 import { followWarps } from './audio/stretcher.js';
-import { startVoice, playDrum, playSynthNote } from './audio/instruments.js';
+import { inTempo, startVoice, playDrum, playSynthNote } from './audio/instruments.js';
+import { prepareOperador } from './audio/operador.js';
 import { renderProject, renderStems, spansAt, Transport } from './audio/sequencer.js';
 import { InputRecorder } from './audio/recorder.js';
 import { createControl } from './control.js';
@@ -285,6 +287,7 @@ async function loadBuffers() {
 function ensureAudio() {
   if (!audio) {
     const ctx = new AudioContext({ latencyHint: ui.latencyHint });
+    prepareOperador(ctx);
     const monitor = createMonitor(ctx);
     const graph = buildGraph(ctx, project, { meters: true, output: monitor.input });
     audio = { ctx, graph, monitor, hint: ui.latencyHint, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
@@ -308,7 +311,7 @@ function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
     return;
   }
   const at = ctx.currentTime + 0.01;
-  if (t.type === 'synth') startVoice(ctx, t.synth, pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
+  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
   if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, graph.input(trackId), t.drumParams, buffers);
 }
 
@@ -318,7 +321,7 @@ async function auditionNote(trackId, n) {
   const t = trackOf(project, trackId);
   const s = n.x?.art ? { ...t.synth, art: n.x.art } : t.synth;
   if (s.engine === 'library') await fetchZones(s.lib, { art: s.art, midi: n.pitch + 12 * s.octave, vel: n.velocity });
-  playSynthNote(ctx, t.synth, n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, graph.input(trackId), n.syl, buffers, n.x);
+  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, graph.input(trackId), n.syl, buffers, n.x);
 }
 
 let previewing = null;
@@ -443,10 +446,21 @@ function peakOf(analyser) {
 const bins = new Uint8Array(1024);
 const tall = new Float32Array(32);
 let pulse = 0;
+let lag = 16;
+let lastPaint = 0;
+let tired = false;
+/** Light over the scene that follows the kick. A layer of its own, so only its opacity changes. */
+const glow = Object.assign(document.createElement('div'), { className: 'scene-pulse', hidden: true });
+document.body.prepend(glow);
 function paintSpectrum() {
   const still = document.documentElement.dataset.motion;
-  const beat = ui.scenePulse && still === 'full';
-  document.documentElement.dataset.pulse = beat ? 'on' : 'off';
+  // Computers without a graphics card cannot redraw the whole window sixty times a second: the light gives way first.
+  const now = performance.now();
+  if (now - lastPaint < 250) lag = lag * 0.98 + (now - lastPaint) * 0.02;
+  lastPaint = now;
+  if (lag > 24) tired = true;
+  const beat = ui.scenePulse && still === 'full' && !tired;
+  if (glow.hidden === beat) glow.hidden = !beat;
   spectrum.hidden = !ui.spectrum;
   if (still === 'off' || (!ui.spectrum && !beat)) return 0;
   const { analyser } = audio.graph;
@@ -454,7 +468,7 @@ function paintSpectrum() {
   const low = Math.max(bins[2], bins[3], bins[4]) / 255;
   if (beat) {
     pulse = Math.max(low > 0.72 ? (low - 0.72) * 3 : 0, pulse * 0.88);
-    document.documentElement.style.setProperty('--pulse', pulse.toFixed(3));
+    glow.style.opacity = (pulse * 0.5).toFixed(3);
   }
   if (!ui.spectrum) return 0;
   const g = spectrum.getContext('2d');
@@ -538,7 +552,7 @@ function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
   else {
     held.get(key)?.release(ctx.currentTime);
     pedal.delete(key);
-    held.set(key, startVoice(ctx, t.synth, pitch, ctx.currentTime + 0.005, velocity, graph.input(t.id), undefined, buffers));
+    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, graph.input(t.id), undefined, buffers));
   }
   panels.dock.onNote?.(pitch, true);
   const at = transport.playing ? Math.max(0, transport.now()) : 0;
@@ -685,6 +699,8 @@ const run = {
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
+  // The song that was open stays in the library, like with any other start.
+  demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
   importMidi: () => pickMidi(app),
   vst: () => vstGallery(app),
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),

@@ -13,7 +13,10 @@ import { button, closeMenu, el, fmt, group, iconButton, knob, menu, redraw, sele
 import { filePicker } from './files.js';
 import { trackArt } from './icons.js';
 import { looseName, pluginButton, pluginEffects, pluginHead, pluginList } from './vst.js';
+import { horizontePanel } from './horizonte.js';
+import { details, operadorPanel } from './operador.js';
 import { filterOptions, FILTER_NAMES, fxKnob, specKnob } from './params.js';
+import { syxDialog } from './syx-import.js';
 
 const WAVE_NAMES = { sine: 'Seno', triangle: 'Triángulo', sawtooth: 'Sierra', square: 'Cuadrada' };
 const LFO_NAMES = { cutoff: 'Filtro', pitch: 'Afinación (vibrato)', amp: 'Volumen (trémolo)', pan: 'Paneo' };
@@ -26,6 +29,8 @@ const ENGINE_LABELS = {
   double: ['Segundo músico', fmt.pct], legato: ['Ligado entre notas', fmt.pct], start: ['Ataque recortado', fmt.sec], body: ['Cuerpo', fmt.db], air: ['Aire', fmt.db], drift: ['Afinación viva', fmt.cents],
   hardness: ['Dureza de la maza', fmt.pct], ring: ['Resonancia', fmt.times, { log: true }], tremRate: ['Giro', fmt.rate], blur: ['Bruma', fmt.pct], color: ['Luz', fmt.pct],
 };
+/** Synths with an editor of their own instead of a plain list of knobs. */
+const EDITORS = { operador: operadorPanel, horizonte: horizontePanel };
 const ENUM_LABELS = { table: 'Tabla de onda', material: 'Material', cloud: 'Nube' };
 const ART = { neon: 'synth', clasico: 'synth', muestra: 'wave', garganta: 'voice' };
 const KIT_ART = { analog: 'drummachine', acoustic: 'snare', metal: 'flame', trap: 'sub', retro80: 'cassette', rock: 'kick', urbano: 'conga', lofi: 'vinyl', club: 'openhat' };
@@ -165,7 +170,13 @@ export function soundPanel(app) {
     const own = ownSounds(app.ui);
     const parts = [];
     if (current === 'vst') return pluginList(app, t);
-    if (own.length || view.removed) parts.push(el('h3', '', 'Mis sonidos'), ...own.map((x) => el('div', 'own-row', item(ownPreset(x), x.name), iconButton('dots', `Cambiar nombre o borrar «${x.name}»`, (e) => ownMenu(e.currentTarget, x), { className: 'btn icon-btn', key: `own:${x.id}` }))));
+    const rows = own.map((x) => el('div', 'own-row', item(ownPreset(x), x.name), iconButton('dots', `Cambiar nombre o borrar «${x.name}»`, (e) => ownMenu(e.currentTarget, x), { className: 'btn icon-btn', key: `own:${x.id}` })));
+    // A whole bank of own sounds folds away, so that the ones of the instrument stay at hand.
+    if (own.length > 8) {
+      const many = details('own', `Mis sonidos (${own.length})`, ...rows);
+      many.className = 'own-many';
+      parts.push(many);
+    } else if (own.length || view.removed) parts.push(el('h3', '', 'Mis sonidos'), ...rows);
     if (view.removed) {
       const note = el('p', 'own-undo', `«${view.removed.sound.name}» borrado.`, button('Deshacer', restore, { className: 'btn small', key: 'own-undo' }));
       note.setAttribute('role', 'status');
@@ -180,6 +191,7 @@ export function soundPanel(app) {
         hear(t.id);
       }, { className: 'sound-item', pressed: t.synth.engine === 'sampler' && t.synth.sample === x.id, key: `sound:${x.id}` })), !pool.length && el('p', 'hint', 'Trae un golpe, una nota o un ruido y tócalo con el teclado.'), filePicker('Traer un audio', (files) => ownSample(files, t), { accept: 'audio/*', key: 'snd-bring' }));
     } else for (const [name, list] of soundsOf(current)) parts.push(el('h3', '', name), ...list.map(([id, p]) => item(id, p.name)));
+    if (current === 'operador') parts.push(el('h3', '', 'Bancos clásicos'), filePicker('Traer un banco .syx', ([file]) => syxDialog(app, file, (x) => load(t, ownPreset(x))), { accept: '.syx', key: 'snd-syx' }));
     const box = el('div', 'sound-list', ...parts.filter(Boolean));
     box.dataset.scroll = `sounds:${current}`;
     return box;
@@ -289,7 +301,7 @@ export function soundPanel(app) {
     const waves = uses.has('oscMix');
     const nova = ENGINE_SPEC[engine];
     return [
-      nova && group(SYNTHS[synthOfEngine(engine)].name, [
+      nova && !EDITORS[engine] && group(SYNTHS[synthOfEngine(engine)].name, [
         ...Object.entries(ENGINE_ENUMS[engine] ?? {}).map(([key, values]) => choose(t, key, ENUM_LABELS[key], values, ENUM_NAMES[key])),
         ...Object.keys(nova).map((key) => { const [label, format, opts] = ENGINE_LABELS[key]; return specKnob(app, nova, key, label, synthOf(t.id), format, { key: `snd:${key}`, ...opts }); }),
       ]),
@@ -402,9 +414,10 @@ export function soundPanel(app) {
         t.type !== 'audio' && button('Probar', () => (t.type === 'drum' ? app.audition(t.id, 60, 0.9) : hear(t.id, vocal ? 1.2 : 0.7)), { className: 'btn small', icon: 'play', key: 'snd-try' }),
         t.type !== 'audio' && !vocal && filePicker('Usar un sonido mío', (files) => ownSample(files, t), { accept: 'audio/*' }));
       const body = vocal ? voice(t) : t.type === 'synth' ? synth(t) : t.type === 'drum' ? drum(t) : [];
+      const editor = t.type === 'synth' && EDITORS[t.synth.engine]?.(app, t.id);
       const groups = el('div', 'groups', ...[...body, effects(t), pluginEffects(app, t)].filter(Boolean));
       const color = trackLook(t).color;
-      const main = el('div', 'sound-main', t.type === 'synth' && head(t), t.type === 'drum' && kits(t), groups);
+      const main = el('div', 'sound-main', t.type === 'synth' && head(t), t.type === 'drum' && kits(t), editor && el('div', `editor editor-${t.synth.engine}`, ...editor), groups);
       main.dataset.scroll = 'sound';
       main.style.setProperty('--c', color);
       if (!playable) return redraw(root, bar, el('div', 'sound-panel solo', main));

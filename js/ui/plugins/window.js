@@ -99,7 +99,8 @@ export function pluginWindows(app, faceOf) {
     box.append(node);
     open.set(id, w);
     const n = open.size - 1;
-    place(w, (was?.x ?? (innerWidth - def.width) / 2) + 26 * n, (was?.y ?? Math.max(50, (innerHeight - def.height) / 2.4)) + 26 * n);
+    // A place remembered on a larger screen must not leave the window half outside.
+    place(w, Math.min(was?.x ?? innerWidth, (was ? innerWidth - node.offsetWidth - 4 : (innerWidth - node.offsetWidth) / 2)) + 26 * n, (was?.y ?? Math.max(50, (innerHeight - def.height) / 2.4)) + 26 * n);
     const get = () => trackOf(app.project, id);
     w.face = def.build({
       app, body, node, state: w.state, track: get,

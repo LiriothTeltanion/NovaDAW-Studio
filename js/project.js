@@ -7,6 +7,8 @@ import { KINDS } from './tracks.js';
 import { normalizeChords } from './chords.js';
 import { normalizeCurves } from './curves.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, engineDefaults } from './engines.js';
+import { GRAIN_SPEC, LAYER_ENGINES, normalizeHz } from './horizonte.js';
+import { normalizeFm } from './operador.js';
 import { normalizeDetail } from './stepdetail.js';
 import { normalizeFx, normalizeRouting } from './groups.js';
 import { normalizeReference } from './reference.js';
@@ -695,10 +697,8 @@ function normalizeTrack(src, kind) {
     t.synth.octave = Math.round(t.synth.octave);
     t.synth.osc2Semi = Math.round(t.synth.osc2Semi);
     if (!vocal && SYNTH_ENGINES.includes(s.engine) && s.engine !== 'subtractive') t.synth.engine = s.engine;
-    if (ENGINE_SPEC[t.synth.engine]) {
-      Object.assign(t.synth, pick(ENGINE_SPEC[s.engine], s, engineDefaults(s.engine)));
-      for (const [key, values] of Object.entries(ENGINE_ENUMS[s.engine] ?? {})) t.synth[key] = values.includes(s[key]) ? s[key] : values[0];
-    }
+    if (ENGINE_SPEC[t.synth.engine]) Object.assign(t.synth, engineSettings(s));
+    if (t.synth.engine === 'horizonte') t.synth.hz = normalizeHz(s.hz, normalizeLayerSound);
     if (t.synth.engine === 'vst') t.synth.vst = normalizeRef(s.vst);
     if (t.synth.engine === 'library') {
       t.synth.lib = libId(s.lib) ? s.lib : null;
@@ -716,6 +716,26 @@ function normalizeTrack(src, kind) {
   return t;
 }
 
+/** Controls that only the engine of `s` has. */
+function engineSettings(s) {
+  const own = pick(ENGINE_SPEC[s.engine], s, engineDefaults(s.engine));
+  for (const [key, values] of Object.entries(ENGINE_ENUMS[s.engine] ?? {})) own[key] = values.includes(s[key]) ? s[key] : values[0];
+  if (s.engine === 'operador') own.fm = normalizeFm(s.fm);
+  return own;
+}
+
+/** Sound of one layer of «Horizonte»: the settings of another synth, or grains of a sample of the song. */
+export function normalizeLayerSound(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const engine = LAYER_ENGINES.includes(s.engine) ? s.engine : 'neon';
+  const out = { ...pick(SYNTH_SPEC, s, defaultSynth()), engine };
+  for (const [key, values] of Object.entries(SYNTH_ENUMS)) out[key] = values.includes(s[key]) ? s[key] : SYNTH_ENUM_DEFAULTS[key];
+  out.octave = Math.round(out.octave);
+  out.osc2Semi = Math.round(out.osc2Semi);
+  if (engine !== 'grano') return Object.assign(out, engineSettings({ ...s, engine }));
+  return Object.assign(out, pick(GRAIN_SPEC, s), { sample: idText(s.sample) ? s.sample : null, root: int(s.root, 12, 108, 60) });
+}
+
 /** Every audio take id the project can play (timeline regions and samples). */
 export function referencedTakes(p) {
   const ids = new Set();
@@ -723,6 +743,7 @@ export function referencedTakes(p) {
   for (const t of p.tracks) {
     if (t.drumParams?.sample) ids.add(t.drumParams.sample);
     if (t.synth?.sample) ids.add(t.synth.sample);
+    for (const l of t.synth?.hz?.layers ?? []) if (l.sound.sample) ids.add(l.sound.sample);
   }
   return ids;
 }

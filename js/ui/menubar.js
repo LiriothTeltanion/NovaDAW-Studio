@@ -7,7 +7,7 @@ import { WORKSPACES } from '../workspaces.js';
 /** [name, items]. An item is [text, icon, command, extras] or '-'. */
 const MENUS = [
   ['Archivo', [
-    ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Ideas para una canción', 'pencil', 'ideas'], '-',
+    ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Ideas para una canción', 'pencil', 'ideas'], ['Canción de demostración', 'play', 'demo'], '-',
     ['Abrir proyecto de FL Studio o Cubase', 'folder', 'importProject'], ['Traer un archivo MIDI', 'keys', 'importMidi'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
     ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Exportar audio, MIDI o pistas', 'share', 'export'],
   ]],
@@ -29,7 +29,7 @@ const MENUS = [
     ['Canales', 'grid', 'dock1'], ['Piano roll', 'keys', 'dock2'], ['Mezclador', 'faders', 'dock3'], ['Automatización', 'curve', 'dock6'], '-', ['La canción entera', 'route', 'zoomFit'],
   ]],
   ['Opciones', null],
-  ['Ayuda', [['Dónde está todo', 'search', 'palette'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],
+  ['Ayuda', [['Dónde está todo', 'search', 'palette'], ['Canción de demostración', 'play', 'demo'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],
 ];
 
 export function menubar(app, root) {
