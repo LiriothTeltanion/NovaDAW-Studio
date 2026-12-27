@@ -30,6 +30,7 @@ import { exportDialog, saveSongFile, settingsDialog, shortcutsDialog, versionsDi
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
 import { pickMidi } from './ui/midi-import.js';
+import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
 import { applyScene, applyTheme } from './ui/theme.js';
 import { sceneOf } from './styles.js';
@@ -623,6 +624,7 @@ const run = {
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: () => settingsDialog(app), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   importMidi: () => pickMidi(app),
+  importProject: () => pickProject(app),
 };
 DOCK_TABS.forEach((t, i) => { run[`dock${i + 1}`] = () => setUi({ dockTab: t.id, dockOpen: !(ui.dockOpen && ui.dockTab === t.id && document.activeElement === document.body) }); });
 
@@ -744,6 +746,8 @@ const keyboardBase = () => (noteTrack()?.kind === 'bass' ? 36 : 60) + 12 * ui.kb
 
 // A file dropped outside a track must not make the browser leave the page.
 for (const type of ['dragover', 'drop']) addEventListener(type, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+// Projects of FL Studio and Cubase open wherever they are dropped.
+addEventListener('drop', (e) => { const file = [...(e.dataTransfer?.files ?? [])].find(isProjectFile); if (file) projectDialog(app, file); });
 
 // ---------- start ----------
 
