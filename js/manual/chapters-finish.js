@@ -1,0 +1,404 @@
+// Parts 4 and 5 of the manual: recording, generating, bringing in other projects, mixing and finishing.
+export const RECORD = [
+  {
+    id: 'grabar', part: 'grabar', title: 'Grabar voz, guitarra o lo que quieras', icon: 'mic', words: 'recording microfono audio interface interfaz entrada vocals record arm',
+    what: 'Graba un micrófono o una guitarra encima de tu canción. Cada intento se guarda aparte y luego eliges lo mejor.',
+    when: 'Cuando la base ya te hace cantar. No esperes a que esté perfecta: la voz decide qué le sobra.',
+    sections: [
+      { t: 'Prepararlo', pic: 'grabar', steps: [
+        'Ponte auriculares.',
+        'Pulsa `7` y luego «Activar el micrófono». El navegador pedirá permiso: acepta.',
+        'Elige el «Dispositivo». Si usas una interfaz, elige también la entrada en «Canal de la interfaz».',
+        'Canta la parte más fuerte y mira la barra. Lo ideal es que se mueva por el centro y nunca llegue arriba del todo.',
+      ], tip: 'Ajusta el nivel con la rueda de tu interfaz, no con «Ganancia digital». Lo que se rompe al entrar ya no se arregla.', oops: 'Grabar «alto por si acaso». Deja margen: subir después no cuesta nada.', go: 'grabar' },
+      { t: 'Grabar', steps: [
+        'Elige «En la pista» dónde va a caer.',
+        'Pon «Cuenta antes de empezar» en 1 o 2 compases para tener tiempo de respirar.',
+        'Pulsa «Grabar desde el compás», o «Solo» y el nombre de una sección para que pare al terminarla.',
+        'Para acabar, `Espacio`. La toma aparece en el arreglo.',
+      ] },
+      { t: 'Si se te olvidó pulsar grabar', p: 'Con el micrófono abierto y «Guardar siempre el último minuto» marcado, pulsa «Rescatar lo que acabo de cantar». Solo vive en la memoria y se borra al cerrar el micrófono.' },
+      { t: 'Oírte con efectos', p: '«Oírme con los efectos» te devuelve tu voz con reverb y compresión mientras cantas. Úsalo solo con auriculares: por los altavoces se crea un pitido que crece.', table: { head: ['Cadena de voz', 'Para'], rows: [
+        ['Voz al frente', 'Pop y casi todo.'], ['Íntima y seca', 'Versos susurrados.'], ['Rap directo', 'Voz dura y cercana.'], ['Grito', 'Metal y hardcore.'], ['Lejana y flotante', 'Coros y ambientes.'], ['Teléfono', 'Una frase con efecto.'], ['Sin efectos', 'Empezar de cero.'],
+      ] } },
+    ],
+  },
+  {
+    id: 'tomas', part: 'grabar', title: 'Grabar en vueltas y combinar tomas', icon: 'loop', words: 'takes comp comping lanes tomas vueltas loop recording punch',
+    what: 'Repite un trozo mientras cantas y guarda cada vuelta. Después montas la toma perfecta con lo mejor de cada una.',
+    when: 'Siempre que grabes algo importante. Nadie canta un verso entero redondo a la primera.',
+    sections: [
+      { t: 'Grabar en vueltas', steps: [
+        'Marca los compases arrastrando en la regla.',
+        'En «Grabar» pulsa «En vueltas».',
+        'Canta tres o cuatro pasadas. Cada una queda como una toma.',
+        'Pulsa «Terminar y guardar».',
+      ], go: 'vueltas' },
+      { t: 'Montar la mejor', pic: 'tomas', steps: [
+        'Elige el clip grabado. En «Grabar» salen sus tomas, una debajo de otra.',
+        'Pulsa sobre una toma para oírla.',
+        'Arrastra sobre el trozo bueno: ese tramo pasa a sonar.',
+        'Repite con las demás. Las uniones se funden solas.',
+        '«Entera» devuelve una toma completa.',
+      ], tip: 'Elige por emoción, no por afinación. Una frase viva y un pelo desafinada gana a una correcta y fría.', oops: 'Cortar en mitad de una palabra. Une en los silencios o en las respiraciones.' },
+    ],
+  },
+  {
+    id: 'latencia', part: 'grabar', title: 'Latencia y auriculares', icon: 'clock', words: 'latency retraso delay asio buffer tarde adelantar compensar monitor',
+    what: 'La latencia es el tiempo que tarda tu voz en entrar, pasar por el ordenador y quedar grabada. La app lo mide y lo descuenta.',
+    when: 'Si al escuchar la toma suena un poco tarde o un poco pronto aunque cantaste bien.',
+    sections: [
+      { t: 'Corregirla', steps: [
+        'Graba palmadas sobre el metrónomo.',
+        'Acerca el zoom y mira si caen en las líneas.',
+        'En «Grabar» mueve «Compensar retraso»: más si suena tarde, menos si suena pronto.',
+        'Para arreglar una toma ya grabada, usa «Adelantar o atrasar» en la ficha del clip.',
+      ], tip: 'Los auriculares Bluetooth añaden mucho retraso. Para grabar, siempre con cable.', oops: 'Apagar el metrónomo para «sentirlo mejor» y descubrir después que no encaja con nada.', go: 'grabar' },
+      { t: 'Oírte sin retraso', p: 'Si tu interfaz tiene escucha directa, enciéndela y deja apagado «Oírme con los efectos». Te oirás antes de que el sonido pase por el ordenador.' },
+    ],
+  },
+  {
+    id: 'clip-audio', part: 'grabar', title: 'Ajustar una grabación', icon: 'wave', words: 'audio clip time stretch pitch transponer fade recorte warp elastic fundido tempo tono',
+    what: 'Cada clip de audio tiene su ficha: volumen, recorte, fundidos, tempo y tono. Nada de esto cambia el archivo grabado.',
+    when: 'Para quitar una respiración, encajar un bucle de otro tempo o subir un coro un par de semitonos.',
+    sections: [
+      { t: 'La ficha del clip', pic: 'clip-audio', table: { head: ['Mando', 'Para qué'], rows: [
+        ['Ganancia', 'Igualar una toma baja con las demás.'], ['Adelantar o atrasar', 'Mover milésimas de segundo.'], ['Recorte al inicio', 'Quitar el silencio del principio.'], ['Fundido de entrada y de salida', 'Evitar clics.'], ['Al revés', 'Efecto de aspiración antes de una frase.'],
+        ['Seguir el tempo de la canción', 'Estira el audio sin cambiar su nota.'], ['Tono (misma velocidad)', 'Sube o baja la nota sin cambiar la duración.'], ['Afinación (cambia la velocidad)', 'Como un disco más rápido o más lento.'],
+      ] }, go: 'ficha' },
+      { t: 'Encajar un bucle de otro tempo', steps: [
+        'Elige el clip y busca «Tempo y tono» en la ficha.',
+        'Pulsa «Detectar». Si sale el doble o la mitad, corrige con «÷2» o «×2».',
+        'Marca «Seguir el tempo de la canción».',
+      ], tip: 'Entre 80 y 120 % del tempo original casi no se nota. Más allá, busca otro bucle o úsalo como efecto.', oops: 'Subir una voz cinco semitonos y esperar que siga siendo tú. Hasta dos semitonos suele pasar.' },
+    ],
+  },
+  {
+    id: 'teclado-midi', part: 'grabar', title: 'Teclado MIDI y Arturia', icon: 'keyboard', words: 'midi controller controlador keylab mkii pads faders learn asignar arturia mapping',
+    what: 'Toca con un teclado de verdad y mueve la mezcla con sus mandos. Para el KeyLab MkII los mandos ya vienen asignados.',
+    when: 'Si tienes un teclado MIDI. Si no, las teclas del ordenador también tocan.',
+    sections: [
+      { t: 'Conectarlo', pic: 'teclado', steps: [
+        'Conecta el teclado por USB y abre la app en Chrome o Edge.',
+        'Pulsa `8` y luego «Activar el teclado». Acepta el permiso.',
+        'Elige una pista de instrumento y toca.',
+        'Para escribir lo que tocas, pulsa `R` antes. Si se te olvida, `Mayús + R` después.',
+      ], go: 'teclado' },
+      { t: 'Con un KeyLab MkII', table: { head: ['Parte', 'Qué mueve'], rows: [
+        ['Nueve ruedas', 'La pista elegida: volumen, brillo, efectos.'], ['Nueve faders', 'Volúmenes de ocho pistas y el máster.'], ['Dieciséis pads', 'Las piezas de la batería.'], ['Botones de transporte', 'Reproducir, parar y grabar.'],
+      ] }, p: 'Esta asignación se probó con un KeyLab simulado. Si un mando de tu unidad no responde, asígnalo a mano en un momento.' },
+      { t: 'Asignar otro mando', steps: [
+        'En «Quiero mover» elige el control de la app.',
+        'Pulsa «Asignar» y mueve la rueda o el fader que quieras.',
+        '«Volver a los de fábrica» deshace todas tus asignaciones.',
+      ], tip: 'Con «Grabar mandos» encendido, tus movimientos en los faders quedan escritos como automatización.' },
+      { t: 'Tocar sin teclado MIDI', p: 'Las teclas de la fila central del ordenador son las blancas y las de la fila de arriba, las negras. `Z` y `X` cambian de octava.' , oops: 'Tener abierto otro programa de música que ya usa el teclado. En Windows, a veces solo uno puede recibir sus notas: cierra el otro.' },
+    ],
+  },
+];
+
+export const CREATE = [
+  {
+    id: 'generar', part: 'crear', title: 'Generar: que la app proponga', icon: 'spark', words: 'generate ia inteligencia ideas automatico algoritmo beat maker composer',
+    what: 'Escribe por ti baterías, bajos, acordes y melodías de más de cien estilos, en tu tono y a tu tempo. Salen notas normales que puedes cambiar.',
+    when: 'Ante la página en blanco, o cuando una sección necesita otra idea.',
+    sections: [
+      { t: 'Partes que puedes editar', pic: 'generar', steps: [
+        'Abre el patrón donde quieras escribir y pulsa `9`.',
+        'Elige el «Estilo» y el «Momento»: verso, coro, puente o intro.',
+        'Marca solo lo que quieras cambiar: **Batería**, **Bajo**, **Acordes** o **Melodía**.',
+        'Pulsa «Escuchar antes». Si te gusta, «Usar la que sonó». Si no, «Escuchar otra».',
+      ], tip: 'Mezcla estilos: batería de reggaetón y acordes de synthwave. De los cruces salen las canciones con personalidad.', oops: 'Dejar marcadas las cuatro partes cuando solo querías otra batería. Las marcadas se sustituyen. `Ctrl + Z` lo devuelve.', go: 'generar' },
+      { t: 'Canciones desde una frase', pic: 'ideas', p: 'En el menú **Archivo**, «Ideas para una canción», escribe algo como «balada triste de piano que crece hasta un coro enorme» y pulsa «Crear la canción». «Otra variación» da otra con la misma frase.', go: 'ideas' },
+    ],
+  },
+  {
+    id: 'orquesta', part: 'crear', title: 'Orquesta y banda grabada', icon: 'strings', words: 'orchestra strings orchestration banda real musicos cuerdas metales arreglo',
+    what: 'La orquesta lee tus acordes y escribe cuerdas, vientos, arpa y timbales alrededor. La banda cambia tus sintes por músicos grabados.',
+    when: 'Cuando el coro pide altura, o cuando una maqueta de sintes debería sonar a grupo.',
+    sections: [
+      { t: 'Poner una orquesta', steps: [
+        'En «Generar» busca «Orquesta alrededor de tu canción».',
+        'Elige el carácter: Amplia y emotiva, Épica, Pop con cuerdas o Misterio.',
+        'Pulsa «Escuchar antes» y luego «Orquestar».',
+        'Marca «En toda la canción» para que se llene más en los coros y menos en los versos.',
+      ], tip: 'Después baja las cuerdas hasta que casi no las oigas. En el coro, súbelas un poco. Eso es orquestar pop.', oops: 'Orquestar una canción sin acordes. Primero los acordes; la orquesta los necesita para saber qué tocar.', go: 'orquesta' },
+      { t: 'Tocada de verdad', steps: ['Elige una «Batería» en la tarjeta «Tocada de verdad».', 'Pulsa «Toda la canción» o «Solo la batería».', 'Tus notas y tu mezcla se quedan. Solo cambia quién las toca.'], go: 'banda' },
+    ],
+  },
+  {
+    id: 'ia-local', part: 'crear', title: 'Letra y audio con generadores de tu equipo', icon: 'robot', words: 'ia ai ollama local stems separar letra generada boceto modelo',
+    what: 'Si tienes generadores instalados en tu PC, la app los usa para escribir borradores de letra y bocetos de audio. Nada sale de tu equipo.',
+    when: 'Para desatascarte. Son borradores: lo que cuenta es lo que cambies después.',
+    sections: [
+      { t: 'Letra', steps: ['Necesitas Ollama con un modelo instalado. Si no responde, el botón «Escribir» queda apagado.', 'Elige sección, idioma, número de versos y su longitud.', 'En «De qué va» escribe una imagen concreta, mejor que un tema.', 'Pulsa «Escribir». Si te sirve, se añade debajo de lo que ya tenías: no borra nada.'], go: 'ia' },
+      { t: 'Audio', p: 'Con un generador de música local en marcha, «Componer» crea un boceto a tu tempo, «Poner en la canción» lo coloca y «Separar en pistas» lo parte en voz, batería, bajo y resto.', tip: 'Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.', oops: 'Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
+    ],
+  },
+  {
+    id: 'tarareo', part: 'crear', title: 'Pasar un tarareo a notas', icon: 'whistle', words: 'hum humming audio to midi voz a midi silbido cantar melodia newtone',
+    what: 'Graba una melodía con la boca y conviértela en notas que toca cualquier instrumento.',
+    when: 'Cuando la idea está en tu cabeza y los dedos no llegan.',
+    sections: [
+      { t: 'Hacerlo', pic: 'tarareo', steps: [
+        'Graba la melodía cantando «la» o «du», con las notas bien separadas.',
+        'Haz clic derecho sobre el clip y pulsa «Pasar a notas». También está en el menú **Editar**.',
+        'Elige qué instrumento lo toca y cuánto se ajusta a la rejilla: desde «Como lo canté» hasta corcheas.',
+        'Deja marcado que lleve cada nota a tu escala si no quieres notas raras.',
+        'Escucha y pulsa «Crear pista».',
+      ], tip: 'Silba en lugar de cantar si tu voz es grave o tiembla. El silbido es una nota limpia y se lee mejor.', oops: 'Cantar con la base sonando por los altavoces. La app oye las dos cosas y duda. Con auriculares sale a la primera.', go: 'tarareo' },
+    ],
+  },
+  {
+    id: 'tarareo-cancion', part: 'crear', title: 'De un tarareo a una canción', icon: 'spark', words: 'hum to song beatbox cantar crear canción harmonize ritmo con la boca tararear musica',
+    what: 'Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone acordes y arma la canción con músicos grabados.',
+    when: 'Cuando se te ocurre algo caminando y quieres oírlo vestido antes de que se te olvide.',
+    sections: [
+      { t: '1 · Tu voz', pic: 'tararear', steps: [
+        'Abre el menú **Generar** y «Tararear y crear música».',
+        'Elige «Una melodía» o «Un ritmo» con la boca: «pum» para el bombo, «ka» para la caja, «ts» para el charles. Puedes hacer los dos.',
+        'Pulsa el botón redondo, tararea y púlsalo otra vez al terminar.',
+        'También vale «Elegir un archivo» con una voz sola, de hasta noventa segundos, o una toma de la canción.',
+      ], go: 'humSong' },
+      { t: '2 · Tu melodía', pic: 'tararear-notas', steps: [
+        'Mira el tempo. Si va al doble o a la mitad, pulsa **½** o **×2**, o marca el ritmo con «Marcar».',
+        'Revisa el tono. Todo lo demás cuelga de ahí.',
+        'La luz naranja es tu voz. Si una nota no la sigue, tócala y usa «Subir» o «Bajar», o arrástrala.',
+        'Compara con «Mi voz», «Las notas» y «Las dos juntas».',
+      ] },
+      { t: '3 · Quién la toca', steps: [
+        'Elige una familia y un instrumento. La app dice en qué notas suena mejor.',
+        'Decide cuánto sigue a tu voz: el tiempo, la fuerza, el vibrato y los deslizamientos.',
+        'Si queda muy grave o muy agudo, pulsa «Mejor registro».',
+      ] },
+      { t: '4 · La banda', pic: 'tararear-banda', steps: [
+        'Elige uno de los doce estilos.',
+        'Escucha las tres armonizaciones: sencilla, emotiva y sorprendente. Pulsa un acorde para cambiarlo.',
+        'Enciende o apaga bajo, piano, cuerdas, batería y las demás capas.',
+        'Decide si quieres solo la melodía, una canción corta o una completa.',
+        'Pulsa «Crear canción nueva» o «Añadir a esta canción».',
+      ], tip: 'Tararea cuatro u ocho compases con un final claro. Un estribillo corto da mejor canción que un minuto de ideas.', oops: 'Aceptar una tonalidad equivocada. Si los acordes suenan raros, vuelve a «Tu melodía» y corrígela.' },
+    ],
+  },
+];
+
+export const BRING = [
+  {
+    id: 'fl-cubase', part: 'traer', title: 'Abrir proyectos de FL Studio y Cubase', icon: 'folder', words: 'flp cpr import fruity loops steinberg abrir proyecto migrar convertir',
+    what: 'Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, patrones, arreglo, automatización y audio que encuentre.',
+    when: 'Para seguir una idea antigua o trabajar con alguien que usa otro programa.',
+    sections: [
+      { t: 'Abrir uno', pic: 'abrir-proyecto', steps: [
+        'Menú **Archivo**, «Abrir proyecto de FL Studio o Cubase», o suelta el archivo en la ventana.',
+        'Mira la tabla: a la izquierda, con qué sonaba cada pista; a la derecha, con qué va a sonar aquí. Cambia lo que quieras.',
+        'Si avisa de que el archivo oculta el tempo, escríbelo tú.',
+        'Si faltan audios, pulsa «Elegir archivos» o «Buscar en una carpeta».',
+        'Lee el informe, que dice qué entra, qué cambia y qué falta, y pulsa «Abrir la canción».',
+      ], tip: 'Guarda el informe. Es la lista perfecta de lo que tienes que repasar.', go: 'importar' },
+      { t: 'Lo que no pasa', list: [
+        'El sonido de los plugins: se sustituyen por el instrumento de aquí más parecido.',
+        'Los efectos del mezclador del otro programa.',
+        'Cambios de tempo dentro de la canción y compases que no sean de 4/4.',
+        'Lo que pase de 48 pistas, 26 patrones o 400 compases.',
+        'Proyectos guardados con un FL Studio sin registrar: ocultan el tempo, los colores y el mezclador.',
+      ], oops: 'Esperar que suene idéntico. Entran las notas y la estructura, que es lo que cuesta rehacer. Para el sonido exacto, exporta también las pistas de audio del original.' },
+    ],
+  },
+  {
+    id: 'midi-archivo', part: 'traer', title: 'Traer un archivo MIDI', icon: 'keys', words: 'mid smf import midi partitura karaoke',
+    what: 'Un archivo `.mid` lleva notas, no sonido. Aquí se convierte en pistas con instrumentos de verdad.',
+    when: 'Para estudiar una canción, partir de una progresión o recibir una parte de otro músico.',
+    sections: [
+      { t: 'Traerlo', pic: 'traer-midi', steps: [
+        'Menú **Archivo**, «Traer un archivo MIDI», o suéltalo sobre el arreglo.',
+        'Elige si va en una «Canción nueva» o si se añade a esta, y desde qué compás.',
+        'Marca las pistas que quieras y el instrumento de cada una.',
+        'Decide si usas su tempo y si sus marcadores se vuelven secciones.',
+      ], tip: 'Los MIDI de internet suelen traer quince pistas. Quédate con tres: melodía, acordes y bajo.', oops: 'Buscar MIDI de una canción conocida y publicar el resultado. Las notas también tienen autor.', go: 'midi' },
+    ],
+  },
+  {
+    id: 'bounce', part: 'traer', title: 'Pasar una pista a audio', icon: 'voice', words: 'bounce freeze congelar render resample convertir consolidar',
+    what: 'Convierte una pista de notas en una grabación, para cortarla, darle la vuelta o ahorrar trabajo al ordenador.',
+    when: 'Cuando la canción se ahoga, o cuando quieres tratar un sinte como si fuera un sample.',
+    sections: [
+      { t: 'Hacerlo y deshacerlo', steps: [
+        'En los tres puntos de la pista pulsa «Pasar a audio».',
+        'Elige toda la pista, una sección o el bucle, y si va con sus efectos.',
+        'La pista original se queda callada y guardada.',
+        'Con «Volver a las notas» recuperas todo como estaba.',
+      ], tip: 'Pasa un acorde a audio, ponlo al revés y colócalo justo antes del coro. Transición instantánea.', oops: 'Pasarlo con efectos y luego añadir los mismos efectos encima. Todo sale doble.', go: 'pista' },
+    ],
+  },
+];
+
+export const FINISH = [
+  {
+    id: 'mezclador', part: 'terminar', title: 'El mezclador', icon: 'faders', words: 'mixer mezcla volumen paneo pan fader channel strip buses sends envios',
+    what: 'Una tira por pista con su volumen, su lugar entre izquierda y derecha, su tono y su cantidad de efecto.',
+    when: 'Cuando las partes ya funcionan juntas. Mezclar no arregla un mal arreglo.',
+    sections: [
+      { t: 'La tira de una pista', pic: 'mezclador', table: { head: ['Control', 'Qué hace'], rows: [
+        ['Fader', 'El volumen. Lo más importante de toda la mezcla.'], ['Medidor', 'Cuánto suena. Si se pone rojo, baja el fader.'], ['Pan', 'Izquierda o derecha.'], ['Graves, Medios, Agudos', 'Tono rápido.'], ['Reverb y Eco', 'Cuánto de la pista va al espacio común.'], ['EQ', 'Abre el ecualizador y el compresor de la pista.'], ['M y S', 'Callar y oír sola.'],
+      ] }, go: 'mezclador' },
+      { t: 'Un orden que funciona', steps: [
+        'Baja todos los faders.',
+        'Sube el bombo hasta la mitad del medidor.',
+        'Sube el bajo hasta que se sienta sin taparlo.',
+        'Sube la voz o la melodía principal hasta que se entienda todo.',
+        'Añade lo demás, de una en una, y para cuando moleste.',
+        'Abre a los lados: bombo, bajo y voz al centro; guitarras, coros y percusión, hacia fuera.',
+      ], tip: 'Mezcla bajito. Si a volumen de conversación se entiende la voz y se siente el ritmo, a todo volumen también.', oops: 'Subir lo que no se oye. Casi siempre es mejor bajar lo que lo tapa.' },
+      { t: 'Escuchar de otra manera', p: 'La barra de arriba del mezclador tiene tres pruebas: «Mono», para saber si algo desaparece en un móvil; «−15 dB», para mezclar en voz baja; y «Solo graves», para oír la pelea entre bombo y bajo.' },
+    ],
+  },
+  {
+    id: 'ecualizador', part: 'terminar', title: 'Ecualizar y comprimir una pista', icon: 'curve', words: 'eq equalizer ecualizacion compressor compresion filtro paso alto parametric q',
+    what: 'El ecualizador sube o baja zonas del sonido, de graves a agudos. El compresor acerca lo flojo a lo fuerte.',
+    when: 'El ecualizador, cuando dos pistas se tapan. El compresor, cuando unas palabras se pierden y otras gritan.',
+    sections: [
+      { t: 'Ecualizar', pic: 'ecualizador', steps: [
+        'Pulsa «EQ» en la tira de la pista. Reproduce para ver su dibujo en vivo.',
+        'Arrastra los puntos: arriba sube, abajo baja.',
+        'El punto amarillo de la izquierda corta graves. En voces, súbelo hasta 80–100 Hz.',
+        'Para encontrar lo que molesta, sube un punto mucho, paséalo hasta que suene feo y ahí bájalo un poco.',
+      ], tip: 'Quita con decisión y suma con cuidado. Tres decibelios ya son muchos.', go: 'eq' },
+      { t: 'Mapa rápido', table: { head: ['Zona', 'Qué vive ahí', 'Si sobra…'], rows: [
+        ['20–60 Hz', 'El temblor del sub', 'Retumba y roba volumen'], ['60–200 Hz', 'Cuerpo del bombo y del bajo', 'Suena gordo y lento'], ['200–500 Hz', 'Calor, caja de guitarra', 'Barro'], ['500 Hz–2 kHz', 'La voz y los instrumentos', 'Suena a teléfono'], ['2–5 kHz', 'Claridad y ataque', 'Cansa y pincha'], ['5–12 kHz', 'Brillo y eses', 'Sisea'],
+      ] } },
+      { t: 'Comprimir', steps: [
+        'Más abajo, en «Compresor», sube «Compresión» hasta que el medidor «Reducción» marque entre 3 y 6 dB en lo más fuerte.',
+        'Si quieres afinar, marca «Control completo». Aparecen umbral, proporción, ataque, relajación, codo y ganancia.',
+        'Ataque lento deja pasar el golpe. Ataque rápido lo aplasta.',
+      ], tip: 'Compara siempre al mismo volumen. Lo que suena más fuerte parece mejor aunque no lo sea.', oops: 'Comprimir todas las pistas porque sí. Si una ya es estable, déjala en paz.', go: 'compresor' },
+    ],
+  },
+  {
+    id: 'hueco', part: 'terminar', title: 'Hueco al bombo (sidechain)', icon: 'kick', words: 'sidechain side chain ducking duck agache pumping bombeo',
+    what: 'Una pista se aparta un instante cada vez que suena otra. Lo típico: el bajo se agacha cuando golpea el bombo.',
+    when: 'En house, trap y pop, o siempre que bombo y bajo se conviertan en una sola masa.',
+    sections: [
+      { t: 'El caso típico', steps: [
+        'Elige la pista del bajo.',
+        'En su ficha, sube «Hueco al bombo» hasta la mitad.',
+        'Escucha el bajo y el bombo solos, con **S** en las dos.',
+      ], tip: 'Un poco ordena. Mucho hace bombear toda la canción, y en house eso es justo lo que se busca.', go: 'ficha' },
+      { t: 'Que se aparte ante la voz', steps: [
+        'Abre el «EQ» de la pista de acordes.',
+        'En «Enrutamiento», cambia «Hacer hueco a» de «Todos los bombos» a tu pista de voz.',
+        'Sube «Agache» un 20 o 30 %.',
+      ], p: 'La música baja un poco solo mientras se canta, y vuelve sola en los silencios.', oops: 'Pedir hueco a una pista callada. Si el origen no suena, no hay agache.', go: 'hueco' },
+    ],
+  },
+  {
+    id: 'grupos', part: 'terminar', title: 'Grupos: tratar varias pistas como una', icon: 'folder', words: 'bus buses group submix subgrupo enviar routing',
+    what: 'Un grupo junta pistas en un solo fader, con su propio ecualizador, compresor y efectos.',
+    when: 'Cuando quieras subir toda la batería a la vez, o que cinco coros suenen a un solo coro.',
+    sections: [
+      { t: 'Crear uno', steps: [
+        'En el mezclador pulsa «Grupos».',
+        'Elige una propuesta (Batería, Bajo, Música o Voces) o «Grupo personalizado».',
+        'En su ventana marca qué pistas entran, y ajusta tono, compresor y saturación.',
+      ], tip: 'Un compresor suave en el grupo de batería, con 2 o 3 dB de reducción, la pega como si la tocara una sola persona.', oops: 'Pensar que disolver un grupo borra pistas. «Disolver grupo» las devuelve al máster con sus ajustes.', go: 'grupos' },
+    ],
+  },
+  {
+    id: 'master', part: 'terminar', title: 'El máster y el volumen final', icon: 'bolt', words: 'mastering master limiter limitador lufs loudness volumen final maximizer',
+    what: 'La última tira: lo que hagas ahí afecta a toda la canción.',
+    when: 'Al final, con la mezcla ya equilibrada. Si algo solo se arregla aquí, el problema está en una pista.',
+    sections: [
+      { t: 'Qué hay', pic: 'master', table: { head: ['Parte', 'Para qué'], rows: [
+        ['Fuerza', 'Compresión y empuje de toda la mezcla.'], ['Tono', 'Un poco más de graves, medios o agudos en general.'], ['Reverb', 'Tamaño y caída del espacio que comparten las pistas.'], ['Eco', 'Repetición, tono y tiempo del eco común.'], ['Limitador', 'Evita que la mezcla pase de −1 dB.'],
+      ] }, go: 'master' },
+      { t: 'Más volumen sin aplastar', steps: [
+        'Deja encendido «Limitador».',
+        'Sube «Empuje» poco a poco, de dB en dB.',
+        'Para cuando el bombo pierda pegada, y retrocede un paso.',
+        'Exporta y mira la medida en LUFS. Entre −14 y −9 es lo habitual según el estilo.',
+      ], tip: 'Las plataformas igualan el volumen. Una mezcla con golpe a −12 suele sonar más grande que una aplastada a −7.', oops: 'Subir el máster para que «suene profesional». Lo profesional es el equilibrio; el volumen viene después.' },
+      { t: 'Comparar con una canción que admiras', steps: ['En el mezclador, carga una canción de referencia.', 'Pulsa «Igualar volumen» para que la comparación sea justa.', 'Pasa de una a otra y escucha solo una cosa cada vez: el bajo, la voz, el brillo.'], p: 'La referencia no se guarda en la canción ni sale al exportar.', go: 'referencia' },
+    ],
+  },
+  {
+    id: 'exportar', part: 'terminar', title: 'Exportar', icon: 'share', words: 'export render wav stems pistas dawproject midi bounce compartir cubase enviar',
+    what: 'Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como proyecto para otro programa.',
+    when: 'Para escucharla en el coche, subirla o seguir en otro estudio.',
+    sections: [
+      { t: 'Qué elegir', pic: 'exportar', table: { head: ['Quiero…', 'Elijo'], rows: [
+        ['Escucharla o publicarla', '«Mezcla final». WAV con su medida de volumen y un consejo.'], ['Mandarla a quien la mezcle', '«Una pista por archivo». Todas empiezan en el mismo punto y sin el máster.'], ['Seguir en Cubase u otro DAW', '«DAWproject». Lleva notas, clips y audio.'], ['Seguir en FL Studio', 'El paquete para FL Studio.'], ['Solo las notas', '«Solo MIDI».'], ['La letra', 'El archivo de texto de la letra.'],
+      ] }, go: 'exportar' },
+      { t: 'Antes de pulsar', list: ['Elige qué sale: la canción entera, el bucle o el patrón.', 'Para trabajar, 24 bits. Para entregar donde te lo pidan, 16.', 'Revisa que no haya pistas calladas por error, ni la voz guía sonando.'], tip: 'Escucha el archivo entero, sin mirar la pantalla, antes de mandarlo. Siempre aparece algo.', oops: 'Exportar en modo Patrón y obtener ocho segundos. Mira qué rango está elegido.' },
+      { t: 'Abrirlo en Cubase', steps: ['Crea en Cubase un proyecto vacío con el mismo tempo.', 'Menú Archivo, Importar, DAWproject.', 'Elige el archivo exportado.'] },
+    ],
+  },
+  {
+    id: 'versiones', part: 'terminar', title: 'Versiones: volver a ayer', icon: 'clock', words: 'version history backup snapshot copia historial comparar revert',
+    what: 'Fotos de tu canción en distintos momentos. Puedes compararlas de oído y recuperar cualquiera.',
+    when: 'Antes de un cambio grande y al final de cada día.',
+    sections: [
+      { t: 'Guardar, comparar y volver', pic: 'versiones', steps: [
+        'Menú **Archivo**, «Versiones guardadas».',
+        'Escribe un nombre que te diga algo («antes de quitar el piano») y pulsa «Guardar versión ahora».',
+        'Pulsa «Comparar» en una antigua: te dice en palabras qué cambió y te deja oír las dos al mismo volumen.',
+        '«Recuperar» la abre. Lo que tenías también queda guardado.',
+      ], tip: 'La mayoría de las canciones se estropean en las últimas dos horas. Compara siempre con la versión del día anterior.', oops: 'Fiarse solo de las versiones si vas a limpiar el navegador. Viven en él: saca antes el archivo con `Ctrl + S`.', go: 'versiones' },
+    ],
+  },
+  {
+    id: 'atajos', part: 'terminar', title: 'Atajos de teclado', icon: 'keyboard', words: 'shortcuts hotkeys teclas rapidas keyboard key bindings',
+    what: 'Las teclas que más tiempo ahorran. Todas se pueden cambiar.',
+    when: 'Aprende tres por semana. Más, se olvidan.',
+    sections: [
+      { t: 'Los imprescindibles', table: { head: ['Tecla', 'Qué hace'], rows: [
+        ['`Espacio`', 'Reproducir y parar'], ['`Tab`', 'Patrón o canción'], ['`Q`', 'Bucle'], ['`R`', 'Grabar'], ['`Mayús + R`', 'Recuperar lo que acabas de tocar'], ['`1` a `9`', 'Paneles de abajo'], ['`Ctrl + Z`', 'Deshacer'], ['`Ctrl + D`', 'Duplicar'], ['`V` `B` `N`', 'Seleccionar, pincel y cortar'], ['`M` y `Mayús + M`', 'Silenciar y solo'], ['`Intro`', 'Ventana del instrumento'], ['`0`', 'Ver la canción entera'], ['`Ctrl + K`', 'Dónde está todo'], ['`F2`', 'Este manual'],
+      ] } },
+      { t: 'Cambiar uno', pic: 'atajos', steps: ['Pulsa `F1`.', 'Busca la orden y pulsa su tecla actual.', 'Pulsa la combinación nueva.', '«Volver a los de fábrica» los deja como al principio.'], oops: 'Olvidar que las teclas de letra también tocan notas. Si pones una orden en la `A`, esa nota deja de sonar.', go: 'atajos' },
+    ],
+  },
+  {
+    id: 'personalizar', part: 'terminar', title: 'Hacerlo tuyo', icon: 'heart', words: 'tema color skin theme personalizar fondo transparencia vidrio glass aspecto',
+    what: 'Colores, tamaño, fondo, transparencia, disposición, atajos y sonidos propios. Dos minutos bien gastados.',
+    when: 'Cuando ya sepas qué paneles usas.',
+    sections: [
+      { t: 'Por dónde empezar', pic: 'tema-claro', steps: [
+        'En «Opciones», «Aspecto y colores», elige un tema. «Papel» es claro, para trabajar de día.',
+        'Ajusta el tamaño hasta leer sin acercarte a la pantalla.',
+        'Cambia la imagen de fondo y cuánto se transparenta el vidrio de los paneles. Si te cuesta leer, súbelo o quita la transparencia.',
+        'Elige si las notas se llaman C, D, E o Do, Re, Mi.',
+      ], go: 'opAspecto' },
+      { t: 'Cada pista con su cara', p: 'En la ficha, pulsa el dibujo de la pista para cambiar su icono y su color. Una regla sencilla: batería en rojos, bajos en azules, voces en verdes. Encontrarás todo de un vistazo.', go: 'ficha' },
+      { t: 'Llevarlo a otro equipo', p: 'En «Guardado y espacio» puedes guardar tus opciones en un archivo y traerlas en otro ordenador. Las canciones van aparte, con `Ctrl + S`.', tip: 'Si te mareas con el movimiento, en «Animaciones» elige que todo esté quieto.', oops: 'Poner texto pequeño para que quepa más. Forzar la vista cansa antes que cualquier mezcla.', go: 'opGuardado' },
+    ],
+  },
+  {
+    id: 'terminar', part: 'terminar', title: 'Terminar la canción', icon: 'check', words: 'finish finalizar checklist lista progreso camino ruta bloqueo',
+    what: 'La app sigue ocho señales de que una canción está lista y te dice cuál toca ahora.',
+    when: 'Cuando llevas tres días dando vueltas a la misma sección.',
+    sections: [
+      { t: 'El anillo del siguiente paso', pic: 'ruta', steps: [
+        'Pulsa el anillo de la barra de arriba.',
+        'Lee el paso marcado y haz solo ese.',
+        'Dos pasos los marcas tú: que la mezcla está repasada y que la escuchaste entera.',
+      ], list: ['Base con ritmo y armonía.', 'Estructura completa: cinco secciones o más y al menos minuto y medio.', 'Contraste entre partes.', 'Letra de dos secciones.', 'Una voz o un instrumento grabado.', 'Mezcla repasada.', 'Escucha de principio a fin.', 'Exportada.'], tip: 'Una canción terminada y regular enseña más que diez bucles perfectos.', oops: 'Volver a empezar cuando queda el 20 %. Ese tramo siempre se siente feo. Es el normal.', go: 'ruta' },
+    ],
+  },
+  {
+    id: 'problemas', part: 'terminar', title: 'Cuando algo no va', icon: 'warn', words: 'ayuda error problema troubleshooting no suena sin sonido cortes crackle glitch',
+    what: 'Lo que falla más a menudo y cómo se arregla.',
+    when: 'Antes de cerrar la app con rabia.',
+    sections: [
+      { t: 'Soluciones rápidas', table: { head: ['Pasa esto', 'Prueba esto'], rows: [
+        ['No suena nada', 'Mira si hay alguna pista en **S**. Mira el volumen del máster y el de tu sistema.'],
+        ['Suena solo un trozo', 'Estás en modo Patrón (`Tab`) o con el bucle encendido (`Q`).'],
+        ['Una pista no suena', 'Puede estar callada (**M**), tener el clip silenciado o el filtro cerrado.'],
+        ['Se oyen cortes', 'Opciones, Audio y calidad, «Estable (mezclar)». O pasa a audio las pistas más pesadas.'],
+        ['El micrófono no aparece', 'Revisa el permiso en el candado de la barra del navegador y vuelve a activar.'],
+        ['Mi voz suena tarde', 'Mueve «Compensar retraso» y usa auriculares con cable.'],
+        ['El teclado MIDI no responde', 'Usa Chrome o Edge y cierra otros programas de música.'],
+        ['Cambié un coro y cambiaron todos', 'Comparten patrón. Clic derecho, «Hacer único (no cambia los demás)».'],
+        ['Una tecla toca una nota en vez de su orden', 'Las letras de la fila central son un piano. Mira [[atajos]].'],
+      ] }, go: 'buscar' },
+      { t: 'Si se cierra de golpe', p: 'Al volver a abrir, la app te enseña lo último que se guardó. Si algo no está como esperabas, mira las [[versiones]]: suele haber una de hace unos minutos.' },
+    ],
+  },
+];
