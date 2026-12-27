@@ -16,7 +16,9 @@ export function picture(path, done) {
     const img = new Image();
     img.decoding = 'async';
     img.src = asset(path);
-    img.decode().then(() => { p.img = img; }, () => { p.failed = true; }).finally(() => { for (const f of p.wait.splice(0)) f(p.img); });
+    // A busy machine may refuse to decode ahead of time a picture that did arrive: it can still be painted.
+    img.decode().catch(() => new Promise((ok, no) => { if (img.complete) return img.naturalWidth ? ok() : no(); img.onload = ok; img.onerror = no; }))
+      .then(() => { p.img = img; }, () => { p.failed = true; pictures.delete(path); }).finally(() => { for (const f of p.wait.splice(0)) f(p.img); });
   }
   if (done) { if (p.img || p.failed) done(p.img); else p.wait.push(done); }
   return p;
@@ -67,6 +69,12 @@ export function fit(w, h, ratio, safe = [0, 0, 1, 1]) {
   return { x: along(w, pw, x0, x1), y: along(h, ph, y0, y1), w: pw, h: ph };
 }
 
+/** Path of an outline given in 0–1 of a picture that lands in `box`, seen from (x, y). */
+export function trace(g, points, box, x = 0, y = 0) {
+  for (let i = 0; i < points.length; i += 2) g[i ? 'lineTo' : 'moveTo'](box.x + points[i] * box.w - x, box.y + points[i + 1] * box.h - y);
+  g.closePath();
+}
+
 /**
  * Canvas with a photograph behind. draw(g, scene, state) paints the live part over it; `shade(g, scene)` is baked in.
  * scene: { w, h, box, at(x, y) → window units, region(shape) → sprite }
@@ -83,8 +91,9 @@ export function photoStage({ className = '', label, draw, shade }) {
     at: (x, y) => [scene.box.x + x * scene.box.w, scene.box.y + y * scene.box.h],
     from: (x, y) => [(x - scene.box.x) / scene.box.w, (y - scene.box.y) / scene.box.h],
     /**
-     * A piece of the photograph with soft edges, and the same piece in full light. shape: [cx, cy, rx, ry, turn, corner]: centre and
-     * half size in 0–1; without `corner` it is an ellipse, with it a box whose corners are that round. */
+     * A piece of the photograph with soft edges, and the same piece in full light. shape: [cx, cy, rx, ry, turn, corner,
+     * points]: centre and half size in 0–1; without `corner` it is an ellipse, with it a box whose corners are that round,
+     * and with `points` [x, y, x, y…] it is that outline. */
     region(shape) {
       const key = shape.join();
       let s = sprites.get(key);
@@ -92,7 +101,7 @@ export function photoStage({ className = '', label, draw, shade }) {
       return s;
     } };
 
-  function cut([cx, cy, rx, ry, turn = 0, corner = 0]) {
+  function cut([cx, cy, rx, ry, turn = 0, corner = 0, points]) {
     const { box, k, img } = scene;
     const [x, y] = scene.at(cx, cy);
     const [a, b] = [rx * box.w, ry * box.h];
@@ -119,7 +128,7 @@ export function photoStage({ className = '', label, draw, shade }) {
         q.filter = `blur(${soft * k}px)`;
         q.fillStyle = '#000';
         q.beginPath();
-        q.roundRect(-a + soft, -b + soft, (a - soft) * 2, (b - soft) * 2, corner * Math.min(a, b));
+        if (points) trace(q, points, box, x, y); else q.roundRect(-a + soft, -b + soft, (a - soft) * 2, (b - soft) * 2, corner * Math.min(a, b));
         q.fill();
         return c;
       }
@@ -159,13 +168,13 @@ export function photoStage({ className = '', label, draw, shade }) {
         s.imageSmoothingQuality = 'high';
         s.drawImage(img, 0, 0, soft.width, soft.height);
         s.globalCompositeOperation = 'destination-in';
-        const edge = s.createLinearGradient(0, 0, soft.width, 0);
-        const e = box.w < w - 1 ? 0.1 : 0;
-        edge.addColorStop(0, e ? 'transparent' : '#000');
-        if (e) { edge.addColorStop(e, '#000'); edge.addColorStop(1 - e, '#000'); }
-        edge.addColorStop(1, e ? 'transparent' : '#000');
-        s.fillStyle = edge;
-        s.fillRect(0, 0, soft.width, soft.height);
+        for (const [over, x, y] of [[box.w < w - 1, soft.width, 0], [box.h < h - 1, 0, soft.height]]) {
+          if (!over) continue;
+          const edge = s.createLinearGradient(0, 0, x, y);
+          for (const [at, ink] of [[0, 'transparent'], [0.1, '#000'], [0.9, '#000'], [1, 'transparent']]) edge.addColorStop(at, ink);
+          s.fillStyle = edge;
+          s.fillRect(0, 0, soft.width, soft.height);
+        }
         q.drawImage(soft, box.x, box.y, box.w, box.h);
       } else q.drawImage(img, box.x, box.y, box.w, box.h);
     }

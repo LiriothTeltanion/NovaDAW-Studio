@@ -224,13 +224,17 @@ export function buildGroove(id, { bars = 2, intensity = 0.7, complexity = 0.5, g
   return { steps: total, lanes };
 }
 
-/** A new drum track that sounds like the ones the song has. `piece` and `tune` say which of several drums of a kind it is. */
-export function addDrum(p, kind, { piece = null, tune = 0 } = {}) {
+/** A new drum track that sounds like the ones the song has. `piece` and `tune` say which of several drums of a kind it is;
+ * `kit` asks for a recorded piece the song's own kit may not have. */
+export function addDrum(p, kind, { piece = null, tune = 0, kit = null } = {}) {
   if (p.tracks.length >= MAX_TRACKS) return null;
   const drums = drumTracks(p);
   const like = drums.find((t) => t.drumParams.kit) ?? drums[0];
   const t = makeTrack({ kind });
-  if (like) {
+  if (libraryEntry(kit)?.pieces[piece]) {
+    putSettings(t, { drum: { ...t.drumParams, kit, piece, sample: null, tune: 0 }, reverb: like?.mixer.reverb ?? 0, fx: {} });
+    t.group = like?.group ?? null;
+  } else if (like) {
     const d = like.drumParams;
     const from = d.kit ? [d.kit, 'percusion-latina'].find((kit) => pieceFor(kit, kind)) : null;
     const own = from && libraryEntry(from).pieces[piece] ? piece : null;

@@ -134,7 +134,7 @@ export function kitsPanel(ctx, face) {
     shot.style.backgroundImage = `url("${asset(`art/plugins/${s.art}.webp`)}")`;
     shot.style.backgroundPosition = CROP[n % CROP.length];
     main.style.setProperty('--k', s.color);
-    main.append(shot, el('b', '', s.name), el('span', `badge ${styleSource(s)}`, SOURCE_NAMES[styleSource(s)]), el('small', '', s.desc), on && !now.exact && el('em', '', 'Retocada por ti'));
+    main.append(shot, el('b', '', s.name), el('span', `badge ${styleSource(s)}`, SOURCE_NAMES[styleSource(s)]), el('small', '', s.desc), ...(on && !now.exact ? [el('em', '', 'Retocada por ti')] : []));
     return el('div', 'kit-cell', main, listenButton(face, `kit:${s.id}`, s.name, (p) => applyKitStyle(p, s.id)));
   };
   const mine = own.map((k) => el('div', 'own-kit',
@@ -219,7 +219,7 @@ export function groovesPanel(ctx, face) {
   };
   const list = GROOVES.filter((y) => o.family === 'Todos' || y.family === o.family).map((y) => {
     const b = button(y.name, () => { set({ id: y.id }); face.rehearse('groove', (p, at) => writeGroove(p, at, y.id, { ghosts: o.ghosts, fill: o.fill, intensity: o.intensity, complexity: o.complexity, mode: o.keep ? 'keep' : 'replace' }), { music: o.music, again: true }); }, { className: 'groove-item', pressed: y.id === x.id, key: `groove:${y.id}`, title: `${y.desc} Se siente bien entre ${y.bpm[0]} y ${y.bpm[1]} pulsos por minuto.` });
-    b.append(el('small', '', `${y.bpm[0]}–${y.bpm[1]}`));
+    b.append(el('small', '', `${y.bpm[0]}–${y.bpm[1]} ppm`));
     return b;
   });
   const box = el('div', 'groove-list', ...list);

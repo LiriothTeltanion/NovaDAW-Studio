@@ -1,18 +1,19 @@
 // The window of all the drums of a song together: a photographed kit you play and mix by touching it.
 import { MIC_MAX, MIC_NAMES, MICS, micDistance, micLevel, micMean, micsOf, movableMics, moveMic, pictureFor } from '../../drumkit.js';
 import { addDrum } from '../../grooves.js';
-import { drumTracks, trackOf } from '../../project.js';
+import { drumTracks, MIC_SPEC, trackOf } from '../../project.js';
 import { KINDS, trackLook } from '../../tracks.js';
 import { clamp, stepSeconds } from '../../util.js';
-import { button, el, fmt, redraw, segmented, select } from '../controls.js';
+import { button, edit, el, fmt, redraw, segmented, select } from '../controls.js';
 import { icon, trackArt } from '../icons.js';
 import { dressNew, groovesPanel, kitsPanel, piecePanel, rehearse, soundOf } from './drum-panels.js';
 import { inside, KIT_PICTURE_IDS, KIT_PICTURES, seat, SIDE_KINDS } from './kit-pictures.js';
-import { dust, glow, photoStage, picture, still, TAU } from './scene.js';
+import { figure } from './figures.js';
+import { dust, glow, photoStage, still, TAU, trace } from './scene.js';
 import { registerPlugin } from './window.js';
 
 const TABS = [['pieza', 'Pieza', 'gear'], ['baterias', 'Baterías', 'image'], ['ritmos', 'Ritmos', 'grid']];
-const MIC_ART = { cerca: 'mic-cerca', aire: 'mic-aire', sala: 'mic-sala' };
+const MIC_ART = { cerca: 'mic-caja', aire: 'mic-lapiz', sala: 'mic-sala' };
 const GROOVE = { id: 'rock-recto', family: 'Todos', intensity: 0.7, complexity: 0.5, ghosts: true, fill: false, keep: false, music: false };
 
 function build(ctx) {
@@ -38,7 +39,7 @@ function build(ctx) {
   function shade(g, sc) {
     if (!view.seats) return;
     for (const s of view.spots) {
-      if (view.seats.owner.has(s.id)) continue;
+      if (view.spots.some((x) => x.shape.join() === s.shape.join() && view.seats.owner.has(x.id))) continue;
       const r = sc.region(s.shape);
       if (!r) continue;
       // A piece without a track stays in the dark, with its own silhouette.
@@ -110,7 +111,7 @@ function build(ctx) {
         g.lineWidth = chosen ? 2 : 1.5;
         g.globalAlpha = Math.max(chosen ? 0.75 : 0, e * (1 - Math.min(1, age * 2)));
         g.beginPath();
-        if (s.shape[5]) g.roundRect(-r.a * wide, -r.b * wide, r.a * 2 * wide, r.b * 2 * wide, s.shape[5] * Math.min(r.a, r.b) * wide);
+        if (s.shape[6]) { g.scale(wide, wide); g.lineJoin = 'round'; trace(g, s.shape[6], sc.box, r.x, r.y); } else if (s.shape[5]) g.roundRect(-r.a * wide, -r.b * wide, r.a * 2 * wide, r.b * 2 * wide, s.shape[5] * Math.min(r.a, r.b) * wide);
         else g.ellipse(0, 0, r.a * wide, r.b * wide, 0, 0, TAU);
         g.stroke();
         g.restore();
@@ -190,11 +191,11 @@ function build(ctx) {
   });
   canvas.addEventListener('pointerleave', () => { view.hover = null; for (const b of tags.children) b.removeAttribute('data-hover'); if (still(app)) shot.frame(ctx.state); });
 
-  function addPiece({ kind, name, pieces, tune }) {
+  function addPiece({ kind, name, pieces, tune, kit }) {
     let t = null;
     const text = name ?? KINDS[kind].name;
     app.commit(`Añadir ${text.toLowerCase()}`, (p) => {
-      t = addDrum(p, kind, { piece: pieces?.[0], tune });
+      t = addDrum(p, kind, { piece: pieces?.[0], tune, kit });
       if (!t) return;
       t.name = p.tracks.some((x) => x !== t && x.name === text) ? t.name : text;
       dressNew(p, t);
@@ -212,10 +213,15 @@ function build(ctx) {
 
   const targets = () => (view.scope === 'one' ? drums.filter((t) => t.id === view.chosen) : drums);
   const levelOf = (mic) => micMean(targets(), mic);
-  function setMic(mic, level) {
-    app.gesture(view.scope === 'one' ? `Micrófono: ${MIC_NAMES[mic].toLowerCase()}` : `Micrófonos: ${MIC_NAMES[mic].toLowerCase()}`);
+  /** `from` keeps what each piece had before a drag, so that going to one end and back changes nothing. */
+  function setMic(mic, level, from) {
+    edit.begin(view.scope === 'one' ? `Micrófono: ${MIC_NAMES[mic].toLowerCase()}` : `Micrófonos: ${MIC_NAMES[mic].toLowerCase()}`);
     const ids = new Set(targets().map((t) => t.id));
-    app.live((p) => moveMic(p.tracks.filter((t) => ids.has(t.id)), mic, clamp(level, 0, MIC_MAX, 1)));
+    app.live((p) => {
+      const list = p.tracks.filter((t) => ids.has(t.id));
+      if (from) for (const t of list) if (from.has(t.id)) t.drumParams[mic] = from.get(t.id);
+      moveMic(list, mic, clamp(level, 0, MIC_MAX, 1));
+    });
     placeMics();
     if (still(app)) shot.frame(ctx.state);
   }
@@ -239,9 +245,10 @@ function build(ctx) {
       const along = (m) => ((m.clientX * dx + m.clientY * dy) / (dx * dx + dy * dy));
       const from = along(e);
       const start = micDistance(levelOf(mic));
-      const move = (m) => setMic(mic, micLevel(start + along(m) - from));
+      const before = new Map(targets().filter((t) => t.drumParams[mic] !== undefined).map((t) => [t.id, t.drumParams[mic]]));
+      const move = (m) => setMic(mic, micLevel(start + along(m) - from), before);
       b.addEventListener('pointermove', move);
-      b.addEventListener('lostpointercapture', () => { b.removeEventListener('pointermove', move); if (!app.playing) strike(drums.find((t) => t.id === view.chosen) ?? drums[0], 0.9); }, { once: true });
+      b.addEventListener('lostpointercapture', () => { b.removeEventListener('pointermove', move); edit.finish(); if (!app.playing) strike(drums.find((t) => t.id === view.chosen) ?? drums[0], 0.9); }, { once: true });
     });
     b.addEventListener('keydown', (e) => {
       const now = levelOf(mic);
@@ -250,8 +257,9 @@ function build(ctx) {
       e.preventDefault();
       e.stopPropagation();
       setMic(mic, Math.round(to * 100) / 100);
+      edit.finishSoon();
     });
-    b.addEventListener('dblclick', () => setMic(mic, { cerca: 1, aire: 0.75, sala: 0.35 }[mic]));
+    b.addEventListener('dblclick', () => { setMic(mic, MIC_SPEC[mic][2]); edit.finish(); });
     return [mic, b];
   }));
   /** Nearest and farthest place of a microphone in this window, kept inside it. */
@@ -272,23 +280,23 @@ function build(ctx) {
       b.hidden = level === null;
       if (level === null) continue;
       const [x, y] = spotOf(mic);
-      b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      b.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
       b.setAttribute('aria-valuenow', String(Math.round(level * 100)));
       b.setAttribute('aria-valuetext', level < 0.005 ? 'apagado' : `${fmt.pct(level)}, ${fmt.gain(level)}`);
       b.querySelector('output').textContent = level < 0.005 ? 'Apagado' : `${fmt.pct(level)} · ${fmt.gain(level)}`;
     }
   }
-  const micPics = Object.fromEntries(MICS.map((m) => [m, picture(`art/plugins/${MIC_ART[m]}.webp`, () => shot.dirty())]));
+  for (const m of MICS) figure(MIC_ART[m], () => shot.dirty());
   /** The microphones themselves, with their arms and stands. */
   function stands(g, sc) {
     const unit = Math.min(sc.h, sc.box.h) * 0.0021;
     for (const mic of MICS) {
       const level = levelOf(mic);
-      const { img } = micPics[mic];
-      if (level === null || !img) continue;
+      const pic = figure(MIC_ART[mic]);
+      if (level === null || !pic) continue;
       const [x, y, size] = spotOf(mic);
       const h = 100 * unit * size;
-      const w = (h * img.width) / img.height;
+      const w = h * pic.ratio;
       g.globalAlpha = 0.45 + Math.min(1, level) * 0.55;
       const metal = (x0, y0, x1, y1, width) => {
         for (const [c, k] of [['#17171c', 1], ['#8b8f9a', 0.5], ['#e8ebf2', 0.16]]) { g.strokeStyle = c; g.lineWidth = width * k; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
@@ -300,13 +308,13 @@ function build(ctx) {
         for (const side of [-1, 1]) {
           g.save();
           g.translate(x + side * wide, y - h * 0.2);
-          g.scale(side, 1);
-          g.drawImage(img, -w / 2, -h * 0.12, w, h);
+          g.rotate(Math.PI + side * 0.22);
+          g.drawImage(pic.canvas, -w / 2, -h * 0.92, w, h);
           g.restore();
         }
       } else {
         metal(x, y + h * 0.3, x, sc.h + 4, 4.5 * size);
-        g.drawImage(img, x - w / 2, y - h * 0.62, w, h);
+        g.drawImage(pic.canvas, x - w / 2, y - h * 0.62, w, h);
       }
       g.globalAlpha = 1;
     }
@@ -315,8 +323,8 @@ function build(ctx) {
   // ---------- frame around the photograph ----------
 
   const tags = el('div', 'kit-tags');
-  const top = el('div', 'kit-top');
-  const micBar = el('div', 'kit-micbar');
+  const top = el('div', 'kit-tools');
+  const micBar = el('div', 'kit-micbar plugin-lower');
   const side = el('div', 'kit-shelf');
   const tabs = el('div', 'kit-tabs');
   tabs.setAttribute('role', 'tablist');
@@ -324,8 +332,8 @@ function build(ctx) {
   const panel = el('div', 'kit-panel');
   panel.setAttribute('role', 'tabpanel');
   const face = el('div', 'drum-face',
-    el('div', 'kit-left', el('div', 'kit-stage', canvas, tags, ...MICS.map((m) => micNodes[m]), top), micBar, side),
-    el('div', 'kit-side', tabs, panel));
+    el('div', 'kit-left', el('div', 'kit-stage', canvas, tags, ...MICS.map((m) => micNodes[m])), micBar, el('div', 'kit-foot plugin-lower', side, top)),
+    el('div', 'kit-side plugin-lower', tabs, panel));
   ctx.body.append(face);
 
   const tools = {
@@ -362,9 +370,9 @@ function build(ctx) {
       const b = button(t ? t.name : name, () => (t ? (strike(t, 0.85), choose(t.id)) : addPiece(s)), { className: `kit-tag${t ? '' : ' missing'}`, key: `spot:${s.id}`, pressed: t ? view.chosen === t.id : undefined, icon: t ? undefined : 'plus', label: t ? `Tocar ${t.name}. ${soundOf(app.project, t)}` : `Añadir ${name.toLowerCase()} a la canción` });
       b.dataset.spot = s.id;
       const [cx, cy, , ry] = s.shape;
-      const box = scene.box;
-      b.style.left = `${clamp(((box.x + cx * box.w) / (scene.w || 1)) * 100, 6, 94, 50)}%`;
-      b.style.top = `${clamp(((box.y + (cy + (s.plate ? -ry : ry * 0.62)) * box.h) / (scene.h || 1)) * 100, 5, 94, 50)}%`;
+      const [x, y] = scene.at(...(s.tag ?? [cx, cy + (s.plate ? -ry : ry * 0.62)]));
+      b.style.left = `${clamp((x / (scene.w || 1)) * 100, 6, 94, 50)}%`;
+      b.style.top = `${clamp((y / (scene.h || 1)) * 100, 5, 94, 50)}%`;
       if (t) b.style.setProperty('--k', trackLook(t).color);
       return b;
     });
@@ -374,7 +382,7 @@ function build(ctx) {
     const { rest } = view.seats;
     const pad = (t) => {
       const b = button(t.name, (e) => { if (!e.detail) { strike(t, 0.85); choose(t.id); } }, { className: 'pad', key: `pad:${t.id}`, pressed: view.chosen === t.id, label: `Tocar ${t.name}. ${soundOf(app.project, t)}` });
-      b.prepend(trackArt(trackLook(t).icon, 30));
+      b.prepend(trackArt(trackLook(t).icon, 36));
       b.dataset.track = t.id;
       b.style.setProperty('--k', trackLook(t).color);
       b.addEventListener('pointerdown', (e) => {
@@ -425,7 +433,7 @@ function build(ctx) {
     shot.show(`art/plugins/${art}.webp`, pic.safe, () => { face.style.setProperty('--shot', `url("${scene.img.src}")`); ctx.redraw(); });
     node.style.setProperty('--c', pic.color);
     redraw(tags, tagsOf());
-    redraw(top, select({ label: 'Escenario', hideLabel: true, key: 'kit-art', className: 'kit-art', value: memory.picture ?? 'auto', options: [['auto', 'Escenario según la batería'], ...KIT_PICTURE_IDS.map((id) => [id, KIT_PICTURES[id].name])], onChange: (v) => { memory.picture = v; app.saveUi(); ctx.redraw(); } }));
+    redraw(top, button(tools.hearing === 'now' ? 'Parar' : 'Escuchar el patrón', () => tools.rehearse('now', null), { icon: tools.hearing === 'now' ? 'stop' : 'play', key: 'kit-now', className: 'btn accent' }), select({ label: 'Escenario', hideLabel: true, key: 'kit-art', className: 'kit-art', value: memory.picture ?? 'auto', options: [['auto', 'Escenario según la batería'], ...KIT_PICTURE_IDS.map((id) => [id, KIT_PICTURES[id].name])], onChange: (v) => { memory.picture = v; app.saveUi(); ctx.redraw(); } }));
     redraw(micBar, icon('mic'), micText());
     redraw(side, shelf());
     redraw(tabs, TABS.map(([id, name, art2]) => {
@@ -458,4 +466,4 @@ function build(ctx) {
   };
 }
 
-registerPlugin('bateria', { title: 'Batería completa', width: 1240, height: 790, build });
+registerPlugin('bateria', { title: 'Batería completa', color: '#ffb25c', width: 1180, height: 760, build });
