@@ -1,0 +1,1 @@
+{"id":"ocarina","name":"Ocarina","family":"mundo","kind":"lead","desc":"Ocarina de barro.","credit":"Versilian Studios, VCSL (CC0)","set":{"attack":0.03,"release":0.15},"arts":[{"id":"largo","name":"Con vibrato"},{"id":"liso","name":"Sin vibrato"}],"lo":69,"hi":86,"notes":15,"mb":1.3}

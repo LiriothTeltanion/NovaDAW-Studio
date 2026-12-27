@@ -60,7 +60,7 @@ export function topbar(app, root) {
       '-',
       { text: 'Dónde está todo', icon: 'search', hint: k('palette'), run: r.palette },
       { text: 'Atajos de teclado', icon: 'keyboard', hint: k('help'), run: r.help },
-      { text: 'Ajustes', icon: 'gear', run: r.settings },
+      { text: 'Opciones', icon: 'gear', hint: k('settings'), run: () => r.settings() },
       { text: 'Guía de diez minutos', icon: 'route', run: r.guide },
       { text: 'Novedades', icon: 'star', run: r.news },
       { text: 'Tu opinión', icon: 'heart', run: r.feedback },
@@ -148,7 +148,7 @@ export function topbar(app, root) {
       path,
       el('div', 'top-right', undoBtn, redoBtn,
         button('Dónde está…', app.run.palette, { className: 'btn finder-btn', icon: 'search', key: 'palette', title: hint('palette', 'Encuentra cualquier opción y ve a ella') }),
-        iconButton('gear', 'Ajustes', app.run.settings, { key: 'settings' }),
+        button('Opciones', () => app.run.settings(), { className: 'btn options-btn', icon: 'gear', key: 'settings', title: hint('settings', 'Todas las opciones') }),
         button('Exportar', app.run.export, { className: 'btn accent', icon: 'share', key: 'export', title: hint('export', 'Exportar') })),
     );
     const notices = [monitor?.compare && 'Referencia', monitor?.mono && 'Mono', monitor?.dim && '−15 dB', monitor?.bass && 'Solo graves'].filter(Boolean);

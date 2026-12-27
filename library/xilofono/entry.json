@@ -1,0 +1,1 @@
+{"id": "xilofono", "name": "Xilófono", "family": "laminas", "kind": "bells", "desc": "Seco y brillante.", "credit": "Versilian Studios, VCSL (CC0)", "set": {"release": 0.6}, "arts": [{"id": "normal", "name": "Maza media"}, {"id": "dura", "name": "Maza dura"}], "lo": 67, "hi": 109, "notes": 31, "mb": 0.5}

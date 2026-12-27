@@ -11,7 +11,8 @@ const loading = new Map();
 const samples = new Map(); // «id/file» → { buffer, bytes, used }
 const pending = new Map();
 const failed = new Set();
-const KEEP = 900 * 1024 * 1024; // decoded audio kept in memory
+let KEEP = 900 * 1024 * 1024; // decoded audio kept in memory
+export const setLibraryMemory = (mb) => { KEEP = mb * 1024 * 1024; };
 let clock = 0;
 let decoder = null;
 

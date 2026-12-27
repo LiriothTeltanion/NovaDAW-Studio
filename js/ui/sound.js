@@ -376,6 +376,9 @@ export function soundPanel(app) {
   }
 
   return {
+    /** Every control of a track, for the floating windows. */
+    details: (t) => [...(t.synth?.engine === 'vocal' ? voice(t) : t.type === 'synth' ? synth(t) : drum(t)), effects(t)].filter(Boolean),
+    articulations, keyboard,
     render(root) {
       const t = trackOf(app.project, app.sel.track);
       const vocal = t.synth?.engine === 'vocal';

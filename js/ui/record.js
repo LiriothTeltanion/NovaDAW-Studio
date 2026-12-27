@@ -264,10 +264,15 @@ export function recordPanel(app) {
   }
 
   async function importFiles(files, trackId = null, step = app.playhead) {
-    const takes = await store(files);
+    return place(await store(files), trackId, step);
+  }
+
+  /** Put stored audio in the arrangement, one after another. */
+  function place(takes, trackId = null, step = app.playhead) {
     if (!takes.length) return;
     const t = trackOf(app.project, trackId)?.type === 'audio' ? trackOf(app.project, trackId) : ensureTarget();
     app.commit('Importar audio', (p) => {
+      for (const take of takes) if (!p.pool.some((x) => x.id === take.id)) p.pool.push(take);
       app.sel.clips = new Set();
       let at = step;
       for (const take of takes) {
@@ -376,7 +381,7 @@ export function recordPanel(app) {
 
   return {
     get busy() { return Boolean(busy); },
-    onStop, store, importFiles, keep,
+    onStop, store, importFiles, place, keep,
     /** The Record button: audio on audio tracks, played notes on instruments. */
     toggle() {
       if (busy) return app.stop();

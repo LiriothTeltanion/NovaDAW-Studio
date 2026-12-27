@@ -1,6 +1,6 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
 import { SYNTH_PRESETS } from './genres.js';
-import { fetchZones, prepareLibrary, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
+import { fetchZones, prepareLibrary, setLibraryMemory, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
 import { LOCAL_SERVER } from './runtime.js';
 import { legacySettings } from './profile.js';
@@ -28,15 +28,21 @@ import { inspector } from './ui/inspector.js';
 import { dock, DOCK_TABS } from './ui/dock.js';
 import { paletteDialog } from './ui/finder.js';
 import { humDialog } from './ui/hum.js';
+import { explorer } from './ui/explorer.js';
+import { menubar } from './ui/menubar.js';
+import { instrumentWindows } from './ui/plugins/index.js';
+import { samplesDialog } from './ui/samples.js';
+import { getExtra } from './samples.js';
+import { optionsDialog } from './ui/options.js';
 import { ownLibraryDialog } from './ui/own-library.js';
 import { loadOwn } from './library/own.js';
-import { exportDialog, saveSongFile, settingsDialog, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
+import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
 import { pickMidi } from './ui/midi-import.js';
 import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
-import { applyScene, applyTheme } from './ui/theme.js';
+import { applyScene, applyTheme, setOwnPicture } from './ui/theme.js';
 import { sceneOf } from './styles.js';
 import { clamp, slug, stepSeconds } from './util.js';
 
@@ -58,13 +64,14 @@ function readLocal(key) {
   }
 }
 
-function loadUi() {
-  const defaults = {
+const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
-  };
+    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+});
+function loadUi() {
+  const defaults = uiDefaults();
   try {
     const current = localStorage.getItem(UI_KEY);
     if (current) return { ...defaults, ...JSON.parse(current) };
@@ -275,10 +282,10 @@ async function loadBuffers() {
 
 function ensureAudio() {
   if (!audio) {
-    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    const ctx = new AudioContext({ latencyHint: ui.latencyHint });
     const monitor = createMonitor(ctx);
     const graph = buildGraph(ctx, project, { meters: true, output: monitor.input });
-    audio = { ctx, graph, monitor, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
+    audio = { ctx, graph, monitor, hint: ui.latencyHint, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
   }
   if (audio.ctx.state === 'suspended') audio.ctx.resume();
   return audio;
@@ -624,9 +631,10 @@ const run = {
   soloTrack: () => commit('Solo de pista', (p) => { const m = trackOf(p, sel.track).mixer; m.solo = !m.solo; }),
   addTrack: () => panels.timeline.addTrackMenu(),
   inspector: () => setUi({ inspector: !ui.inspector }),
+  explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
-  palette: () => paletteDialog(app), settings: () => settingsDialog(app), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
+  palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   importMidi: () => pickMidi(app),
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   hum: () => {
@@ -667,6 +675,13 @@ function setUi(patch) {
   refresh();
 }
 
+/** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
+function resetUi() {
+  const { mySounds, spaces, keys, midi, seenVersion } = ui;
+  localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
+  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion });
+}
+
 // ---------- panels ----------
 
 const app = {
@@ -685,7 +700,7 @@ const app = {
   get redoLabel() { return redoStack.at(-1)?.label ?? null; },
   ui, sel, save, buffers, run,
   heard: null, // while a tool shows a draft: () => the song as it would be, for the transport only
-  commit, live, status, refresh, setUi, saveUi, setMode, setPlayheadStart, position,
+  commit, live, status, refresh, setUi, saveUi, resetUi, uiDefaults, setMode, setPlayheadStart, position,
   ensureAudio, getRecorder, audition, auditionNote, preview, noteOn, noteOff, bendHeld, sustain, gesture, play, stop, enableMidi, loadBuffers, openProject, version, animate,
   setRecordingNotes(on) {
     recordingNotes = on;
@@ -699,7 +714,8 @@ const app = {
 
 const moves = createMoves(app);
 const control = createControl(app);
-const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')) };
+menubar(app, $('menubar'));
+const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')), explorer: explorer(app, $('explorer')), windows: instrumentWindows(app) };
 app.panels = panels;
 
 let pending = null;
@@ -716,6 +732,8 @@ function refresh() {
     panels.timeline.render();
     panels.inspector.render();
     panels.dock.render();
+    panels.explorer.render();
+    panels.windows.render();
   });
 }
 
@@ -766,6 +784,8 @@ addEventListener('drop', (e) => { const file = [...(e.dataTransfer?.files ?? [])
 async function boot() {
   applyTheme(ui);
   useStudioSounds(ui.studioSounds !== false);
+  setLibraryMemory(ui.libraryMemory);
+  if (ui.scene === 'own') setOwnPicture(await getExtra('picture').catch(() => null));
   await Promise.race([loadOwn(SYNTH_PRESETS), new Promise((done) => setTimeout(done, 3000))]).catch(() => {});
   const crashed = localStorage.getItem(SESSION_KEY) === 'open';
   const stored = localStorage.getItem(KEY);

@@ -1,0 +1,1 @@
+{"id": "contrabajo-jazz", "name": "Contrabajo acústico", "family": "bajos", "kind": "bass", "desc": "Pizzicato de jazz con madera, y arco.", "credit": "Karoryfer Samples (CC0)", "set": {"release": 0.12}, "arts": [{"id": "pizz", "name": "Pizzicato"}, {"id": "arco", "name": "Con arco"}], "lo": 24, "hi": 67, "notes": 222, "mb": 8}

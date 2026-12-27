@@ -91,9 +91,9 @@ export const PLACES = [
     ['Estirar un audio y ajustarlo al pulso', 'Clip de audio › doble clic', 'warp tempo stretch', null, (r) => r.querySelector('.clip.audio, [data-key^="more:"]')],
   ]],
   ['La app a tu gusto', 'gear', [
-    ['Calidad de los instrumentos grabados', 'Ajustes › Sonido', 'estudio sin perdida ligera memoria', (a) => a.run.settings()],
-    ['Temas, colores y fondos', 'Ajustes', 'aspecto imagen cristal oscuro claro tamaño', (a) => a.run.settings()],
-    ['Atajos de teclado', 'Ajustes › Atajos', 'teclas shortcuts', (a) => a.run.help()],
+    ['Calidad de los instrumentos grabados', 'Opciones › Audio y calidad', 'estudio sin perdida ligera memoria', (a) => a.run.settings('audio')],
+    ['Temas, colores y fondos', 'Opciones › Aspecto', 'aspecto imagen cristal oscuro claro tamaño', (a) => a.run.settings()],
+    ['Atajos de teclado', 'Opciones › Teclado', 'teclas shortcuts', (a) => a.run.help()],
     ['Guía de diez minutos', 'Carpeta › Guía', 'ayuda empezar tutorial', (a) => a.run.guide()],
     ['Novedades', 'Carpeta › Novedades', 'version cambios changelog', (a) => a.run.news()],
   ]],

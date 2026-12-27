@@ -1,0 +1,1 @@
+{"id":"saxo","name":"Saxo tenor","family":"maderas","kind":"lead","desc":"Saxo tenor para solos y ganchos.","credit":"Versilian Studios, VCSL (CC0)","set":{"attack":0.012,"release":0.14},"arts":[{"id":"largo","name":"Con vibrato"},{"id":"liso","name":"Sin vibrato"},{"id":"corto","name":"Staccato","short":true}],"lo":44,"hi":89,"notes":98,"mb":5.2}

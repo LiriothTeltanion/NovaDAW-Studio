@@ -12,9 +12,6 @@ import { download, megabytes } from './files.js';
 import { icon } from './icons.js';
 import { compareVersion } from './compare.js';
 import { VERSION } from './news.js';
-import { ACCENTS, DENSITIES, THEMES } from './theme.js';
-import { STYLES } from '../styles.js';
-import { studioSounds, useStudioSounds } from '../library/bank.js';
 
 export async function saveSongFile(app) {
   try {
@@ -119,56 +116,7 @@ export function exportDialog(app) {
   return d;
 }
 
-// ---------- settings and shortcuts ----------
-
-/** One entry per picture, named after the first style that uses it. */
-function scenes() {
-  const seen = new Map();
-  for (const s of STYLES) if (!seen.has(s.scene)) seen.set(s.scene, s.name);
-  return [...seen].sort((a, b) => a[1].localeCompare(b[1], 'es'));
-}
-
-export function settingsDialog(app) {
-  const body = el('div', 'settings');
-  const d = dialog('Ajustes', body, { className: 'wide' });
-  let studio = 0;
-  studioSounds().then((n) => { if (n) { studio = n; draw(); } });
-  const draw = async () => {
-    const { ui } = app;
-    const set = (patch) => { app.setUi(patch); draw(); };
-    const storage = el('p', 'muted', 'Calculando el espacio…');
-    body.replaceChildren(
-      el('h3', '', 'Aspecto'),
-      el('div', 'theme-cards', ...THEMES.map(([id, name]) => { const b = button(name, () => set({ theme: id }), { className: 'theme-card', pressed: ui.theme === id }); b.dataset.themePreview = id; b.prepend(el('i'), el('i'), el('i')); return b; })),
-      el('div', 'row-wrap accent-row', el('span', 'muted', 'Color de los controles'), ...ACCENTS.map(([c, name]) => {
-        const b = button('', () => set({ accent: c }), { className: `swatch${c ? '' : ' auto'}`, pressed: (ui.accent ?? '') === c, label: name, title: name, key: `acc:${c}` });
-        if (c) b.style.setProperty('--c', c);
-        return b;
-      })),
-      el('div', 'row-wrap', el('span', 'muted', 'Tamaño'), segmented(DENSITIES, ui.density, (v) => set({ density: v }), 'Densidad')),
-      el('h3', '', 'Fondo'),
-      el('div', 'row-wrap', select({ label: 'Imagen', className: 'inline', key: 'set-scene', options: [['auto', 'La del estilo de cada canción'], ['off', 'Ninguna'], ...scenes()], value: ui.scene, onChange: (v) => set({ scene: v }) }),
-        slider({ label: 'Presencia', min: 0.15, max: 1, step: 0.05, value: ui.sceneLevel, format: fmt.pct, onInput: (v) => { ui.sceneLevel = v; app.saveUi(); app.refresh(); } })),
-      !ui.glass && ui.scene !== 'off' ? el('p', 'muted', 'El fondo se ve a través del cristal: actívalo aquí abajo para verlo.') : '',
-      checkbox({ label: 'Iconos ilustrados en las pistas', checked: ui.richIcons !== false, onChange: (v) => set({ richIcons: v }) }),
-      checkbox({ label: 'Efecto cristal en paneles y menús', checked: ui.glass, onChange: (v) => set({ glass: v }) }),
-      checkbox({ label: 'El arreglo sigue a la música mientras suena', checked: ui.follow, onChange: (v) => set({ follow: v }) }),
-      el('h3', '', 'Sonido'),
-      studio ? checkbox({ label: `Instrumentos grabados en calidad de estudio (24 bits sin pérdida, ${studio} instrumentos)`, checked: ui.studioSounds !== false, key: 'set-studio', onChange: (v) => { useStudioSounds(v); set({ studioSounds: v }); } }) : el('p', 'muted', 'Los instrumentos grabados suenan en la edición ligera (Opus). La edición sin pérdida viene con la app instalada.'),
-      studio ? el('p', 'muted', 'Tiene más fuerzas y más tomas por nota. Si el equipo va justo de memoria, desactívala.') : '',
-      el('div', 'row-wrap', button('Traer mis sonidos', () => { d.close(); app.run.ownLibrary(); }, { icon: 'folder' })),
-      el('p', 'muted', 'Las grabaciones de orquesta, guitarras y baterías son de dominio público (CC0). Sus autores: Versilian Studios y Karoryfer Samples. La lista completa está en docs/LIBRERIAS.md.'),
-      el('h3', '', 'Guardado'),
-      el('p', '', 'La canción se guarda sola en este navegador a cada cambio, y cada pocos minutos se añade una versión que puedes recuperar.'),
-      storage,
-      el('div', 'row-wrap', button('Ver versiones', () => { d.close(); versionsDialog(app); }, { icon: 'clock' }), button('Guardar en un archivo', () => saveSongFile(app), { icon: 'save' }), button('Atajos de teclado', () => { d.close(); shortcutsDialog(app); }, { icon: 'keyboard' })));
-    const { usage = 0, quota = 0 } = (await navigator.storage?.estimate?.().catch(() => null)) ?? {};
-    const kept = await navigator.storage?.persisted?.().catch(() => false);
-    storage.textContent = `Canciones y tomas ocupan ${megabytes(usage)} de ${megabytes(quota)} disponibles.${kept ? ' El navegador no las borrará por su cuenta.' : ''}`;
-    if (!kept && navigator.storage?.persist) storage.after(button('Pedir al navegador que no las borre', async () => { app.status(await navigator.storage.persist() ? 'Concedido: tus canciones quedan protegidas.' : 'El navegador no lo concedió. Guarda también en un archivo.', 'info'); draw(); }, { className: 'btn small' }));
-  };
-  draw();
-}
+// ---------- shortcuts ----------
 
 export function shortcutsDialog(app) {
   const body = el('div', 'shortcuts');

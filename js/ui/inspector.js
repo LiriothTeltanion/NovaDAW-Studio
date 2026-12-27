@@ -49,6 +49,7 @@ export function inspector(app, root) {
       isFrozen(app.project, t) && el('div', 'frozen-note', el('p', '', `Suena como audio en «${trackOf(app.project, t.frozen.to).name}».`), button('Volver a las notas', () => restoreNotes(app, t.id), { className: 'btn small', icon: 'undo', key: 'restore-notes' })),
       t.type === 'synth' && t.synth.engine !== 'vocal' && select({ label: 'Sonido', key: 'preset', options: presetOptions(app.ui), value: soundName(app.ui, t.preset) ? t.preset : '', onChange: (v) => { if (!v) return; app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), v, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.5); } }),
       el('div', 'knobs', m('volume'), m('pan'), m('reverb'), m('delay'), t.fx.compMode === 'full' ? button('Dinámica', () => mixEditor(app, t.id), { className: 'btn small' }) : fxKnob(app, t.id, 'comp', 'Compresión', fmt.pct, { scope: 'i' }), t.kind !== 'kick' && m('duck')),
+      button('Abrir instrumento', () => app.panels.windows.show(t.id), { className: 'btn small accent', icon: 'keys', key: 'open-plugin' }),
       button('Todo el sonido', () => app.setUi({ dockTab: 'sound', dockOpen: true }), { className: 'btn small', icon: 'gear', key: 'open-sound' }),
     );
   }
