@@ -3,7 +3,7 @@
 // GitHub Pages apps share an origin. Only read and maintain this app's cache.
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'nova-daw:' + ROOT.pathname + ':';
-const CACHE = PREFIX + '0.5.0-web.1';
+const CACHE = PREFIX + '0.5.0-web.2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.add('./index.html')).then(() => self.skipWaiting()));
