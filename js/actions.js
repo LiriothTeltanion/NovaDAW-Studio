@@ -53,6 +53,7 @@ export const ACTIONS = [
   ['ownLibrary', 'Traer mis sonidos (SFZ o carpeta de grabaciones)', '', 'Canción'],
   ['samples', 'Subir y ver mis samples', '', 'Canción'],
   ['hum', 'Pasar un tarareo a notas', '', 'Canción'],
+  ['humSong', 'Tararear y crear música', '', 'Canción'],
   ['versions', 'Versiones guardadas', '', 'Canción'],
   ['palette', 'Dónde está todo: buscar una opción', 'Ctrl+K', 'Canción'],
   ['settings', 'Opciones', 'Comma', 'Canción'],
