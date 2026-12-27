@@ -72,3 +72,7 @@
 @media (max-width: 700px) { .vst-cards { grid-template-columns: 1fr; } }
 .vst-head .btn.accent, .plugin-installed .btn.accent { background: var(--accent); color: var(--on-accent); }
 .vst-head .btn.accent:hover, .plugin-installed .btn.accent:hover { background: color-mix(in oklab, var(--accent), white 18%); }
+.vst-elsewhere { display: grid; align-content: end; gap: 10px; min-height: min(46vh, 420px); padding: 26px; border-radius: 16px; border: 1px solid var(--edge); color: #fff;
+  background: linear-gradient(0deg, rgb(8 8 20 / .9) 10%, rgb(8 8 20 / .15) 75%), var(--img) center / cover; }
+.vst-elsewhere h3 { font-size: 22px; margin: 0; }
+.vst-elsewhere p { margin: 0; max-width: 60ch; }

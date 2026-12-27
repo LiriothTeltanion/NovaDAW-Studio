@@ -1,4 +1,5 @@
 // Gallery of the VST3 plugins installed on this computer, each one with the picture of its real window.
+import { asset } from '../assets.js';
 import { askFolder, forgetFolder, takePicture } from '../vst/client.js';
 import { trackOf } from '../project.js';
 import { button, dialog, el, iconButton, redraw, segmented, select } from './controls.js';
@@ -149,6 +150,18 @@ export function vstGallery(app) {
       button('Añadir una carpeta', add, { className: 'btn small', icon: 'folder', key: 'folder-add' }));
   }
 
+  /** Without the helper there are still thirteen synthesizers, a drum kit and the recorded players. */
+  function elsewhere() {
+    const link = el('a', 'btn small', 'Descargar la edición de PC');
+    Object.assign(link, { href: 'https://github.com/LiriothTeltanion/NovaDAW-Studio#readme', target: '_blank', rel: 'noopener' });
+    const go = (name) => () => { d.close(); app.run[name](); };
+    const box = el('section', 'vst-elsewhere', el('h3', '', 'Aquí ya tienes una banda entera'),
+      el('p', '', 'Trece sintes con su ventana, la batería completa y 47 instrumentos grabados suenan en cualquier navegador, sin instalar nada.'),
+      el('div', 'vst-actions', button('Abrir la batería', go('drums'), { className: 'btn small accent', icon: 'grid' }), button('Abrir el instrumento de la pista', go('instrument'), { className: 'btn small', icon: 'keys' }), link));
+    box.style.setProperty('--img', `url("${asset('art/plugins/cuerdas.webp')}")`);
+    return box;
+  }
+
   function draw() {
     if (stop.signal.aborted) return;
     const { list } = vst;
@@ -169,6 +182,7 @@ export function vstGallery(app) {
         list.available && button(list.scanning ? 'Buscando…' : 'Volver a buscar', () => vst.search(), { className: 'btn small', icon: 'loop', key: 'vst-rescan', disabled: Boolean(list.scanning) }),
         list.available && button('Carpetas', () => { view.folders = !view.folders; draw(); }, { className: 'btn small', icon: 'folder', pressed: view.folders, key: 'vst-folders' })),
       ready && list.scanning && el('p', 'hint', note),
+      !ready && !list.available && list.asked && elsewhere(),
       view.folders && folders(),
       ready && el('div', 'vst-filters', search, filters, select({ label: 'Fabricante', hideLabel: true, key: 'vst-maker', options: [['', 'Todos los fabricantes'], ...makers.map((m) => [m, m])], value: view.maker, onChange: (v) => { view.maker = v; draw(); } })),
       ready && left > 0 && el('p', 'hint vst-pictures', icon('spark', 14), app.playing ? ` Faltan ${left} fotos. Sigo cuando pares la música.` : shooting.paused ? ` Faltan ${left} fotos.` : ` Haciendo la foto de cada ventana, de una en una y sin mostrarlas. Faltan ${left}.`,
