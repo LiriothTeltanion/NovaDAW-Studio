@@ -220,3 +220,22 @@
 .mix-match li { display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--edge); border-inline-start: 3px solid var(--c); border-radius: 8px; background: var(--raised); }
 .mix-match li span { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .chain-card { transition: none; } .chain-card:hover { transform: none; } }
+
+/* ---------- samples that are alike ---------- */
+.sample-looks:empty { display: none; }
+.like-chip { display: flex; align-items: center; gap: 7px; padding: 3px 4px 3px 11px; border: 1px solid color-mix(in srgb, var(--accent), transparent 50%); border-radius: 11px; background: color-mix(in srgb, var(--accent), transparent 90%); }
+.like-chip > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.like { justify-self: end; padding: 1px 7px; border-radius: 20px; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--accent) calc(var(--v) * 60%), transparent); }
+.sound-map-frame { position: relative; margin-top: 4px; }
+.sound-map { position: relative; width: 100%; aspect-ratio: 1; max-height: 62vh; overflow: hidden; border: 1px solid var(--edge); border-radius: 15px;
+  background: radial-gradient(90% 70% at 12% 88%, rgb(120 90 255 / .26), transparent 70%), radial-gradient(80% 80% at 92% 12%, rgb(62 240 255 / .2), transparent 70%), repeating-linear-gradient(0deg, rgb(160 180 255 / .07) 0 1px, transparent 1px 12.5%), repeating-linear-gradient(90deg, rgb(160 180 255 / .07) 0 1px, transparent 1px 12.5%), #10131f; }
+.sound-dot { position: absolute; width: 17px; height: 17px; margin: 0 0 -8px -8px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c), white 55%), var(--c) 48%, color-mix(in srgb, var(--c), black 40%)); box-shadow: 0 0 9px -1px var(--c); opacity: .82; transition: transform .13s, opacity .13s; }
+.sound-dot.near { opacity: 1; transform: scale(1.25); box-shadow: 0 0 0 2px rgb(255 255 255 / .55), 0 0 16px var(--c); }
+.sound-dot:hover, .sound-dot.here { opacity: 1; transform: scale(1.55); z-index: 2; box-shadow: 0 0 0 2px #fff, 0 0 22px var(--c); }
+.sound-dot:focus-visible { outline: 2px solid var(--select); outline-offset: 3px; }
+.sound-map-frame .axis { position: absolute; font-size: 11px; color: #c9d1ea; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.axis.x0 { left: 9px; bottom: 6px; } .axis.x1 { right: 9px; bottom: 6px; } .axis.y1 { left: 9px; top: 7px; } .axis.y0 { left: 9px; bottom: 22px; }
+.sound-map-name { margin: 7px 2px 0; min-height: 1.4em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.sound-map-name b { color: var(--text); }
+.samples-dialog .sound-map { aspect-ratio: 1.9; }
+@media (prefers-reduced-motion: reduce) { .sound-dot { transition: none; } }
