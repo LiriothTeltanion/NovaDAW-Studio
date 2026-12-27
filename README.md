@@ -34,12 +34,12 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | Play the drums on the picture | Place recorded players on a stage |
 | --- | --- |
 | [![Maple drum kit in a wooden studio with movable overhead, close and room microphones, and tuning, mix and microphone knobs](docs/screens/drums.jpg)](docs/screens/drums.jpg) | [![Six violins on an opera stage with four articulations, a response curve and a keyboard coloured by recorded note](docs/screens/stage.jpg)](docs/screens/stage.jpg) |
-| Strike a piece, tune it, choose another recording or drag a microphone closer. 17 kits and 40 grooves. | Drag the player to change pan, distance and tone. Choose how it is played and press its pedals. |
+| Strike a piece, tune it, choose another recording or drag a microphone closer. 17 kit styles and 40 grooves. | Drag the player to change pan, distance and tone. Choose how it is played and press its pedals. |
 | **Patch six operators** | **Mix four sounds in orbit** |
 | [![Six brass portholes showing live waveforms joined by light beams around the algorithm](docs/screens/operator.jpg)](docs/screens/operator.jpg) | [![Four planets orbiting a live waveform above an aurora](docs/screens/horizon.jpg)](docs/screens/horizon.jpg) |
 | Drag inside a porthole for level and ratio. Pull a cable from its ring to connect two operators. | Drag inside the rings to blend four layers. |
 
-Every built-in instrument has a window like these. The studio also brings 47 recorded instruments ([sources and licences](docs/LIBRERIAS.md)), your own samples and SFZ libraries, FL Studio and Cubase project import, and [«Donde termina la noche»](docs/screens/song-05.jpg), an original demonstration song you can take apart. On Windows, the local edition can play the VST3 plugins installed on that computer.
+Every built-in instrument has a window like these, and an [illustrated manual](docs/MANUAL.md) explains each one. The studio also brings 42 recorded instruments and six drum and percussion sets ([sources and licences](docs/LIBRERIAS.md)), your own samples and SFZ libraries, FL Studio and Cubase project import, and [«Donde termina la noche»](docs/screens/song-05.jpg), an original demonstration song you can take apart. On Windows, the local edition can play the VST3 plugins installed on that computer.
 
 [Options](docs/screens/options.jpg) · [Start gallery](docs/screens/start-05.jpg) · [Neón](docs/screens/neon.jpg) · [Válvula](docs/screens/valve.jpg)
 

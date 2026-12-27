@@ -488,6 +488,7 @@ export function rollPanel(app) {
     ]);
   }
 
+  let seen = null; // where the notes were left when another tab opened
   return {
     render(node) {
       root = node;
@@ -497,7 +498,7 @@ export function rollPanel(app) {
       const id = `${t.id}|${app.project.currentPattern}`;
       if (owner !== id) chosen.clear();
       owner = id;
-      const view = scroller && [scroller.scrollLeft, scroller.scrollTop];
+      const view = scroller?.isConnected ? [scroller.scrollLeft, scroller.scrollTop] : seen; // out of the page it always reads zero
       for (const i of chosen) if (i >= list().length) chosen.delete(i);
       canvas = el('canvas', 'roll-canvas');
       canvas.tabIndex = 0;
@@ -537,6 +538,7 @@ export function rollPanel(app) {
       const corner = el('div', 'roll-corner', select({ label: 'Qué se dibuja abajo', hideLabel: true, className: 'lane-pick', key: 'roll-lane', options: Object.entries(LANES).map(([id, [name]]) => [id, name]), value: lane(), onChange: (v) => app.setUi({ rollLane: v }) }));
       corner.title = LANES[lane()][1];
       scroller = el('div', 'roll-scroll', el('div', 'roll-grid', keys, el('div', 'roll-notes', canvas, cursorNode), corner, force));
+      scroller.addEventListener('scroll', (e) => { if (e.currentTarget.isConnected) seen = [e.currentTarget.scrollLeft, e.currentTarget.scrollTop]; });
       scroller.addEventListener('wheel', (e) => {
         if (!e.ctrlKey) return;
         e.preventDefault();

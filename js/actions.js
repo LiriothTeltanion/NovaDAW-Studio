@@ -39,7 +39,7 @@ export const ACTIONS = [
   ['dock8', 'Ver teclado MIDI', '8', 'Paneles'],
   ['dock9', 'Generar partes, letra y audio', '9', 'Paneles'],
   ['inspector', 'Mostrar u ocultar el inspector', 'I', 'Paneles'],
-  ['explorer', 'Mostrar u ocultar el explorador de sonidos', 'B', 'Paneles'],
+  ['explorer', 'Mostrar u ocultar el explorador de sonidos', 'Shift+B', 'Paneles'],
   ['instrument', 'Abrir la ventana del instrumento', 'Enter', 'Pistas'],
   ['drums', 'Abrir la batería completa', '', 'Pistas'],
   ['octaveDown', 'Teclado: octava abajo', 'Z', 'Teclado de notas'],

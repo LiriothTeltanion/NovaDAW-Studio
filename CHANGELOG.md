@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.5.0 · 2026-12-27
+## 0.5.0 · 2026-12-28
 
 ### Recorded instruments
-- Add 47 recorded instruments with their own articulations, four drum kits and a Latin percussion table. Each drum mixes its close, overhead and room microphones. Sources and licences are listed in [docs/LIBRERIAS.md](docs/LIBRERIAS.md).
+- Add 42 recorded instruments with their own articulations, four drum kits, a Latin percussion table and a set of recorded claps and snaps. Each drum mixes its close, overhead and room microphones. Sources and licences are listed in [docs/LIBRERIAS.md](docs/LIBRERIAS.md).
 - Load SFZ libraries or folders of recordings named by note. They stay in the browser of the person who adds them.
 - Upload samples, browse them beside the arrangement and drag them to a track, to the pads or to the timeline. Edit start, end, fades, pitch and direction.
 - Shape single notes: slide in, fall, vibrato, tone, place and articulation.
@@ -11,7 +11,8 @@
 ### Instrument windows
 - Open every synthesizer in a floating window with its own illustration, a live display that is also a control, large knobs, envelope and keyboard. On a phone the window fills the screen.
 
-- Play a drum kit on its picture. Tune, mix and replace each piece, drag the overhead, close and room microphones, choose among 17 kits and audition 40 grooves before writing them.
+- Play a drum kit on its picture. Tune, mix and replace each piece, drag the overhead, close and room microphones, choose among 17 kit styles and audition 40 grooves before writing them.
+- Move microphones closer, farther or sideways. Kits recorded without a room get a simulated one, always labelled as such.
 - Place recorded instruments on a stage. Position changes pan, distance, level and tone. Choose articulations, shape the response to strength and press six pedals.
 - Add Operador, a six-operator FM synthesizer with a patchable display and `.syx` bank import (a close approximation, not a clone), and Horizonte, a four-layer vector synthesizer. Together they bring 78 sounds.
 

@@ -156,7 +156,7 @@ export function vstGallery(app) {
     Object.assign(link, { href: 'https://github.com/LiriothTeltanion/NovaDAW-Studio#readme', target: '_blank', rel: 'noopener' });
     const go = (name) => () => { d.close(); app.run[name](); };
     const box = el('section', 'vst-elsewhere', el('h3', '', 'Aquí ya tienes una banda entera'),
-      el('p', '', 'Trece sintes con su ventana, la batería completa y 47 instrumentos grabados suenan en cualquier navegador, sin instalar nada.'),
+      el('p', '', 'Trece sintes con su ventana, la batería completa y 42 instrumentos grabados suenan en cualquier navegador, sin instalar nada.'),
       el('div', 'vst-actions', button('Abrir la batería', go('drums'), { className: 'btn small accent', icon: 'grid' }), button('Abrir el instrumento de la pista', go('instrument'), { className: 'btn small', icon: 'keys' }), link));
     box.style.setProperty('--img', `url("${asset('art/plugins/cuerdas.webp')}")`);
     return box;

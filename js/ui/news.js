@@ -6,11 +6,11 @@ import { icon } from './icons.js';
 export const VERSION = '0.5.0';
 
 const NEWS = [
-  { version: '0.5.0', date: '27 de diciembre de 2026', title: 'Entra la orquesta', scene: 'epica', items: [
+  { version: '0.5.0', date: '28 de diciembre de 2026', title: 'Entra la orquesta', scene: 'epica', items: [
     ['play', 'Una canción para abrir por dentro', '«Donde termina la noche»: piano, tormenta de guitarras y orquesta, y un amanecer. Las chinchetas te cuentan cada parte.', 'demo'],
     ['keys', 'Cada instrumento con su ventana', 'Trece sintes ilustrados con mandos de verdad y el sonido dibujado en directo. Arrastra sobre la imagen para cambiarlo.', 'instrument'],
-    ['grid', 'Batería completa', 'Toca cada pieza sobre la foto, mueve los micrófonos y elige entre 17 baterías y 40 ritmos.', 'drums'],
-    ['wave', 'Una sala con 47 instrumentos grabados', 'Cuerdas, maderas, metales, pianos, guitarras, bajos y mundo. Coloca a cada músico en su escenario y elige cómo toca.', 'explorer'],
+    ['grid', 'Batería completa', 'Toca cada pieza sobre la foto, mueve los micrófonos y elige entre 17 estilos y 40 ritmos. Con palmadas y chasquidos grabados.', 'drums'],
+    ['wave', 'Una sala con 42 instrumentos grabados', 'Cuerdas, maderas, metales, pianos, guitarras, bajos y mundo. Coloca a cada músico en su escenario y elige cómo toca.', 'explorer'],
     ['gear', 'Operador y Horizonte', 'Un sinte FM de seis operadores que se conectan con cables de luz, y otro que mezcla cuatro sonidos en órbita.', 'dock4'],
     ['keyboard', 'Tus VST dentro de la app', 'En tu PC con Windows: una galería con la ventana real de cada plugin. Tócalos, añádelos a una pista y expórtalos.', 'vst'],
     ['mic', 'Del tarareo a la canción', 'Canta una melodía y te propone acordes, bajo, batería y arreglo con instrumentos grabados. Todo en tu equipo.', 'humSong'],
