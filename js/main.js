@@ -46,6 +46,7 @@ import { feedbackDialog, guideDialog } from './ui/help.js';
 import { pickMidi } from './ui/midi-import.js';
 import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
+import { strainNotice } from './ui/strain.js';
 import { applyScene, applyTheme, setOwnPicture, cssVar } from './ui/theme.js';
 import { sceneOf } from './styles.js';
 import { clamp, slug, stepSeconds } from './util.js';
@@ -256,6 +257,7 @@ async function openProject(next, message, { label = 'Abrir otra canción' } = {}
     await version(`Antes de: ${label.toLowerCase()}`);
   } catch { /* the undo step below still keeps it */ }
   pushUndo(label);
+  strain.hide();
   project = next;
   moves.cancel();
   playhead = 0;
@@ -510,6 +512,7 @@ function draw() {
   frame = null;
   const pos = position();
   moves.tick(pos);
+  strain.tick();
   panels.timeline.setPlayhead(pos !== null && audio.transport.mode === 'song' ? pos : null);
   panels.dock.setPlayhead?.(pos, audio?.transport.mode);
   panels.top.tick(pos);
@@ -785,6 +788,7 @@ const control = createControl(app);
 const { spectrum } = menubar(app, $('menubar'));
 const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')), explorer: explorer(app, $('explorer')), windows: instrumentWindows(app) };
 app.panels = panels;
+const strain = strainNotice(app);
 
 let pending = null;
 /** Redraw everything once per frame, however many changes happened. */

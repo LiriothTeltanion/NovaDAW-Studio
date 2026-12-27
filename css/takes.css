@@ -38,3 +38,14 @@
 .bounce-error { color: var(--bad); }
 .bounce-progress { display: grid; grid-template-columns: 1fr 5ch; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
 .bounce-progress progress { width: 100%; height: 10px; accent-color: var(--accent); }
+
+/* The audio drops out: offer to freeze the heaviest track. */
+.strain-note { position: fixed; left: 50%; bottom: 40px; z-index: 58; transform: translateX(-50%); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: max-content; max-width: min(720px, calc(100vw - 24px)); padding: 12px 14px; color: var(--text); box-shadow: var(--shadow); animation: strain-in .22s cubic-bezier(.2, .8, .3, 1); }
+.strain-note p { margin: 0; }
+.strain-mark { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--edge); border-radius: 10px; color: var(--accent); background: var(--raised); }
+@keyframes strain-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (max-width: 640px) {
+  .strain-note { grid-template-columns: auto minmax(0, 1fr); width: calc(100vw - 24px); }
+  .strain-note .row-wrap { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .strain-note { animation: none; } }

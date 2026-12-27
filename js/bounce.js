@@ -95,6 +95,46 @@ export function thaw(p, id) {
   return audio ?? null;
 }
 
+/** «Congelar»: the whole track as audio, to be taken away again when the notes come back. */
+export function freeze(p, id, take) {
+  const out = placeBounce(p, id, take);
+  trackOf(p, id).frozen.quick = true;
+  return out;
+}
+
+/** Has someone worked on the audio of a frozen track? Its place, name and mute button do not count. */
+function reworked(p, src, audio) {
+  const clips = p.clips.filter((c) => c.track === audio.id);
+  const plain = makeTrack({ kind: 'audio' });
+  const flat = { ...plain.mixer, volume: 1, mute: audio.mixer.mute, solo: audio.mixer.solo };
+  const same = (a, b) => Object.keys({ ...a, ...b }).every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  if (clips.length !== 1 || !same(audio.mixer, flat) || !same(audio.fx, plain.fx) || audio.vstfx) return true;
+  const [c] = clips;
+  const untouched = placeTake({ clips: [], pool: [], bpm: p.bpm }, audio.id, { id: c.active }, 0, 1);
+  const moved = c.start !== 0 || c.mute || c.length !== c.ring || c.warp?.semis || c.warp?.cents || !c.warp?.follow;
+  const rest = ({ id, start, length, ring, fadeInMs, warp, mute, ...x }) => x;
+  return moved || c.fadeInMs !== 0 || !same(rest(c), rest(untouched)) || p.curves.some((l) => l.target.startsWith(`${audio.id}.`)) || Object.values(p.patterns).some((x) => x.automation.some((l) => l.target.startsWith(`${audio.id}.`)));
+}
+
+/**
+ * Undo `freeze`: the song is again what it was, without the audio track or its take. When someone has
+ * worked on that audio it stays, silenced, as `thaw` does. Returns the track that stayed, or null.
+ */
+export function melt(p, id) {
+  const src = trackOf(p, id);
+  const audio = trackOf(p, src.frozen?.to);
+  if (!audio) return thaw(p, id);
+  // Its buttons were the ones of the frozen track.
+  Object.assign(src.mixer, { mute: audio.mixer.mute, solo: audio.mixer.solo });
+  if (reworked(p, src, audio)) return thaw(p, id);
+  delete src.frozen;
+  const takes = p.clips.filter((c) => c.track === audio.id).flatMap((c) => c.takes);
+  p.tracks.splice(p.tracks.indexOf(audio), 1);
+  p.clips = p.clips.filter((c) => c.track !== audio.id);
+  p.pool = p.pool.filter((x) => !takes.includes(x.id) || p.clips.some((c) => c.takes?.includes(x.id)) || p.tracks.some((t) => t.synth?.sample === x.id || t.drumParams?.sample === x.id));
+  return null;
+}
+
 /** Track whose place this audio track takes, or null. */
 export const sourceOf = (p, audioId) => p.tracks.find((t) => t.frozen?.to === audioId) ?? null;
 

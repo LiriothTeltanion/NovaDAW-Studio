@@ -5,7 +5,7 @@ import { sampleById, useSample } from './samples.js';
 import * as arrange from '../arrange.js';
 import { audible, groupById, membersOf } from '../groups.js';
 import { mixEditor } from './mix-editor.js';
-import { isFrozen } from '../frozen.js';
+import { isFrozen, isQuick } from '../frozen.js';
 import { piecesOf } from '../takes.js';
 import { addPattern } from '../arrange.js';
 import { hasContent, patternSteps, SECTION_LABELS, songSteps, STEPS_PER_BAR, trackOf } from '../project.js';
@@ -13,7 +13,7 @@ import { copyDetail } from '../stepdetail.js';
 import { KIND_IDS, KINDS, trackLook } from '../tracks.js';
 import { clamp, clock, uid } from '../util.js';
 import { button, closeMenu, el, iconButton, menu, redraw, segmented, select, textField } from './controls.js';
-import { bounceDialog, restoreNotes } from './bounce.js';
+import { bounceDialog, freezeTrack, restoreNotes } from './bounce.js';
 import { humDialog } from './hum.js';
 import { icon, trackArt } from './icons.js';
 import { isMidiFile, midiDialog } from './midi-import.js';
@@ -95,7 +95,10 @@ export function timeline(app, root) {
       t.type !== 'audio' && { text: 'Abrir su instrumento', icon: 'keys', hint: 'Intro', run: () => app.panels.windows.show(t.id) },
       { text: 'Mezcla, EQ y grupos', icon: 'faders', run: () => mixEditor(app, t.id) },
       { text: 'Editar sonido', icon: 'gear', run: () => { app.sel.track = t.id; app.setUi({ dockTab: 'sound', dockOpen: true }); } },
-      t.frozen && trackOf(app.project, t.frozen.to) ? { text: 'Volver a las notas', icon: 'undo', run: () => restoreNotes(app, t.id) } : { text: 'Pasar a audio', icon: 'wave', run: () => bounceDialog(app, t.id) },
+      ...(t.frozen && trackOf(app.project, t.frozen.to) ? [{ text: isQuick(t) ? 'Descongelar pista' : 'Volver a las notas', icon: isQuick(t) ? 'snow' : 'undo', run: () => restoreNotes(app, t.id) }] : [
+        t.type !== 'audio' && { text: 'Congelar pista', icon: 'snow', run: () => freezeTrack(app, t.id) },
+        { text: 'Pasar a audio', icon: 'wave', run: () => bounceDialog(app, t.id) },
+      ]),
       { text: 'Duplicar pista', icon: 'copy', run: () => duplicateTrack(app, t.id) },
       { text: 'Subir', icon: 'up', hint: 'Alt + ↑', disabled: i === 0, run: () => moveTrack(app, t.id, i - 1) },
       { text: 'Bajar', icon: 'down', hint: 'Alt + ↓', disabled: i === app.project.tracks.length - 1, run: () => moveTrack(app, t.id, i + 1) },
@@ -408,7 +411,7 @@ export function timeline(app, root) {
       el('span', 'track-icon', trackArt(look.icon, 28)),
       button(t.name, () => app.selectTrack(t.id), { className: 'track-name', key: `track:${t.id}`, pressed: app.sel.track === t.id }),
       el('div', 'track-buttons',
-        ...(isFrozen(app.project, t) ? [button('Notas', () => restoreNotes(app, t.id), { className: 'ms thaw', title: 'Suena como audio en otra pista. Pulsa para volver a las notas.', label: `Volver a las notas de ${t.name}`, key: `thaw:${t.id}` })] : [button('M', set('mute', 'Silenciar pista'), { className: 'ms mute', pressed: m.mute, label: `Silenciar ${t.name}`, key: `mute:${t.id}` }),
+        ...(isFrozen(app.project, t) ? [button(isQuick(t) ? 'Descongelar' : 'Notas', () => restoreNotes(app, t.id), { className: 'ms thaw', title: isQuick(t) ? 'Congelada: suena como audio para no gastar. Pulsa para descongelarla.' : 'Suena como audio en otra pista. Pulsa para volver a las notas.', label: isQuick(t) ? `Descongelar ${t.name}` : `Volver a las notas de ${t.name}`, key: `thaw:${t.id}` })] : [button('M', set('mute', 'Silenciar pista'), { className: 'ms mute', pressed: m.mute, label: `Silenciar ${t.name}`, key: `mute:${t.id}` }),
         button('S', set('solo', 'Solo de pista'), { className: 'ms solo', pressed: m.solo, label: `Solo de ${t.name}`, key: `solo:${t.id}` })]),
         iconButton('dots', `Más opciones de ${t.name}`, (e) => trackMenu(e.currentTarget, t), { className: 'ms', key: `more:${t.id}` })),
       meter);

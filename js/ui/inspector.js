@@ -1,7 +1,7 @@
 // Inspector: the selected track (look, sound, main controls) and the selected clip.
 import * as arrange from '../arrange.js';
 import { mixEditor } from './mix-editor.js';
-import { isFrozen } from '../frozen.js';
+import { isFrozen, isQuick } from '../frozen.js';
 import { CLIP_SPEC, patternSteps, STEPS_PER_BAR, trackOf } from '../project.js';
 import { applySound, soundName, soundOptions } from '../soundlab.js';
 import { chooseTake } from '../takes.js';
@@ -47,7 +47,7 @@ export function inspector(app, root) {
     return el('section', 'insp-block',
       el('div', 'insp-head', face, textField({ label: 'Nombre de la pista', hideLabel: true, value: t.name, maxLength: 40, key: 'track-name', className: 'track-title', onChange: (v) => app.commit('Cambiar nombre de pista', (p) => { trackOf(p, t.id).name = v.trim() || KINDS[t.kind].name; }) })),
       el('p', 'muted', `${KINDS[t.kind].name}${look.autoColor && look.autoIcon ? ' · color e icono automáticos' : ''}`),
-      isFrozen(app.project, t) && el('div', 'frozen-note', el('p', '', `Suena como audio en «${trackOf(app.project, t.frozen.to).name}».`), button('Volver a las notas', () => restoreNotes(app, t.id), { className: 'btn small', icon: 'undo', key: 'restore-notes' })),
+      isFrozen(app.project, t) && el('div', 'frozen-note', el('p', '', `${isQuick(t) ? 'Congelada: suena' : 'Suena'} como audio en «${trackOf(app.project, t.frozen.to).name}».${isQuick(t) ? ' Si cambias sus notas, descongélala para oírlas.' : ''}`), button(isQuick(t) ? 'Descongelar pista' : 'Volver a las notas', () => restoreNotes(app, t.id), { className: 'btn small', icon: isQuick(t) ? 'snow' : 'undo', key: 'restore-notes' })),
       t.type === 'synth' && t.synth.engine !== 'vocal' && select({ label: 'Sonido', key: 'preset', options: presetOptions(app.ui, looseName(t)), value: soundName(app.ui, t.preset) ? t.preset : '', onChange: (v) => { if (!v) return; app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), v, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.5); } }),
       el('div', 'knobs', m('volume'), m('pan'), m('reverb'), m('delay'), t.fx.compMode === 'full' ? button('Dinámica', () => mixEditor(app, t.id), { className: 'btn small' }) : fxKnob(app, t.id, 'comp', 'Compresión', fmt.pct, { scope: 'i' }), t.kind !== 'kick' && m('duck')),
       button('Abrir instrumento', () => app.panels.windows.show(t.id), { className: 'btn small accent', icon: 'keys', key: 'open-plugin' }),

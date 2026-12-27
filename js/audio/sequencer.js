@@ -5,6 +5,7 @@ import { baseValue, denorm, isSynthAutoParam, parseTarget, patternSteps, songSte
 import { curveWrites, curveValue } from '../curves.js';
 import { macroOf, macroValue, movesInside, onTrack, withMacros } from '../macros.js';
 import { rand, seedAudio } from '../rand.js';
+import { voiceCost } from '../strain.js';
 import { detailOf, stepSounds } from '../stepdetail.js';
 import { stepSeconds } from '../util.js';
 import { frozenAt, heardAs, isFrozen } from '../frozen.js';
@@ -392,8 +393,7 @@ const LEAD = 0.02;
 
 /** Tracks that make a sound, split into sets of similar cost for parallel rendering. The tracks of one mixer group stay together. */
 function renderGroups(p, count, mode) {
-  const cost = (t) => (t.type === 'synth' ? { vocal: 6, guitar: 3, pluck: 2, sampler: 1, operador: 5, horizonte: 16 }[t.synth.engine] ?? 1 + t.synth.unison : 1) + (t.fx.amp > 0 ? 3 : 0);
-  const heard = renderUnits(p, p.tracks.filter((t) => audible(p, t) && (mode !== 'song' || !isFrozen(p, t)))).map((u) => ({ ids: u.tracks.map((t) => t.id), cost: u.tracks.reduce((sum, t) => sum + cost(t), 0) })).sort((a, b) => b.cost - a.cost);
+  const heard = renderUnits(p, p.tracks.filter((t) => audible(p, t) && (mode !== 'song' || !isFrozen(p, t)))).map((u) => ({ ids: u.tracks.map((t) => t.id), cost: u.tracks.reduce((sum, t) => sum + voiceCost(t), 0) })).sort((a, b) => b.cost - a.cost);
   const groups = Array.from({ length: Math.max(1, Math.min(count, heard.length)) }, () => ({ ids: new Set(), cost: 0 }));
   for (const unit of heard) {
     const g = groups.reduce((a, b) => (b.cost < a.cost ? b : a));
