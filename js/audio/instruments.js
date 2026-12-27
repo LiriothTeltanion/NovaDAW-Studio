@@ -697,7 +697,7 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
   };
   const own = NOVA_SOURCES[s.engine];
   // Without saturation a stack can leave its level to the envelope: what joins it later is divided by `scale`.
-  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, tune: (n) => oscs.push(n), extra: (n) => nodes.push(n), onRelease: undefined, buffers, folds: lean && mix === vcf, scale: 1 };
+  const source = { ctx, s, midi, freq, time, vel, dest, mix, track: (n) => { oscs.push(n); nodes.push(n); }, tune: (n) => oscs.push(n), extra: (n) => nodes.push(n), onRelease: undefined, moves: {}, buffers, folds: lean && mix === vcf, scale: 1 };
   if (whole) {
     // Its layers bring their own filters: this one can move in steps of 3 ms, far cheaper and not audible.
     vcf.frequency.automationRate = vcf.detune.automationRate = 'k-rate';
@@ -732,6 +732,13 @@ export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = nu
 
   const voice = voiceHandle(vca.gain, nodes, time, release, { onRelease: source.onRelease, tuned: oscs });
   voice.parts = { vcf, tuned: oscs, pan, out: pan ?? trem ?? vca };
+  // What automation can change while the note sounds: value, time and glide in seconds.
+  voice.moves = {
+    // Through the detune, so that the envelope of the filter keeps its shape.
+    cutoff: (x, at, glide) => vcf.detune.setTargetAtTime(1200 * Math.log2(x / s.cutoff), at, glide),
+    resonance: (x, at, glide) => vcf.Q.setTargetAtTime(x, at, glide),
+    ...source.moves,
+  };
   return voice;
 }
 

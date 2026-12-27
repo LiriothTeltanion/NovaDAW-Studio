@@ -4,7 +4,8 @@ import { asset } from '../../assets.js';
 import { SYNTHS } from '../../engines.js';
 import { takeToBuffer } from '../../store.js';
 import { sampleAudio } from '../../samples.js';
-import { MACROS, macroValue, setMacro, specOf, USES } from '../../soundlab.js';
+import { MACROS, macroValue, specOf, USES } from '../../soundlab.js';
+import { turnMacro } from '../../macros.js';
 import { clamp } from '../../util.js';
 import { el, fmt, knob, redraw } from '../controls.js';
 import { bringSamples, sampleById, useSample } from '../samples.js';
@@ -446,7 +447,7 @@ function build(id, ctx) {
   return { frame: (st) => { screen.frame(st); shape?.frame(st); }, render() {
     shape?.render();
     const t = track();
-    const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => setMacro(y, m, x)) });
+    const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => turnMacro(y, m, x)) });
     redraw(macros, MACROS[s.engine].map(macro), app.panels.dock.sound.actions(t));
     if (extra.open) redraw(more, ...app.panels.dock.sound.details(t));
     extra.ontoggle ??= () => ctx.redraw();

@@ -1,6 +1,7 @@
 // «Grabar mandos»: while the song plays, every fader or knob that moves (mouse, keys or MIDI) is
 // written on its curve. The controls all go through app.live, so that is where the hand is heard.
 import { curveOf, fromSamples, replaceStretch } from './curves.js';
+import { macroOf, macroValues, setMacro, setMacroValues, takeHand } from './macros.js';
 import { automationTargets, baseValue, denorm, isMixerParam, isSynthAutoParam, norm, parseTarget, trackOf } from './project.js';
 
 /** Current normalised value of everything that can be automated. */
@@ -10,6 +11,14 @@ export function readValues(p) {
   return out;
 }
 
+/** What has to be put back after recording a target. A big control keeps every value behind it, not only its place. */
+export function originalOf(p, target) {
+  const { owner, param } = parseTarget(target);
+  const t = trackOf(p, owner);
+  const macro = macroOf(t, param);
+  return macro ? macroValues(t, macro) : baseValue(p, target);
+}
+
 export function setBaseValue(p, target, value) {
   const { owner, param } = parseTarget(target);
   if (owner !== 'master' && !trackOf(p, owner)) return;
@@ -17,6 +26,21 @@ export function setBaseValue(p, target, value) {
   else if (param === 'fxFreq') trackOf(p, owner).fx.filterFreq = value;
   else if (isMixerParam(param)) trackOf(p, owner).mixer[param] = value;
   else if (isSynthAutoParam(param)) trackOf(p, owner).synth[param] = value;
+  else {
+    const t = trackOf(p, owner);
+    const macro = macroOf(t, param);
+    if (macro) Array.isArray(value) ? setMacroValues(t, macro, value) : setMacro(t, macro, value);
+  }
+}
+
+/**
+ * Targets that one gesture changed. A big control drags values with a target of their own: the
+ * gesture is the control, not what it drags; and without a hand on it, a control that follows them is not a gesture.
+ */
+export function movedTargets(before, now, hand) {
+  const moved = [...now].filter(([id, v]) => before.has(id) && Math.abs(v - before.get(id)) > 1e-6);
+  if (hand) return moved.filter(([id]) => id === hand);
+  return moved.filter(([id]) => !/\.m\d$/.test(id));
 }
 
 /** Write one pass of a movement on its curve: from the first touch to where the pass ended. */
@@ -35,18 +59,24 @@ export function writePass(p, target, samples, end, base) {
 export function createMoves(app) {
   let armed = false;
   let known = null;
+  let origins = null; // the same moment as `known`, as it has to be put back
   let writing = false;
   let first = null; // undo step taken before the first movement
   let last = null; // playhead of the last frame, to notice when a loop starts again
-  const bases = new Map(); // value the mixer had before the hand
+  const bases = new Map(); // target → [normalised value, what to put back] before the hand
   const passes = new Map(); // target → readings of this pass
   const written = new Set();
   const label = (id) => automationTargets(app.project).find((t) => t.id === id)?.label.replace(' · ', ': ').toLowerCase() ?? id;
   const running = () => armed && app.playing && app.audio.transport.mode === 'song';
   const touched = () => app.audio.transport.touched;
 
+  const learn = (values = readValues(app.project)) => {
+    known = values;
+    origins = new Map([...values.keys()].map((id) => [id, originalOf(app.project, id)]));
+  };
+
   function begin() {
-    known = readValues(app.project);
+    learn();
     first = null;
     last = null;
     bases.clear();
@@ -60,17 +90,18 @@ export function createMoves(app) {
     writing = true;
     app.live((p) => {
       for (const [target, samples] of passes) {
-        const { owner, param } = parseTarget(target);
+        const { owner } = parseTarget(target);
         if (owner !== 'master' && !trackOf(p, owner)) continue;
-        writePass(p, target, samples, end, norm(param, bases.get(target)));
-        setBaseValue(p, target, bases.get(target));
+        const [base, original] = bases.get(target);
+        writePass(p, target, samples, end, base);
+        setBaseValue(p, target, original);
         written.add(target);
       }
     });
     writing = false;
     passes.clear();
     touched().clear();
-    known = readValues(app.project);
+    learn();
   }
 
   /** Called with the playhead on every frame while something plays. */
@@ -104,9 +135,10 @@ export function createMoves(app) {
     },
     /** After every continuous edit. */
     note() {
+      const hand = takeHand();
       if (writing || !armed || !known) return;
       const now = readValues(app.project);
-      const moved = [...now].filter(([id, v]) => known.has(id) && Math.abs(v - known.get(id)) > 1e-6);
+      const moved = movedTargets(known, now, hand);
       // One hand moves one or two things: a new sound or preset changes many and is not a movement.
       if (running() && moved.length > 0 && moved.length <= 2) {
         const step = Math.max(0, app.position() ?? 0);
@@ -115,7 +147,7 @@ export function createMoves(app) {
         for (const [id, v] of moved) {
           if (again) setBaseValue(app.project, id, denorm(parseTarget(id).param, v));
           if (!passes.has(id)) {
-            if (!bases.has(id)) bases.set(id, denorm(parseTarget(id).param, known.get(id)));
+            if (!bases.has(id)) bases.set(id, [known.get(id), origins.get(id)]);
             passes.set(id, [{ step, value: known.get(id) }]);
             touched().add(id);
             app.audio.graph.release([id]);
@@ -123,10 +155,10 @@ export function createMoves(app) {
           passes.get(id).push({ step, value: v });
         }
       }
-      known = now;
+      learn(now);
     },
     /** After any other edit: it is not a movement, only the new starting point. */
-    sync() { if (armed && !writing) known = readValues(app.project); },
+    sync() { takeHand(); if (armed && !writing) learn(); },
     tick,
     /** Playback stops: write what is left and make one undo step of everything that was moved. */
     finish() {

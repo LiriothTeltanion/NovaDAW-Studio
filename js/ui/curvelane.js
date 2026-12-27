@@ -1,6 +1,7 @@
 // Automation curves on the arrangement: one row per curve under its track, edited point by point.
 import { addPoint, curveOf, curveValue, movePoint, parseValue, removePoint, replaceStretch, SHAPES, thin } from '../curves.js';
-import { automationTargets, AUTO_DEFS, baseValue, norm, parseTarget, STEPS_PER_BAR, trackOf } from '../project.js';
+import { heardWhen } from '../macros.js';
+import { automationTargets, autoName, baseValue, norm, parseTarget, STEPS_PER_BAR, trackOf } from '../project.js';
 import { trackLook } from '../tracks.js';
 import { clamp } from '../util.js';
 import { autoText } from './automation.js';
@@ -12,15 +13,16 @@ const H = 58; // height of a row
 const PAD = 8;
 const yOf = (v) => PAD + (1 - v) * (H - 2 * PAD);
 const spot = (step) => `${Math.floor(step / STEPS_PER_BAR) + 1}.${Math.floor((step % STEPS_PER_BAR) / 4) + 1}.${Math.floor(step % 4) + 1}`;
-const nameOf = (target) => AUTO_DEFS[parseTarget(target).param].label;
 
 /** Bring the curve of a target to the arrangement, with one point at the value the mixer has. */
 export function showCurve(app, target) {
   const { owner, param } = parseTarget(target);
+  const nameOf = () => autoName(app.project, target);
+  const when = heardWhen(trackOf(app.project, owner), param);
   if (!curveOf(app.project, target)) {
     app.commit(`Curva de ${nameOf(target).toLowerCase()}`, (p) => p.curves.push({ target, points: [{ step: 0, value: norm(param, baseValue(p, target)), shape: 'line' }] }));
     const off = param === 'fxFreq' && trackOf(app.project, owner).fx.filterType === 'off';
-    app.status(off ? 'Curva lista, pero el filtro de inserto de esa pista está apagado: enciéndelo en «Sonido» para oírla.' : `Curva de ${nameOf(target).toLowerCase()} lista en el arreglo. Haz clic en ella para poner puntos.`, off ? 'warn' : 'good');
+    app.status(off ? 'Curva lista, pero el filtro de inserto de esa pista está apagado: enciéndelo en «Sonido» para oírla.' : `Curva de ${nameOf(target).toLowerCase()} lista en el arreglo. Haz clic en ella para poner puntos.${when ? ` ${when}` : ''}`, off ? 'warn' : 'good');
   }
   app.setUi({ curveLanes: true });
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -32,6 +34,7 @@ export function showCurve(app, target) {
 
 export function curveLanes(app, tl) {
   let live = []; // [target, output] of the rows on screen
+  const nameOf = (target) => autoName(app.project, target);
 
   // ---------- menus ----------
 
@@ -233,7 +236,7 @@ export function curveLanes(app, tl) {
     live.push([target, out]);
     const head = el('div', 'track-head lane-head curve-head',
       el('span', 'track-icon', icon('curve', 18)),
-      el('span', 'curve-title', button(nameOf(target), () => { const { owner } = parseTarget(target); if (owner !== 'master') app.selectTrack(owner); }, { className: 'track-name curve-name', key: `curve:${target}`, title: `${nameOf(target)} de ${target.startsWith('master.') ? 'el máster' : trackOf(p, parseTarget(target).owner).name}` }), out),
+      el('span', 'curve-title', button(nameOf(target), () => { const { owner } = parseTarget(target); if (owner !== 'master') app.selectTrack(owner); }, { className: 'track-name curve-name', key: `curve:${target}`, title: `${nameOf(target)} de ${target.startsWith('master.') ? 'el máster' : trackOf(p, parseTarget(target).owner).name}. ${heardWhen(trackOf(p, parseTarget(target).owner), parseTarget(target).param)}`.trim() }), out),
       el('div', 'track-buttons', iconButton('dots', `Opciones de la curva de ${nameOf(target).toLowerCase()}`, (e) => curveMenu(e.currentTarget, target), { className: 'ms', key: `curve-more:${target}` })));
     const node = el('div', 'tl-row curve-row', head, lane);
     node.dataset.curve = target;

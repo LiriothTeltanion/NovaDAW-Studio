@@ -11,6 +11,7 @@
 import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
 import { driveCurve } from './instruments.js';
+import { macroOf, MACRO_PARAMS, onTrack } from '../macros.js';
 import { isMixerParam, parseTarget } from '../project.js';
 import { audible, groupById, groupsOf, usesComp } from '../groups.js';
 import { autoMakeup, CUT_Q, highCutOn, lowCutOn } from '../eq.js';
@@ -71,6 +72,9 @@ function softClipCurve(ceiling) {
   }
   return curve;
 }
+
+/** Level before the hardest curve that sounds like a softer one. */
+const ampPush = (amount) => 18 ** (amount - 1);
 
 /** Valve-style curve: the positive half saturates earlier, which adds even harmonics. */
 function ampCurve(amount) {
@@ -139,23 +143,28 @@ const MODULES = {
     },
   },
   amp: {
-    needed: (t) => t.fx.amp >= 0.01,
+    needed: (t, at) => t.fx.amp >= 0.01 || Boolean(at.pedal),
     build(ctx) {
+      const push = ctx.createGain();
       // Tighten the lows and push the mids before the distortion, then a 4×12-style cabinet after it.
       const shaper = ctx.createWaveShaper();
       shaper.oversample = '4x';
       const trim = ctx.createGain();
       return {
-        ...chain(biquad(ctx, 'highpass', 105, { q: 0.7 }), biquad(ctx, 'peaking', 850, { q: 0.7, gain: 6 }), shaper,
+        ...chain(biquad(ctx, 'highpass', 105, { q: 0.7 }), biquad(ctx, 'peaking', 850, { q: 0.7, gain: 6 }), push, shaper,
           biquad(ctx, 'highpass', 75, { q: 0.8 }), biquad(ctx, 'peaking', 420, { q: 0.9, gain: -5 }), biquad(ctx, 'peaking', 2600, { q: 0.9, gain: 4 }),
           biquad(ctx, 'lowpass', 5200, { q: 0.8 }), biquad(ctx, 'lowpass', 6200, { q: 0.6 }), trim),
-        shaper, trim,
+        shaper, trim, push,
       };
     },
-    set(m, t, set) {
-      const key = Math.round(t.fx.amp * 50);
-      if (key !== m.key) m.shaper.curve = ampCurve(t.fx.amp);
+    set(m, t, set, at) {
+      // Under automation the hardest curve stays and what moves is the level that reaches it: the same
+      // sound, and a value that can be written ahead of time.
+      const amount = at.pedal ? 1 : t.fx.amp;
+      const key = Math.round(amount * 50);
+      if (key !== m.key) m.shaper.curve = ampCurve(amount);
       m.key = key;
+      set(m.push.gain, at.pedal ? ampPush(t.fx.amp) : 1);
       set(m.trim.gain, 0.2);
     },
   },
@@ -283,8 +292,14 @@ function paramSetter(ctx, immediate) {
 const MASTER_EXTRA = ['bell', 'lowCut', 'highCut'];
 const stage = (p, x, group) => {
   const compressing = groupsOf(p).some(usesComp);
-  return { group, late: compressing && (group ? !usesComp(x) : !x.group) };
+  return { group, late: compressing && (group ? !usesComp(x) : !x.group), pedal: !group && pedalMoves(p, x) };
 };
+/** Does something in the song automate the amplifier of this track? */
+function pedalMoves(p, t) {
+  if (t.type !== 'synth') return false;
+  const macros = MACRO_PARAMS.filter((param) => { const m = macroOf(t, param); return m && onTrack(m); }).map((param) => `${t.id}.${param}`);
+  return macros.length > 0 && (p.curves.some((c) => macros.includes(c.target)) || Object.values(p.patterns).some((x) => x.automation.some((l) => macros.includes(l.target))));
+}
 
 /** Master section from `input` to `output`. Returns its controls. */
 export function buildMaster(ctx, project, input, output = ctx.destination) {
@@ -433,8 +448,9 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
   function applyStrip(p, x, set, group) {
     const s = strip(x.id);
     s.group = group;
-    wire(s, x, stage(p, x, group));
-    for (const [id, m] of Object.entries(s.modules)) MODULES[id].set(m, x, set);
+    const at = stage(p, x, group);
+    wire(s, x, at);
+    for (const [id, m] of Object.entries(s.modules)) MODULES[id].set(m, x, set, at);
     set(s.pan.pan, x.mixer.pan);
     // Whoever was holding this strip down may have changed: let it come back up.
     const source = x.mixer.duck > 0 ? x.mixer.duckFrom : null;
@@ -493,7 +509,7 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
     const { owner, param } = parseTarget(targetId);
     if (owner === 'master') return { volume: master?.volume.gain, delayFeedback: feedback.gain }[param];
     const s = strips.get(owner);
-    return s && { volume: s.fader.gain, pan: s.pan.pan, reverb: s.reverb.gain, delay: s.delay.gain, fxFreq: s.modules.filter?.node.frequency }[param];
+    return s && { volume: s.fader.gain, pan: s.pan.pan, reverb: s.reverb.gain, delay: s.delay.gain, fxFreq: s.modules.filter?.node.frequency, m1: s.modules.amp?.push.gain }[param];
   }
   /** Forget what automation had written ahead, so that the mixer rules again. */
   function release(targets = [...driven]) {
@@ -520,6 +536,8 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
       if (s.modules.filter) to(s.modules.filter.node.frequency, value);
       return;
     }
+    const macro = macroOf(t, param);
+    if (macro && onTrack(macro) && s.modules.amp) to(s.modules.amp.push.gain, ampPush(value));
     if (!isMixerParam(param)) return;
     if (param === 'volume') to(s.fader.gain, audible(current, t) ? value : 0);
     if (param === 'pan') to(s.pan.pan, value);

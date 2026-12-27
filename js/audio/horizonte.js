@@ -74,6 +74,7 @@ function orbit(v) {
     center.start(time);
     v.extra(center);
     const moving = axis && scaled(ctx, signal(v, ...axis), s.orbitSize);
+    if (moving) v.sizes.push(moving.gain);
     return CURVES.map((curve) => {
       const shaper = ctx.createWaveShaper();
       shaper.curve = curve;
@@ -131,6 +132,8 @@ function layerSignals(v, sides, moves, voiceLfo, sources) {
     return { lfo, gate: { rest: 0, from: [last], slow: sides && factors.length === 2 && hertz(s.orbitRate, s.orbitSync, s.bpm) <= 0.5 } };
   });
 }
+/** The orbit turns, or automation can make it turn at any moment. */
+const turns = (s) => s.orbitSize > 0.005 || Boolean(s.moving?.includes('orbitSize'));
 const sounds = (layer) => layer.on && layer.level > 0;
 const lfoOf = ({ sound }) => (sound.lfoDepth > 0.001 ? sound.lfoTarget : null);
 /** Crossed movements push half of the layers one way and half the other. */
@@ -150,10 +153,10 @@ function controls(v, voiceLfo) {
   let last = chords.get(ctx);
   if (last?.hz !== s.hz || last.key !== key) {
     const sources = [];
-    const own = { ctx, s, time, extra: (n) => sources.push(n) };
-    const sides = s.orbitSize > 0.005 ? orbit(own) : null;
+    const own = { ctx, s, time, sizes: [], extra: (n) => sources.push(n) };
+    const sides = turns(s) ? orbit(own) : null;
     const moves = movements(own);
-    last = { hz: s.hz, key, sources, open: 0, until: 0, moves, layers: layerSignals(own, sides, moves, voiceLfo, sources) };
+    last = { hz: s.hz, key, sources, open: 0, until: 0, moves, sizes: own.sizes, layers: layerSignals(own, sides, moves, voiceLfo, sources) };
     chords.set(ctx, last);
   }
   const chord = last;
@@ -273,7 +276,7 @@ export function horizonte(v, startVoice, voiceLfo) {
   const note = { end: Infinity, over: Infinity, parts, mix };
   makeRoom(ctx, s.hz, time).push(note);
   // Every node counts here: a chord with tails keeps hundreds of them, and they have to fit in a processor's cache.
-  const turning = s.orbitSize > 0.005;
+  const turning = turns(s);
   const acting = (target) => s.hz.moves.some((m) => m.target === target && m.depth * s.motion >= 0.005);
   let count = 0;
   s.hz.layers.forEach((layer, i) => {
@@ -299,7 +302,8 @@ export function horizonte(v, startVoice, voiceLfo) {
     parts.push({ i, n: order, layer, gate, pan, voice, start, out: pan ?? gate ?? voice.parts.out });
   });
   if (!parts.length) return;
-  const { layers, moves } = controls(v, voiceLfo);
+  const { layers, moves, sizes } = controls(v, voiceLfo);
+  v.moves.orbitSize = (x, at, glide) => { for (const size of sizes) size.setTargetAtTime(x, at, glide); };
   parts.forEach(({ i, n, layer, gate, pan, voice: { parts: { vcf, tuned, pan: swing } } }) => {
     const signals = layers[i];
     if (gate) {

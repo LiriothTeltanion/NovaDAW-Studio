@@ -3,6 +3,7 @@
 // its own randomness, so what plays live is what gets exported.
 import { baseValue, denorm, isSynthAutoParam, parseTarget, patternSteps, songSteps, STEPS_PER_BAR } from '../project.js';
 import { curveWrites, curveValue } from '../curves.js';
+import { macroOf, macroValue, movesInside, onTrack, withMacros } from '../macros.js';
 import { rand, seedAudio } from '../rand.js';
 import { detailOf, stepSounds } from '../stepdetail.js';
 import { stepSeconds } from '../util.js';
@@ -44,6 +45,41 @@ export function spansAt(p, mode, step) {
     out.push({ track, pattern, local: (step - c.start + c.offset) % patternSteps(pattern), left: c.start + c.length - step });
   }
   return out;
+}
+
+// Notes in the air on tracks whose big controls move, to take them along: graph → track → voices.
+const held = new WeakMap();
+const GLIDE = 0.012;
+/** Synth settings of a track at a step: its own, then the big controls, then each single parameter. */
+function synthAt(t, { macros, ...params } = {}) {
+  const synth = { ...(macros ? withMacros(t, macros) : t.synth), ...params };
+  if (macros) synth.moving = Object.keys(macros).flatMap((m) => (movesInside(t, macroOf(t, m)) ? macroOf(t, m).slice(1).map(([key]) => key) : []));
+  return synth;
+}
+/** Move what is already sounding on a track. `writes` holds [time, { m1: position… }] in order. */
+function moveHeld(graph, t, writes, params, time) {
+  const tracks = held.get(graph);
+  const voices = (tracks?.get(t.id) ?? []).filter((v) => v.end > time);
+  tracks?.set(t.id, voices);
+  if (!voices.length) return;
+  for (const [at, macros] of writes) {
+    const synth = synthAt(t, { macros });
+    for (const key of synth.moving) {
+      if (key in params) continue;
+      for (const v of voices) {
+        if (v.from > at || v.now[key] === synth[key]) continue;
+        v.now[key] = synth[key];
+        v.moves[key]?.(synth[key], at, GLIDE);
+      }
+    }
+  }
+}
+function hold(graph, id, voice, synth, from) {
+  if (!voice.moves || !(voice.end > from)) return;
+  if (!held.has(graph)) held.set(graph, new Map());
+  const tracks = held.get(graph);
+  if (!tracks.has(id)) tracks.set(id, []);
+  tracks.get(id).push({ end: voice.end, from, moves: voice.moves, now: Object.fromEntries(synth.moving.map((key) => [key, synth[key]])) });
 }
 
 const seedFor = (trackIndex, step, n) => (trackIndex + 1) * 73856093 ^ (step + 1) * 19349663 ^ (n + 1) * 83492791;
@@ -94,9 +130,18 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
   const sps = stepSeconds(p.bpm);
   const spans = spansAt(p, mode, step);
   const overrides = {};
+  const sweeps = {}; // track → [target parameter, [moment inside the step, position]…] of its big controls
   // Editing a pattern always plays its notes, also on a track whose audio plays in the song.
   const frozen = (t, at) => mode === 'song' && frozenAt(p, t, at);
   const active = new Set();
+  /** A big control that plays notes waits for them here. Returns false for everything else. */
+  const macro = (t, param, writes) => {
+    const m = t && macroOf(t, param);
+    if (!m || onTrack(m)) return false;
+    ((overrides[t.id] ??= {}).macros ??= {})[param] = writes[0][1];
+    (sweeps[t.id] ??= []).push([param, writes]);
+    return true;
+  };
   for (const { track, pattern, local } of spans) {
     for (const lane of pattern.automation) {
       const { owner, param } = parseTarget(lane.target);
@@ -104,7 +149,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
       active.add(lane.target);
       const value = denorm(param, lane.values[local]);
       if (track && isSynthAutoParam(param)) (overrides[owner] ??= {})[param] = value;
-      else {
+      else if (!macro(track, param, [[0, value]])) {
         graph.automate(lane.target, value, time);
         graph.driven.add(lane.target);
         automated.add(lane.target);
@@ -114,9 +159,12 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
   // Curves of the song: a pattern lane wins while its clip plays. They follow the grid, not the swing.
   const grid = time - swingOffset(step, p.swing, sps);
   for (const { target, points } of mode === 'song' ? p.curves : []) {
-    if (active.has(target) || touched?.has(target)) continue;
+    if (active.has(target)) continue;
     const { owner, param } = parseTarget(target);
+    const owned = owner !== 'master' && p.tracks.find((t) => t.id === owner);
+    if (touched?.has(target)) continue;
     active.add(target);
+    if (macro(owned, param, curveWrites(points, step))) continue;
     if (owner !== 'master' && isSynthAutoParam(param)) {
       (overrides[owner] ??= {})[param] = denorm(param, curveValue(points, step));
       continue;
@@ -125,6 +173,12 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     for (const [x, value] of curveWrites(points, step)) graph.automate(target, denorm(param, value), grid + x * sps, first && x === 0);
     graph.driven.add(target);
     automated.add(target);
+  }
+  // While a hand records one of them, what sounds follows the hand.
+  for (const target of touched ?? []) {
+    const { owner, param } = parseTarget(target);
+    const t = p.tracks.find((x) => x.id === owner);
+    if (t && macroOf(t, param)) macro(t, param, [[0, macroValue(t, macroOf(t, param))]]);
   }
   // A lane stops with its clip: put the fader back where the mixer has it.
   for (const target of automated) {
@@ -149,7 +203,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     }
     const notes = plays && pattern.notes[t.id];
     if (!notes) continue;
-    const synth = inTempo(overrides[t.id] ? { ...t.synth, ...overrides[t.id] } : t.synth, p.bpm);
+    const synth = inTempo(overrides[t.id] ? synthAt(t, overrides[t.id]) : t.synth, p.bpm);
     const gate = synth.engine === 'vocal' ? 1 : 0.95;
     notes.forEach((n, i) => {
       const into = n.step - local;
@@ -158,8 +212,17 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
       if (frozen(t, step + Math.floor(into))) return;
       seedAudio(seedFor(index, step, i));
       const length = Math.min(starts ? n.length : n.step + n.length - local, left - Math.max(0, into));
-      playSynthNote(ctx, synth, n.pitch, time + Math.max(0, into) * sps, Math.max(0.05, length * gate) * sps, n.velocity, graph.input(t.id), n.syl, buffers, n.x);
+      const at = time + Math.max(0, into) * sps;
+      const voice = playSynthNote(ctx, synth, n.pitch, at, Math.max(0.05, length * gate) * sps, n.velocity, graph.input(t.id), n.syl, buffers, n.x);
+      if (synth.moving?.length) hold(graph, t.id, voice, synth, at);
     });
+  }
+  for (const [id, lanes] of Object.entries(sweeps)) {
+    if (only && !only.has(id)) continue;
+    const { macros, ...params } = overrides[id];
+    const moments = [...new Set(lanes.flatMap(([, writes]) => writes.map(([x]) => x)))].sort((a, b) => a - b);
+    const at = (writes, x) => writes.findLast(([y]) => y <= x)[1];
+    moveHeld(graph, p.tracks.find((t) => t.id === id), moments.map((x) => [grid + x * sps, Object.fromEntries(lanes.map(([param, writes]) => [param, at(writes, x)]))]), params, time);
   }
 
   if (next !== null && Object.values(p.patterns).some((x) => x.detail)) {

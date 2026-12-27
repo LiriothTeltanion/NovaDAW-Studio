@@ -8,6 +8,7 @@ import { normalizeChords } from './chords.js';
 import { normalizeCurves } from './curves.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, engineDefaults } from './engines.js';
 import { GRAIN_SPEC, LAYER_ENGINES, normalizeHz } from './horizonte.js';
+import { macroOf, macroValue, MACRO_PARAMS } from './macros.js';
 import { normalizeFm } from './operador.js';
 import { normalizeDetail } from './stepdetail.js';
 import { normalizeFx, normalizeRouting } from './groups.js';
@@ -221,11 +222,16 @@ export const AUTO_DEFS = {
   formant: { label: 'Carácter de la voz', min: 0.7, max: 1.5 },
   vibDepth: { label: 'Vibrato', min: 0, max: 120 },
   breath: { label: 'Aliento', min: 0, max: 1 },
+  // The four big controls of the instrument; `autoName` tells which ones they are on each track.
+  m1: { label: 'Mando 1', min: 0, max: 1 },
+  m2: { label: 'Mando 2', min: 0, max: 1 },
+  m3: { label: 'Mando 3', min: 0, max: 1 },
+  m4: { label: 'Mando 4', min: 0, max: 1 },
 };
 export const MIXER_AUTO = ['volume', 'pan', 'reverb', 'delay', 'fxFreq'];
 const SYNTH_AUTO = ['cutoff', 'resonance', 'envAmount', 'oscMix', 'lfoDepth', 'drive'];
 const VOICE_AUTO = ['formant', 'vibDepth', 'breath'];
-const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : t.synth?.engine === 'vst' ? [] : SYNTH_AUTO);
+const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : t.synth?.engine === 'vst' ? [] : [...MACRO_PARAMS.filter((m) => macroOf(t, m)), ...SYNTH_AUTO]);
 const MASTER_AUTO = ['volume', 'delayFeedback'];
 
 // ---------- helpers ----------
@@ -342,11 +348,20 @@ export function patternSteps(pattern) {
 
 // ---------- automation targets ----------
 
+/** Name of an automated parameter on its track: the big controls are called as on the instrument. */
+export function autoName(p, targetId) {
+  const { owner, param, def } = parseTarget(targetId);
+  const macro = macroOf(trackOf(p, owner), param);
+  if (!macro) return def.label;
+  const taken = [...SYNTH_AUTO, ...MIXER_AUTO].some((x) => AUTO_DEFS[x].label === macro[0]);
+  return taken ? `${macro[0]} (mando grande)` : macro[0];
+}
+
 export function automationTargets(p) {
   const list = MASTER_AUTO.map((param) => ({ id: `master.${param}`, label: `Máster · ${AUTO_DEFS[param].label}` }));
   for (const t of p.tracks) {
     const params = t.type === 'synth' ? [...autoParamsOf(t), ...MIXER_AUTO] : MIXER_AUTO;
-    for (const param of params) list.push({ id: `${t.id}.${param}`, label: `${t.name} · ${AUTO_DEFS[param].label}` });
+    for (const param of params) list.push({ id: `${t.id}.${param}`, label: `${t.name} · ${autoName(p, `${t.id}.${param}`)}` });
   }
   return list;
 }
@@ -385,6 +400,8 @@ export function baseValue(p, targetId) {
   if (owner === 'master') return p.master[param];
   const t = trackOf(p, owner);
   if (param === 'fxFreq') return t.fx.filterFreq;
+  const macro = macroOf(t, param);
+  if (macro) return macroValue(t, macro);
   return MIXER_AUTO.includes(param) ? t.mixer[param] : t.synth[param];
 }
 
