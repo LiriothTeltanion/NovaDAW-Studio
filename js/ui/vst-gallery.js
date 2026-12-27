@@ -86,7 +86,8 @@ export function vstGallery(app) {
     if (x.kind === 'effect') vst.addEffect(id, x);
     else vst.setInstrument(id, x);
     done(id);
-    app.status(x.status === 'empty' ? `${x.name} está en ${t.name}. Abre su ventana y elige un sonido.` : `${x.name} está en ${t.name}.`, 'good');
+    const where = t.name.startsWith(x.name) ? `${x.name} ya tiene su pista.` : `${x.name} está en ${t.name}.`;
+    app.status(x.status === 'empty' ? `${where} Abre su ventana y elige un sonido.` : where, 'good');
   }
 
   // ---------- drawing ----------

@@ -1,4 +1,5 @@
 // The plugins of one track in the Sound panel: its instrument, its effects and what each one is doing.
+import { asset } from '../assets.js';
 import { pictureUrl } from '../vst/client.js';
 import { trackOf } from '../project.js';
 import { button, closeMenu, el, group, iconButton, menu } from './controls.js';
@@ -48,7 +49,11 @@ export const usable = (plugin) => ['ready', 'empty', 'silent', 'setup'].includes
 export function pluginButton(app, pressed, onClick) {
   if (!app.vst.visible) return null;
   const b = button('', onClick, { className: 'inst vst-tile', pressed, key: 'inst:vst', label: 'Mis VST. Los instrumentos instalados en este PC.', title: 'Los instrumentos instalados en este PC.' });
-  b.append(el('span', 'inst-name', 'Mis VST'));
+  const art = el('span', 'inst-art thumb');
+  const img = Object.assign(document.createElement('img'), { src: asset('art/synths/misvst.webp'), alt: '', draggable: false, decoding: 'async' });
+  img.addEventListener('error', () => img.remove(), { once: true });
+  art.append(img);
+  b.append(art, el('span', 'inst-name', 'Mis VST'));
   return b;
 }
 
@@ -103,6 +108,7 @@ export function pluginHead(app, t, keys) {
   const live = app.vst.session(owner);
   const absent = app.vst.list.asked && !app.vst.list.scanning && !known;
   const help = !app.vst.visible ? 'Este sonido viene de un plugin de otro PC. Aquí suena el audio que guarda la canción.'
+    : absent && !app.vst.list.available ? `Para cambiar ${ref.name} falta construir el ayudante de VST. Mientras, suena el audio que guarda la canción.`
     : absent ? `Falta ${ref.name} en este PC. La canción conserva su sonido y su último audio.`
       : known?.status === 'empty' && !ref.state ? 'Empieza sin sonido: abre su ventana y elige uno.' : `${ref.vendor || 'Plugin'} · VST3. Su sonido viaja dentro de la canción.`;
   const octave = (d) => app.commit('Octava', (p) => { const s = trackOf(p, t.id).synth; s.octave = Math.max(-3, Math.min(3, s.octave + d)); });

@@ -92,7 +92,7 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
   const built = async () => platform === 'win32' && await exists([helper].flat().at(-1));
 
   /** What the owner decided here: more folders to look in, and plugins that asked to be activated. */
-  const settings = readFile(settingsFile, 'utf8').then(JSON.parse).catch(() => ({})).then((x) => ({ folders: Array.isArray(x.folders) ? x.folders.filter((f) => typeof f === 'string') : [], setup: Array.isArray(x.setup) ? x.setup : [] }));
+  const settings = readFile(settingsFile, 'utf8').then(JSON.parse).catch(() => ({})).then((x) => ({ folders: Array.isArray(x.folders) ? x.folders.filter((f) => typeof f === 'string') : [], setup: Array.isArray(x.setup) ? x.setup : [], blank: Array.isArray(x.blank) ? x.blank : [] }));
   async function keep() {
     await mkdir(dataDir, { recursive: true });
     await writeFile(`${settingsFile}.tmp`, JSON.stringify(await settings, null, 1));
@@ -116,7 +116,7 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       folders: own.folders,
       plugins: (plugins ?? []).filter((p) => p.id).map((p) => {
         const { id, name, vendor, version, kind, categories, detail, load } = p;
-        return { id, name, vendor, version, kind, categories, status: own.setup.includes(pictureName(p)) ? 'setup' : p.status, detail, load, picture: taken.has(pictureName(p)) ? pictureName(p) : null, noPicture: blank.has(pictureName(p)) };
+        return { id, name, vendor, version, kind, categories, status: own.setup.includes(pictureName(p)) ? 'setup' : p.status, detail, load, picture: taken.has(pictureName(p)) ? pictureName(p) : null, noPicture: own.blank.includes(pictureName(p)) };
       }),
       broken: (plugins ?? []).filter((p) => !p.id).map(({ name, status: state, detail }) => ({ name, status: state, detail })),
     };
@@ -192,7 +192,6 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
 
   // ---------- pictures ----------
 
-  const blank = new Set(); // tried since the server started, and nothing could be seen
   let taking = Promise.resolve();
   const pictureName = (p) => `${p.id}-${String(p.version).replace(/[^\w.]/g, '').slice(0, 24)}.png`;
 
@@ -215,14 +214,15 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
         if (!said?.ok && !setup && !job.gone) said = await shoot(14, 'aside');
         if (job.gone) return null;
         const own = await settings;
-        if (setup !== own.setup.includes(name)) {
-          own.setup = setup ? [...own.setup, name] : own.setup.filter((x) => x !== name);
+        // What it asks for and what could not be seen are remembered, so that opening the gallery does not try it every time.
+        for (const [list, yes] of [['setup', setup], ['blank', !said?.ok]]) {
+          if (yes === own[list].includes(name)) continue;
+          own[list] = yes ? [...own[list], name] : own[list].filter((x) => x !== name);
           await keep();
         }
-        if (!said?.ok) { blank.add(name); return { picture: null, setup }; }
+        if (!said?.ok) return { picture: null, setup };
         await mkdir(pictures, { recursive: true });
         await rename(output, join(pictures, name));
-        blank.delete(name);
         return { picture: name, setup };
       } finally {
         await rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});

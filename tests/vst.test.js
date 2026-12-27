@@ -10,6 +10,7 @@ import { normalizeProject } from '../js/project.js';
 import { interleave, packBody, readWav } from '../js/vst/client.js';
 import { frameReader } from '../js/vst/frames.js';
 import { fingerprint, instrumentWork, normalizeEffects, normalizeRef, RATE, trackSignature, turnsOf } from '../js/vst/model.js';
+import { audioKeys, pluginState, pluginTurns, preparePlugins, setBackend } from '../js/vst/playback.js';
 import { packPlugins, unpackPlugins } from '../js/vst/songparts.js';
 import { asksForSetup, jobLines, liveLine, splitBody, vstEngine } from '../scripts/vst-engine.mjs';
 import { verdict } from '../scripts/vst-scan.mjs';
@@ -143,6 +144,26 @@ test('a song file carries the sounds and the audio of its plugins', async () => 
   const [first, options] = audios.values().next().value;
   assert.ok(options.kept);
   assert.deepEqual([...first.channels[1]], [...audio.channels[1]]);
+});
+
+test('a song opened without its plugins plays the finished audio of its file, whatever the order of its data', async (t) => {
+  globalThis.AudioBuffer ??= class { constructor(o) { Object.assign(this, o); } copyToChannel() {} };
+  const { p, id } = song();
+  p.tracks.find((x) => x.id === id).vstfx = [{ uid: 'a', id: EFFECT, name: 'E', vendor: '', state: null, on: true }];
+  // The same song, with its clips written in another order and without the blanks.
+  const loose = structuredClone(p);
+  loose.clips = loose.clips.map(({ mute, ...c }) => Object.fromEntries(Object.entries(c).reverse()));
+  const [key] = audioKeys(loose);
+  assert.deepEqual(audioKeys(normalizeProject(structuredClone(loose))), [key]);
+
+  const audio = { channels: [new Float32Array(8), new Float32Array(8)], sampleRate: RATE };
+  let asked = 0;
+  setBackend({ getAudio: async (k) => (k === key ? audio : null), putAudio: async () => {}, render: async () => { asked++; throw new Error('missing'); } });
+  t.after(() => setBackend({ getAudio: async () => null }));
+  await preparePlugins(p, { strict: true });
+  assert.equal(asked, 0, 'neither the instrument nor the effect is needed');
+  assert.equal(pluginState(id), null);
+  assert.equal(pluginTurns(p, p.tracks.find((x) => x.id === id), 'song')[0].buffer.length, 8);
 });
 
 // ---------- the server, with a stand-in for the helper ----------

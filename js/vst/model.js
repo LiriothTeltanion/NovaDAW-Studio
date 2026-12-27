@@ -114,15 +114,18 @@ export function instrumentWork(p, t, { steps, notes }) {
   return { job, state: t.synth.vst.state, key: fingerprint(JSON.stringify(['i1', job, t.synth.vst.state])) };
 }
 
+/** The same text for the same settings: a song that was saved and opened again keeps its order of keys, or its blanks, no longer. */
+const steady = (key, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).filter((k) => x[k] !== null && x[k] !== false && x[k] !== undefined).sort().map((k) => [k, x[k]])) : x);
+
 /** Everything that changes what a track sends to its effects, as text. Other tracks and its mixer do not matter. */
 export function trackSignature(p, t, mode) {
   const own = (o) => o?.[t.id] ?? null;
   const ids = new Set(mode === 'pattern' ? [p.currentPattern] : p.clips.filter((c) => c.track === t.id).map((c) => c.pattern));
   const { mixer, fx, vstfx, name, color, icon, group, ...source } = t;
   return JSON.stringify([
-    'e1', mode, p.bpm, p.swing, p.tracks.indexOf(t), source, // the place among the tracks seeds the small random touches
+    'e2', mode, p.bpm, p.swing, p.tracks.indexOf(t), source, // the place among the tracks seeds the small random touches
     vstfx.filter((x) => x.on).map((x) => [x.id, x.state]),
     [...ids].sort().map((id) => { const x = p.patterns[id]; return x && [id, x.bars, own(x.notes), own(x.drums), own(x.rolls), own(x.detail), x.automation.filter((l) => l.target.startsWith(`${t.id}.`))]; }),
     mode === 'song' && [p.clips.filter((c) => c.track === t.id), p.curves.filter((c) => c.target.startsWith(`${t.id}.`)), Math.max(0, ...p.clips.map((c) => c.start + c.length))],
-  ]);
+  ], steady);
 }

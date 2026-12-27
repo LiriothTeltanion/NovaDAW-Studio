@@ -1,6 +1,6 @@
 /* Installed VST3 plugins: gallery, panel of one track and their pictures. */
 
-.vst-art { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 10px; color: #fff;
+.vst-art { position: relative; pointer-events: none; display: grid; place-items: center; overflow: hidden; border-radius: 10px; color: #fff;
   background: radial-gradient(circle at 78% 18%, color-mix(in oklab, var(--c) 70%, transparent), transparent 58%), linear-gradient(150deg, #14102a, color-mix(in oklab, var(--c) 34%, #100d20)); }
 .vst-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .vst-letters { font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 10px rgb(0 0 0 / .5); }
@@ -42,8 +42,8 @@
 .vst-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .vst-actions .btn { max-width: 100%; }
 
-.vst-tile { --c: #ffb36b; background: linear-gradient(110deg, #17112b 20%, #7a3f8f 75%, #ff9b5c); }
-.vst-head .vst-art.wide { position: absolute; inset: 0; border-radius: inherit; }
+.vst-tile { --c: #ff5fa8; }
+.vst-head .vst-art.wide { position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
 .vst-head .vst-art.wide .vst-letters { display: none; }
 .vst-head .vst-art.wide img { object-position: 60% 30%; opacity: .55; }
 .vst-head .vst-art.wide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 6 20 / .94) 30%, rgb(8 6 20 / .66)); }
@@ -70,3 +70,5 @@
 @media (prefers-reduced-transparency: reduce) { .vst-card { background: var(--surface); } }
 @media (prefers-reduced-motion: reduce) { .vst-state[data-kind="working"]::before { animation: none; } }
 @media (max-width: 700px) { .vst-cards { grid-template-columns: 1fr; } }
+.vst-head .btn.accent, .plugin-installed .btn.accent { background: var(--accent); color: var(--on-accent); }
+.vst-head .btn.accent:hover, .plugin-installed .btn.accent:hover { background: color-mix(in oklab, var(--accent), white 18%); }

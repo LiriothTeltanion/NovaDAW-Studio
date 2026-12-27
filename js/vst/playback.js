@@ -133,6 +133,15 @@ async function prepareInstrument(p, t, mode, claim, step) {
   if (claim.current()) use(p, t, mode, turns.map((x) => ({ ...x, buffer: ready(x.key) })));
 }
 
+/** Bring the finished audio of a track with effects from this browser, if it is there. Its instrument is not needed then. */
+async function finished(p, t, mode) {
+  if (!effectsOf(t).length) return false;
+  const key = fingerprint(trackSignature(p, t, mode));
+  if (ready(key)) return true;
+  const kept = await backend.getAudio(key).catch(() => null);
+  return Boolean(kept && remember(key, toBuffer(kept)));
+}
+
 async function prepareEffects(p, t, mode, takes, claim) {
   if (mode === 'song' && !p.clips.some((c) => c.track === t.id)) return;
   const key = fingerprint(trackSignature(p, t, mode));
@@ -171,7 +180,7 @@ export async function preparePlugins(p, { mode = 'song', buffers: takes = null, 
     const say = setTimeout(() => { if (claim.current()) mark(t.id, { kind: 'working', text: `Preparando ${nameOf(t)}…` }); }, 150);
     const step = (done, total) => { if (total > 1 && claim.current() && state.get(t.id)?.kind === 'working') mark(t.id, { kind: 'working', text: `Preparando ${nameOf(t)}… ${done} de ${total}` }); };
     try {
-      if (t.synth?.engine === 'vst') await prepareInstrument(p, t, mode, claim, step);
+      if (t.synth?.engine === 'vst' && !await finished(p, t, mode)) await prepareInstrument(p, t, mode, claim, step);
       if (effectsOf(t).length) await prepareEffects(p, t, mode, takes, claim);
       clearTimeout(say);
       if (claim.current()) mark(t.id, null);
