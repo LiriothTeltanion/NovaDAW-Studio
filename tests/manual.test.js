@@ -15,7 +15,7 @@ import { near, searchManual } from '../js/manual/search.js';
 import { ALIASES } from '../js/manual/synonyms.js';
 import { autoLink, parse } from '../js/manual/text.js';
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n').replaceAll('\r\n', '\n');
 const files = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${dir}/${f.name}`) : f.name.endsWith('.js') ? [`${dir}/${f.name}`] : []));
 const code = files('js').filter((f) => !f.startsWith('js/manual/') && f !== 'js/ui/manual.js').map(read).join('\n');
 const sections = CHAPTERS.flatMap((c) => c.sections.map((s) => ({ ...s, chapter: c, check: s.check || c.check })));

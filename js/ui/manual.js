@@ -106,7 +106,7 @@ function picture(id) {
   const frame = el('div', 'man-shot', el('div', 'man-shot-in', img, ...dots));
   frame.style.setProperty('--wide', `${Math.round(marks.w / 1.125)}px`); // never larger than on the screen it was taken from
   const figure = el('figure', 'man-figure', frame, el('figcaption', '', names.length ? el('ol', 'man-names', ...items) : el('p', '', alt)));
-  if (marks.w > 760) {
+  if (marks.w > 760 && marks.h > 220) {
     const zoom = iconButton('search', 'Ampliar la imagen', () => { const on = figure.classList.toggle('big'); zoom.setAttribute('aria-pressed', String(on)); }, { className: 'icon man-zoom' });
     zoom.setAttribute('aria-pressed', 'false');
     frame.append(zoom);
