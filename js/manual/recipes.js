@@ -131,7 +131,7 @@ export const RECIPES = [
     id: 'r-sidechain', group: 'Mezcla', title: 'Un sidechain que bombea', icon: 'kick', minutes: 3, words: 'sidechain pumping duck compressor house',
     result: 'Toda la música respira con el bombo.', needs: 'Bombo a negras y acordes largos.',
     steps: ['Elige la pista de acordes.', 'Sube «Hueco al bombo» hasta el 70 %.', 'Repite con el bajo, al 50 %.', 'En el colchón, al 80 %.', 'La voz no: déjala quieta.'],
-    listen: 'Baja el fader del bombo del todo, sin callarlo con **M**. La música debe seguir respirando a su ritmo.', vary: 'Durante la subida, dibuja una curva que lleve el hueco de poco a mucho.', go: 'ficha',
+    listen: 'Baja el fader del bombo del todo, sin callarlo con **M**. La música debe seguir respirando a su ritmo.', vary: 'Elige otro origen en «Hacer hueco a»: que el colchón se agache con la caja, por ejemplo.', go: 'ficha',
   },
   {
     id: 'r-barro', group: 'Mezcla', title: 'Quitar el barro', icon: 'curve', minutes: 6, words: 'mud muddy eq low mids graves limpiar mezcla borrosa',
@@ -167,7 +167,7 @@ export const RECIPES = [
     id: 'r-808', group: 'Mezcla', title: 'Que el 808 se oiga en un móvil', icon: 'sub', minutes: 4, words: '808 phone speakers saturation harmonics bajo movil altavoces pequeños',
     result: 'El bajo se entiende en un altavoz de dos centímetros.', needs: 'Un bajo muy grave.',
     steps: ['Sube «Suciedad» en [[grave]] hasta que lo oigas a volumen bajo.', 'Sube «Golpe» un poco.', 'Si no basta, dóblalo una octava arriba en otra pista, con el corte de graves en 150 Hz y muy bajo.', 'Escucha en el móvil de verdad.'],
-    listen: 'En el móvil no oirás el grave: oirás sus [[armonicos]], y tu oído pondrá el resto.', vary: 'Automatiza la suciedad para que crezca en el coro.', go: 'grave',
+    listen: 'En el móvil no oirás el grave: oirás sus [[armonicos]], y tu oído pondrá el resto.', vary: 'Dibuja una curva de saturación para que crezca en el coro.', go: 'grave',
   },
   {
     id: 'r-terminar', group: 'Terminar', title: 'De un bucle de ocho compases a una canción', icon: 'check', minutes: 20, words: 'finish song loop arrange structure terminar cancion',

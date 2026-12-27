@@ -4,11 +4,13 @@
 //   ui     preferences to set first (which panel is open, which tab…)
 //   pick   kind of track to choose if the current one does not suit: synth, drum, audio, bass or library
 //   open   window that is not a command: eq (of the chosen track), eqMaster, melody, suggest or window
+//   synth, face  instrument or window that has to exist
+//   later  the command arrives with another part of the app; without it the button is not drawn
 //   light  data-key of the control that glows on arrival
 const dock = (dockTab) => ({ dockTab, dockOpen: true });
 const instrument = (id, name) => ({ name, ui: dock('sound'), pick: 'synth', light: `inst:${id}` });
 
-export const PLACES = {
+export const MANUAL_PLACES = {
   empezar: { name: 'Empezar', run: ['start'] },
   ideas: { name: 'Empezar, en Ideas', run: ['ideas'] },
   guia: { name: 'la guía de diez minutos', run: ['guide'] },
@@ -52,10 +54,10 @@ export const PLACES = {
   garganta: instrument('garganta', 'Garganta'),
   muestra: instrument('muestra', 'Tu sonido'),
   sonoteca: instrument('sonoteca', 'la Sonoteca'),
-  operador: instrument('operador', 'Operador'),
-  horizonte: instrument('horizonte', 'Horizonte'),
+  operador: { ...instrument('operador', 'Operador'), synth: 'operador', later: true },
+  horizonte: { ...instrument('horizonte', 'Horizonte'), synth: 'horizonte', later: true },
   baterias: { name: 'los sonidos de batería', ui: dock('sound'), pick: 'drum', light: 'kit-all' },
-  ventanaBateria: { name: 'la ventana de batería', pick: 'drum', open: 'window' },
+  ventanaBateria: { name: 'la ventana de batería', pick: 'drum', open: 'window', face: 'bateria', later: true },
   samples: { name: 'tus samples', run: ['samples'] },
   explorador: { name: 'el explorador', ui: { explorer: true, explorerTab: 'instruments' }, light: 'expt:instruments' },
   libreria: { name: 'Traer mis sonidos', run: ['ownLibrary'] },
@@ -69,8 +71,9 @@ export const PLACES = {
   banda: { name: 'Tocada de verdad', ui: dock('generate'), light: 'band-go' },
   ia: { name: 'la letra de Generar', ui: dock('generate'), light: 'gen-write' },
   tarareo: { name: 'Pasar un tarareo a notas', run: ['hum'] },
-  humSong: { name: 'Tararear y crear música', run: ['humSong'] },
-  vst: { name: 'Mis VST', run: ['vst'] },
+  humSong: { name: 'Tararear y crear música', run: ['humSong'], later: true },
+  vst: { name: 'Mis VST', run: ['vst'], later: true },
+  demo: { name: 'la canción de demostración', run: ['demo'], later: true },
   mezclador: { name: 'el mezclador', ui: dock('mixer'), light: 'mix-groups' },
   eq: { name: 'el ecualizador de la pista', open: 'eq' },
   hueco: { name: 'Hacer hueco a', pick: 'synth', open: 'eq', light: 'duck-source' },

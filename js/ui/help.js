@@ -17,6 +17,7 @@ const STEPS = [
 export function guideDialog(app) {
   const d = dialog('Tu primera idea en diez minutos', el('ol', 'news-list guide-list', ...STEPS.map(([title, text, go, run], i) => el('li', '', el('b', 'guide-n', String(i + 1)), el('div', '', el('strong', '', title), el('p', '', text)),
     go && button(go, () => { d.close(); run(app); }, { className: 'btn small' })))), { className: 'wide' });
+  d.node.querySelector('.dialog-body').append(el('p', 'row-wrap guide-more', button('Manual y glosario', () => { d.close(); app.run.manual(); }, { icon: 'lyrics', key: 'guide-manual' }), el('small', 'muted', 'Cada botón, paso a paso y con dibujos. También con F2.')));
   if (LOCAL_SERVER) {
     // Only explicit navigation leaves the local app. Never pass the song or local URL.
     const link = (name, href) => Object.assign(el('a', 'btn small', name), {

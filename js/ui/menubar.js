@@ -29,7 +29,7 @@ const MENUS = [
     ['Canales', 'grid', 'dock1'], ['Piano roll', 'keys', 'dock2'], ['Mezclador', 'faders', 'dock3'], ['Automatización', 'curve', 'dock6'], '-', ['La canción entera', 'route', 'zoomFit'],
   ]],
   ['Opciones', null],
-  ['Ayuda', [['Dónde está todo', 'search', 'palette'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],
+  ['Ayuda', [['Manual y glosario', 'lyrics', 'manual'], '-', ['Dónde está todo', 'search', 'palette'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],
 ];
 
 export function menubar(app, root) {

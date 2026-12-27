@@ -55,6 +55,7 @@ export const ACTIONS = [
   ['palette', 'Dónde está todo: buscar una opción', 'Ctrl+K', 'Canción'],
   ['settings', 'Opciones', 'Comma', 'Canción'],
   ['help', 'Atajos de teclado', 'F1', 'Canción'],
+  ['manual', 'Manual y glosario', 'F2', 'Canción'],
   ['news', 'Novedades', '', 'Canción'],
   ['guide', 'Guía de diez minutos', '', 'Canción'],
   ['feedback', 'Tu opinión', '', 'Canción'],

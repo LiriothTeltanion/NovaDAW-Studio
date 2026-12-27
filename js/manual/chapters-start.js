@@ -11,6 +11,7 @@ export const START = [
         'Haz un clic en una portada y pulsa «Escuchar». Suena un trozo del coro. Pulsa «Parar» y prueba otra.',
         'Cuando una te mueva, pulsa «Empezar». Se abre como canción nueva y la que tenías sigue guardada en «Mis canciones».',
       ], tip: 'Antes de pulsar «Empezar» puedes cambiar ahí mismo el tempo y la tónica. Es útil si ya sabes en qué tono cantas cómodo.', go: 'empezar' },
+      { t: 'O abre la canción de demostración', check: true, p: '«Donde termina la noche» es una canción original hecha solo con esta app: piano, guitarras, orquesta y batería grabados. Ábrela desde «Empezar» o desde el menú **Ayuda** y mírala por dentro.', tip: 'Pulsa **S** en una pista de cuerdas y escucha cómo está escrita. Aprender de una canción terminada es más rápido que de cualquier manual.', go: 'demo' },
       { t: 'Escúchala y quita lo que sobre', pic: 'pantalla-canciones', steps: [
         'Pulsa la barra `Espacio`. La canción suena desde la línea vertical.',
         'Cada fila es una pista. Pulsa su botón **M** para callarla y **S** para oírla sola.',
@@ -111,6 +112,36 @@ export const START = [
         'Abre «Opciones», «Paneles y espacios».',
         'En «Guardar el de ahora» escribe un nombre y pulsa «Guardar». Aparece junto a los demás.',
       ], tip: 'Un buen primer espacio propio: explorador cerrado, piano roll alto y ficha abierta para tocar volumen y reverb sin cambiar de pestaña.', go: 'opPaneles' },
+    ],
+  },
+  {
+    id: 'donde-opciones', part: 'primeros', title: 'Dónde están las Opciones', icon: 'gear', words: 'preferencias ajustes configuracion settings preferences donde encontrar abrir coma engranaje opciones menu',
+    what: 'La ventana donde cambias cómo se ve y cómo se comporta la app. Hay tres puertas y todas llevan al mismo sitio.',
+    when: 'Cuando algo te moleste: letra pequeña, colores, cortes de sonido, la entrada del micrófono, un atajo.',
+    sections: [
+      { t: 'Las tres puertas', pic: 'donde-opciones', table: { head: ['Puerta', 'Dónde está', 'Cuándo usarla'], rows: [
+        ['Menú **Opciones**', 'En la barra de menú, arriba del todo, entre «Ver» y «Ayuda».', 'Si ya sabes qué página quieres: cada línea abre la suya.'],
+        ['Botón «Opciones»', 'Arriba a la derecha, con un engranaje, al lado de «Exportar».', 'Con el ratón, desde cualquier sitio.'],
+        ['Tecla `,`', 'La coma del teclado.', 'La más rápida. Funciona si no estás escribiendo en una casilla.'],
+      ] }, go: 'opciones' },
+      { t: 'Qué verás al abrirla', pic: 'opciones-aspecto', steps: [
+        'A la izquierda, la lista de once páginas.',
+        'Arriba, «Buscar una opción». Escribe una palabra y salen las opciones de todas las páginas.',
+        'A la derecha, los controles. Los cambios se aplican al momento: no hay botón de guardar.',
+        'Ciérrala con la cruz, con `Escape` o pulsando fuera.',
+      ], tip: 'Si no recuerdas cómo se llama algo, pulsa `Ctrl + K` y descríbelo. «Dónde está todo» también encuentra opciones.' },
+      { t: 'Lo que la gente busca primero', table: { head: ['Quiero…', 'Página'], rows: [
+        ['Letra más grande', 'Aspecto y colores, «Tamaño del texto»'],
+        ['Fondo claro', 'Aspecto y colores, «Tema»'],
+        ['Menos transparencia', 'Aspecto y colores, «Efecto cristal»'],
+        ['Notas como Do, Re, Mi', 'Aspecto y colores'],
+        ['Que nada se mueva', 'Animaciones'],
+        ['Que no se corte el sonido', 'Audio y calidad, «Prioridad del audio»'],
+        ['Cambiar un atajo', 'Teclado y Arturia, «Cambiar atajos»'],
+        ['Mover el explorador al otro lado', 'Paneles y espacios, «Lado del explorador»'],
+        ['Sacar una copia', 'Guardado y espacio'],
+      ] } },
+      { t: 'Si la coma no abre nada', p: 'Las teclas sueltas no funcionan mientras escribes en una casilla, y puedes haberla cambiado por otra. Haz clic en un hueco del arreglo y prueba otra vez. Tu tecla actual está en `F1`.', oops: 'Buscar ahí el volumen de una pista o su reverb. Las opciones son de la app; lo de cada pista está en su [[pantalla|ficha]] y en el [[mezclador]].' },
     ],
   },
   {

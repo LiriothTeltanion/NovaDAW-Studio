@@ -39,6 +39,7 @@ import { loadOwn } from './library/own.js';
 import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
+import { manualDialog } from './ui/manual.js';
 import { pickMidi } from './ui/midi-import.js';
 import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
@@ -682,6 +683,7 @@ const run = {
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
+  manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   importMidi: () => pickMidi(app),
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   hum: () => {
