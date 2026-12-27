@@ -259,7 +259,7 @@ test('written parts follow the chords and the scale', () => {
 test('every template is a complete, playable song in its key', async () => {
   const { TEMPLATES, createFromTemplate } = await import('../js/templates.js');
   const { inScale } = await import('../js/theory.js');
-  assert.equal(TEMPLATES.length, 16);
+  assert.equal(TEMPLATES.length, 24);
   for (const tpl of TEMPLATES) {
     const p = createFromTemplate(tpl.id);
     const ids = new Set(p.tracks.map((t) => t.id));
