@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createBlankProject } from '../js/genres.js';
+import { normalizeProject } from '../js/project.js';
+import { interleave, packBody, readWav } from '../js/vst/client.js';
+import { frameReader } from '../js/vst/frames.js';
+import { fingerprint, instrumentWork, normalizeEffects, normalizeRef, RATE, trackSignature, turnsOf } from '../js/vst/model.js';
+import { audioKeys, pluginState, pluginTurns, preparePlugins, setBackend } from '../js/vst/playback.js';
+import { packPlugins, unpackPlugins } from '../js/vst/songparts.js';
+import { asksForSetup, jobLines, liveLine, splitBody, vstEngine } from '../scripts/vst-engine.mjs';
+import { verdict } from '../scripts/vst-scan.mjs';
+
+const SYNTH = 'A'.repeat(32);
+const EFFECT = 'B'.repeat(32);
+const EMPTY = 'C'.repeat(32);
+
+function song() {
+  const p = createBlankProject();
+  const t = p.tracks.find((x) => x.type === 'synth');
+  Object.assign(t.synth, { engine: 'vst', vst: { id: SYNTH, name: 'Fake synth', vendor: 'Test', state: null } });
+  const [id] = Object.keys(p.patterns);
+  const pattern = p.patterns[id];
+  pattern.bars = 1;
+  pattern.notes[t.id] = [{ step: 0, pitch: 69, length: 4, velocity: 0.8 }, { step: 14, pitch: 60, length: 8, velocity: 0.5 }];
+  p.clips = [{ id: 'c1', track: t.id, pattern: id, start: 0, length: 32, offset: 0 }, { id: 'c2', track: t.id, pattern: id, start: 32, length: 8, offset: 0 }];
+  p.swing = 0;
+  return { p: normalizeProject(p), id: t.id, pattern: id };
+}
+
+// ---------- the song ----------
+
+test('a song keeps which plugin it uses and the fingerprint of its sound, and nothing else', () => {
+  const state = fingerprint('one');
+  assert.match(state, /^[0-9a-f]{28}$/);
+  assert.notEqual(state, fingerprint('two'));
+  assert.equal(fingerprint('abc'), fingerprint(new TextEncoder().encode('abc')));
+  assert.deepEqual(normalizeRef({ id: SYNTH, name: ' Uno ', path: 'C:/x.vst3', state }), { id: SYNTH, name: 'Uno', vendor: '', state });
+  assert.equal(normalizeRef({ id: '../../x', name: 'Uno' }), null);
+  assert.equal(normalizeRef({ id: SYNTH, state: 'zz' }).state, null);
+  const list = normalizeEffects([{ uid: 'a', id: EFFECT, name: 'E' }, { uid: 'a', id: EFFECT }, { uid: 'b', id: 'no' }, { uid: 'c', id: EFFECT, on: false }]);
+  assert.deepEqual(list.map((x) => [x.uid, x.on]), [['a', true], ['c', false]]);
+  assert.equal(normalizeEffects([]), null);
+  const { p, id } = song();
+  const again = normalizeProject(JSON.parse(JSON.stringify(p)));
+  assert.equal(again.tracks.find((t) => t.id === id).synth.vst.id, SYNTH);
+  assert.ok(!('vstfx' in again.tracks[0]));
+});
+
+test('repeated bars share one computation, and a cut clip gets its own', () => {
+  const { p, id } = song();
+  const t = p.tracks.find((x) => x.id === id);
+  const turns = turnsOf(p, t, 'song');
+  assert.deepEqual(turns.map((x) => [x.start, x.steps]), [[0, 16], [16, 16], [32, 8]]);
+  const keys = turns.map((x) => instrumentWork(p, t, x).key);
+  assert.equal(new Set(keys).size, 3, 'the note over the bar line is cut by the end of the clip');
+  const step = (60 / p.bpm / 4) * RATE;
+  assert.equal(turns[0].notes[1][0], Math.round(14 * step));
+  assert.ok(turns[0].notes[1][1] > 16 * step, 'it rings into the next bar');
+  assert.ok(turns[1].notes[1][1] <= 16 * step, 'and stops where the clip stops');
+  assert.equal(turnsOf(p, t, 'pattern').length, 1);
+  const before = keys[0];
+  t.synth.vst.state = fingerprint('new sound');
+  assert.notEqual(instrumentWork(p, t, turns[0]).key, before);
+});
+
+test('swing and frozen bars reach the plugin', () => {
+  const { p, id, pattern } = song();
+  const t = p.tracks.find((x) => x.id === id);
+  p.patterns[pattern].notes[id] = [{ step: 1, pitch: 69, length: 1, velocity: 1 }];
+  p.swing = 0.5;
+  const [first] = turnsOf(p, t, 'song');
+  assert.equal(first.notes[0][0], Math.round(1.5 * (60 / p.bpm / 4) * RATE));
+  t.frozen = { to: p.tracks.find((x) => x.id !== id).id, start: 0, end: 16 };
+  assert.deepEqual(turnsOf(p, t, 'song').map((x) => x.start), [16, 32]);
+});
+
+test('the audio of an effect only depends on its own track', () => {
+  const { p, id, pattern } = song();
+  const t = p.tracks.find((x) => x.id === id);
+  t.vstfx = [{ uid: 'a', id: EFFECT, name: 'E', vendor: '', state: null, on: true }];
+  const sign = () => fingerprint(trackSignature(p, t, 'song'));
+  const first = sign();
+  t.mixer.volume = 0.1;
+  p.tracks.find((x) => x.id !== id).mixer.mute = true;
+  assert.equal(sign(), first);
+  p.patterns[pattern].notes[id][0].pitch += 1;
+  assert.notEqual(sign(), first);
+});
+
+// ---------- between the page and the server ----------
+
+test('bodies, audio files and live frames survive the trip', async () => {
+  const state = new Uint8Array([1, 2, 3]);
+  const input = new Float32Array([0.5, -0.5]);
+  const body = Buffer.from(await packBody({ plugin: SYNTH }, state, input).arrayBuffer());
+  const back = splitBody(body);
+  assert.equal(back.json.plugin, SYNTH);
+  assert.deepEqual([...back.state], [1, 2, 3]);
+  assert.equal(back.input.length, 8);
+  assert.throws(() => splitBody(body.subarray(0, 6)), /incompleta/);
+  assert.deepEqual([...interleave([new Float32Array([1, 2]), new Float32Array([3, 4])])], [1, 3, 2, 4]);
+  assert.throws(() => readWav(new ArrayBuffer(20)), /incompleto/);
+
+  const got = [];
+  const read = frameReader((type, data) => got.push([type, [...data]]));
+  const bytes = new Uint8Array(8 + 3 + 8 + 1);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(0, 1, true); view.setUint32(4, 3, true); bytes.set([7, 8, 9], 8);
+  view.setUint32(11, 2, true); view.setUint32(15, 1, true); bytes[19] = 5;
+  for (const b of bytes) read(new Uint8Array([b]));
+  assert.deepEqual(got, [[1, [7, 8, 9]], [2, [5]]]);
+});
+
+test('only numbers and known words reach the helper', () => {
+  const lines = jobLines({ frames: 100, tempo: 120, tail: 1, notes: [[0, 50, 60, 0.5]] });
+  assert.ok(lines.includes('note 0 50 60 0.50000 0.000'));
+  for (const bad of [{ frames: 0 }, { frames: '10\noutput x' }, { frames: 10, notes: [[0, 5, 200, 1]] }, { frames: 10, tempo: NaN }, { frames: 10, notes: ['x'] }]) assert.throws(() => jobLines(bad));
+  assert.equal(liveLine(['on', 60, 0.5]), 'on 60 0.5000');
+  assert.equal(liveLine(['save', 3]), 'save 3');
+  for (const bad of [['on', '60', 1], ['save', 'x\nquit'], ['module', 'x'], ['show', 1], null]) assert.equal(liveLine(bad), null);
+  assert.equal(verdict('instrument', { type: 'probe', peak: 0 }), 'empty');
+  assert.ok(asksForSetup(['Product Activation']));
+  assert.ok(!asksForSetup(['', 'Preset browser']));
+});
+
+test('a song file carries the sounds and the audio of its plugins', async () => {
+  const { p, id } = song();
+  const t = p.tracks.find((x) => x.id === id);
+  const sound = new TextEncoder().encode('0.5');
+  t.synth.vst.state = fingerprint(sound);
+  const audio = { channels: [new Float32Array([0.1, 0.2]), new Float32Array([0.3, 0.4])], sampleRate: RATE };
+  const files = await packPlugins(p, { getState: async (h) => (h === t.synth.vst.state ? sound : null), getAudio: async () => audio });
+  assert.equal(files.length, 4);
+  const states = new Map();
+  const audios = new Map();
+  await unpackPlugins([...files.map((f) => [f.name, new Uint8Array(f.data)]), ['vst/0000000000000000000000000000.state', sound], ['vst/../x.state', sound]], { putState: async (k, v) => states.set(k, v), putAudio: async (k, v, o) => audios.set(k, [v, o]) });
+  assert.deepEqual([...states.keys()], [t.synth.vst.state], 'a sound that does not match its name is left out');
+  assert.equal(audios.size, 3);
+  const [first, options] = audios.values().next().value;
+  assert.ok(options.kept);
+  assert.deepEqual([...first.channels[1]], [...audio.channels[1]]);
+});
+
+test('a song opened without its plugins plays the finished audio of its file, whatever the order of its data', async (t) => {
+  globalThis.AudioBuffer ??= class { constructor(o) { Object.assign(this, o); } copyToChannel() {} };
+  const { p, id } = song();
+  p.tracks.find((x) => x.id === id).vstfx = [{ uid: 'a', id: EFFECT, name: 'E', vendor: '', state: null, on: true }];
+  // The same song, with its clips written in another order and without the blanks.
+  const loose = structuredClone(p);
+  loose.clips = loose.clips.map(({ mute, ...c }) => Object.fromEntries(Object.entries(c).reverse()));
+  const [key] = audioKeys(loose);
+  assert.deepEqual(audioKeys(normalizeProject(structuredClone(loose))), [key]);
+
+  const audio = { channels: [new Float32Array(8), new Float32Array(8)], sampleRate: RATE };
+  let asked = 0;
+  setBackend({ getAudio: async (k) => (k === key ? audio : null), putAudio: async () => {}, render: async () => { asked++; throw new Error('missing'); } });
+  t.after(() => setBackend({ getAudio: async () => null }));
+  await preparePlugins(p, { strict: true });
+  assert.equal(asked, 0, 'neither the instrument nor the effect is needed');
+  assert.equal(pluginState(id), null);
+  assert.equal(pluginTurns(p, p.tracks.find((x) => x.id === id), 'song')[0].buffer.length, 8);
+});
+
+// ---------- the server, with a stand-in for the helper ----------
+
+async function studio(t) {
+  const dir = await mkdtemp(join(tmpdir(), 'nova-vst-'));
+  const folder = join(dir, 'VST3');
+  await mkdir(folder);
+  for (const name of ['synth', 'effect', 'empty', 'broken']) await writeFile(join(folder, `${name}.vst3`), name);
+  const engine = vstEngine(dir, { helper: [process.execPath, fileURLToPath(new URL('./helpers/fake-vst.mjs', import.meta.url))], folders: [folder], dataDir: join(dir, 'data'), platform: 'win32' });
+  const server = createServer((req, res) => { const url = new URL(req.url, 'http://x'); engine[req.method === 'POST' ? 'post' : 'get'](req, res, url); });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const at = `http://127.0.0.1:${server.address().port}/__vst/`;
+  t.after(async () => { await engine.close(); server.closeAllConnections(); server.close(); await rm(dir, { recursive: true, force: true, maxRetries: 5 }); });
+  const post = (path, body = '') => fetch(at + path, { method: 'POST', body });
+  let list;
+  do { list = await (await fetch(`${at}plugins`)).json(); await new Promise((r) => setTimeout(r, 40)); } while (list.scanning);
+  return { at, dir, list, post };
+}
+
+test('the list says what works, what does not and never where it is', async (t) => {
+  const { list } = await studio(t);
+  assert.deepEqual(list.plugins.map((x) => [x.id, x.kind, x.status]).sort(), [[SYNTH, 'instrument', 'ready'], [EFFECT, 'effect', 'ready'], [EMPTY, 'instrument', 'empty']]);
+  assert.deepEqual(list.broken.map((x) => [x.name, x.status]), [['broken', 'crash']]);
+  assert.ok(!JSON.stringify(list).includes('.vst3'));
+});
+
+test('an instrument and an effect are rendered, and their files are cleaned', async (t) => {
+  const { post, dir } = await studio(t);
+  const ask = async (json, state, input) => { const r = await post('render', packBody(json, state, input)); return r.ok ? readWav(await r.arrayBuffer()) : [r.status, (await r.json()).error]; };
+  const job = { plugin: SYNTH, frames: 4800, tempo: 120, rate: RATE, tail: 1, notes: [[0, 2400, 69, 1]] };
+  const loud = await ask(job);
+  assert.equal(loud.sampleRate, RATE);
+  assert.equal(loud.channels[0].length, 9600);
+  const quiet = await ask(job, new TextEncoder().encode('0.25'));
+  const peak = (a) => a.channels[0].reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  assert.ok(Math.abs(peak(quiet) / peak(loud) - 0.25) < 1e-3);
+  const wet = await ask({ plugin: EFFECT, frames: 2, tempo: 120 }, null, new Float32Array([1, 1, 0.5, 0.5]));
+  assert.deepEqual([...wet.channels[0].slice(0, 2)], [0.5, 0.25]);
+  assert.deepEqual(await ask({ ...job, plugin: 'D'.repeat(32) }), [404, 'Falta este plugin en este PC.']);
+  assert.equal((await ask({ ...job, plugin: 'C:/x.vst3' }))[0], 400);
+  assert.equal((await ask({ ...job, frames: 1e12 }))[0], 400);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(await readdir(join(dir, 'data', 'tmp')), []);
+});
+
+test('pictures are taken once, try the second way and notice a licence window', async (t) => {
+  const { post, at } = await studio(t);
+  const shoot = async (plugin) => (await post('picture', JSON.stringify({ plugin }))).json();
+  const first = await shoot(EMPTY); // black on the hidden desktop: the second way works
+  assert.match(first.picture, /^C{32}-1\.0\.png$/);
+  assert.equal((await fetch(`${at}picture?name=${first.picture}`)).headers.get('content-type'), 'image/png');
+  assert.equal((await fetch(`${at}picture?name=..%2Fplugins.json`)).status, 404);
+  assert.equal((await shoot(EFFECT)).setup, true);
+  const list = await (await fetch(`${at}plugins`)).json();
+  assert.equal(list.plugins.find((x) => x.id === EFFECT).status, 'setup');
+  assert.equal(list.plugins.find((x) => x.id === EMPTY).picture, first.picture);
+});
+
+test('more folders are chosen in Windows, never sent by the page', async (t) => {
+  const { post, dir } = await studio(t);
+  const extra = join(dir, 'Extra');
+  await mkdir(extra);
+  assert.equal((await (await post('folder')).json()).added, null, 'closing the window changes nothing');
+  process.env.FAKE_FOLDER = extra;
+  t.after(() => { delete process.env.FAKE_FOLDER; });
+  const answer = await (await post('folder', JSON.stringify({ path: 'C:/other' }))).json();
+  assert.equal(answer.added, 'Extra');
+  assert.deepEqual(answer.folders, [extra]);
+  assert.deepEqual((await (await post('folder/remove', JSON.stringify({ index: 0 }))).json()).folders, []);
+});
+
+test('a plugin that stays open sends its sound and its state, and closes with the page', async (t) => {
+  const { post, at } = await studio(t);
+  const { session } = await (await post('live', packBody({ plugin: SYNTH, rate: 48000, window: true }))).json();
+  const got = { audio: 0, news: [], state: null };
+  const stop = new AbortController();
+  const stream = await fetch(`${at}stream?session=${session}`, { signal: stop.signal });
+  const read = frameReader((type, data) => { if (type === 1) got.audio += data.length; if (type === 2) got.news.push(JSON.parse(new TextDecoder().decode(data))); if (type === 3) got.state = new TextDecoder().decode(data); });
+  const reading = (async () => { try { for await (const chunk of stream.body) read(chunk); } catch { /* closed below */ } })();
+  const until = async (ok) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); assert.ok(ok()); };
+  await until(() => got.news.some((n) => n.type === 'window'));
+  await post(`send?session=${session}`, JSON.stringify([['on', 60, 0.8], ['save', 7]]));
+  await until(() => got.audio === 2048 && got.state === '0.5' && got.news.some((n) => n.type === 'state' && n.tag === '7'));
+  assert.equal((await post(`send?session=${session}`, JSON.stringify([['module', 'x']]))).status, 400);
+  await post(`send?session=${session}`, JSON.stringify([['quit']]));
+  await until(() => got.news.some((n) => n.type === 'ended' && n.clean));
+  await reading;
+  stop.abort();
+  assert.equal((await post(`send?session=${session}`, '[]')).status, 410);
+});

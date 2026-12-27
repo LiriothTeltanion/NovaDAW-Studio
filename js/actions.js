@@ -1,5 +1,6 @@
 // Every command of the app with its default shortcut. Letters A–P of the two middle rows play notes,
 // so shortcuts stay away from them. Combos use physical keys: they work with a Hebrew layout too.
+import { LOCAL_SERVER } from './runtime.js';
 
 export const ACTIONS = [
   ['play', 'Reproducir o parar', 'Space', 'Transporte'],
@@ -56,6 +57,7 @@ export const ACTIONS = [
   ['settings', 'Opciones', 'Comma', 'Canción'],
   ['help', 'Atajos de teclado', 'F1', 'Canción'],
   ['news', 'Novedades', '', 'Canción'],
+  ...(LOCAL_SERVER ? [['vst', 'Mis VST: instrumentos y efectos instalados', '', 'Canción']] : []),
   ['guide', 'Guía de diez minutos', '', 'Canción'],
   ['feedback', 'Tu opinión', '', 'Canción'],
   ['demo', 'Abrir la canción de demostración', '', 'Canción'],

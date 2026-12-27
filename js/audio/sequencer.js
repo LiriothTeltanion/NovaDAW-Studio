@@ -16,6 +16,8 @@ import { audible, groupsOf, isGroup, renderUnits, stemUnits } from '../groups.js
 import { playRegion } from './region.js';
 import { prepareWarps } from './stretcher.js';
 import { prepareLibrary } from '../library/bank.js';
+import { bounceSong, rangeSeconds, trimRender } from '../bounce.js';
+import { playPlugins, pluginTurns, preparePlugins, setDryRenderer } from '../vst/playback.js';
 
 const LOOKAHEAD = 0.12;
 const TICK_MS = 25;
@@ -137,7 +139,8 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
   for (const { track: t, pattern, local, left } of spans) {
     if (!t) continue;
     const index = p.tracks.indexOf(t);
-    const plays = !only || only.has(t.id);
+    const prepared = pluginTurns(p, t, mode); // its audio comes from a plugin
+    const plays = !prepared && (!only || only.has(t.id));
     if (t.type === 'drum') {
       const shift = detailOf(pattern, t.id, local)?.shift ?? 0;
       // An early hit was already scheduled together with the step before it.
@@ -167,11 +170,13 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     }
   }
 
+  playPlugins(ctx, graph, { project: p, mode, step, time: grid, sps, chase, only, skip, onRegion });
   if (mode !== 'song' || !buffers) return;
   for (const c of p.clips) {
     if (!c.takes || c.mute || c.track === skip || (only && !only.has(c.track))) continue;
     if (!(c.start === step || (chase && step > c.start && step < c.start + c.length))) continue;
-    if (frozen(p.tracks.find((t) => t.id === c.track), c.start)) continue;
+    const owner = p.tracks.find((t) => t.id === c.track);
+    if (frozen(owner, c.start) || (owner && pluginTurns(p, owner, mode))) continue;
     // Regions follow the grid, not the swing: a voice take must not be pushed late.
     const voice = playRegion(ctx, p, c, buffers, time - swingOffset(step, p.swing, sps), sps, graph.input(c.track), (step - c.start) * sps);
     if (voice) onRegion?.(voice);
@@ -352,7 +357,7 @@ function renderRange(p, { mode = 'song', range = null, sampleRate = 48000, tail 
  */
 export async function renderProject(p, { buffers = null, onProgress, ...options } = {}) {
   const r = renderRange(p, options);
-  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
+  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p), preparePlugins(p, { mode: r.mode, buffers, strict: true })]);
   const groups = renderGroups(p, GROUPS, r.mode);
   const total = groups.length * Math.ceil((r.to - r.from) / STEPS_PER_BAR);
   let done = 0;
@@ -406,6 +411,7 @@ export async function renderStems(p, { buffers = null, onProgress, ...options } 
   await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
   const open = structuredClone(p);
   for (const t of [...open.tracks, ...groupsOf(open)]) Object.assign(t.mixer, { mute: false, solo: false });
+  await preparePlugins(open, { mode: r.mode, buffers, strict: true });
   const stems = stemUnits(open, open.tracks.filter((t) => !isFrozen(open, t) && open.clips.some((c) => c.track === t.id && !c.mute) || r.mode === 'pattern'));
   const out = new Array(stems.length);
   let next = 0;
@@ -422,10 +428,21 @@ export async function renderStems(p, { buffers = null, onProgress, ...options } 
 }
 
 /** One track before the master section, only what starts inside the range, with room for its tail. */
-export async function renderTrack(p, id, { buffers = null, range = null, tail = 8, onProgress } = {}) {
-  const r = renderRange(p, { range, tail });
-  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p)]);
+export async function renderTrack(p, id, { buffers = null, range = null, tail = 8, mode = 'song', onProgress } = {}) {
+  const r = renderRange(p, { mode, range, tail });
+  await Promise.all([prepareWarps(p, buffers), prepareLibrary(p), preparePlugins(p, { mode, buffers, strict: true, only: new Set([id]) })]);
   const bars = Math.ceil((r.to - r.from) / STEPS_PER_BAR);
   let done = 0;
   return renderPart(p, { ...r, buffers, only: new Set([id]), chase: false, onBar: () => onProgress?.(++done / bars) });
 }
+
+/** What a track sends to its plugin effects: its sound before its own channel, from the first step. */
+setDryRenderer(async (p, id, { buffers, tail, mode }) => {
+  const q = bounceSong(p, id, { effects: false });
+  const t = q.tracks.find((x) => x.id === id);
+  const { frozen } = p.tracks.find((x) => x.id === id);
+  if (frozen) t.frozen = { ...frozen };
+  const audio = await renderTrack(q, id, { buffers, tail, mode });
+  const seconds = mode === 'song' ? rangeSeconds(p) : patternSteps(p.patterns[p.currentPattern]) * stepSeconds(p.bpm);
+  return trimRender([audio.getChannelData(0), audio.getChannelData(1)], audio.sampleRate, seconds);
+});

@@ -1,4 +1,6 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
+import { createPlugins } from './vst/studio.js';
+import { vstGallery } from './ui/vst-gallery.js';
 import { createDemo, DEMO } from './demo.js';
 import { SYNTH_PRESETS } from './genres.js';
 import { fetchZones, prepareLibrary, setLibraryMemory, useStudioSounds, warmUp, zonesReady } from './library/bank.js';
@@ -372,6 +374,7 @@ async function togglePlay() {
   ensureAudio();
   // A song with recorded instruments waits for its notes instead of starting with holes.
   if (!recorded.ready) await syncLibrary();
+  await app.vst.ready();
   if (!audio.transport.playing) play();
 }
 
@@ -699,6 +702,7 @@ const run = {
   // The song that was open stays in the library, like with any other start.
   demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
   importMidi: () => pickMidi(app),
+  vst: () => vstGallery(app),
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
@@ -775,6 +779,7 @@ const app = {
   cloneProject: () => cloneProject(project),
 };
 
+app.vst = createPlugins(app);
 const moves = createMoves(app);
 const control = createControl(app);
 const { spectrum } = menubar(app, $('menubar'));
@@ -789,6 +794,7 @@ function refresh() {
     fixSelection();
     spellChordsIn(project.key, project.mode);
     syncLibrary();
+    app.vst.sync();
     document.body.dataset.inspector = ui.inspector ? 'on' : 'off';
     applyScene(ui, sceneOf(project));
     panels.top.render();

@@ -15,6 +15,7 @@ import { normalizeReference } from './reference.js';
 import { normalizeFrozen } from './frozen.js';
 import { normalizeComp } from './takes.js';
 import { normalizeWarp } from './warp.js';
+import { normalizeEffects, normalizeRef } from './vst/model.js';
 
 export const PROJECT_VERSION = 3;
 export const STEPS_PER_BAR = 16;
@@ -79,7 +80,7 @@ export const SYNTH_SPEC = {
 export const SYNTH_ENUMS = { wave: WAVES, wave2: WAVES, filterType: FILTER_TYPES, lfoWave: LFO_WAVES, lfoTarget: LFO_TARGETS };
 const SYNTH_ENUM_DEFAULTS = { wave: 'sawtooth', wave2: 'sawtooth', filterType: 'lowpass', lfoWave: 'sine', lfoTarget: 'cutoff' };
 /** Sound engines of the synth tracks: subtractive oscillators or a plucked string (Karplus-Strong), palm-muted electric guitar or an imported sample. */
-export const SYNTH_ENGINES = ['subtractive', 'pluck', 'guitar', 'sampler', ...Object.keys(ENGINE_SPEC)];
+export const SYNTH_ENGINES = ['subtractive', 'pluck', 'guitar', 'sampler', 'vst', ...Object.keys(ENGINE_SPEC)];
 
 /** Singing-voice engine (formant synthesis) used by the «voice» track. */
 export const VOWELS = ['a', 'e', 'i', 'o', 'u'];
@@ -224,7 +225,7 @@ export const AUTO_DEFS = {
 export const MIXER_AUTO = ['volume', 'pan', 'reverb', 'delay', 'fxFreq'];
 const SYNTH_AUTO = ['cutoff', 'resonance', 'envAmount', 'oscMix', 'lfoDepth', 'drive'];
 const VOICE_AUTO = ['formant', 'vibDepth', 'breath'];
-const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : SYNTH_AUTO);
+const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : t.synth?.engine === 'vst' ? [] : SYNTH_AUTO);
 const MASTER_AUTO = ['volume', 'delayFeedback'];
 
 // ---------- helpers ----------
@@ -681,6 +682,8 @@ function normalizeTrack(src, kind) {
   t.preset = typeof src.preset === 'string' ? src.preset.slice(0, 40) : null;
   t.mixer = { ...pick(MIXER_SPEC, src.mixer, t.mixer), mute: src.mixer?.mute === true, solo: src.mixer?.solo === true };
   t.fx = normalizeFx(src.fx);
+  const vstfx = normalizeEffects(src.vstfx);
+  if (vstfx) t.vstfx = vstfx;
   if (t.type === 'drum') {
     t.drumParams = { ...pick(DRUM_SPEC, src.drumParams), model: DRUM_MODELS.includes(src.drumParams?.model) ? src.drumParams.model : 'analog', sample: idText(src.drumParams?.sample) ? src.drumParams.sample : null };
     const { kit, piece } = src.drumParams ?? {};
@@ -696,6 +699,7 @@ function normalizeTrack(src, kind) {
     if (!vocal && SYNTH_ENGINES.includes(s.engine) && s.engine !== 'subtractive') t.synth.engine = s.engine;
     if (ENGINE_SPEC[t.synth.engine]) Object.assign(t.synth, engineSettings(s));
     if (t.synth.engine === 'horizonte') t.synth.hz = normalizeHz(s.hz, normalizeLayerSound);
+    if (t.synth.engine === 'vst') t.synth.vst = normalizeRef(s.vst);
     if (t.synth.engine === 'library') {
       t.synth.lib = libId(s.lib) ? s.lib : null;
       if (libId(s.art)) t.synth.art = s.art;
