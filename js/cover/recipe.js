@@ -1,0 +1,82 @@
+// The recipe of a cover: a few plain values that always paint the same picture, at any size and on any computer.
+import { rngFrom } from '../rand.js';
+import { clamp } from '../util.js';
+import { FAMILIES, familiesFor, familyById } from './families.js';
+import { ALIGNS, FACES, FINISHES, PLACES } from './lettering.js';
+import { isHex, keyHue, PALETTES, paletteById, palettesFor, tuned } from './palette.js';
+import { normalizeTraits } from './traits.js';
+
+export const LOOKS = { natural: 'Al natural', tinta: 'A dos tintas', puntos: 'Impresa en puntos' };
+/** What can be kept while everything else changes. */
+export const LOCKS = { family: 'Composición', palette: 'Colores', lettering: 'Letra' };
+
+const oneOf = (x, map, fallback) => (Object.hasOwn(map, x) ? x : fallback);
+const seedOf = (x) => Math.round(clamp(x, 0, 4294967295, 1));
+
+/** Reads a cover from a song or a file. Returns null when there is none. */
+export function normalizeCover(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const traits = normalizeTraits(raw.traits);
+  if (!traits) return null;
+  const f = raw.family === 'photo' ? familyById('photo') : FAMILIES.find((x) => x.id === raw.family) ?? FAMILIES[0];
+  const L = raw.lettering ?? {};
+  const photo = /^[\w-]{1,64}$/.test(raw.photo?.id ?? '') ? { id: raw.photo.id, look: oneOf(raw.photo.look, LOOKS, 'natural'), ...(raw.photo.made === true && { made: true }) } : null;
+  return {
+    v: 1, family: f.id === 'photo' && !photo ? FAMILIES[0].id : f.id, seed: seedOf(raw.seed),
+    palette: PALETTES.some((x) => x.id === raw.palette) ? raw.palette : PALETTES[0].id,
+    hue: clamp(raw.hue, -180, 180, 0), vivid: clamp(raw.vivid, 0, 1.6, 1),
+    colors: Array.isArray(raw.colors) && raw.colors.length === 5 && raw.colors.every(isHex) ? raw.colors.map((c) => c.toLowerCase()) : null,
+    title: String(raw.title ?? '').slice(0, 80), artist: String(raw.artist ?? '').slice(0, 60),
+    lettering: { face: oneOf(L.face, FACES, f.face), place: oneOf(L.place, PLACES, f.place), align: L.align === 'auto' ? 'auto' : oneOf(L.align, ALIGNS, 'auto'), finish: oneOf(L.finish, FINISHES, 'limpio'), size: clamp(L.size, 0.4, 1.6, 1), spacing: clamp(L.spacing, -0.05, 0.4, 0), caps: ['auto', 'si', 'no'].includes(L.caps) ? L.caps : 'auto', ink: isHex(L.ink) ? L.ink.toLowerCase() : 'auto' },
+    frame: { zoom: clamp(raw.frame?.zoom, 1, 3, 1), x: clamp(raw.frame?.x, -1, 1, 0), y: clamp(raw.frame?.y, -1, 1, 0) },
+    grain: clamp(raw.grain, 0, 1, 0.35), vignette: clamp(raw.vignette, 0, 1, 0.25), photo, traits,
+  };
+}
+
+export const colorsOf = (r) => r.colors ?? tuned(paletteById(r.palette).colors, { hue: r.hue + keyHue(r.traits.key), vivid: r.vivid });
+
+/** A cover for a composition, with the colours and letters that suit it. */
+export function coverOf(traits, { family, palette, seed = 1, title = '', artist = '' }) {
+  const f = familyById(family);
+  return normalizeCover({ family, palette, seed, title, artist, grain: f.grain, vignette: 0.25, lettering: { face: f.face, place: f.place, finish: f.finish }, traits });
+}
+
+/**
+ * Several covers for a song, the most fitting first. `keep` is the current recipe and `locks` what must not change in it.
+ */
+export function propose(traits, { count = 6, seed = 1, title = '', artist = '', keep = null, locks = {} } = {}) {
+  const r = rngFrom(seed * 7919 + 13);
+  const families = familiesFor(traits);
+  const colors = palettesFor(traits);
+  const out = [];
+  // The first round shows the best ones; later rounds reach further down the list.
+  const round = Math.max(0, seed - 1);
+  for (let i = 0; i < count; i++) {
+    const family = locks.family && keep ? keep.family : families[(i + round * count) % families.length].id;
+    const palette = locks.palette && keep ? keep.palette : colors[(i + round * 2 + Math.floor(r() * 3)) % Math.min(9, colors.length)].id;
+    const x = coverOf(traits, { family, palette, seed: 1 + Math.floor(r() * 1e9), title, artist });
+    if (keep && locks.palette) Object.assign(x, { hue: keep.hue, vivid: keep.vivid, colors: keep.colors });
+    if (keep && locks.lettering) x.lettering = { ...keep.lettering };
+    if (keep?.photo) x.photo = { ...keep.photo };
+    if (keep && locks.family) Object.assign(x, { frame: { ...keep.frame }, grain: keep.grain });
+    out.push(x);
+  }
+  return out;
+}
+
+/** The same idea told again: another draw, and small changes in what is not locked. */
+export function vary(cover, locks = {}, seed = cover.seed + 1) {
+  const r = rngFrom(seed * 31 + 5);
+  const x = structuredClone(cover);
+  x.seed = 1 + Math.floor(r() * 1e9);
+  if (!locks.palette && !x.colors) {
+    if (r() < 0.5) x.palette = palettesFor(cover.traits)[Math.floor(r() * 6)].id;
+    x.hue = Math.round((r() - 0.5) * 36);
+  }
+  if (!locks.lettering) {
+    const near = { recta: ['gruesa', 'fina'], ancha: ['gruesa', 'recta'], romana: ['libro', 'cursiva'], estrecha: ['gruesa', 'bloque'], redonda: ['bloque', 'mano'], libro: ['cursiva', 'romana'] }[x.lettering.face];
+    if (near && r() < 0.4) x.lettering.face = near[Math.floor(r() * near.length)];
+    if (r() < 0.35) x.lettering.place = ['abajo', 'arriba', 'centro', 'gigante', 'esquinas'][Math.floor(r() * 5)];
+  }
+  return normalizeCover(x);
+}

@@ -170,6 +170,9 @@ export function level(list, t) {
   return lerp(list[i], list[Math.min(list.length - 1, i + 1)], f * f * (3 - 2 * f)) / 100;
 }
 
+/** The same levels told in a few smooth steps, for outlines that must not tremble. */
+export const calm = (list, n = 9) => Array.from({ length: n }, (_, i) => { const a = Math.floor((i * list.length) / n); const b = Math.max(a + 1, Math.floor(((i + 1) * list.length) / n)); return list.slice(a, b).reduce((s, v) => s + v, 0) / (b - a); });
+
 const grains = new Map();
 /** Film grain, the same picture at any size. */
 export function grain(g, w, h, amount, seed = 7) {
@@ -216,6 +219,9 @@ export function tones(img, cells = 200) {
   const sorted = [...v].filter((_, i) => a[i] > 0.5).sort((x, y) => x - y);
   const lo = sorted[Math.floor(sorted.length * 0.04)] ?? 0;
   const hi = sorted[Math.floor(sorted.length * 0.97)] ?? 1;
+  // Dark photographs would print as one black block: bring their middle grey to the middle.
+  const middle = clamp(((sorted[Math.floor(sorted.length / 2)] ?? 0.5) - lo) / Math.max(0.05, hi - lo), 0.04, 0.96, 0.5);
+  const gamma = clamp(Math.log(0.56) / Math.log(middle), 0.3, 1.8, 1);
   const read = (list) => (x, y) => {
     const X = clamp(x * w - 0.5, 0, w - 1.001, 0);
     const Y = clamp(y * h - 0.5, 0, h - 1.001, 0);
@@ -228,7 +234,7 @@ export function tones(img, cells = 200) {
     return lerp(lerp(p, q, X - i), lerp(r, s, X - i), Y - j);
   };
   const raw = read(v);
-  return { at: (x, y) => clamp((raw(x, y) - lo) / Math.max(0.05, hi - lo), 0, 1, 0), alpha: read(a), ratio: w / h };
+  return { at: (x, y) => clamp((raw(x, y) - lo) / Math.max(0.05, hi - lo), 0, 1, 0) ** gamma, alpha: read(a), ratio: w / h };
 }
 
 /** Paper with fibres, lit from one side. */
