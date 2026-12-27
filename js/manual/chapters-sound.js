@@ -3,7 +3,7 @@
 const synth = ({ id, title, icon, words, what, when, macros, extra = [], start, tip, oops, check }) => ({
   id, part: 'sonidos', title, icon, words, what, when, check,
   sections: [
-    { t: 'Suena a esto en un minuto', steps: start, go: id },
+    { t: 'Suena a esto en un minuto', pic: check ? undefined : id, steps: start, go: id },
     { t: 'Sus cuatro mandos grandes', table: { head: ['Mando', 'Qué hace'], rows: macros }, tip, oops },
     ...extra,
   ],

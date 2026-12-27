@@ -32,6 +32,9 @@ export function canGo(app, id) {
   return !!x && (!x.run || typeof app.run[x.run[0]] === 'function') && (!x.synth || !!SYNTHS[x.synth]) && (!x.face || !!pluginFace(x.face));
 }
 
+/** A chapter written before its part arrived: is the part here now? */
+const arrived = (app, c) => c.sections.some((s) => MANUAL_PLACES[s.go]?.later) ? c.sections.some((s) => MANUAL_PLACES[s.go]?.later && canGo(app, s.go)) : true;
+
 function travel(app, id) {
   const x = MANUAL_PLACES[id];
   if (x.pick) {
@@ -138,6 +141,7 @@ export function manualDialog(app, topic) {
   const shell = el('div', 'man', el('div', 'man-bar', back, menu, search), nav, main);
   const d = dialog('Manual y glosario', shell, { className: 'manual-dialog', onClose: () => { if (read === show) read = null; } });
   read = show;
+  const here = (c) => arrived(app, c);
 
   const go = (id, section) => id && canGo(app, id) && button(`Llévame allí: ${MANUAL_PLACES[id].name}`, () => {
     const from = PAGES.get(page);
@@ -209,6 +213,7 @@ export function manualDialog(app, topic) {
     const c = p.item;
     const w = writer(p);
     return [crumbs(p), el('header', 'man-head', el('span', 'man-big', String(p.number)), el('div', '', el('h2', '', c.title), w.line('p', 'man-lead', c.what))),
+      c.check && !here(c) && note(w, 'oops', 'Todavía no', 'clock', 'La versión que tienes abierta aún no trae esta parte. La explicación ya está lista para cuando llegue.'),
       el('p', 'man-when', el('b', '', 'Cuándo usarlo. '), ...w.write(c.when)),
       ...c.sections.map((s) => el('section', 'man-section', el('h3', '', s.t), s.p && w.line('p', '', s.p), picture(s.pic),
         s.steps && el('ol', 'man-steps', ...s.steps.map((x) => w.line('li', '', x))), s.table && table(w, s.table), s.list && el('ul', 'man-list', ...s.list.map((x) => w.line('li', '', x))),
