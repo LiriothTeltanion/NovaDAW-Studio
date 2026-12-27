@@ -50,10 +50,11 @@ function warmCurve(amount) {
   }
   return curves.get(key);
 }
-function saturator(ctx, amount) {
+/** Four times oversampled costs as much as all the rest of a voice: only for signals that still have all their treble. */
+function saturator(ctx, amount, oversample = '2x') {
   const ws = ctx.createWaveShaper();
   ws.curve = warmCurve(amount);
-  ws.oversample = '4x';
+  ws.oversample = oversample;
   return ws;
 }
 
@@ -133,7 +134,7 @@ function filterOf(ctx, s, c) {
 
 // ---------- the voice ----------
 
-const TAIL = 2.4; // releases ring until −80 dB before their nodes stop
+const TAIL = 2; // releases ring until −70 dB before their nodes stop
 const BIPOLAR = new Set(['lfo1', 'lfo2', 'nota', 'azar']);
 const last = new WeakMap(); // track input → the note before, for glides and for sounds of one voice
 
@@ -170,7 +171,7 @@ export function startCrafted(ctx, s, midi, time, velocity, dest, home, syl, buff
     smooth.type = 'lowpass';
     smooth.frequency.value = 13000;
     smooth.Q.value = -3;
-    mix.connect(smooth).connect(saturator(ctx, s.drive)).connect(gain(1 - s.drive * 0.5)).connect(box.in);
+    mix.connect(smooth).connect(saturator(ctx, s.drive, '4x')).connect(gain(1 - s.drive * 0.5)).connect(box.in);
   } else mix.connect(box.in);
   const vca = gain(0);
   box.out.connect(vca);

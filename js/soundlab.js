@@ -1,5 +1,6 @@
 // Sound workshop: what each instrument exposes, its big macro controls, invented sounds and user presets.
 import { FAMILIES } from './library/presets.js';
+import { usesFx } from './craft.js';
 import { ENGINE_SPEC, engineDefaults, SYNTHS } from './engines.js';
 import { SYNTH_PRESETS, setTrackPreset } from './genres.js';
 import { normalizeHz } from './horizonte.js';
@@ -81,9 +82,16 @@ export async function measureSound(synth, cat) {
 
 /** Output level that makes a sound as loud as the factory ones of its family. */
 export async function balance(synth, cat) {
-  const { lufs, peakDb } = await measureSound({ ...synth, level: 1 }, cat);
-  const gain = Math.min((TARGET[cat] ?? -12) - lufs, PEAK - peakDb);
-  return Number.isFinite(lufs) ? +clamp(10 ** (gain / 20), ...LEVEL_LIMITS, 1).toPrecision(3) : 1;
+  let level = 1;
+  // A sound that carries saturation does not get louder in step with its level: come closer in a few turns.
+  for (let turn = 0; turn < (usesFx(synth, 'warm') ? 4 : 1); turn++) {
+    const { lufs, peakDb } = await measureSound({ ...synth, level }, cat);
+    if (!Number.isFinite(lufs)) return level;
+    const gain = Math.min((TARGET[cat] ?? -12) - lufs, PEAK - peakDb);
+    level = +clamp(level * 10 ** (gain / 20), ...LEVEL_LIMITS, 1).toPrecision(3);
+    if (Math.abs(gain) < 0.2) break;
+  }
+  return level;
 }
 
 // ---------- User sounds ----------

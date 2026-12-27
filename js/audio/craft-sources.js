@@ -18,7 +18,7 @@ function keep(cache, key, most, make) {
   return entry;
 }
 /** Same loudness for every note: the start of the sound is what is heard as its level. */
-function even(y, sr, target, peakMost = 0.95) {
+function even(y, sr, target, peakMost = 2) {
   const n = Math.min(y.length, Math.round(sr * 0.25));
   let power = 0;
   let peak = 1e-9;
@@ -168,7 +168,7 @@ export function barBuffer(ctx, { material, midi, hard, seconds, take }) {
     // Felt gives way before the bar speaks: soft strokes start rounder.
     const soft = Math.floor(sr * (0.0035 * (1 - hard)));
     for (let i = 0; i < soft; i++) y[i] *= i / soft;
-    even(y, sr, 0.22, 0.9);
+    even(y, sr, 0.22);
     return toBuffer(ctx, y);
   });
 }
@@ -225,6 +225,21 @@ function pulse(ctx, pressed, turn) {
     return ctx.createPeriodicWave(real, imag);
   });
 }
+/** The harmonics of a high note miss the formants and those of a low one always meet some: gain that makes them equally loud. */
+function evenThroat(freq, formants, slope) {
+  let power = 0;
+  for (let k = 1; k * freq < 5000; k++) {
+    let re = 0;
+    let im = 0;
+    for (const [fc, level, width] of formants) {
+      const x = (fc / width) * ((k * freq) / fc - fc / (k * freq));
+      re += level / (1 + x * x);
+      im -= (level * x) / (1 + x * x);
+    }
+    power += (re * re + im * im) * k ** (-2 * slope);
+  }
+  return clamp(3.6 / Math.sqrt(power), 0.25, 6);
+}
 const said = new WeakMap();
 export function throat(v) {
   const { ctx, s, freq, time, vel, mix } = v;
@@ -236,7 +251,8 @@ export function throat(v) {
   if (singer === (v.copies ?? 1) - 1) said.set(v.dest, vowel);
 
   const o = ctx.createOscillator();
-  o.setPeriodicWave(pulse(ctx, Math.round(clamp(s.brightness * 3 + (vel - 0.5) * 2.4, 0, 5)), singer ? Math.floor(rand() * TURNS) : 0));
+  const tone = Math.round(clamp(s.brightness * 3 + (vel - 0.5) * 2.4, 0, 5));
+  o.setPeriodicWave(pulse(ctx, tone, singer ? Math.floor(rand() * TURNS) : 0));
   if (joined && s.glide > 0 && Math.abs(v.joined.freq / freq - 1) > 0.005) {
     o.frequency.setValueAtTime(v.joined.freq, time);
     o.frequency.exponentialRampToValueAtTime(freq, time + s.glide / 1000);
@@ -263,22 +279,24 @@ export function throat(v) {
   const tract = ctx.createGain();
   tract.connect(mix);
   const start = joined ? FORMANTS[before] : null;
-  [...FORMANTS[vowel], ...RING].forEach(([f, level], i) => {
+  // High notes pull the first formant up with them, as sopranos do: otherwise the note loses its body.
+  const place = (x, i) => Math.min(ctx.sampleRate / 2.2, i ? x * size : Math.max(x * size, freq * 1.02));
+  const loud = (level, i) => level * (i >= 2 ? 0.35 + s.brightness * 1.3 + (vel - 0.5) * 0.4 : 1) * 6.5;
+  const formants = [...FORMANTS[vowel], ...RING].map(([f, level], i) => [place(f, i), loud(level, i), 65 + 28 * i]);
+  v.level = evenThroat(freq, formants, 1.75 - 0.12 * tone);
+  formants.forEach(([fc, level, width], i) => {
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    // High notes pull the first formant up with them, as sopranos do: otherwise the note loses its body.
-    const place = (x) => Math.min(ctx.sampleRate / 2.2, i ? x * size : Math.max(x * size, freq * 1.02));
-    const fc = place(f);
     bp.frequency.value = fc;
-    bp.Q.value = fc / (65 + 28 * i);
-    const old = start?.[i]?.[0] ?? (onset === 'voiced' && !i ? f * 0.55 : null);
+    bp.Q.value = fc / width;
+    const old = start?.[i]?.[0] ?? (onset === 'voiced' && !i ? FORMANTS[vowel][0][0] * 0.55 : null);
     if (old) {
-      bp.frequency.setValueAtTime(place(old), time);
+      bp.frequency.setValueAtTime(place(old, i), time);
       bp.frequency.exponentialRampToValueAtTime(fc, time + (joined ? 0.09 : 0.06));
     }
     v.shapes.push({ param: bp.detune, scale: 500 });
     const g = ctx.createGain();
-    g.gain.value = level * (i >= 2 ? 0.35 + s.brightness * 1.3 + (vel - 0.5) * 0.4 : 1) * 6.5;
+    g.gain.value = level;
     o.connect(bp).connect(g).connect(tract);
   });
   if (s.breath > 0.01) {

@@ -9,6 +9,7 @@ import { assignLyrics, lyricCounts, sectionKey } from './lyrics.js';
 import { engineDefaults } from './engines.js';
 import { CLASSIC_CATS, NOVA_PRESETS } from './sounds.js';
 import { NOVA_LEVELS } from './sound-levels.js';
+import { BANKS } from './banks/index.js';
 import { stylePart } from './parts.js';
 import { FAMILY_ORDER, MORE_VARIANTS, NEW_FAMILIES } from './variants.js';
 import { VARIANT_LEVELS } from './variant-levels.js';
@@ -51,7 +52,7 @@ for (const [id, preset] of Object.entries(NOVA_PRESETS)) {
   SYNTH_PRESETS[id] = { ...preset, synth };
 }
 
-Object.assign(SYNTH_PRESETS, LIBRARY_PRESETS);
+Object.assign(SYNTH_PRESETS, BANKS, LIBRARY_PRESETS);
 
 /** Put a preset on a track: its sound and, when the sound depends on it, its effects. */
 export function setTrackPreset(t, presetId) {

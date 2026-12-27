@@ -502,7 +502,7 @@ export async function renderTrack(p, id, { buffers = null, range = null, tail = 
 
 /** What a track sends to its plugin effects: its sound before its own channel, from the first step. */
 setDryRenderer(async (p, id, { buffers, tail, mode }) => {
-  const q = bounceSong(p, id, { effects: false });
+  const q = bounceSong(p, id, { effects: false, dry: true });
   const t = q.tracks.find((x) => x.id === id);
   const { frozen } = p.tracks.find((x) => x.id === id);
   if (frozen) t.frozen = { ...frozen };
