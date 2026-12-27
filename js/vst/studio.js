@@ -125,7 +125,7 @@ export function createPlugins(app) {
 
   onLiveChange((s, event, text) => {
     const { name } = s.ref;
-    if (event === 'window') app.status(refOf(s.owner) ? `${name} está abierto en su ventana. Toca con A W S E D F… y ciérrala cuando te guste.` : `${name} está abierto para probarlo. Lo que elijas se guarda cuando lo uses en una pista.`);
+    if (event === 'window') app.status(refOf(s.owner) && s.owner.uid ? `${name} está abierto en su ventana. Pulsa «Oír la pista por él» para escuchar los cambios y ciérrala cuando te guste.` : refOf(s.owner) ? `${name} está abierto en su ventana. Toca con A W S E D F… y ciérrala cuando te guste.` : `${name} está abierto para probarlo. Lo que elijas se guarda cuando lo uses en una pista.`);
     if (event === 'nowindow') app.status(`${name} no pudo abrir su ventana. Suena con su sonido actual.`, 'warn');
     if (event === 'saved') {
       // Closing without touching anything is not a change, even when the plugin writes its sound differently.
