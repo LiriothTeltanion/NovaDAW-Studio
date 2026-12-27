@@ -1,5 +1,5 @@
 // Compositions of materials: iron, chrome, cut paper, ink, thread, gold, glass, print and collage.
-import { blurred, calm, canvasOf, curve, field, glow, sweep, lerp, level, mixHex, paper, ramp, rgba, shade, smooth, TAU, tones } from './paint.js';
+import { blurred, calm, canvasOf, curve, field, glow, sweep, lerp, level, mixHex, paper, ramp, rgba, roomFor, shade, smooth, TAU, tones } from './paint.js';
 import { luminance, rgbOf } from './palette.js';
 
 // ---------- 7. sigil ----------
@@ -7,7 +7,8 @@ import { luminance, rgbOf } from './palette.js';
 function sigil(s) {
   const [deep, dark, mid, hot, bone] = s.c;
   const { W, H } = s;
-  const [cx, cy] = [W / 2, H * (H > W * 1.2 ? 0.4 : 0.45)];
+  const cx = W / 2;
+  const { cy, k: fit } = roomFor(s, 440, H > W * 1.2 ? 0.4 : 0.45, 0.58);
   const stone = ramp([[0, mixHex(deep, '#000000', 0.6)], [0.55, deep], [1, mixHex(dark, mid, 0.35)]]);
   s.layer({ z: 0.03 }, (g) => g.drawImage(field(W, H, 760, (x, y, o) => {
     const a = s.n.ridge(x / 210, y / 210, 5);
@@ -65,8 +66,8 @@ function sigil(s) {
     const flat = canvasOf(1000, 1000);
     const f = flat.getContext('2d');
     f.drawImage(plate, 0, 0, 1000, 1000); f.globalCompositeOperation = 'source-in'; f.fillStyle = '#000'; f.fillRect(0, 0, 1000, 1000);
-    g.globalAlpha = 0.85; g.drawImage(blurred(flat, 6), cx - 492, cy - 486, 1000, 1000);
-    g.globalAlpha = 1; g.drawImage(plate, cx - 500, cy - 500, 1000, 1000);
+    g.globalAlpha = 0.85; g.drawImage(blurred(flat, 6), cx - 492 * fit, cy - 486 * fit, 1000 * fit, 1000 * fit);
+    g.globalAlpha = 1; g.drawImage(plate, cx - 500 * fit, cy - 500 * fit, 1000 * fit, 1000 * fit);
   });
   s.layer({ z: 0.2, pulse: 1, blend: 'screen' }, (g) => { glow(g, cx, cy, 120, hot, 0.9); glow(g, cx, cy, 30, '#ffffff', 0.9); });
   s.layer({ z: 0.4, embers: true, blend: 'screen' }, (g) => { for (let i = 0; i < 150; i++) { const [x, y, r] = [s.r() * W, s.r() * H, 1 + s.r() ** 4 * 5]; glow(g, x, y, r * 4, hot, 0.5 * s.r()); g.fillStyle = rgba(bone, 0.6 * s.r()); g.beginPath(); g.arc(x, y, r * 0.45, 0, TAU); g.fill(); } });
@@ -77,7 +78,8 @@ function sigil(s) {
 function chrome(s) {
   const [deep, dark, mid, hot, light] = s.c;
   const { W, H } = s;
-  const [cx, cy] = [W / 2, H * (H > W * 1.2 ? 0.42 : 0.47)];
+  const cx = W / 2;
+  const { cy } = roomFor(s, 300, H > W * 1.2 ? 0.42 : 0.47, 0.8);
   const bg = ramp([[0, mixHex(deep, '#000000', 0.45)], [0.6, dark], [1, mixHex(mid, dark, 0.35)]]);
   s.layer({ z: 0.03 }, (g) => g.drawImage(field(W, H, 380, (x, y, o) => shade(o, bg, 0.95 - Math.hypot(x - cx, y - cy) / 760 + s.n.fbm(x / 420, y / 420, 3) * 0.2)), 0, 0, W, H));
   s.layer({ z: 0.05, pulse: 0.6, blend: 'screen' }, (g) => glow(g, cx, cy, 560, mid, 0.5));
@@ -387,7 +389,8 @@ function loom(s) {
 function orbits(s) {
   const { W, H } = s;
   const [deep, dark, mid, gold, light] = s.c;
-  const [cx, cy] = [W * 0.5, H * (H > W * 1.2 ? 0.42 : 0.46)];
+  const cx = W * 0.5;
+  const { cy, k: fit } = roomFor(s, 380, H > W * 1.2 ? 0.42 : 0.46, 0.66);
   const bg = ramp([[0, mixHex(deep, '#000000', 0.35)], [0.7, deep], [1, dark]]);
   s.layer({ z: 0.02 }, (g) => g.drawImage(field(W, H, 460, (x, y, o) => shade(o, bg, 0.98 - Math.hypot(x - cx, y - cy) / 690 + s.n.fbm(x / 260, y / 260, 5) * 0.4)), 0, 0, W, H));
   s.layer({ z: 0.05, twinkle: true }, (g) => { g.fillStyle = light; for (let i = 0; i < 420; i++) { g.globalAlpha = 0.12 + s.r() * 0.6; g.beginPath(); g.arc(s.r() * W, s.r() * H, 0.5 + s.r() ** 7 * 2.4, 0, TAU); g.fill(); } g.globalAlpha = 1; });
@@ -395,7 +398,7 @@ function orbits(s) {
   // The score as a sky: every instrument has its orbit and shines on it while it plays.
   const parts = s.t.parts.slice(0, 11);
   parts.forEach((part, i) => {
-    const R = 104 + i * (352 / Math.max(6, parts.length - 1));
+    const R = (104 + i * (352 / Math.max(6, parts.length - 1))) * fit;
     s.layer({ z: 0.1 + i * 0.012, spin: (i % 2 ? -1 : 1) * (0.05 - i * 0.003), about: [cx / W, cy / H] }, (g) => {
       g.translate(cx, cy);
       g.lineCap = 'round';
@@ -422,13 +425,13 @@ function orbits(s) {
     });
   });
   s.layer({ z: 0.12, spin: 0.015, about: [cx / W, cy / H] }, (g) => {
-    g.translate(cx, cy);
+    g.translate(cx, cy); g.scale(fit, fit);
     g.strokeStyle = gold;
     for (let i = 0; i < 256; i++) { const a = (i / 256) * TAU - Math.PI / 2; const e = level(s.t.energy, i / 256); g.globalAlpha = i % 16 ? 0.55 : 1; g.lineWidth = i % 16 ? 1 : 2; g.beginPath(); g.moveTo(Math.cos(a) * 472, Math.sin(a) * 472); g.lineTo(Math.cos(a) * (477 + e * 30), Math.sin(a) * (477 + e * 30)); g.stroke(); }
     g.globalAlpha = 1;
   });
   s.layer({ z: 0.1, pulse: 0.6 }, (g) => {
-    const R = 56;
+    const R = 56 * Math.sqrt(fit);
     g.drawImage(field(R * 2, R * 2, 260, (x, y, o) => {
       const [u, v] = [(x - R) / R, (y - R) / R];
       const d = Math.hypot(u, v);
@@ -448,10 +451,11 @@ function glass(s) {
   const { W, H } = s;
   const [deep, dark, mid, hot, light] = s.c;
   const lights = Array.from({ length: 7 }, (_, i) => { const e = level(s.t.energy, i / 6); return [W * (0.08 + s.r() * 0.84), H * (0.08 + s.r() * 0.84), 190 + e * 250, [hot, mid, light, hot, mixHex(hot, light, 0.5), mid, dark][i]]; });
+  const { cy: middle } = roomFor(s, 270, H > W * 1.2 ? 0.42 : 0.45, 0.8);
   const scene = (g) => {
     g.fillStyle = sweep(g, [0, 0, W, H], [[0, dark], [0.55, mixHex(dark, mid, 0.55)], [1, deep]]); g.fillRect(0, 0, W, H);
     for (const [x, y, r, c] of lights) glow(g, x, y, r * 1.55, c, 0.9, { blend: 'source-over' });
-    const [x, y] = [W * 0.5, H * 0.45];
+    const [x, y] = [W * 0.5, middle];
     const ball = g.createRadialGradient(x - 90, y - 110, 10, x, y, 268);
     ball.addColorStop(0, light); ball.addColorStop(0.35, hot); ball.addColorStop(0.75, mid); ball.addColorStop(1, dark);
     g.fillStyle = ball; g.beginPath(); g.arc(x, y, 262, 0, TAU); g.fill();

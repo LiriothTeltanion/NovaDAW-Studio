@@ -53,7 +53,7 @@ export function propose(traits, { count = 6, seed = 1, title = '', artist = '', 
   const round = Math.max(0, seed - 1);
   for (let i = 0; i < count; i++) {
     const family = locks.family && keep ? keep.family : families[(i + round * count) % families.length].id;
-    const palette = locks.palette && keep ? keep.palette : colors[(i + round * 2 + Math.floor(r() * 3)) % Math.min(9, colors.length)].id;
+    const palette = locks.palette && keep ? keep.palette : colors[round ? (i + round * 2 + Math.floor(r() * 3)) % Math.min(9, colors.length) : i % colors.length].id;
     const x = coverOf(traits, { family, palette, seed: 1 + Math.floor(r() * 1e9), title, artist });
     if (keep && locks.palette) Object.assign(x, { hue: keep.hue, vivid: keep.vivid, colors: keep.colors });
     if (keep && locks.lettering) x.lettering = { ...keep.lettering };

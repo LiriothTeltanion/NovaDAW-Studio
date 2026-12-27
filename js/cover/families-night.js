@@ -1,5 +1,5 @@
 // Compositions of light and landscape. Each one draws in layers (see render.js) and lets the song shape something in it.
-import { blurred, canvasOf, curve, field, glow, sweep, lerp, level, mixHex, ramp, rgba, shade, smooth, TAU } from './paint.js';
+import { blurred, canvasOf, curve, field, glow, sweep, lerp, level, mixHex, ramp, rgba, roomFor, shade, smooth, TAU } from './paint.js';
 import { rgbOf } from './palette.js';
 
 /** Ridge line from left to right: the energy of the song with the texture of a mountain. */
@@ -202,7 +202,7 @@ function eclipse(s) {
   const [deep, dark, mid, hot, light] = s.c;
   const { W, H } = s;
   const cx = W * 0.5;
-  const cy = H * (H > W * 1.2 ? 0.34 : 0.36);
+  const { cy } = roomFor(s, 200, H > W * 1.2 ? 0.34 : 0.36, 0.9);
   const R = 158;
   const lut = ramp([[0, deep], [0.5, mixHex(deep, dark, 0.8)], [0.8, mixHex(dark, mid, 0.55)], [1, mixHex(mid, hot, 0.4)]]);
   s.layer({ z: 0.02 }, (g) => g.drawImage(field(W, H, 460, (x, y, o) => {

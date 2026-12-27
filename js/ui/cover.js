@@ -10,7 +10,7 @@ import { renderCover } from '../cover/render.js';
 import { newImageId, putCoverImage } from '../cover/store.js';
 import { songTraits, withMix } from '../cover/traits.js';
 import { songSteps } from '../project.js';
-import { keyLabel } from '../theory.js';
+import { keyLabel, MODES } from '../theory.js';
 import { slug } from '../util.js';
 import { button, dialog, el, fmt, iconButton, redraw, segmented, select, slider } from './controls.js';
 import { download, filePicker, megabytes } from './files.js';
@@ -153,7 +153,7 @@ export function coverDialog(app) {
   function drawFacts() {
     const t = s.now.traits;
     const loud = [...t.sections].sort((a, b) => b.energy - a.energy)[0];
-    facts.replaceChildren(el('span', '', `Sale de tu canción: ${keyLabel(t.key, t.mode)}, ${t.bpm} BPM${loud ? `, con la fuerza en «${loud.label}»` : ''}${t.motif ? `, y habla de ${{ noche: 'la noche', mar: 'el mar', fuego: 'el fuego', ciudad: 'la ciudad', bosque: 'el bosque', lluvia: 'la lluvia', sol: 'el sol', amor: 'el amor' }[t.motif]}` : ''}.`),
+    facts.replaceChildren(el('span', '', `Sale de tu canción: ${keyLabel(t.key)} ${{ aeolian: 'menor', ionian: 'mayor' }[t.mode] ?? MODES[t.mode].name.split(' ')[0].toLowerCase()}, ${t.bpm} BPM${loud ? `, con la fuerza en «${loud.label}»` : ''}${t.motif ? `, y habla de ${{ noche: 'la noche', mar: 'el mar', fuego: 'el fuego', ciudad: 'la ciudad', bosque: 'el bosque', lluvia: 'la lluvia', sol: 'el sol', amor: 'el amor' }[t.motif]}` : ''}.`),
       s.info?.ratio ? el('span', `cover-ratio ${s.info.ratio >= 4.5 ? 'good' : 'warn'}`, `Contraste ${s.info.ratio.toFixed(1).replace('.', ',')}:1${s.info.ratio < 4.5 ? ', cuesta leerla' : s.info.shaded ? ', con un velo suave detrás' : ''}`) : '');
   }
   let stripJob = null;
@@ -371,7 +371,7 @@ export function coverDialog(app) {
     redraw(foot, s.busy ? meter : '', live, el('div', 'row-wrap',
       p.cover && button('Quitarla de la canción', () => { app.commit('Quitar la carátula', (q) => { delete q.cover; }); say('La canción se queda sin carátula. Puedes deshacerlo con Ctrl+Z.'); draw(); }, { className: 'btn', icon: 'trash', key: 'cv-drop', disabled: !!s.busy }),
       el('span', 'spacer'),
-      button(same ? 'Guardada con la canción' : p.cover ? 'Guardar los cambios' : 'Usar esta carátula', keep, { className: 'btn primary', icon: 'save', key: 'cv-save', disabled: same || !!s.busy })));
+      button(same ? 'Guardada con la canción' : p.cover ? 'Guardar los cambios' : 'Usar esta carátula', keep, { className: 'btn accent', icon: 'save', key: 'cv-save', disabled: same || !!s.busy })));
   }
   function keep() {
     app.commit(p.cover ? 'Cambiar la carátula' : 'Poner carátula', (q) => { q.cover = structuredClone(s.now); });

@@ -173,6 +173,21 @@ export function level(list, t) {
 /** The same levels told in a few smooth steps, for outlines that must not tremble. */
 export const calm = (list, n = 9) => Array.from({ length: n }, (_, i) => { const a = Math.floor((i * list.length) / n); const b = Math.max(a + 1, Math.floor(((i + 1) * list.length) / n)); return list.slice(a, b).reduce((s, v) => s + v, 0) / (b - a); });
 
+/**
+ * Room left by the letters for a centred emblem that reaches `reach` units from its middle.
+ * `usual` is the height it has when nothing gets in the way; `least` how small it may become.
+ */
+export function roomFor(s, reach, usual, least = 0.6) {
+  const cy = s.H * usual;
+  if (!s.text) return { cy, k: 1 };
+  const under = s.text.y + s.text.h / 2 > cy;
+  const tall = s.H > s.W * 1.2;
+  const [from, to] = under ? [tall ? s.H * 0.06 : 24, s.text.y - 22] : [s.text.y + s.text.h + 22, s.H - 24];
+  if (under ? cy + reach <= to : cy - reach >= from) return { cy, k: 1 };
+  const k = Math.max(least, Math.min(1, (to - from) / 2 / reach));
+  return { cy: under ? Math.min(cy, to - reach * k) : Math.max(cy, from + reach * k), k };
+}
+
 const grains = new Map();
 /** Film grain, the same picture at any size. */
 export function grain(g, w, h, amount, seed = 7) {
