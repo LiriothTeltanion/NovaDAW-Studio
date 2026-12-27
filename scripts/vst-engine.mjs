@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { access, mkdir, open, readFile, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { basename, join, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 const MAX_BODY = 700 * 1024 * 1024; // half an hour of stereo float audio
 const MAX_STATE = 64 * 1024 * 1024;
@@ -223,7 +224,8 @@ export function vstEngine(root, { helper = join(root, HELPER), folders = systemF
       const { type, windows, ...facts } = done;
       res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': size, 'Cache-Control': 'no-store', 'X-Nova-Vst': JSON.stringify({ ...facts, ...(range ? { range } : {}) }) });
       const file = await open(output);
-      await new Promise((end) => { file.createReadStream().on('error', end).pipe(res).on('close', end); });
+      // The page may leave halfway: the file is closed all the same, or Node would stop the whole server later.
+      try { await pipeline(file.createReadStream(), res).catch(() => {}); } finally { await file.close().catch(() => {}); }
     } finally {
       running--;
       next();

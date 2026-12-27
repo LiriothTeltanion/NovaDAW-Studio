@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { createBlankProject } from '../js/genres.js';
 import { normalizeProject } from '../js/project.js';
 import { interleave, packBody, readWav } from '../js/vst/client.js';
@@ -208,6 +210,17 @@ test('an instrument and an effect are rendered, and their files are cleaned', as
   assert.equal((await ask({ ...job, frames: 1e12 }))[0], 400);
   await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(await readdir(join(dir, 'data', 'tmp')), []);
+});
+
+test('a page that leaves halfway through the audio does not take the server down', async (t) => {
+  const { at, post } = await studio(t);
+  const stop = new AbortController();
+  const answer = await fetch(`${at}render`, { method: 'POST', body: packBody({ plugin: SYNTH, rate: 48000, frames: 48000 * 120, notes: [] }), signal: stop.signal });
+  await answer.body.getReader().read();
+  stop.abort();
+  setFlagsFromString('--expose_gc');
+  for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 50)); runInNewContext('gc')(); }
+  assert.equal((await post('render', packBody({ plugin: SYNTH, rate: 48000, frames: 4800, notes: [] }))).status, 200);
 });
 
 test('pictures are taken once, try the second way and notice a licence window', async (t) => {
