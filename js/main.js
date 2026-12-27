@@ -38,6 +38,7 @@ import { humDialog } from './ui/hum.js';
 import { humSongDialog } from './ui/humsong.js';
 import { explorer } from './ui/explorer.js';
 import { historyDialog } from './ui/history.js';
+import { loudnessDialog } from './ui/loudness.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
 import { samplesDialog } from './ui/samples.js';
@@ -721,7 +722,7 @@ const run = {
   inspector: () => setUi({ inspector: !ui.inspector }),
   explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
-  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
+  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.

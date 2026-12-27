@@ -49,6 +49,7 @@ export const ACTIONS = [
   ['ideas', 'Ideas para una canción', 'Ctrl+I', 'Canción'],
   ['save', 'Guardar la canción en un archivo', 'Ctrl+S', 'Canción'],
   ['export', 'Exportar', 'Ctrl+E', 'Canción'],
+  ['loudness', 'Sonoridad: cómo sonará en cada plataforma', 'Shift+L', 'Canción'],
   ['importMidi', 'Traer un archivo MIDI', '', 'Canción'],
   ['importProject', 'Abrir un proyecto de FL Studio o Cubase', '', 'Canción'],
   ['ownLibrary', 'Traer mis sonidos (SFZ o carpeta de grabaciones)', '', 'Canción'],

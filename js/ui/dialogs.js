@@ -74,7 +74,8 @@ export function exportDialog(app) {
     download(r.bytes, name, 'audio/wav');
     report.replaceChildren(
       el('dl', 'facts', el('dt', '', 'Volumen percibido'), el('dd', '', `${minus(r.report.lufs)} LUFS`), el('dt', '', 'Pico'), el('dd', '', `${minus(r.report.peakDb)} dB`), el('dt', '', 'Duración'), el('dd', '', clock(r.seconds))),
-      el('p', '', mixAdvice(r.report)));
+      el('p', '', mixAdvice(r.report)),
+      state.range === 'song' ? button('Ver cómo sonará en cada plataforma', () => { d.close(); app.run.loudness(); }, { className: 'btn small', icon: 'wave', key: 'export-loudness' }) : '');
     if (state.range === 'song') finished();
     return `${name}, ${megabytes(r.bytes.byteLength)}.`;
   });

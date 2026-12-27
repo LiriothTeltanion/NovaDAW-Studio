@@ -9,7 +9,7 @@ const MENUS = [
   ['Archivo', [
     ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Ideas para una canción', 'pencil', 'ideas'], ['Canción de demostración', 'play', 'demo'], '-',
     ['Abrir proyecto de FL Studio o Cubase', 'folder', 'importProject'], ['Traer un archivo MIDI', 'keys', 'importMidi'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
-    ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Exportar audio, MIDI o pistas', 'share', 'export'],
+    ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Sonoridad en cada plataforma', 'wave', 'loudness'], ['Exportar audio, MIDI o pistas', 'share', 'export'],
   ]],
   ['Editar', [
     ['Deshacer', 'undo', 'undo'], ['Rehacer', 'redo', 'redo'], ['Historial', 'clock', 'history'], '-', ['Copiar clips', 'copy', 'copy'], ['Cortar clips', 'scissors', 'cut'], ['Pegar', 'plus', 'paste'], ['Duplicar', 'copy', 'duplicate'], ['Borrar', 'trash', 'remove'], '-',
