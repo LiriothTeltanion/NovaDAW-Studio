@@ -39,6 +39,7 @@ import { humSongDialog } from './ui/humsong.js';
 import { explorer } from './ui/explorer.js';
 import { historyDialog } from './ui/history.js';
 import { loudnessDialog } from './ui/loudness.js';
+import { createStage } from './stage.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
 import { samplesDialog } from './ui/samples.js';
@@ -373,6 +374,12 @@ async function preview(next, onEnd, { range = null, loops = 2 } = {}) {
 
 function play(options = {}) {
   const { transport } = ensureAudio();
+  if (options.stage) {
+    const t0 = transport.start({ from: 0 });
+    panels.top.render();
+    animate();
+    return t0;
+  }
   const song = project.playMode === 'song';
   const end = songSteps(project);
   if (song && !end) return status('El arreglo está vacío: coloca un patrón con el pincel o elige una plantilla en «Empezar».', 'warn');
@@ -387,6 +394,7 @@ function play(options = {}) {
 
 function stop() {
   moves.finish();
+  app.stage.stopped(position());
   audio?.transport.stop();
   audio?.monitor.stop();
   refresh();
@@ -450,7 +458,7 @@ function onStep(pos) {
     panels.dock.onBar?.(pos);
     const now = audio.ctx.currentTime;
     heardBars = heardBars.filter((b) => now - b.time < RECALL_SECONDS + 10);
-    heardBars.push(pos && audio.transport.mode === 'song' ? { time: pos.time, step: pos.step } : { time: now, step: null });
+    heardBars.push(pos && audio.transport.mode === 'song' && !app.stage.on ? { time: pos.time, step: pos.step } : { time: now, step: null });
   }
   lastBar = bar;
 }
@@ -533,9 +541,9 @@ function animate() {
 function draw() {
   frame = null;
   const pos = position();
-  moves.tick(pos);
+  moves.tick(app.stage.on ? null : pos);
   strain.tick();
-  panels.timeline.setPlayhead(pos !== null && audio.transport.mode === 'song' ? pos : null);
+  panels.timeline.setPlayhead(pos !== null && audio.transport.mode === 'song' && !app.stage.on ? pos : null);
   panels.dock.setPlayhead?.(pos, audio?.transport.mode);
   panels.top.tick(pos);
   let loudest = 0;
@@ -812,6 +820,7 @@ const app = {
 };
 
 app.vst = createPlugins(app, { knobs: knobsWindow });
+app.stage = createStage(app, { ready: async () => { ensureAudio(); if (!recorded.ready) await syncLibrary(); } });
 const moves = createMoves(app);
 const control = createControl(app);
 const { spectrum } = menubar(app, $('menubar'));

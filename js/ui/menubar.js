@@ -26,7 +26,7 @@ const MENUS = [
   ['Generar', [['Tararear y crear música', 'mic', 'humSong'], '-', ['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
   ['Ver', [
     ['Explorador', 'search', 'explorer', (ui) => ui.explorer], ['Ficha de la pista', 'note', 'inspector', (ui) => ui.inspector], ['Carril de acordes', 'keys', 'chordLane', (ui) => ui.chordLane], '-',
-    ['Canales', 'grid', 'dock1'], ['Piano roll', 'keys', 'dock2'], ['Mezclador', 'faders', 'dock3'], ['Automatización', 'curve', 'dock6'], '-', ['La canción entera', 'route', 'zoomFit'],
+    ['Canales', 'grid', 'dock1'], ['Piano roll', 'keys', 'dock2'], ['Mezclador', 'faders', 'dock3'], ['Automatización', 'curve', 'dock6'], ['Escenas en directo', 'route', 'dock10'], '-', ['La canción entera', 'route', 'zoomFit'],
   ]],
   ['Opciones', null],
   ['Ayuda', [['Manual y glosario', 'lyrics', 'manual'], '-', ['Dónde está todo', 'search', 'palette'], ['Canción de demostración', 'play', 'demo'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],

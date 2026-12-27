@@ -606,6 +606,17 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
     }
   }
 
+  /** The same for one track at a moment that is still to come: what is scheduled afterwards is not touched. */
+  function cutTrack(id, at) {
+    const s = strips.get(id);
+    if (!s || s.group) return;
+    const old = s.input;
+    old.gain.setTargetAtTime(0, at, 0.006);
+    setTimeout(() => old.disconnect(), Math.max(0, at - ctx.currentTime) * 1000 + 120);
+    s.input = ctx.createGain();
+    if (s.head) s.input.connect(s.head);
+  }
+
   apply(project, true);
-  return { input: (id) => strip(id).input, meter: (id) => strips.get(id)?.meter ?? null, apply, automate, driven, release, duck, duckTo, cut, watch, reduction, analyser: master?.analyser, limiter: master?.limiter, click, bus };
+  return { input: (id) => strip(id).input, cutTrack, meter: (id) => strips.get(id)?.meter ?? null, apply, automate, driven, release, duck, duckTo, cut, watch, reduction, analyser: master?.analyser, limiter: master?.limiter, click, bus };
 }

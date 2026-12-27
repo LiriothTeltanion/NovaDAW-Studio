@@ -135,7 +135,7 @@ export function loudnessDialog(app) {
   }
 
   function chart() {
-    const w = 900;
+    const w = Math.max(280, Math.min(900, d.node.clientWidth - 46));
     const h = 190;
     const canvas = el('canvas', 'loud-chart');
     Object.assign(canvas, { width: w * 2, height: h * 2 });

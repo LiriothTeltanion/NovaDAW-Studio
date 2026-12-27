@@ -15,6 +15,7 @@ import { normalizeFx, normalizeRouting } from './groups.js';
 import { normalizeReference } from './reference.js';
 import { normalizeFrozen } from './frozen.js';
 import { normalizeComp } from './takes.js';
+import { normalizeSession } from './session.js';
 import { normalizeWarp } from './warp.js';
 import { normalizeEffects, normalizeRef } from './vst/model.js';
 
@@ -674,6 +675,8 @@ export function normalizeProject(input) {
   if (!Object.keys(p.patterns).length) p.patterns.A = emptyPattern();
   p.currentPattern = Object.hasOwn(p.patterns, String(raw.currentPattern)) ? raw.currentPattern : Object.keys(p.patterns)[0];
   p.clips = normalizeClips(raw.clips, p);
+  const session = normalizeSession(raw.session, p, (c) => normalizeClips([c], p)[0]);
+  if (session) p.session = session;
   p.curves = normalizeCurves(raw.curves, (target) => isValidTarget(target, p.tracks));
   if (raw.order) layoutSong(p, raw.order);
   else {
@@ -760,6 +763,7 @@ export function normalizeLayerSound(raw) {
 export function referencedTakes(p) {
   const ids = new Set();
   for (const c of p.clips) c.takes?.forEach((id) => ids.add(id));
+  for (const s of p.session?.scenes ?? []) for (const c of Object.values(s.cells)) c.takes?.forEach((id) => ids.add(id));
   for (const t of p.tracks) {
     if (t.drumParams?.sample) ids.add(t.drumParams.sample);
     if (t.synth?.sample) ids.add(t.synth.sample);

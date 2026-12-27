@@ -25,9 +25,12 @@ export function topbar(app, root) {
   function tick(step) {
     const p = app.project;
     if (!p) return;
-    const s = step ?? (p.playMode === 'song' ? app.playhead : 0);
+    const s = step ?? (p.playMode === 'song' && !app.stage?.on ? app.playhead : 0);
     pos.textContent = `${Math.floor(s / STEPS_PER_BAR) + 1}.${Math.floor((s % STEPS_PER_BAR) / 4) + 1}.${Math.floor(s % 4) + 1}`;
-    if (p.playMode === 'song') {
+    if (app.stage?.on) {
+      time.textContent = `${clock((s * 15) / p.bpm)} en directo`;
+      where.textContent = app.stage.now();
+    } else if (p.playMode === 'song') {
       time.textContent = `${clock((s * 15) / p.bpm)} / ${clock((songSteps(p) * 15) / p.bpm)}`;
       where.textContent = sectionAt(p, Math.floor(s))?.label ?? 'Canción';
     } else {

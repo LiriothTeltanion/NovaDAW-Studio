@@ -253,6 +253,7 @@ export class Transport {
     Object.assign(this, { ctx, graph, getProject, getBuffers, onStep, onEnd });
     this.playing = false;
     this.recording = null; // id of the audio track being recorded
+    this.before = null; // told each step just before it is scheduled, with its time (scenes)
     this.touched = new Set(); // targets whose curve waits because a hand is on the control
     this.cycle = null; // { start, end, onLap(time) } while recording lap after lap
     this.position = null;
@@ -315,6 +316,7 @@ export class Transport {
 
   tick() {
     while (this.playing && this.nextTime < this.ctx.currentTime + LOOKAHEAD) {
+      this.before?.(this.step, this.nextTime);
       const p = this.getProject();
       const sps = stepSeconds(p.bpm);
       if (this.mode === 'pattern') {

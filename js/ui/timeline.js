@@ -26,7 +26,7 @@ const SNAPS = [['bar', 'Compás', 16], ['beat', 'Negra', 4], ['step', 'Semicorch
 const NS = 'http://www.w3.org/2000/svg';
 const HEAD = 208;
 
-function svgPath(d, w, h, className) {
+export function svgPath(d, w, h, className) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.setAttribute('preserveAspectRatio', 'none');
@@ -39,7 +39,7 @@ function svgPath(d, w, h, className) {
 }
 
 /** Notes or hits of a clip as one path in a length×24 box. */
-function notesPath(p, c) {
+export function notesPath(p, c) {
   const pattern = p.patterns[c.pattern];
   const total = patternSteps(pattern);
   const notes = pattern.notes[c.track];
