@@ -34,6 +34,7 @@ import { inspector } from './ui/inspector.js';
 import { dock, DOCK_TABS } from './ui/dock.js';
 import { paletteDialog } from './ui/finder.js';
 import { humDialog } from './ui/hum.js';
+import { humSongDialog } from './ui/humsong.js';
 import { explorer } from './ui/explorer.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
@@ -45,6 +46,7 @@ import { loadOwn } from './library/own.js';
 import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
+import { manualDialog } from './ui/manual.js';
 import { pickMidi } from './ui/midi-import.js';
 import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
@@ -393,7 +395,7 @@ async function togglePlay() {
 const recorded = { sign: '', ready: true, job: null };
 function syncLibrary() {
   const used = project.tracks.filter((t) => t.synth?.engine === 'library' || t.drumParams?.kit);
-  const sign = JSON.stringify([project.id, sel.track, used.map((t) => (t.synth ? [t.id, t.synth.lib, t.synth.art, t.synth.octave, t.synth.double > 0] : [t.id, t.drumParams.kit, t.drumParams.piece]))]);
+  const sign = JSON.stringify([project.id, sel.track, used.map((t) => (t.synth ? [t.id, t.synth.lib, t.synth.art, t.synth.octave, t.synth.double > 0] : [t.id, t.drumParams.kit, t.drumParams.piece, t.drumParams.simulada > 0]))]);
   if (sign === recorded.sign) return recorded.job;
   recorded.sign = sign;
   if (!used.length) return (recorded.job = null);
@@ -710,11 +712,18 @@ const run = {
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
   start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
+  manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.
   demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
   importMidi: () => pickMidi(app),
   vst: () => vstGallery(app),
+  drums: () => {
+    const t = [trackOf(project, sel.track), ...project.tracks].find((x) => x?.type === 'drum');
+    if (t) panels.windows.show(t.id);
+    else status('Esta canción no tiene batería. Añade una pista de bombo o caja y vuelve a abrirla.', 'warn');
+  },
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
+  humSong: () => humSongDialog(app),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
     if (clip) return humDialog(app, clip.id);

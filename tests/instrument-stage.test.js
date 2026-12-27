@@ -37,7 +37,9 @@ test('the hand finds one string for each note, near where it was', () => {
 
 test('every recorded instrument has a photograph of its own kind', () => {
   for (const e of libraryEntries().filter((x) => x.kind !== 'drum')) assert.ok(FIGURE_IDS.includes(figureOf(e)), e.id);
-  assert.equal(figureOf({ id: 'violas', family: 'cuerdas' }), 'viola');
+  assert.equal(figureOf({ id: 'violas', family: 'cuerdas' }), 'violas');
+  const used = libraryEntries().filter((x) => x.kind !== 'drum').map(figureOf);
+  assert.equal(new Set(used).size, used.length, 'two instruments share a photograph');
   assert.equal(figureOf({ id: 'own-x', family: 'metales' }), 'trompeta');
   assert.equal(figureOf(null), 'piano');
 });

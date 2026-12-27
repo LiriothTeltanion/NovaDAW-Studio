@@ -32,11 +32,11 @@ export function playForReal(p, { kit = 'bateria-estudio', drums = true, instrume
   const changed = [];
   const kept = [];
   const { pieces } = libraryEntry(kit);
-  const latin = libraryEntry('percusion-latina')?.pieces ?? {};
+  const others = ['percusion-latina', 'palmadas'].map((id) => [id, libraryEntry(id)?.pieces ?? {}]);
   for (const t of p.tracks) {
     if (t.id.startsWith('orq-')) continue; // the orchestra is recorded already
     if (t.type === 'drum' && drums) {
-      const from = [[kit, pieces], ['percusion-latina', latin]].find(([, list]) => list[t.kind] || Object.values(list).some((x) => x.kind === t.kind));
+      const from = [[kit, pieces], ...others].find(([, list]) => list[t.kind] || Object.values(list).some((x) => x.kind === t.kind));
       if (!from || t.drumParams.sample) { kept.push(t.name); continue; }
       const [id, list] = from;
       const piece = list[t.kind] ? t.kind : Object.keys(list).find((x) => list[x].kind === t.kind);

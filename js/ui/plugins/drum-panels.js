@@ -1,8 +1,8 @@
 // The three drawers beside the drum stage: the chosen piece, the kits and the grooves.
-import { applyKitStyle, applyOwnKit, captureKit, currentStyle, KIT_STYLES, kitStyle, MAX_OWN_KITS, MIC_NAMES, movableMics, pieceOf, putSettings, SOURCE_NAMES, sourceOf, styleSettings, styleSource } from '../../drumkit.js';
+import { applyKitStyle, applyOwnKit, captureKit, currentStyle, KIT_STYLES, kitStyle, MAX_OWN_KITS, micField, MIC_NAMES, MICS_SPEC, movableMics, pieceOf, putKit, putSettings, sideField, SOURCE_NAMES, sourceOf, styleSettings, styleSource } from '../../drumkit.js';
 import { buildGroove, GROOVE_FAMILIES, grooveById, GROOVES, writeGroove } from '../../grooves.js';
 import { libraryEntries, libraryEntry } from '../../library/bank.js';
-import { cloneProject, DRUM_MODELS, DRUM_SPEC, drumTracks, MIC_SPEC, STEPS_PER_BAR, trackOf } from '../../project.js';
+import { cloneProject, DRUM_MODELS, DRUM_SPEC, drumTracks, STEPS_PER_BAR, trackOf } from '../../project.js';
 import { KIT_NAMES } from '../../soundlab.js';
 import { KINDS, trackLook } from '../../tracks.js';
 import { uid } from '../../util.js';
@@ -66,9 +66,7 @@ export function piecePanel(ctx, t, face) {
       delete y.piece;
       y.sample = null;
       if (from === 'syn') { y.model = id; return; }
-      y.kit = id;
-      if (piece !== x.kind) y.piece = piece;
-      for (const [k, spec] of Object.entries(MIC_SPEC)) y[k] ??= spec[2];
+      putKit(y, x.kind, id, piece);
     });
     app.loadBuffers();
   };
@@ -89,7 +87,8 @@ export function piecePanel(ctx, t, face) {
     group('Golpe', [D('tune', 'Afinación', fmt.semi), D('decay', 'Duración', fmt.times), D('tone', 'Brillo', fmt.pct), D('drive', 'Saturación', fmt.pct)]),
     group('En la mezcla', [M('volume', 'Volumen', fmt.gain), M('pan', 'Paneo', fmt.pan), M('reverb', 'Reverb', fmt.pct),
       t.fx.compMode === 'full' ? el('p', 'hint', 'Compresor completo: se ajusta en el mezclador.') : fxKnob(app, t.id, 'comp', 'Compresión', fmt.pct, { scope: 'kit' })]),
-    mics.length > 0 && group('Micrófonos de esta pieza', mics.map((m) => specKnob(app, MIC_SPEC, m, MIC_NAMES[m], where, fmt.pct, { key: `kit:${t.id}:mic:${m}`, after: face.dirtyMics }))),
+    mics.length > 0 && group('Micrófonos de esta pieza', mics.map((m) => { const k = micField(t, m); return specKnob(app, MICS_SPEC, k, MIC_NAMES[k], where, fmt.pct, { key: `kit:${t.id}:mic:${m}`, after: face.dirtyMics }); })),
+    mics.length > 0 && group('Hacia qué lado mira cada micrófono', mics.map((m) => specKnob(app, MICS_SPEC, sideField(m), MIC_NAMES[micField(t, m)], where, fmt.pan, { key: `kit:${t.id}:side:${m}`, after: face.dirtyMics }))),
     group('Toque humano', [D('humanTime', 'Tiempo', fmt.ms), D('humanVel', 'Fuerza', fmt.pct)]),
     el('div', 'row-wrap', filePicker('Usar un sonido mío', (files) => own(files), { accept: 'audio/*', key: 'kit-own' }),
       d.sample && button('Quitar el sonido mío', () => edit('Quitar sonido propio', (x) => { x.drumParams.sample = null; }), { className: 'btn small', key: 'kit-own-off' })),
@@ -159,7 +158,7 @@ export function kitsPanel(ctx, face) {
   };
   return [
     el('div', 'kit-grid', ...KIT_STYLES.map(card)),
-    el('p', 'hint', 'Cada batería cambia la grabación de cada pieza, su afinación, duración, micrófonos, sala y compresión. Se deshace de una vez. «Grabada» son golpes reales; la palmada siempre es sintetizada, porque nadie la grabó en estas sesiones.'),
+    el('p', 'hint', 'Cada batería cambia la grabación de cada pieza, su afinación, duración, micrófonos, sala y compresión. Se deshace de una vez. «Grabada» son golpes reales, palmadas y chasquidos incluidos. Lo que se grabó sin micro de sala lleva una «Sala simulada», calculada por la app.'),
     group('Tus baterías', [el('div', 'own-save', name, button('Guardar la de ahora', save, { className: 'btn small', icon: 'heart', key: 'mykit-save' })), ...mine, back, !own.length && !back && el('p', 'hint', 'Ajusta las piezas a tu gusto, ponle nombre y la tendrás en todas tus canciones.')].filter(Boolean), 'own-kits'),
   ];
 }

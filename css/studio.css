@@ -267,3 +267,9 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
   .opt-control .theme-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) { .options { grid-template-columns: minmax(0, 1fr); } .options-left { min-width: 0; } .options-side { overflow-x: auto; } .options-main { min-width: 0; overflow-x: hidden; } }
+/* The name of the song keeps enough room to be read. */
+@media (min-width: 1101px) { .song-name { min-width: 150px; flex: none; } }
+@media (min-width: 1101px) and (max-width: 1560px) {
+  .save-state { min-width: 26px; }
+  .save-state:not([data-state="error"]) span { display: none; }
+}

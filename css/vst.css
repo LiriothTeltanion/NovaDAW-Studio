@@ -94,3 +94,7 @@
 .vst-knobs-foot { border-top: 1px solid var(--edge); }
 .vst-knobs-foot .hint { max-width: none; padding: 9px 16px; }
 .vst-knobs-foot .wide-keys { height: 78px; }
+.vst-elsewhere { display: grid; align-content: end; gap: 10px; min-height: min(46vh, 420px); padding: 26px; border-radius: 16px; border: 1px solid var(--edge); color: #fff;
+  background: linear-gradient(0deg, rgb(8 8 20 / .9) 10%, rgb(8 8 20 / .15) 75%), var(--img) center / cover; }
+.vst-elsewhere h3 { font-size: 22px; margin: 0; }
+.vst-elsewhere p { margin: 0; max-width: 60ch; }

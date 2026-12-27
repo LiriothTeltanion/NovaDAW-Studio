@@ -21,15 +21,15 @@ const MENUS = [
   ]],
   ['Sonidos', [
     ['Explorador: instrumentos y samples', 'search', 'explorer'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], ['Mis VST instalados', 'keys', 'vst'], '-',
-    ['Instrumento de la pista', 'gear', 'dock4'], ['Mi teclado Arturia', 'keyboard', 'dock8'],
+    ['Batería completa', 'grid', 'drums'], ['Instrumento de la pista', 'gear', 'dock4'], ['Mi teclado Arturia', 'keyboard', 'dock8'],
   ]],
-  ['Generar', [['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
+  ['Generar', [['Tararear y crear música', 'mic', 'humSong'], '-', ['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
   ['Ver', [
     ['Explorador', 'search', 'explorer', (ui) => ui.explorer], ['Ficha de la pista', 'note', 'inspector', (ui) => ui.inspector], ['Carril de acordes', 'keys', 'chordLane', (ui) => ui.chordLane], '-',
     ['Canales', 'grid', 'dock1'], ['Piano roll', 'keys', 'dock2'], ['Mezclador', 'faders', 'dock3'], ['Automatización', 'curve', 'dock6'], '-', ['La canción entera', 'route', 'zoomFit'],
   ]],
   ['Opciones', null],
-  ['Ayuda', [['Dónde está todo', 'search', 'palette'], ['Canción de demostración', 'play', 'demo'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],
+  ['Ayuda', [['Manual y glosario', 'lyrics', 'manual'], '-', ['Dónde está todo', 'search', 'palette'], ['Canción de demostración', 'play', 'demo'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],
 ];
 
 export function menubar(app, root) {

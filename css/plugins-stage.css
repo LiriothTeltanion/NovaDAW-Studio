@@ -198,3 +198,9 @@
   .hall-actions { position: static; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 10px; }
   .hall-actions .plugin-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
 }
+/* Phone: what the microphones do is read under the buttons, using the whole width. */
+@container (max-width: 520px) {
+  .kit-micbar { flex-wrap: wrap; }
+  .kit-micbar .hint { flex: 1 0 100%; }
+  .mic-label { flex-direction: column; align-items: center; gap: 0; padding: 2px 8px; font-size: 10.5px; line-height: 1.25; }
+}

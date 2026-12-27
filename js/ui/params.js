@@ -5,7 +5,7 @@ import { fmt, knob } from './controls.js';
 /** Knob for spec[key]; `where` finds the object that holds the value inside a project. */
 export function specKnob(app, spec, key, label, where, format, options = {}) {
   const [min, max, def] = spec[key];
-  return knob({ label, min, max, def: options.def ?? def, value: where(app.project)[key], format, onInput: (v) => { app.live((p) => { where(p)[key] = v; }); options.after?.(); }, ...options });
+  return knob({ label, min, max, def: options.def ?? def, value: where(app.project)[key] ?? options.def ?? def, format, onInput: (v) => { app.live((p) => { where(p)[key] = v; }); options.after?.(); }, ...options });
 }
 export const FILTER_NAMES = { off: 'Apagado', lowpass: 'Paso bajo', highpass: 'Paso alto', bandpass: 'Paso banda', notch: 'Rechazo de banda' };
 export const filterOptions = (list = FX_FILTERS) => list.map((f) => [f, FILTER_NAMES[f]]);

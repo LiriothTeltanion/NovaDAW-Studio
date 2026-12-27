@@ -1,5 +1,5 @@
 // The window of all the drums of a song together: a photographed kit you play and mix by touching it.
-import { MIC_MAX, MIC_NAMES, MICS, micDistance, micLevel, micMean, micsOf, movableMics, moveMic, pictureFor } from '../../drumkit.js';
+import { MIC_MAX, MIC_NAMES, MICS, micDistance, micField, micLevel, micMean, moveMic, moveSide, pictureFor, roomKind, sideField, sideMean } from '../../drumkit.js';
 import { addDrum } from '../../grooves.js';
 import { drumTracks, MIC_SPEC, trackOf } from '../../project.js';
 import { KINDS, trackLook } from '../../tracks.js';
@@ -214,14 +214,18 @@ function build(ctx) {
   // Read from the song each time: right after an undo the window has not been drawn again yet.
   const targets = () => drumTracks(app.project).filter((t) => view.scope !== 'one' || t.id === view.chosen);
   const levelOf = (mic) => micMean(targets(), mic);
+  const sideOf = (mic) => sideMean(targets(), mic) ?? 0;
+  const micName = (mic) => (mic === 'sala' && roomKind(targets()) === 'simulada' ? MIC_NAMES.simulada : MIC_NAMES[mic]);
   /** `from` keeps what each piece had before a drag, so that going to one end and back changes nothing. */
-  function setMic(mic, level, from) {
-    edit.begin(view.scope === 'one' ? `Micrófono: ${MIC_NAMES[mic].toLowerCase()}` : `Micrófonos: ${MIC_NAMES[mic].toLowerCase()}`);
+  function setMic(mic, { level, side }, from) {
+    const name = micName(mic).toLowerCase();
+    edit.begin(view.scope === 'one' ? `Micrófono: ${name}` : `Micrófonos: ${name}`);
     const ids = new Set(targets().map((t) => t.id));
     app.live((p) => {
       const list = p.tracks.filter((t) => ids.has(t.id));
-      if (from) for (const t of list) if (from.has(t.id)) t.drumParams[mic] = from.get(t.id);
-      moveMic(list, mic, clamp(level, 0, MIC_MAX, 1));
+      if (from) for (const t of list) for (const [k, v] of from.get(t.id) ?? []) { if (v === undefined) delete t.drumParams[k]; else t.drumParams[k] = v; }
+      if (level !== undefined) moveMic(list, mic, clamp(level, 0, MIC_MAX, 1));
+      if (side !== undefined) moveSide(list, mic, clamp(side, -1, 1, 0));
     });
     placeMics();
     if (still(app)) shot.frame(ctx.state);
@@ -231,7 +235,6 @@ function build(ctx) {
     b.tabIndex = 0;
     b.dataset.key = `mic:${mic}`;
     b.setAttribute('role', 'slider');
-    b.setAttribute('aria-label', `Micrófonos: ${MIC_NAMES[mic].toLowerCase()}. Más cerca suena más fuerte`);
     b.setAttribute('aria-valuemin', '0');
     b.setAttribute('aria-valuemax', '150');
     const label = el('span', 'mic-label', el('b', '', MIC_NAMES[mic]), el('output'));
@@ -242,25 +245,32 @@ function build(ctx) {
       b.focus({ preventScroll: true });
       b.setPointerCapture(e.pointerId);
       const [near, far] = path(mic);
-      const [dx, dy] = [far[0] - near[0], far[1] - near[1]];
-      const along = (m) => ((m.clientX * dx + m.clientY * dy) / (dx * dx + dy * dy));
-      const from = along(e);
-      const start = micDistance(levelOf(mic));
-      const before = new Map(targets().filter((t) => t.drumParams[mic] !== undefined).map((t) => [t.id, t.drumParams[mic]]));
-      const move = (m) => setMic(mic, micLevel(start + along(m) - from), before);
+      const deep = far[1] - near[1];
+      const start = { away: micDistance(levelOf(mic)), side: sideOf(mic) };
+      const before = new Map(targets().map((t) => [t.id, [micField(t, mic), sideField(mic)].map((k) => [k, t.drumParams[k]])]));
+      const place = spotOf(mic);
+      const move = (m) => {
+        const away = clamp(start.away + (m.clientY - e.clientY) / deep, 0, 1, 0);
+        const x = place[0] + m.clientX - e.clientX;
+        const middle = along(mic, away)[0];
+        const side = (x - middle) / roomFor(middle, x > middle);
+        setMic(mic, { level: micLevel(away), side: Math.abs(side) < 0.07 ? 0 : Math.round(clamp(side, -1, 1, 0) * 100) / 100 }, before);
+      };
       b.addEventListener('pointermove', move);
       b.addEventListener('lostpointercapture', () => { b.removeEventListener('pointermove', move); edit.finish(); if (!app.playing) strike(drums.find((t) => t.id === view.chosen) ?? drums[0], 0.9); }, { once: true });
     });
     b.addEventListener('keydown', (e) => {
+      if (e.altKey) return;
       const now = levelOf(mic);
-      const to = { ArrowUp: now + 0.05, ArrowRight: now + 0.05, ArrowDown: now - 0.05, ArrowLeft: now - 0.05, PageUp: now + 0.2, PageDown: now - 0.2, Home: 0, End: MIC_MAX }[e.key];
-      if (to === undefined || e.altKey) return;
+      const level = { ArrowUp: now + 0.05, ArrowDown: now - 0.05, PageUp: now + 0.2, PageDown: now - 0.2, Home: 0, End: MIC_MAX }[e.key];
+      const side = { ArrowRight: sideOf(mic) + 0.05, ArrowLeft: sideOf(mic) - 0.05 }[e.key];
+      if (level === undefined && side === undefined) return;
       e.preventDefault();
       e.stopPropagation();
-      setMic(mic, Math.round(to * 100) / 100);
+      setMic(mic, level === undefined ? { side: Math.round(side * 100) / 100 } : { level: Math.round(level * 100) / 100 });
       edit.finishSoon();
     });
-    b.addEventListener('dblclick', () => { setMic(mic, MIC_SPEC[mic][2]); edit.finish(); });
+    b.addEventListener('dblclick', () => { setMic(mic, { level: MIC_SPEC[mic][2], side: 0 }); edit.finish(); });
     return [mic, b];
   }));
   /** Nearest and farthest place of a microphone in this window, kept inside it. */
@@ -268,10 +278,17 @@ function build(ctx) {
     const [px, py] = scene.at(x, y);
     return [clamp(px, 46, scene.w - 46, 0), clamp(py, 20, scene.h - 24, 0), size];
   });
-  const spotOf = (mic) => {
-    const d = micDistance(levelOf(mic));
+  const along = (mic, away) => {
     const [near, far] = path(mic);
-    return near.map((v, i) => v + (far[i] - v) * d);
+    return near.map((v, i) => v + (far[i] - v) * away);
+  };
+  /** Pixels a microphone can go to one side: a sixth of the picture, or what is left of the window. */
+  const roomFor = (x, right) => Math.max(24, Math.min(scene.box.w * 0.16, (right ? scene.w - x : x) - 88)); // its label stays whole
+  const spotOf = (mic) => {
+    const spot = along(mic, micDistance(levelOf(mic)));
+    const side = sideOf(mic);
+    spot[0] += side * roomFor(spot[0], side > 0);
+    return spot;
   };
   function placeMics() {
     if (!scene.w || !scene.img) return;
@@ -283,8 +300,12 @@ function build(ctx) {
       const [x, y] = spotOf(mic);
       b.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
       b.setAttribute('aria-valuenow', String(Math.round(level * 100)));
-      b.setAttribute('aria-valuetext', level < 0.005 ? 'apagado' : `${fmt.pct(level)}, ${fmt.gain(level)}`);
-      b.querySelector('output').textContent = level < 0.005 ? 'Apagado' : `${fmt.pct(level)} · ${fmt.gain(level)}`;
+      const side = sideOf(mic);
+      const words = [level < 0.005 ? 'Apagado' : fmt.pct(level), level >= 0.005 && Math.abs(side) < 0.02 && fmt.gain(level), Math.abs(side) >= 0.02 && fmt.pan(side)].filter(Boolean);
+      b.setAttribute('aria-label', `Micrófonos: ${micName(mic).toLowerCase()}. Arriba y abajo, más o menos cerca; izquierda y derecha, hacia ese lado`);
+      b.setAttribute('aria-valuetext', words.join(', '));
+      b.querySelector('b').textContent = micName(mic);
+      b.querySelector('output').textContent = words.join(' · ');
     }
   }
   for (const m of MICS) figure(MIC_ART[m], () => shot.dirty());
@@ -406,15 +427,14 @@ function build(ctx) {
     const list = targets();
     const some = MICS.some((m) => micMean(list, m) !== null);
     const scope = segmented([['all', 'Toda la batería'], ['one', `Solo ${one?.name ?? 'esta pieza'}`]], view.scope, (v) => { view.scope = v; ctx.redraw(); }, 'Qué piezas mueve cada micrófono');
-    let text = 'Arrastra un micrófono: más cerca, más fuerte. Aquí la distancia es volumen; hacia los lados no cambia nada, porque la grabación no lo permite.';
-    if (!some) {
-      const kits = new Set(list.map((t) => micsOf(t).length));
-      text = kits.has(1) ? 'La percusión latina se grabó con un solo par de micros en el aire: no hay otros que mezclar. Usa el volumen de cada pieza.' : 'Estos sonidos son sintetizados o tuyos: no hay micrófonos que mover. Elige una batería grabada para tenerlos.';
-    } else {
-      const without = list.filter((t) => !movableMics(t).length);
+    let text = 'Arrastra un micrófono: más cerca suena más fuerte, y hacia un lado el sonido se va a ese lado. Doble clic lo devuelve a su sitio.';
+    if (!some) text = 'Estos sonidos son sintetizados o tuyos: no hay micrófonos que mover. Elige una batería grabada para tenerlos.';
+    else {
       const gone = MICS.filter((m) => micMean(list, m) === null).map((m) => MIC_NAMES[m].toLowerCase());
-      if (gone.length) text = `Esta batería no se grabó con micros de ${gone.join(' ni ').replace('cercanos', 'cerca').replace('aéreos', 'aire')}. ${text}`;
-      else if (without.length && view.scope === 'all') text = `${without.map((t) => t.name).join(', ')}: sin micros separados, no cambia${without.length > 1 ? 'n' : ''}. ${text}`;
+      const room = roomKind(list);
+      if (gone.length) text = `Aquí no se grabaron micros de ${gone.join(' ni ').replace('cercanos', 'cerca').replace('aéreos', 'aire')}. ${text}`;
+      if (room === 'simulada') text = `La sala es simulada: la calcula la app con los otros micros, porque nadie la grabó. ${text}`;
+      else if (room === 'mixta') text = `Sala simulada en ${list.filter((t) => t.drumParams.kit && micField(t, 'sala') === 'simulada').map((t) => t.name).join(', ')}; en el resto es la grabada. ${text}`;
     }
     return [scope, el('p', 'hint', text)];
   }

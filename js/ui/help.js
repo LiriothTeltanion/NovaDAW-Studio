@@ -6,7 +6,7 @@ import { LOCAL_SERVER } from '../runtime.js';
 
 const STEPS = [
   ['Elige un estilo y escúchalo', 'Un clic en una portada y «Escuchar». Cuando uno te mueva, «Empezar»: se abre una canción a medio hacer.', 'Abrir estilos', (app) => app.run.start()],
-  ['Dale al espacio', 'Suena entera. Con M callas una pista y con S la oyes sola. Quita lo que sobre.', null],
+  ['Dale al espacio', 'Suena entera. En cada pista, el botón M la calla y el S la deja sola. Quita lo que sobre.', null],
   ['Cambia el ritmo o el bajo', 'En «Generar» marca solo la parte que no te guste y pide otra. También puedes tocar los cuadros en «Canales».', 'Ir a Generar', (app) => app.setUi({ dockTab: 'generate', dockOpen: true })],
   ['Hazte con un sonido', 'Elige una pista y pulsa «Inventar un sonido» hasta que uno sea tuyo. Guárdalo con un nombre.', 'Ir a Sonido', (app) => app.setUi({ dockTab: 'sound', dockOpen: true })],
   ['Escribe cuatro versos', 'Una línea por verso. A la izquierda ves las sílabas y las rimas.', 'Ir a Letra', (app) => app.setUi({ dockTab: 'lyrics', dockOpen: true })],
@@ -17,6 +17,7 @@ const STEPS = [
 export function guideDialog(app) {
   const d = dialog('Tu primera idea en diez minutos', el('ol', 'news-list guide-list', ...STEPS.map(([title, text, go, run], i) => el('li', '', el('b', 'guide-n', String(i + 1)), el('div', '', el('strong', '', title), el('p', '', text)),
     go && button(go, () => { d.close(); run(app); }, { className: 'btn small' })))), { className: 'wide' });
+  d.node.querySelector('.dialog-body').append(el('p', 'row-wrap guide-more', button('Manual y glosario', () => { d.close(); app.run.manual(); }, { icon: 'lyrics', key: 'guide-manual' }), el('small', 'muted', 'Cada botón, paso a paso y con dibujos. También con F2.')));
   if (LOCAL_SERVER) {
     // Only explicit navigation leaves the local app. Never pass the song or local URL.
     const link = (name, href) => Object.assign(el('a', 'btn small', name), {

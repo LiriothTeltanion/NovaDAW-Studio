@@ -1,12 +1,24 @@
 # Instrumentos grabados
 
-Los 47 instrumentos de la Sonoteca y las baterías grabadas salen de librerías publicadas como **CC0 (dominio público)**: se pueden usar en cualquier canción, también comercial, sin pedir permiso ni citar a nadie. Aun así, aquí están sus autores.
+Los 48 instrumentos y baterías grabados de la Sonoteca salen de librerías publicadas como **CC0 (dominio público)**: se pueden usar en cualquier canción, también comercial, sin pedir permiso ni citar a nadie. Aun así, aquí están sus autores.
 
 | Librería | Autor | Qué aporta |
 |---|---|---|
 | VSCO 2 Community Edition | Versilian Studios | Cuerdas, maderas, metales, arpa y percusión de orquesta |
 | Versilian Community Sample Library (VCSL) | Versilian Studios | Pianos, órgano, láminas, instrumentos del mundo y percusión |
 | Bibliotecas CC0 de Karoryfer | Karoryfer Samples | Guitarras, bajos, chelo, saxos y baterías con varios micrófonos |
+
+### Palmadas y chasquidos
+
+| Pieza | Fuente | Autor | Licencia |
+|---|---|---|---|
+| Palmas en grupo, palmada sola | VCSL, carpeta «Claps» | Versilian Studios | CC0 1.0 |
+| Palmada con aire, con los dedos, chasquidos | Body Percussion | Karoryfer Samples | CC0 |
+| Palmadas en capas | Frankensnare, carpeta «xtra_claps» | Karoryfer Samples | CC0 1.0 |
+
+### Salas que nadie grabó
+
+«Rock oxidado», «Salvaje», la percusión latina y las palmadas se grabaron sin micrófonos de sala. Para ellas la app calcula una **Sala simulada**: los rebotes de una habitación de 7,4 × 5,8 × 3,3 m y su cola, a partir de los micros que sí hay (`js/library/room.js`). No usa grabaciones de ningún lugar y en la app siempre lleva ese nombre.
 
 Cada instrumento guarda su procedencia en `library/<instrumento>/entry.json`, campo `credit`.
 

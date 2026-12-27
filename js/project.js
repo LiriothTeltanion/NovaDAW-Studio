@@ -99,6 +99,9 @@ const VOICE_SYNTH = { octave: 0, attack: 0.04, decay: 0.3, sustain: 0.85, releas
 
 /** Microphones of a recorded kit: close, over the kit and in the room. */
 export const MIC_SPEC = { cerca: [0, 1.5, 1], aire: [0, 1.5, 0.75], sala: [0, 1.5, 0.35] };
+/** Written only when they are used, so that songs without them stay exactly as they were:
+ * the room the app works out for kits recorded without one, and how far to the side each microphone stands. */
+export const MIC_MORE_SPEC = { simulada: [0, 1.5, 0], cercaLado: [-1, 1, 0], aireLado: [-1, 1, 0], salaLado: [-1, 1, 0] };
 export const DRUM_SPEC = {
   tune: [-12, 12, 0],
   decay: [0.3, 2.5, 1],
@@ -687,7 +690,7 @@ function normalizeTrack(src, kind) {
   if (t.type === 'drum') {
     t.drumParams = { ...pick(DRUM_SPEC, src.drumParams), model: DRUM_MODELS.includes(src.drumParams?.model) ? src.drumParams.model : 'analog', sample: idText(src.drumParams?.sample) ? src.drumParams.sample : null };
     const { kit, piece } = src.drumParams ?? {};
-    if (libId(kit)) Object.assign(t.drumParams, { kit, ...(libId(piece) ? { piece } : {}) }, pick(MIC_SPEC, src.drumParams));
+    if (libId(kit)) Object.assign(t.drumParams, { kit, ...(libId(piece) ? { piece } : {}) }, pick(MIC_SPEC, src.drumParams), Object.fromEntries(Object.entries(pick(MIC_MORE_SPEC, src.drumParams)).filter(([, v]) => v)));
   }
   if (t.type === 'synth') {
     const s = src.synth ?? {};

@@ -13,15 +13,15 @@ import { dust, glow, light, makeCanvas, photoStage, still, TAU } from './scene.j
 import { articulationButtons, neck, pedalBoard, strengthCurve } from './stage-parts.js';
 import { registerPlugin } from './window.js';
 
-/** Stage of each family: colour of its light, height where the floor begins (0–1) and how much the floor mirrors. */
+/** Stage of each family: colour of its light, height where the floor begins (0–1), nearest place that the buttons leave free, and how much the floor mirrors. */
 const STAGES = {
   cuerdas: { color: '#ffc26b', floor: 0.6, mirror: 0.24 }, maderas: { color: '#cfe08a', floor: 0.58, mirror: 0.24 }, metales: { color: '#ffc04d', floor: 0.57, mirror: 0.42 },
-  teclas: { color: '#8fb4ff', floor: 0.63, mirror: 0.3 }, guitarras: { color: '#ff7a55', floor: 0.55, mirror: 0.06 }, bajos: { color: '#5fb2ff', floor: 0.8, mirror: 0.18 },
+  teclas: { color: '#8fb4ff', floor: 0.63, mirror: 0.3 }, guitarras: { color: '#ff7a55', floor: 0.55, mirror: 0.06 }, bajos: { color: '#5fb2ff', floor: 0.755, near: 0.885, mirror: 0.18 },
   laminas: { color: '#5fe6d0', floor: 0.57, mirror: 0.3 }, percusion: { color: '#ffb070', floor: 0.54, mirror: 0.3 }, mundo: { color: '#ffb469', floor: 0.56, mirror: 0.2 },
 };
 const NEAR = 0.945;
 /** Instruments a player holds: here they rest on a stand. [stands, how high (0–1 of the whole)] */
-const HELD = { violin: 1, viola: 1, violines: 3, trompeta: 1, trombon: 1, trompa: 1, 'saxo-alto': 1, ocarina: 1, kalimba: 1, erhu: 1, glockenspiel: 2 };
+const HELD = { violin: 1, viola: 1, violines: 3, violas: 3, trompeta: 1, trombon: 1, trompa: 1, 'saxo-alto': 1, ocarina: 1, kalimba: 1, erhu: 1, glockenspiel: 2 };
 const ZONE_COLORS = ['#ffd37a', '#7fd8ff', '#ff9fb2', '#9fe8a8', '#c9a8ff', '#ffb27a'];
 const TABS = [['tocar', 'Tocar', 'note'], ['sonido', 'Sonido', 'gear'], ['pedales', 'Pedales', 'bolt']];
 const ORCHESTRA = new Set(['cuerdas', 'maderas', 'metales', 'percusion']);
@@ -107,7 +107,7 @@ function build(ctx) {
   const { canvas, scene } = shot;
   let beam = null;
 
-  const foot = (depth) => NEAR + (view.stage.floor + 0.045 - NEAR) * depth;
+  const foot = (depth) => { const near = view.stage.near ?? NEAR; return near + (view.stage.floor + 0.045 - near) * depth; };
   const size = (depth) => 0.66 - 0.27 * depth;
   const reach = (depth) => 0.36 - 0.12 * depth;
 
