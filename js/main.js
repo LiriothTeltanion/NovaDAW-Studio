@@ -23,6 +23,7 @@ import { InputRecorder } from './audio/recorder.js';
 import { createControl } from './control.js';
 import { createMoves } from './moves.js';
 import { chordLabel, spellChordsIn } from './chords.js';
+import { createHistory } from './history.js';
 import { chordFromPitches } from './harmonize.js';
 import { lastPhrase, RECALL_SECONDS } from './recall.js';
 import { audioBufferToWav } from './audio/wav.js';
@@ -36,6 +37,7 @@ import { paletteDialog } from './ui/finder.js';
 import { humDialog } from './ui/hum.js';
 import { humSongDialog } from './ui/humsong.js';
 import { explorer } from './ui/explorer.js';
+import { historyDialog } from './ui/history.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
 import { samplesDialog } from './ui/samples.js';
@@ -93,8 +95,8 @@ function loadUi() {
 let project;
 const ui = loadUi();
 const sel = { track: null, clips: new Set(), section: null };
-const undoStack = [];
-const redoStack = [];
+const history = createHistory();
+const { undo: undoStack, redo: redoStack } = history;
 const buffers = new Map();
 let clipboard = [];
 let audio = null;
@@ -185,11 +187,7 @@ function status(message, kind = 'info') {
 
 // ---------- edits ----------
 
-function pushUndo(label) {
-  undoStack.push({ label, json: JSON.stringify(project) });
-  if (undoStack.length > 150) undoStack.shift();
-  redoStack.length = 0;
-}
+const pushUndo = (label) => history.push(label, JSON.stringify(project));
 /** Join the steps from `first` on into one with a new name, unless `same` finds other edits among them. */
 function mergeUndo(first, label, same) {
   const i = undoStack.indexOf(first);
@@ -249,18 +247,28 @@ function fixSelection() {
   if (!project.sections.some((s) => s.id === sel.section)) sel.section = null;
 }
 
-function travel(from, to, verb) {
-  const step = from.pop();
-  if (!step) return status(verb === 'Deshecho' ? 'No hay nada que deshacer.' : 'No hay nada que rehacer.');
-  to.push({ label: step.label, json: JSON.stringify(project) });
+/** Walk through the history: −1 undoes, 1 does again, and the history window jumps further. */
+function travel(n) {
+  const step = history.walk(n, JSON.stringify(project));
+  if (!step) return status(n < 0 ? 'No hay nada que deshacer.' : 'No hay nada que rehacer.');
   project = normalizeProject(JSON.parse(step.json));
   moves.cancel();
   loadBuffers();
   changed();
-  status(`${verb}: ${step.label.toLowerCase()}.`);
+  status(Math.abs(n) > 1 ? `Estás ${Math.abs(n)} pasos ${n < 0 ? 'atrás' : 'adelante'}. ${n < 0 ? 'Rehacer' : 'Deshacer'} te devuelve donde estabas.` : `${n < 0 ? 'Deshecho' : 'Rehecho'}: ${step.label.toLowerCase()}.`);
 }
-const undo = () => travel(undoStack, redoStack, 'Deshecho');
-const redo = () => travel(redoStack, undoStack, 'Rehecho');
+const undo = () => travel(-1);
+const redo = () => travel(1);
+/** Take a path that was left behind. The present stays one undo away. */
+function takePath(path) {
+  pushUndo('Volver a un camino');
+  project = normalizeProject(JSON.parse(path.json));
+  history.forget(path);
+  moves.cancel();
+  loadBuffers();
+  changed();
+  status(`De vuelta en ese camino: ${path.labels.at(-1).toLowerCase()}. Ctrl + Z regresa a lo de antes.`, 'good');
+}
 
 /** Swap in another song. The current one stays in the library; undo also returns to it. */
 async function openProject(next, message, { label = 'Abrir otra canción' } = {}) {
@@ -685,7 +693,7 @@ const run = {
   loop: () => commit('Bucle', (p) => { p.loop.on = !p.loop.on; }),
   metronome: () => commit('Metrónomo', (p) => { p.master.metronome = !p.master.metronome; }),
   mode: () => setMode(project.playMode === 'song' ? 'pattern' : 'song'),
-  undo, redo,
+  undo, redo, history: () => historyDialog(app),
   copy() {
     clipboard = structuredClone(selectedClips());
     status(clipboard.length ? `${clipboard.length} clips copiados. Pega con Ctrl + V en el cursor.` : 'Selecciona clips del arreglo para copiarlos.');
@@ -781,7 +789,7 @@ const app = {
   get control() { return control; },
   get moves() { return moves; },
   get lastUndo() { return undoStack.at(-1) ?? null; },
-  mergeUndo,
+  mergeUndo, history, travel, takePath,
   get heardBars() { return heardBars; },
   get playhead() { return playhead; },
   get playing() { return audio?.transport.playing ?? false; },

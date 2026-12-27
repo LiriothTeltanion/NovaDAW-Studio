@@ -12,7 +12,7 @@ const MENUS = [
     ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Exportar audio, MIDI o pistas', 'share', 'export'],
   ]],
   ['Editar', [
-    ['Deshacer', 'undo', 'undo'], ['Rehacer', 'redo', 'redo'], '-', ['Copiar clips', 'copy', 'copy'], ['Cortar clips', 'scissors', 'cut'], ['Pegar', 'plus', 'paste'], ['Duplicar', 'copy', 'duplicate'], ['Borrar', 'trash', 'remove'], '-',
+    ['Deshacer', 'undo', 'undo'], ['Rehacer', 'redo', 'redo'], ['Historial', 'clock', 'history'], '-', ['Copiar clips', 'copy', 'copy'], ['Cortar clips', 'scissors', 'cut'], ['Pegar', 'plus', 'paste'], ['Duplicar', 'copy', 'duplicate'], ['Borrar', 'trash', 'remove'], '-',
     ['Pasar un tarareo a notas', 'mic', 'hum'], ['Recuperar lo que acabo de tocar', 'undo', 'recall'],
   ]],
   ['Pista', [

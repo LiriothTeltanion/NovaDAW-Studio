@@ -1,0 +1,35 @@
+/* History, loudness, scenes, movement and effect chains. */
+
+/* ---------- history ---------- */
+.minimap { display: block; border-radius: 7px; background: color-mix(in srgb, var(--surface), transparent 45%); box-shadow: inset 0 0 0 1px var(--edge); }
+.minimap.large { width: 100%; height: auto; border-radius: 11px; }
+.history-body { display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.15fr); gap: 22px; }
+.history h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.history-detail { display: grid; gap: 10px; }
+.history-detail h3 { margin: 4px 0 0; }
+.history-thread { position: relative; display: grid; align-content: start; gap: 2px; max-height: min(62vh, 560px); overflow: auto; padding: 4px 6px 4px 2px; }
+.history-step { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 6px 10px 6px 5px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); text-align: start; cursor: pointer; }
+.history-step::before { content: ''; position: absolute; left: 19px; top: -3px; bottom: -3px; width: 2px; background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent), transparent 55%)); opacity: .55; }
+.history-step.undone::before { background: repeating-linear-gradient(var(--muted) 0 4px, transparent 4px 8px); }
+.history-step.origin { display: flex; padding-inline-start: 11px; color: var(--muted); }
+.history-step.origin::before { bottom: 50%; }
+.history-step.origin .icon { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); }
+.history-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent), transparent 45%); background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--accent), var(--surface) 62%), var(--surface) 72%); color: var(--accent); }
+.history-step.undone { color: var(--muted); }
+.history-step.undone .history-dot { border-style: dashed; border-color: var(--muted); color: var(--muted); background: var(--surface); }
+.history-step:hover { background: var(--raised); }
+.history-step.on, .history-path.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent), transparent 88%); }
+.history-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-step time { color: var(--muted); font-size: .88em; font-variant-numeric: tabular-nums; }
+.history-changes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.history-changes li { padding-inline-start: 12px; border-inline-start: 2px solid color-mix(in srgb, var(--accent), transparent 55%); }
+.history-paths-title { margin-top: 24px !important; }
+.history-paths { display: grid; margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.history-path { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised); color: var(--text); text-align: start; cursor: pointer; }
+.history-path .minimap { width: 100%; height: auto; }
+.history-path:hover { border-color: var(--edge-top); background: var(--raised-2); }
+@media (max-width: 720px) {
+  .history-body { grid-template-columns: 1fr; }
+  .history-body > section:last-child { order: -1; }
+  .history-thread { max-height: 42vh; }
+}

@@ -13,6 +13,7 @@ export const ACTIONS = [
   ['mode', 'Cambiar entre patrón y canción', 'Tab', 'Transporte'],
   ['undo', 'Deshacer', 'Ctrl+Z', 'Edición'],
   ['redo', 'Rehacer', 'Ctrl+Shift+Z', 'Edición'],
+  ['history', 'Historial: volver a cualquier paso', 'Ctrl+H', 'Edición'],
   ['copy', 'Copiar', 'Ctrl+C', 'Edición'],
   ['cut', 'Cortar', 'Ctrl+X', 'Edición'],
   ['paste', 'Pegar en el cursor', 'Ctrl+V', 'Edición'],
