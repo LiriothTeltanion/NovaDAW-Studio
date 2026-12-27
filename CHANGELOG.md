@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 · 2026-12-27
+
+- Fix the export window, which failed to open because the lyric sheet was used without importing it. Mix, stems, package, MIDI and lyrics download again.
+- Add a test that finds functions called without an import, so a broken screen fails the test run.
+
 ## 0.3.0 · 2026-12-27
 
 - Arrange clips, sections, markers, chord changes and point automation on one timeline. Record controller moves and recover recent keyboard notes.

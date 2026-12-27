@@ -3,9 +3,12 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 
 const NEWS = [
+  { version: '0.3.1', date: '27 de diciembre de 2026', title: 'Exportar vuelve a abrirse', items: [
+    ['share', 'Mezcla, pistas, MIDI y letra', 'La ventana de exportar no se abría. Ya puedes sacar tu canción otra vez.', 'export'],
+  ] },
   { version: '0.3.0', date: '27 de diciembre de 2026', title: 'De la idea a la canción', scene: 'synthwave', items: [
     ['spark', 'Más de cien formas de empezar', 'Dieciséis canciones a medio hacer y 87 estilos que se generan al momento, cada uno con su ritmo, sus sonidos y su fondo. Escúchalos antes de elegir.', 'start'],
     ['pencil', 'Una baraja de ideas', 'Cuarenta y ocho historias con gancho y truco de producción. Con un modelo local configurado puedes inventar otras sin conexión.', 'ideas'],

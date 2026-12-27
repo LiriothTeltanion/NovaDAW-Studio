@@ -1,8 +1,8 @@
 // Dialogs: export, command palette, settings, shortcuts, versions, and saving the song as a file.
 import { ACTIONS, comboOf, comboProblem, comboText, keyFor } from '../actions.js';
-import { exportMix, exportPackage, exportStems, fileBase, mixAdvice } from '../exporting.js';
+import { exportMix, exportPackage, exportStems, fileBase, lyricSheet, mixAdvice } from '../exporting.js';
 import { projectToMidi } from '../midifile.js';
-import { lyricText, normalizeProject, songSeconds, songSteps } from '../project.js';
+import { normalizeProject, songSeconds, songSteps } from '../project.js';
 import { packSong } from '../songfile.js';
 import { getVersion, listVersions } from '../store.js';
 import { trackLook } from '../tracks.js';
