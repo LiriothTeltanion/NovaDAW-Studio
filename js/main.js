@@ -1,6 +1,7 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
 import { SINGLE_FILE } from './assets.js';
 import { LOCAL_SERVER } from './runtime.js';
+import { legacySettings } from './profile.js';
 import { cloneProject, editNotes, editSteps, MAX_BARS, normalizeProject, notesOf, patternOf, patternSteps, referencedTakes, songSteps, STEPS_PER_BAR, TICKS, trackOf } from './project.js';
 import { createFromTemplate } from './templates.js';
 import { actionFor, comboOf, NOTE_KEYS } from './actions.js';
@@ -56,7 +57,9 @@ function loadUi() {
     chordLane: true, curveLanes: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
   };
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') };
+    const current = localStorage.getItem(UI_KEY);
+    if (current) return { ...defaults, ...JSON.parse(current) };
+    return { ...defaults, ...legacySettings(JSON.parse(localStorage.getItem('nova-daw.ui') ?? '{}')) };
   } catch {
     return defaults;
   }
@@ -750,8 +753,8 @@ async function boot() {
       status(`No se pudo abrir ${open}: ${err.message}`, 'bad');
     }
   } else if (firstRun) { ui.seenVersion = VERSION; saveUi(); startDialog(app, { first: true }); }
-  else if (['start', 'record'].includes(params.get('view'))) { // shortcuts of the installed app icon
-    if (params.get('view') === 'start') run.start();
+  else if (['start', 'record', 'genre'].includes(params.get('view'))) { // shortcuts of the installed app icon
+    if (params.get('view') !== 'record') run.start();
     else setUi({ dockTab: 'record', dockOpen: true });
     history.replaceState(null, '', location.pathname);
   } else if (ui.seenVersion !== VERSION && save.owner) newsDialog(app);

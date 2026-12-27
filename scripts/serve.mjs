@@ -83,6 +83,7 @@ const isOwnPage = (req) => isOwnHost(req) && req.headers.origin === `http://${re
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', `http://${HOST}`);
+    if (!isOwnHost(req)) return res.writeHead(403).end('Forbidden');
     if (req.method === 'POST') {
       if (!isOwnPage(req)) return res.writeHead(403).end('Forbidden');
       if (url.pathname === '/__export') return await saveExport(req, res, url);
