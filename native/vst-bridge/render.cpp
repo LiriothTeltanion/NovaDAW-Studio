@@ -49,37 +49,48 @@ int render ()
 	std::thread worker ([&] {
 		_mm_setcsr (_mm_getcsr () | 0x8040); // denormals to zero
 		std::vector<float> in (block * 2), out (block * 2);
-		// Silence at normal speed while the plugin brings its samples from the disk.
-		while (!settled) {
+		const auto idle = [&] {
 			plugin->process (block, nullptr, out.data ());
 			own = threadSeconds ();
 			std::this_thread::sleep_for (std::chrono::milliseconds (5));
-		}
+		};
+		// Silence at normal speed while the plugin brings its samples from the disk.
+		while (!settled) idle ();
 		const double t = now ();
 		latency = std::max (0, plugin->latency ());
-		plugin->context.projectTimeSamples = start;
-		plugin->context.continousTimeSamples = 0;
-		plugin->context.state |= Steinberg::Vst::ProcessContext::kPlaying;
-		audio.reserve (static_cast<size_t> ((body + rate) * 2));
 		const long long least = body + latency, end = least + most;
-		// It ends when a whole second is quieter than −100 dB.
-		long long quiet = 0;
-		size_t next = 0;
-		for (long long at = 0; at < end; at += block) {
-			feed (*plugin, job.events, next, at, block);
-			if (input) {
-				std::fill (in.begin (), in.end (), 0.f);
-				const long long n = std::clamp (inputFrames - at, 0LL, static_cast<long long> (block));
-				if (n > 0) std::copy (input + at * 2, input + (at + n) * 2, in.begin ());
+		const bool shouldSound = std::any_of (job.events.begin (), job.events.end (), [] (const NoteEvent& e) { return e.kind == NoteEvent::on && e.value > 0; });
+		for (int attempt = 0; attempt < 2; attempt++) {
+			plugin->context.projectTimeSamples = start;
+			plugin->context.continousTimeSamples = 0;
+			plugin->context.state |= Steinberg::Vst::ProcessContext::kPlaying;
+			audio.clear ();
+			audio.reserve (static_cast<size_t> ((body + rate) * 2));
+			// It ends when a whole second is quieter than −100 dB, or 80 dB below the loudest moment.
+			long long quiet = 0;
+			size_t next = 0;
+			float top = 0;
+			for (long long at = 0; at < end; at += block) {
+				feed (*plugin, job.events, next, at, block);
+				if (input) {
+					std::fill (in.begin (), in.end (), 0.f);
+					const long long n = std::clamp (inputFrames - at, 0LL, static_cast<long long> (block));
+					if (n > 0) std::copy (input + at * 2, input + (at + n) * 2, in.begin ());
+				}
+				plugin->process (block, input ? in.data () : nullptr, out.data ());
+				const long long skip = std::clamp (latency - at, 0LL, static_cast<long long> (block));
+				audio.insert (audio.end (), out.begin () + skip * 2, out.end ());
+				float loud = 0;
+				for (float x : out) loud = std::max (loud, std::fabs (x));
+				top = std::max (top, loud);
+				quiet = loud < std::max (1e-5f, top * 1e-4f) ? quiet + block : 0;
+				position = at;
+				if (at + block >= least && quiet >= rate) break;
 			}
-			plugin->process (block, input ? in.data () : nullptr, out.data ());
-			const long long skip = std::clamp (latency - at, 0LL, static_cast<long long> (block));
-			audio.insert (audio.end (), out.begin () + skip * 2, out.end ());
-			float loud = 0;
-			for (float x : out) loud = std::max (loud, std::fabs (x));
-			quiet = loud < 1e-5f ? quiet + block : 0;
-			position = at;
-			if (at + block >= least && quiet >= rate) break;
+			if (top > 0 || !shouldSound || attempt) break;
+			// Notes went in and nothing came out: some instruments load their sound late. Wait and repeat once.
+			plugin->context.state &= ~static_cast<Steinberg::uint32> (Steinberg::Vst::ProcessContext::kPlaying);
+			for (const double until = now () + 4; now () < until;) idle ();
 		}
 		work = now () - t;
 		finished = true;
@@ -107,12 +118,19 @@ int render ()
 	}
 	worker.join ();
 
-	// Cut the silent end, never the music.
+	float peak = 0;
+	for (float x : audio) peak = std::max (peak, std::fabs (x));
+	// Cut the silent end, never the music. A tail that is still sounding fades out instead of clicking.
+	const float floor = std::max (1e-5f, peak * 1e-4f);
 	size_t last = audio.size () / 2;
-	while (last > static_cast<size_t> (body) && std::fabs (audio[last * 2 - 1]) < 1e-5f && std::fabs (audio[last * 2 - 2]) < 1e-5f) last--;
+	while (last > static_cast<size_t> (body) && std::fabs (audio[last * 2 - 1]) < floor && std::fabs (audio[last * 2 - 2]) < floor) last--;
 	audio.resize (last * 2);
-	double peak = 0;
-	for (float x : audio) peak = std::max<double> (peak, std::fabs (x));
+	const size_t fade = std::min (last - std::min (last, static_cast<size_t> (body)), static_cast<size_t> (rate / 5));
+	for (size_t i = 0; i < fade; i++) {
+		const float gain = static_cast<float> (i) / static_cast<float> (fade);
+		audio[(last - 1 - i) * 2] *= gain;
+		audio[(last - 1 - i) * 2 + 1] *= gain;
+	}
 	if (!writeWav (job.get ("output"), audio, rate)) fail ("the audio could not be written");
 	std::string windows;
 	for (const auto& w : openWindows ()) windows += (windows.empty () ? "" : ",") + quote (w);
