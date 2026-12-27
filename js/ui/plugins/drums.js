@@ -211,7 +211,8 @@ function build(ctx) {
 
   // ---------- microphones ----------
 
-  const targets = () => (view.scope === 'one' ? drums.filter((t) => t.id === view.chosen) : drums);
+  // Read from the song each time: right after an undo the window has not been drawn again yet.
+  const targets = () => drumTracks(app.project).filter((t) => view.scope !== 'one' || t.id === view.chosen);
   const levelOf = (mic) => micMean(targets(), mic);
   /** `from` keeps what each piece had before a drag, so that going to one end and back changes nothing. */
   function setMic(mic, level, from) {
@@ -433,7 +434,7 @@ function build(ctx) {
     shot.show(`art/plugins/${art}.webp`, pic.safe, () => { face.style.setProperty('--shot', `url("${scene.img.src}")`); ctx.redraw(); });
     node.style.setProperty('--c', pic.color);
     redraw(tags, tagsOf());
-    redraw(top, button(tools.hearing === 'now' ? 'Parar' : 'Escuchar el patrón', () => tools.rehearse('now', null), { icon: tools.hearing === 'now' ? 'stop' : 'play', key: 'kit-now', className: 'btn accent' }), select({ label: 'Escenario', hideLabel: true, key: 'kit-art', className: 'kit-art', value: memory.picture ?? 'auto', options: [['auto', 'Escenario según la batería'], ...KIT_PICTURE_IDS.map((id) => [id, KIT_PICTURES[id].name])], onChange: (v) => { memory.picture = v; app.saveUi(); ctx.redraw(); } }));
+    redraw(top, button(tools.hearing === 'now' ? 'Parar' : 'Escuchar el patrón', () => tools.rehearse('now', null), { icon: tools.hearing === 'now' ? 'stop' : 'play', key: 'kit-now', className: 'btn accent' }), select({ label: 'Escenario', hideLabel: true, key: 'kit-art', className: 'kit-art', value: memory.picture ?? 'auto', options: [['auto', 'Según la batería'], ...KIT_PICTURE_IDS.map((id) => [id, KIT_PICTURES[id].name])], onChange: (v) => { memory.picture = v; app.saveUi(); ctx.redraw(); } }));
     redraw(micBar, icon('mic'), micText());
     redraw(side, shelf());
     redraw(tabs, TABS.map(([id, name, art2]) => {
