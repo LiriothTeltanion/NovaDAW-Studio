@@ -545,7 +545,10 @@ function placeAudio(p, { song, audioClips, rows, channels, takes, fileBpm, repor
     const voice = instrumentFor({ ...c, source: 'audio' }, []);
     const track = newTrack(voice.kind, { name: (first ? c.name : `${c.name.slice(0, 36)} (2)`).slice(0, 40) });
     track.color = c.color;
-    if (song.app === 'Cubase') track.mixer.volume = round3(clamp(track.mixer.volume * c.gain, 0, 1.2, 0.8));
+    if (song.app === 'Cubase') {
+      if (track.mixer.volume * c.gain > 1.25) report.loud.push(c.name);
+      track.mixer.volume = round3(clamp(track.mixer.volume * c.gain, 0, 1.2, 0.8));
+    }
     if (c.pan) track.mixer.pan = round3(c.pan);
     origin.set(track.id, c.id);
     p.tracks.push(track);

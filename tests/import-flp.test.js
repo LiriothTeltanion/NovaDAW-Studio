@@ -124,6 +124,14 @@ test('Audio clips wait for their file and are placed when it comes', () => {
   assert.deepEqual([p.clips[0].start, p.clips[0].trimMs, p.clips[0].active], [32, 500, 'take1']);
 });
 
+test('A sampler plays its own recording once the file is there', () => {
+  const song = parseFlp(file(start(), channel(0, 'Kick', { sample: 'k.wav' }), channel(1, 'Pad', { sample: 'p.wav' }), pattern(1, '', [...steps([0, 8]), { at: 0, length: 16, channel: 1, pitch: 60 }, { at: 0, length: 16, channel: 1, pitch: 64 }])));
+  const { project } = buildSong(song, { takes: new Map([['k.wav', { id: 'k', name: 'k', seconds: 1 }], ['p.wav', { id: 'p', name: 'p', seconds: 2 }]]) });
+  const p = normalizeProject(project);
+  assert.equal(p.tracks[0].drumParams.sample, 'k');
+  assert.deepEqual([p.tracks[1].synth.engine, p.tracks[1].synth.sample, p.tracks[1].synth.root], ['sampler', 'p', 60]);
+});
+
 test('Drawn volume becomes a curve and moving tempo is reported', () => {
   const points = (...list) => [...new Array(17).fill(0), ...le(4, list.length), ...list.flatMap(([d, v]) => [...f64(d), ...f64(v), ...f32(0), 0, 0, 0, 0])];
   const link = (from, param, to) => data(227, [...le(2, 0), ...le(2, from), ...le(4, 0), ...le(2, param), ...le(2, to), ...le(8, 0)]);
