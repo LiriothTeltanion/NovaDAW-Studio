@@ -1,0 +1,81 @@
+<p align="center"><img src="icons/icon-192.png" width="78" alt=""></p>
+
+<h1 align="center">Nova DAW · Studio 0.3.0</h1>
+<p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
+A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
+
+<p align="center"><a href="docs/GUIA.md">Guía en español</a> · <a href="#-one-minute-soundcheck">One-minute soundcheck</a> · <a href="#-inside-the-studio">Architecture</a> · <a href="CHANGELOG.md">Change log</a></p>
+
+[![The arrangement, chord lane and multicolour step sequencer in Nova DAW 0.3.0](docs/screens/arrange.jpg)](docs/screens/arrange.jpg)
+
+I built Nova DAW to move between a musical idea, a keyboard and a finished arrangement without leaving the same editing surface. The mixer, timeline, synthesizers, project format and export path are written in JavaScript. The browser handles audio processing through Web Audio and saves projects in IndexedDB.
+
+## 🎧 One-minute soundcheck
+
+1. Choose a style, or close the start dialog to explore the loaded arrangement. Start with the speakers low.
+2. In **Canales**, toggle a step. In **Piano roll**, adjust a note. Switch between **Patrón** and **Canción** to hear the pattern in context.
+3. Open **Mezclador**. Group the drums, shape the equalizer and undo the last change.
+4. Choose **Exportar** to save the mix, MIDI or stems. Use a portable project package when taking recorded audio to another device.
+
+| Pick a starting point | Write and edit |
+| --- | --- |
+| [![Style picker with tempo, key and illustrated templates](docs/screens/open.jpg)](docs/screens/open.jpg) | [![Piano roll and velocity editor](docs/screens/roll.jpg)](docs/screens/roll.jpg) |
+| **Design a sound** | **Balance the arrangement** |
+| [![Instrument presets and sound controls](docs/screens/sound.jpg)](docs/screens/sound.jpg) | [![Mixer channels and master level](docs/screens/mixer.jpg)](docs/screens/mixer.jpg) |
+| **Shape the drum bus** | **Write lyrics** |
+| [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
+
+[See the phone layout](docs/screens/phone.jpg) · [See the optional generator panel](docs/screens/generate.jpg) · [Recording guide](docs/GRABAR_TU_VOZ.md) · [Compatibility notes](docs/PARIDAD.md)
+
+## Run locally
+
+Use a current Node.js installation. The studio and its tests require no package installation.
+
+```sh
+git clone https://github.com/LiriothTeltanion/NovaDAW-Studio.git
+cd NovaDAW-Studio
+npm test
+npm start
+```
+
+Open [127.0.0.1:5180](http://127.0.0.1:5180/). The server binds to loopback. Set the `PORT` environment variable if that port is occupied. A local HTTP server is required for the source modules.
+
+### Choose where your project lives
+
+| Edition | What works | Where data goes |
+| --- | --- | --- |
+| Static web | Arrange, synthesize, mix and download exports | Browser storage and files you download. Companion APIs are disabled. |
+| Local server | The web editor plus local disk snapshots and optional separately configured tools | The local browser profile and the server's local data folder |
+| Single HTML | A portable editor with embedded artwork and audio workers | Local files and browser storage when available. Save a portable copy before closing. |
+
+Microphone and MIDI depend on browser support, hardware and permission. Browser data belongs to the current origin and profile. Clearing site data can remove unsaved projects. Keep an exported package. A reference track remains local and is excluded from the package.
+
+The optional local integrations require separate installations and configuration. They are not bundled. The web editor does not contact a model server on the visitor's machine. See [the example configuration](nova-engines.example.json) before enabling companion tools.
+
+## 🛠 Inside the studio
+
+```mermaid
+flowchart LR
+    A[Patterns and clips] --> B[Timeline]
+    B --> C[Sequencer]
+    C --> D[Synths and samples]
+    D --> E[Channels and groups]
+    E --> F[Master]
+    F --> G[Live playback]
+    F --> H[Offline WAV]
+    B --> I[MIDI]
+    B <--> J[IndexedDB]
+```
+
+- [Project normalization](js/project.js) migrates older pattern lists to explicit sections, clips and audio takes. Loading the migrated document again must preserve it.
+- [Arrangement edits](js/arrange.js) and [automation lanes](js/lanes.js) update positions together. [The sequencer](js/audio/sequencer.js) schedules live and offline playback.
+- [Exports](js/exporting.js) keep a nonlinearly processed group together. Compressing each drum separately changes the result, so an affected group is delivered as a single stem.
+- [Hosting rules](js/runtime.js) keep local disk backups and model requests away from the static edition.
+
+## Verification and limits
+
+Run `node --test tests/` for regression coverage of editing, imports, older formats, routing, timing and portable packages. A synthetic project exercises all eight legacy pattern slots. The [hosting tests](tests/hosting.test.js) check that install shortcuts stay inside the application path.
+
+The 0.3.0 browser checks covered a clean profile, desktop and phone layouts, portable file reopening, a synthetic reference, group processing and offline loading. A real MIDI controller, microphone latency and subjective sound quality still require a hardware listening session. A wide screen makes detailed arrangement editing easier.
+
+Built with AI-assisted tooling; I reviewed, tested and can explain every change.

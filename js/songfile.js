@@ -1,0 +1,34 @@
+// Song package (.novadaw): one file with the project and every recorded take, to move or keep a song.
+import { decodeWavFloat, encodeWavFloat } from './audio/wav.js';
+import { normalizeProject, referencedTakes } from './project.js';
+import { getTake, putTake } from './store.js';
+import { makeZip, readZip } from './zip.js';
+
+export async function packSong(p) {
+  const files = [{ name: 'proyecto.json', data: JSON.stringify({ ...p, reference: null }, null, 1) }];
+  const missing = [];
+  for (const id of new Set([...referencedTakes(p), ...p.pool.map((x) => x.id)])) {
+    const take = await getTake(id);
+    if (take) files.push({ name: `audio/${id}.wav`, data: encodeWavFloat(take.channels, take.sampleRate) });
+    else if (referencedTakes(p).has(id)) missing.push(id);
+  }
+  return { blob: makeZip(files), takes: files.length - 1, missing };
+}
+
+/** Open a .novadaw package or a .json project. Takes already in this browser are left as they are. */
+export async function unpackSong(file) {
+  const bytes = await file.arrayBuffer();
+  if (new Uint8Array(bytes, 0, 1)[0] !== 0x50) return { project: normalizeProject(JSON.parse(new TextDecoder().decode(bytes))), takes: 0 };
+  const files = readZip(bytes);
+  const json = files.get('proyecto.json');
+  if (!json) throw new Error('El paquete no contiene una canción de Nova DAW.');
+  const project = normalizeProject(JSON.parse(new TextDecoder().decode(json)));
+  let takes = 0;
+  for (const [name, data] of files) {
+    const id = name.match(/^audio\/([\w-]{1,64})\.wav$/)?.[1];
+    if (!id) continue;
+    if (!(await getTake(id))) await putTake(id, { ...decodeWavFloat(data), name: project.pool.find((x) => x.id === id)?.name ?? 'Toma', createdAt: new Date().toISOString() });
+    takes++;
+  }
+  return { project, takes };
+}

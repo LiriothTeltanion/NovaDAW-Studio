@@ -1,0 +1,40 @@
+/* Takes of a clip, tempo and pitch of an audio clip, and tracks played as audio. */
+.takes { flex: 1 1 100%; display: grid; gap: 5px; min-width: 0; padding-bottom: 6px; }
+.takes-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-bottom: 2px; }
+.take-row { display: grid; grid-template-columns: auto minmax(70px, 130px) minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.take-name { display: grid; min-width: 0; line-height: 1.2; color: var(--muted); }
+.take-name b { font-weight: 600; }
+.take-row.used .take-name b { color: var(--text); }
+.take-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82em; }
+.take-lane {
+  position: relative; height: 40px; overflow: hidden; border: 1px solid var(--edge); border-radius: 7px; cursor: crosshair; touch-action: none;
+  background:
+    linear-gradient(90deg, var(--line-strong) 1px, transparent 1px) 0 0 / calc(100% / var(--bars)) 100%,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / calc(100% / var(--beats)) 100%,
+    var(--grid);
+}
+.take-lane:hover { border-color: color-mix(in srgb, var(--c) 60%, var(--edge)); }
+.take-lane svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.take-lane path { fill: color-mix(in srgb, var(--c) 45%, var(--muted)); }
+[data-theme="papel"] .take-lane path { fill: color-mix(in oklab, var(--c), black 35%); }
+.take-on { position: absolute; top: 0; bottom: 0; border: solid var(--c); border-width: 0 2px; background: color-mix(in srgb, var(--c) 34%, transparent); }
+.take-mark { position: absolute; top: 0; bottom: 0; border: 1px solid var(--select); border-radius: 4px; background: color-mix(in srgb, var(--select) 24%, transparent); pointer-events: none; }
+.take-row .btn[aria-pressed="true"] { border-color: currentColor; }
+.lap-count { flex-basis: 100%; color: var(--muted); }
+.lap-count b { color: var(--text); font-variant-numeric: tabular-nums; }
+.clip-cut { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--clip-text); opacity: .75; pointer-events: none; }
+
+.insp-block + .insp-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--edge); }
+.tempo-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px; }
+.tempo-row .btn { min-height: var(--ctl); }
+.tempo-state.warn { color: var(--warn); }
+.tempo-state.bad { color: var(--bad); }
+.tempo-state.busy { color: var(--select); }
+
+.ms.thaw { width: auto; padding: 0 8px; border-color: var(--edge); color: var(--text); }
+.frozen-note { display: grid; justify-items: start; gap: 8px; padding: 10px; border: 1px solid var(--edge); border-radius: 9px; background: var(--raised); }
+.bounce-body { display: grid; gap: 14px; }
+.bounce-body .segmented { justify-self: start; flex-wrap: wrap; }
+.bounce-error { color: var(--bad); }
+.bounce-progress { display: grid; grid-template-columns: 1fr 5ch; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.bounce-progress progress { width: 100%; height: 10px; accent-color: var(--accent); }

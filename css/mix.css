@@ -1,0 +1,34 @@
+/* Mixer buses, a compact channel editor and real spectrum data. */
+.mix-bar { display: flex; flex: none; gap: 8px; padding: 4px 8px 0; overflow-x: auto; }
+.mix-bar .btn { flex: none; }
+.strip.bus { border-top: 2px solid var(--c); background: color-mix(in srgb, var(--c) 13%, var(--raised)); }
+.strip-actions { display: flex; gap: 4px; min-width: 0; }
+.strip-actions .strip-fx { min-width: 0; flex: 1; }
+.strip-actions .strip-fx:first-child { flex: none; color: var(--accent); }
+.bus-row { background: color-mix(in srgb, var(--c) 14%, var(--grid-alt)); }
+.bus-row .track-head { display: flex; justify-content: space-between; height: 36px; box-shadow: inset 3px 0 var(--c); }
+.bus-row .btn span { overflow: hidden; text-overflow: ellipsis; }
+.mix-editor .dialog-body { display: grid; gap: 14px; }
+.mix-editor .dialog-body > .row-wrap { display: flex; }
+.mix-editor .dialog-body > .mix-bands { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.mix-bands .group { padding: 6px 8px 10px; }
+.mix-bands legend, .mix-bands .control { font-size: .87em; }
+.mix-bands .control { width: 100%; }
+.mix-bands .control .row { flex-wrap: wrap; gap: 0 4px; }
+.mix-bands input { min-width: 0; width: 100%; }
+.mix-grid .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr)); }
+.mix-grid .controls > * { min-width: 0; }
+.mix-grid .check { overflow-wrap: anywhere; }
+.mix-reduction { width: 100%; height: 20px; }
+.eq-plot { background: #0b1225; border: 1px solid #6481ac; border-radius: 10px; width: 100%; height: 156px; touch-action: none; cursor: crosshair; }
+@media (max-width: 900px) {
+  .mix-editor .dialog-body > .mix-bands { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .mix-editor .dialog-body > .mix-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.strip .strip-name:has(.art) { flex-direction: row; gap: 6px; min-width: 0; }
+.strip .strip-name:has(.art) span { max-width: 88px; }
+.mix-bar .file { flex: none; }
+.listen-state { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--warn); font-weight: 650; font-size: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 145px; }

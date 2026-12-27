@@ -1,0 +1,42 @@
+// The app's own synthesizers: what each one is, which controls it has and what its macros do.
+// Pure data, shared by the project model, the audio engine and the sound panel.
+
+export const TABLES = ['sierra', 'hueco', 'voz', 'metal', 'digital', 'tubos'];
+export const MATERIALS = ['marimba', 'vibrafono', 'kalimba', 'pailas', 'vidrio', 'campana', 'balafon'];
+export const CLOUDS = ['coro', 'cuerdas', 'cristal', 'abismo', 'aire'];
+
+/** Controls that only exist on one engine: [min, max, default]. */
+export const ENGINE_SPEC = {
+  neon: { voices: [1, 7, 7], spread: [0, 1, 0.5] },
+  pliegue: { voices: [1, 5, 3], spread: [0, 1, 0.35], morph: [0, 1, 0.3], morphEnv: [-1, 1, 0.4], morphTime: [0.02, 4, 0.6] },
+  grave: { punch: [0, 1, 0.5], punchTime: [0.01, 0.2, 0.045], glide: [0, 400, 0], grit: [0, 1, 0.3] },
+  prisma: { ratio: [0.25, 14, 2], index: [0, 1, 0.35], indexDecay: [0.02, 4, 0.5], indexHold: [0, 1, 0.3], ratio2: [0.25, 16, 7], mix2: [0, 1, 0] },
+  madera: { hardness: [0, 1, 0.5], ring: [0.2, 3, 1], tremRate: [0, 9, 0] },
+  niebla: { blur: [0, 1, 0.4], color: [0, 1, 0.5] },
+};
+export const ENGINE_ENUMS = { pliegue: { table: TABLES }, madera: { material: MATERIALS }, niebla: { cloud: CLOUDS } };
+
+export const engineDefaults = (engine) => ({
+  ...Object.fromEntries(Object.entries(ENGINE_SPEC[engine] ?? {}).map(([k, v]) => [k, v[2]])),
+  ...Object.fromEntries(Object.entries(ENGINE_ENUMS[engine] ?? {}).map(([k, v]) => [k, v[0]])),
+});
+
+/**
+ * Instruments shown in the sound browser. `macros` are the four big controls:
+ * [label, [parameter, value at 0, value at 1, curve]…]
+ */
+export const SYNTHS = {
+  neon: { name: 'Neón', art: 'neon', color: '#3ef0ff', first: 'neonHimno', desc: 'Hasta siete ondas abiertas en estéreo. Leads de estadio, acordes trance y colchones anchos.' },
+  grave: { name: 'Grave', art: 'grave', color: '#a06bff', first: 'graveLargo', desc: '808 con golpe, saturación y deslizamiento entre notas.' },
+  prisma: { name: 'Prisma', art: 'prisma', color: '#7fd4ff', first: 'prismaTeclas', desc: 'Síntesis FM: pianos eléctricos, cristal, metales y bajos con mordida.' },
+  pliegue: { name: 'Pliegue', art: 'pliegue', color: '#48e5c2', first: 'pliegueVocal', desc: 'Tablas de onda que se transforman mientras suena la nota.' },
+  madera: { name: 'Madera', art: 'madera', color: '#ffb35c', first: 'maderaMarimba', desc: 'Láminas, pailas, kalimba y campanas por modelado físico.' },
+  valvula: { name: 'Válvula', art: 'valvula', color: '#ff7ab8', first: 'guitarHigh', engine: 'guitar', desc: 'Guitarra eléctrica con palm mute y amplificador.' },
+  cuerda: { name: 'Cuerda', art: 'valvula', color: '#e8a37a', first: 'steel', engine: 'pluck', desc: 'Guitarras acústicas de acero y nailon, cuerda a cuerda.' },
+  niebla: { name: 'Niebla', art: 'niebla', color: '#c79bff', first: 'nieblaCoro', desc: 'Nubes de armónicos: coros, cuerdas de cine y atmósferas sin fin.' },
+  clasico: { name: 'Clásico', art: null, color: '#7b8cff', first: 'squareLead', engine: 'subtractive', desc: 'Dos osciladores, subgrave, ruido y filtro. El de siempre.' },
+  garganta: { name: 'Garganta', art: 'garganta', color: '#7dffa8', first: null, engine: 'vocal', desc: 'La voz guía que canta tus sílabas.' },
+  muestra: { name: 'Tu sonido', art: null, color: '#a8c4d9', first: null, engine: 'sampler', desc: 'Cualquier audio tuyo convertido en instrumento.' },
+};
+for (const [id, s] of Object.entries(SYNTHS)) s.engine ??= id;
+export const synthOfEngine = (engine = 'subtractive') => Object.keys(SYNTHS).find((id) => SYNTHS[id].engine === engine) ?? 'clasico';

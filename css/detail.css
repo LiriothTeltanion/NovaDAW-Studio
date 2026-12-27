@@ -1,0 +1,70 @@
+/* Note tools beside the piano roll, detail lane of the drum steps and the MIDI import dialog. */
+
+/* ---------- note tools ---------- */
+
+.roll-side { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 372px; }
+.roll-side > .roll-scroll { min-height: 0; }
+.note-panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--edge); background: color-mix(in srgb, var(--surface) 72%, transparent); }
+[data-glass="on"] .note-panel { backdrop-filter: blur(14px); }
+.note-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 8px 4px 10px; }
+.note-head .segmented { min-width: 0; }
+.note-head .seg { padding: 0 8px; min-height: 28px; }
+.note-head .icon-btn { width: 30px; min-height: 30px; padding: 0; background: none; }
+.note-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 10px; }
+.note-scope { margin: 0 0 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-items: end; }
+.note-controls .row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-controls output { white-space: nowrap; }
+.note-warn { margin: 10px 0 0; color: var(--warn); }
+.note-foot { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--edge); }
+
+/* ---------- step detail ---------- */
+
+.step[data-detail]::before { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 1.5px rgb(8 6 18 / .75); }
+[data-theme="papel"] .step[data-detail]::before { background: #1a1626; box-shadow: 0 0 0 1.5px #fff; }
+.force-row { margin-top: 5px; }
+.force-row .force { height: 58px; position: relative; margin: 0; }
+.lane-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 7px; }
+.lane-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lane-read { color: var(--text); font-size: .92em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lane-tabs { grid-column: 1 / -1; display: flex; gap: 2px; }
+.lane-tab { position: relative; flex: 1 1 auto; min-height: 26px; padding: 0 5px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); font-size: .92em; cursor: pointer; }
+.lane-tab:hover { background: var(--raised-2); }
+.lane-tab[aria-pressed="true"] { background: var(--raised-2); border-color: var(--edge); color: var(--text); font-weight: 600; }
+.lane-tab.used::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.force i:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.force.both { background: linear-gradient(0deg, transparent calc(50% - .5px), var(--line-strong) 0 calc(50% + .5px), transparent 0), var(--raised); }
+.force.both i.on { background: linear-gradient(0deg, transparent calc(var(--lo) * 100% - 1.5px), var(--c) 0 calc(var(--hi) * 100% + 1.5px), transparent 0); border-radius: 0; opacity: .5; }
+.force.both i.on.set { opacity: 1; }
+.lane-chance i.on:not(.set) { opacity: .5; }
+[data-theme="papel"] .force i.on { --c2: color-mix(in oklab, var(--c), black 22%); background: linear-gradient(0deg, var(--c2) calc(var(--v) * 100%), transparent 0); }
+[data-theme="papel"] .force.both i.on { background: linear-gradient(0deg, transparent calc(var(--lo) * 100% - 1.5px), var(--c2) 0 calc(var(--hi) * 100% + 1.5px), transparent 0); }
+.force.lane-empty { display: grid; place-items: center; cursor: default; color: var(--muted); }
+
+/* ---------- MIDI import ---------- */
+
+.dialog-body > .midi-in { gap: 14px; }
+.midi-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.midi-bar .text { width: 64px; }
+.midi-rows { max-height: min(340px, 42vh); overflow: auto; border: 1px solid var(--edge); border-radius: 11px; }
+.midi-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px 190px 96px; align-items: center; gap: 10px; min-height: 42px; padding: 3px 14px; border-top: 1px solid var(--line); }
+.midi-row .check { min-width: 0; min-height: 34px; }
+.midi-row .check span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.midi-row select { width: 100%; }
+.midi-row.off .midi-art, .midi-row.off .midi-count { opacity: .5; }
+.midi-all { position: sticky; top: 0; z-index: 1; min-height: 36px; border-top: 0; background: var(--surface); }
+.midi-count { text-align: end; color: var(--muted); font-variant-numeric: tabular-nums; }
+.midi-sum { min-height: 48px; }
+.midi-what { font-size: 1.08em; font-weight: 600; }
+.midi-sum ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; color: var(--muted); }
+
+@media (max-width: 1280px) {
+  .roll-side { grid-template-columns: minmax(0, 1fr) 344px; }
+  .note-head .seg { padding: 0 6px; }
+}
+@media (max-width: 760px) {
+  .roll-side { grid-template-columns: 1fr; grid-template-rows: minmax(120px, 1fr) auto; }
+  .note-panel { border-left: 0; border-top: 1px solid var(--edge); }
+  .midi-row { grid-template-columns: minmax(0, 1fr) 140px; }
+  .midi-art, .midi-count, .midi-all > :nth-child(2), .midi-all > :nth-child(4) { display: none; }
+}

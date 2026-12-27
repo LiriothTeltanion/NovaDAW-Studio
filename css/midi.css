@@ -1,0 +1,71 @@
+/* «Teclado» panel: a drawing of the MIDI keyboard that shows what each control moves. */
+.midi-head { row-gap: 6px; }
+.midi-state { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.midi-state .icon { color: var(--muted); }
+.midi-state[data-on="yes"] .icon { color: var(--good); }
+.midi-transport[aria-pressed="true"] { border-color: var(--select); color: var(--select); }
+.midi-view { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 14px; }
+.midi-live { min-height: 1.5em; max-width: none; margin-bottom: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.midi-live[data-learning] { color: var(--select); font-weight: 600; }
+.midi-main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; }
+.midi-board {
+  flex: 1 1 620px; min-width: 0; display: flex; flex-wrap: wrap; gap: 14px 22px; padding: 12px 14px 14px;
+  border: 1px solid var(--edge); border-top-color: var(--edge-top); border-radius: 14px;
+  background: linear-gradient(var(--raised), transparent 70%);
+  box-shadow: inset 0 1px 0 var(--edge);
+}
+.midi-view h3 { font-size: 1em; }
+.midi-pads { flex: 0 1 268px; display: grid; align-content: start; gap: 8px; }
+.midi-pad-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.midi-pad {
+  display: grid; align-content: space-between; justify-items: start; min-width: 0; min-height: 50px; padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, var(--edge)); border-radius: 9px;
+  background: color-mix(in srgb, var(--c) 14%, var(--raised)); color: var(--text); text-align: start; cursor: pointer;
+  transition: background .25s, box-shadow .25s;
+}
+.midi-pad:hover { background: color-mix(in srgb, var(--c) 26%, var(--raised)); }
+.midi-pad b { font-size: .82em; font-weight: 600; color: var(--muted); }
+.midi-pad .midi-name { font-size: .86em; }
+.midi-pad[data-free] { border-style: dashed; border-color: var(--edge); background: none; }
+.midi-pad:disabled { opacity: 1; cursor: default; }
+.midi-pad:disabled:hover { background: none; }
+.midi-pad:disabled .midi-name { color: var(--muted); }
+.midi-pad[data-glow] { background: color-mix(in srgb, var(--c) 52%, var(--surface)); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); transition-duration: 0s; }
+.midi-controls { flex: 1 1 400px; min-width: 0; display: grid; align-content: start; gap: 8px; }
+.midi-row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.midi-name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.midi-knob, .midi-fader {
+  display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 6px 2px 4px;
+  border: 1px solid transparent; border-radius: 9px; background: none; color: var(--text); font-size: .86em; text-align: center; cursor: pointer;
+}
+.midi-knob:hover, .midi-fader:hover { background: var(--raised-2); }
+.midi-value { min-height: 1.4em; color: var(--muted); font-size: 1em; font-variant-numeric: tabular-nums; }
+.midi-knob .midi-move {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--surface) 68%, transparent 71%), conic-gradient(from 225deg, var(--c) calc(var(--v) * 270deg), var(--raised-2) 0 270deg, transparent 0);
+}
+.midi-fader .midi-move { position: relative; width: 8px; height: 58px; margin-block: 3px; border-radius: 4px; background: linear-gradient(0deg, var(--c) calc(var(--v) * 100%), var(--raised-2) 0); }
+.midi-fader .midi-move::after { content: ""; position: absolute; left: -7px; bottom: calc(var(--v) * 100% - 4px); width: 22px; height: 8px; border-radius: 3px; background: var(--text); box-shadow: 0 1px 4px rgb(0 0 0 / .4); }
+/* Where the real fader stands while it has not reached the value of the song. */
+.midi-fader[data-waiting] .midi-move::before { content: ""; position: absolute; left: -9px; bottom: calc(var(--hand) * 100% - 1px); width: 26px; border-top: 2px dashed var(--select); }
+.midi-knob[data-waiting] .midi-move { outline: 2px dashed var(--select); outline-offset: 2px; }
+.midi-knob[data-glow], .midi-fader[data-glow] { background: color-mix(in srgb, var(--c) 24%, transparent); }
+.midi-knob[data-learning], .midi-fader[data-learning] { border-color: var(--select); background: color-mix(in srgb, var(--select) 16%, transparent); }
+.midi-knob[data-free] .midi-name, .midi-fader[data-free] .midi-name { color: var(--muted); }
+.midi-knob[data-free] .midi-move, .midi-fader[data-free] .midi-move { opacity: .45; }
+.midi-bank { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.midi-bank .icon-btn { min-height: 26px; width: 28px; }
+.midi-bank-text { color: var(--muted); font-variant-numeric: tabular-nums; }
+.midi-side { flex: 1 1 230px; max-width: 420px; display: grid; justify-items: start; gap: 9px; }
+.midi-side .control { width: 100%; }
+.midi-side .hint { font-size: 1em; }
+.midi-custom { display: grid; gap: 2px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.midi-custom li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 2px 9px; border-radius: 8px; background: var(--raised); }
+.midi-custom .icon-btn { min-height: 28px; width: 30px; background: none; }
+[data-theme="papel"] .midi-knob .midi-move, [data-theme="papel"] .midi-fader .midi-move { filter: saturate(1.1) brightness(.78); }
+[data-theme="papel"] .midi-fader .midi-move::after { background: #1a1730; }
+@media (max-width: 720px) {
+  .midi-row { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+  .midi-pads { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .midi-pad { transition: none; } }

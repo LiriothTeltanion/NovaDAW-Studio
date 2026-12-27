@@ -1,0 +1,57 @@
+/* Chord lane and automation curves of the arrangement. */
+
+.chord-row { position: sticky; top: 63px; z-index: 5; }
+.track-head.lane-head { height: 34px; cursor: default; }
+.lane-head .track-name { cursor: default; font-weight: 550; }
+.lane-head .track-buttons .icon { width: 15px; height: 15px; }
+
+.chord-lane { position: relative; flex: none; height: 34px; border-bottom: 1px solid var(--edge); touch-action: none; background:
+  repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px var(--bar)), var(--grid-alt); }
+.tool-paint .chord-lane { cursor: cell; }
+.chord { position: absolute; top: 3px; bottom: 3px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 20%, var(--grid)); color: var(--text); cursor: grab; touch-action: none; }
+.chord > span { position: sticky; left: 214px; display: inline-block; padding: 0 8px; line-height: 26px; font-weight: 650; white-space: nowrap; pointer-events: none; }
+.chord:hover { background: color-mix(in srgb, var(--accent) 30%, var(--grid)); }
+.chord.outside { border-style: dashed; }
+.chord.selected { border-color: var(--select); box-shadow: 0 0 0 1px var(--select); z-index: 2; }
+.chord:focus-visible { outline-offset: 1px; z-index: 3; }
+.chord-empty { position: sticky; left: 208px; display: inline-block; padding: 0 12px; line-height: 33px; color: var(--muted); }
+
+.lane-form { display: grid; gap: 10px; }
+.chord-menu { width: 330px; }
+.chord-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chord-chips .chip { min-height: 30px; padding: 0 9px; }
+.chord-chips .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.chord-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chord-fields > :last-child { grid-column: 1 / -1; }
+
+.chord-dialog { width: min(660px, calc(100vw - 32px)); }
+.chord-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; }
+.chord-option { display: grid; gap: 7px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raised); color: var(--text); text-align: start; cursor: pointer; }
+.chord-option:hover { background: var(--raised-2); }
+.chord-option[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.chord-row-names { display: flex; flex-wrap: wrap; gap: 5px; }
+.chord-chip { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 18%, var(--grid)); font-weight: 600; }
+.chord-dialog .row-wrap { align-items: end; margin-top: 14px; }
+.chord-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+.track-head.curve-head { height: 58px; padding-left: 18px; }
+.curve-title { display: grid; min-width: 0; }
+.curve-name { cursor: pointer; font-weight: 500; }
+.curve-now { color: var(--muted); font-size: .9em; font-variant-numeric: tabular-nums; }
+.curve-lane { position: relative; flex: none; height: 58px; overflow: hidden; border-bottom: 1px solid var(--line); touch-action: none; cursor: crosshair; background:
+  repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px var(--bar)),
+  repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--beat)), var(--grid-alt); }
+.curve-lane > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.curve-area { fill: var(--c); opacity: .16; }
+.curve-line { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; }
+[data-theme="papel"] .curve-line { stroke: color-mix(in oklab, var(--c), black 38%); }
+.curve-dots { position: absolute; inset: 0; pointer-events: none; }
+.curve-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; display: grid; place-items: center; border-radius: 50%; pointer-events: auto; cursor: grab; touch-action: none; }
+.curve-dot::after { content: ""; width: 9px; height: 9px; border: 2px solid var(--c); border-radius: 50%; background: var(--surface); }
+[data-theme="papel"] .curve-dot::after { border-color: color-mix(in oklab, var(--c), black 38%); }
+.curve-dot:hover::after { background: var(--c); }
+.curve-dot:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
+.curve-tip { position: absolute; top: 3px; z-index: 3; padding: 1px 7px; margin-left: 12px; border-radius: 6px; background: var(--surface); border: 1px solid var(--edge); color: var(--text); font-size: .9em; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.curve-tip.below { top: auto; bottom: 3px; }
+.curve-over { position: absolute; top: 0; bottom: 0; overflow: hidden; background: repeating-linear-gradient(135deg, var(--raised-2) 0 5px, transparent 5px 11px); }
+.curve-over span { position: absolute; left: 4px; bottom: 2px; padding: 0 5px; border-radius: 5px; background: var(--surface); color: var(--muted); font-size: .84em; pointer-events: none; }

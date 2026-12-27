@@ -1,0 +1,12 @@
+{
+  "music": {
+    "launcher": "./engines/Generate-NovaMusic.ps1",
+    "output": "./data/generated",
+    "shell": "pwsh"
+  },
+  "stems": {
+    "demucs": "./engines/demucs",
+    "device": "cpu",
+    "gpuLock": ""
+  }
+}

@@ -1,0 +1,765 @@
+// App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
+import { SINGLE_FILE } from './assets.js';
+import { LOCAL_SERVER } from './runtime.js';
+import { cloneProject, editNotes, editSteps, MAX_BARS, normalizeProject, notesOf, patternOf, patternSteps, referencedTakes, songSteps, STEPS_PER_BAR, TICKS, trackOf } from './project.js';
+import { createFromTemplate } from './templates.js';
+import { actionFor, comboOf, NOTE_KEYS } from './actions.js';
+import * as arrange from './arrange.js';
+import { createMonitor } from './audio/monitor.js';
+import { buildGraph } from './audio/engine.js';
+import { followWarps } from './audio/stretcher.js';
+import { startVoice, playDrum } from './audio/instruments.js';
+import { renderProject, renderStems, spansAt, Transport } from './audio/sequencer.js';
+import { InputRecorder } from './audio/recorder.js';
+import { createControl } from './control.js';
+import { createMoves } from './moves.js';
+import { lastPhrase, RECALL_SECONDS } from './recall.js';
+import { audioBufferToWav } from './audio/wav.js';
+import { getSong, getTake, listSongs, saveSong, saveVersion, takeToBuffer } from './store.js';
+import { closeMenu, setEditHooks } from './ui/controls.js';
+import { topbar } from './ui/topbar.js';
+import { timeline } from './ui/timeline.js';
+import { inspector } from './ui/inspector.js';
+import { dock, DOCK_TABS } from './ui/dock.js';
+import { exportDialog, paletteDialog, saveSongFile, settingsDialog, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
+import { startDialog } from './ui/start.js';
+import { feedbackDialog, guideDialog } from './ui/help.js';
+import { pickMidi } from './ui/midi-import.js';
+import { newsDialog, VERSION } from './ui/news.js';
+import { applyScene, applyTheme } from './ui/theme.js';
+import { sceneOf } from './styles.js';
+import { clamp, slug, stepSeconds } from './util.js';
+
+const KEY = 'nova-daw.project.v3';
+const OLD_KEYS = ['nova-daw.project.v2', 'nova-daw.project.v1'];
+const UI_KEY = 'nova-daw.ui.v3';
+const SESSION_KEY = 'nova-daw.session';
+const VERSION_EVERY = 4 * 60000;
+const $ = (id) => document.getElementById(id);
+
+// ---------- state ----------
+
+function readLocal(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? normalizeProject(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadUi() {
+  const defaults = {
+    theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
+    rollSnap: 1, rollZoom: 22, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
+    exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
+    chordLane: true, curveLanes: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+  };
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') };
+  } catch {
+    return defaults;
+  }
+}
+
+let project;
+const ui = loadUi();
+const sel = { track: null, clips: new Set(), section: null };
+const undoStack = [];
+const redoStack = [];
+const buffers = new Map();
+let clipboard = [];
+let audio = null;
+let recorder = null;
+let recordingNotes = false;
+let playhead = 0; // where playback starts, in steps
+
+// ---------- saving ----------
+
+const save = { state: 'saved', at: null, owner: true };
+let localTimer = null;
+let songTimer = null;
+let lastVersion = 0;
+let changedSinceVersion = false;
+
+function setSaveState(state) {
+  save.state = state;
+  if (state === 'saved') save.at = new Date();
+  panels.top.renderSave();
+}
+
+function writeLocal() {
+  clearTimeout(localTimer);
+  localTimer = null;
+  if (!save.owner) return;
+  localStorage.setItem(KEY, JSON.stringify(project));
+  localStorage.setItem(`${SESSION_KEY}.at`, String(Date.now()));
+}
+
+function saveUi() {
+  try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* preferences are optional */ }
+}
+
+/** Every change: this browser at once, the song library a moment later, a version every few minutes. */
+function autosave() {
+  if (!save.owner) return;
+  changedSinceVersion = true;
+  setSaveState('saving');
+  clearTimeout(localTimer);
+  localTimer = setTimeout(() => {
+    try { writeLocal(); } catch { setSaveState('error'); }
+  }, 250);
+  clearTimeout(songTimer);
+  songTimer = setTimeout(async () => {
+    try {
+      await saveSong(project);
+      if (Date.now() - lastVersion > VERSION_EVERY) await version('Automática');
+      setSaveState('saved');
+    } catch (err) {
+      setSaveState('error');
+      status(`No se pudo guardar en este navegador (${err.message}). Guarda la canción en un archivo con Ctrl + S.`, 'bad');
+    }
+  }, 1200);
+}
+
+async function version(reason, options) {
+  if (!changedSinceVersion && options?.auto !== false) return;
+  lastVersion = Date.now();
+  changedSinceVersion = false;
+  await saveVersion(project, reason, options);
+  backupToDisk();
+}
+
+/** Extra copy as a file when the app runs from its local server; silent if it does not. */
+function backupToDisk() {
+  if (SINGLE_FILE || !LOCAL_SERVER) return;
+  fetch(`/__backup?name=${encodeURIComponent(slug(project.name))}&id=${project.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(project) }).catch(() => {});
+}
+
+function status(message, kind = 'info') {
+  const node = $('status');
+  node.textContent = message;
+  node.dataset.kind = kind;
+  if (kind !== 'info') {
+    node.classList.remove('flash');
+    requestAnimationFrame(() => node.classList.add('flash'));
+  }
+}
+
+// ---------- edits ----------
+
+function pushUndo(label) {
+  undoStack.push({ label, json: JSON.stringify(project) });
+  if (undoStack.length > 150) undoStack.shift();
+  redoStack.length = 0;
+}
+/** Join the steps from `first` on into one with a new name, unless `same` finds other edits among them. */
+function mergeUndo(first, label, same) {
+  const i = undoStack.indexOf(first);
+  if (i < 0 || !undoStack.slice(i).every((s) => same(s.json, first.json))) return;
+  first.label = label;
+  undoStack.length = i + 1;
+}
+setEditHooks((label) => pushUndo(label), () => refresh());
+
+/** Audio that follows the tempo or changes pitch is prepared apart; redraw when it is ready. */
+const prepareAudio = () => followWarps(() => project, buffers, (err) => {
+  if (err) status(`No se pudo ajustar el tempo o el tono de un audio: ${err.message}.`, 'bad');
+  refresh();
+});
+
+let lastReference;
+function syncReference(at, step) {
+  const ref = project.reference;
+  audio.monitor.sync(ref, buffers.get(ref?.take), at, step * stepSeconds(project.bpm));
+}
+function checkReference() {
+  if (lastReference === project.reference) return;
+  lastReference = project.reference;
+  if (!audio) return;
+  audio.monitor.stop();
+  audio.monitor.match();
+  if (app.playing && !audio.transport.recording) syncReference(audio.ctx.currentTime, position() ?? playhead);
+}
+
+function changed(render = true) {
+  checkReference();
+  audio?.graph.apply(project);
+  prepareAudio();
+  autosave();
+  if (render) refresh();
+}
+
+/** Change the project as one undoable step. */
+function commit(label, mutate, { render = true } = {}) {
+  pushUndo(label);
+  const result = mutate(project);
+  moves.sync();
+  changed(render);
+  return result;
+}
+
+/** Continuous edits (sliders, knobs): the control already took the undo snapshot. */
+function live(mutate) {
+  mutate(project);
+  moves.note();
+  changed(false);
+}
+
+function fixSelection() {
+  if (!trackOf(project, sel.track)) sel.track = (project.tracks.find((t) => t.type === 'synth') ?? project.tracks[0]).id;
+  for (const id of sel.clips) if (!project.clips.some((c) => c.id === id)) sel.clips.delete(id);
+  if (!project.sections.some((s) => s.id === sel.section)) sel.section = null;
+}
+
+function travel(from, to, verb) {
+  const step = from.pop();
+  if (!step) return status(verb === 'Deshecho' ? 'No hay nada que deshacer.' : 'No hay nada que rehacer.');
+  to.push({ label: step.label, json: JSON.stringify(project) });
+  project = normalizeProject(JSON.parse(step.json));
+  moves.cancel();
+  loadBuffers();
+  changed();
+  status(`${verb}: ${step.label.toLowerCase()}.`);
+}
+const undo = () => travel(undoStack, redoStack, 'Deshecho');
+const redo = () => travel(redoStack, undoStack, 'Rehecho');
+
+/** Swap in another song. The current one stays in the library; undo also returns to it. */
+async function openProject(next, message, { label = 'Abrir otra canción' } = {}) {
+  if (audio?.transport.playing) stop();
+  try {
+    await saveSong(project);
+    await version(`Antes de: ${label.toLowerCase()}`);
+  } catch { /* the undo step below still keeps it */ }
+  pushUndo(label);
+  project = next;
+  moves.cancel();
+  playhead = 0;
+  sel.clips.clear();
+  changedSinceVersion = true;
+  await loadBuffers();
+  changed();
+  if (message) status(message, 'good');
+}
+
+async function loadBuffers() {
+  const missing = [...referencedTakes(project)].filter((id) => !buffers.has(id));
+  if (project.reference && !buffers.has(project.reference.take)) missing.push(project.reference.take);
+  let lost = 0;
+  for (const id of missing) {
+    const take = await getTake(id).catch(() => null);
+    if (take) buffers.set(id, takeToBuffer(take));
+    else if (id === project.reference?.take) status('Vuelve a cargar la referencia en Mezclador.', 'warn');
+    else lost++;
+  }
+  checkReference();
+  if (lost) status(`Faltan ${lost} tomas de audio en este navegador: abre el archivo .novadaw de la canción para recuperarlas.`, 'warn');
+  prepareAudio();
+  if (missing.length) refresh();
+}
+
+// ---------- audio ----------
+
+function ensureAudio() {
+  if (!audio) {
+    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    const monitor = createMonitor(ctx);
+    const graph = buildGraph(ctx, project, { meters: true, output: monitor.input });
+    audio = { ctx, graph, monitor, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
+  }
+  if (audio.ctx.state === 'suspended') audio.ctx.resume();
+  return audio;
+}
+
+function getRecorder() {
+  recorder ??= new InputRecorder(ensureAudio().ctx);
+  return recorder;
+}
+
+function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
+  const { ctx, graph } = ensureAudio();
+  const t = trackOf(project, trackId);
+  const at = ctx.currentTime + 0.01;
+  if (t.type === 'synth') startVoice(ctx, t.synth, pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
+  if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, graph.input(trackId), t.drumParams, buffers);
+}
+
+let previewing = null;
+/** Play a short piece of a song that is not open yet (start screen). `null` stops it. Resolves true if it sounded. */
+async function preview(next, onEnd) {
+  previewing?.stop();
+  previewing = null;
+  if (!next) return false;
+  if (audio?.transport.playing) stop();
+  const job = { stop() { this.off = true; onEnd?.(); } };
+  previewing = job;
+  const best = ['Coro', 'Drop', 'Luz'].map((l) => next.sections.find((s) => s.label === l)).find(Boolean) ?? next.sections[0];
+  const buffer = await renderProject(next, { range: { start: best.start, end: best.start + Math.min(best.length, 32) }, tail: 0 });
+  if (job.off) return false;
+  const { ctx } = ensureAudio();
+  const node = new AudioBufferSourceNode(ctx, { buffer, loop: true }); // two bars, twice
+  const gain = new GainNode(ctx, { gain: 0.7 });
+  node.connect(gain).connect(ctx.destination);
+  job.stop = () => { job.off = true; gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03); node.stop(ctx.currentTime + 0.15); };
+  node.onended = () => { if (previewing === job) previewing = null; onEnd?.(); };
+  node.start();
+  node.stop(ctx.currentTime + buffer.duration * 2);
+  return true;
+}
+
+function play(options = {}) {
+  const { transport } = ensureAudio();
+  const song = project.playMode === 'song';
+  const end = songSteps(project);
+  if (song && !end) return status('El arreglo está vacío: coloca un patrón con el pincel o elige una plantilla en «Empezar».', 'warn');
+  if (playhead >= end) playhead = 0;
+  const t0 = transport.start({ from: song ? playhead : 0, ...options });
+  syncReference(t0, options.from ?? (song ? playhead : 0));
+  listenedFrom = song ? playhead : null;
+  panels.top.render();
+  animate();
+  return t0;
+}
+
+function stop() {
+  moves.finish();
+  audio?.transport.stop();
+  audio?.monitor.stop();
+  refresh();
+  panels.dock.record.onStop();
+  panels.top.render();
+}
+const togglePlay = () => (audio?.transport.playing ? stop() : play());
+
+let listenedFrom = null;
+function onEnd() {
+  const whole = listenedFrom === 0;
+  stop();
+  if (whole && !project.done.listen) {
+    live((p) => { p.done.listen = true; });
+    refresh();
+    status('Escuchaste la canción entera de principio a fin. Apunta lo que cambiarías con notas en la regla del arreglo.', 'good');
+  }
+}
+
+let lastBar = -1;
+let previousStep = -1;
+function onStep(pos) {
+  if (pos && pos.step < previousStep && !audio.transport.recording) syncReference(pos.time, pos.step);
+  previousStep = pos?.step ?? -1;
+  const bar = pos ? Math.floor(pos.step / STEPS_PER_BAR) : -1;
+  if (bar !== lastBar) panels.dock.onBar?.(pos);
+  lastBar = bar;
+}
+
+/** Playhead in the units of what is playing; null when stopped. */
+const position = () => (audio?.transport.playing ? audio.transport.now() : null);
+
+const meterData = new Float32Array(512);
+const levels = new Map();
+function peakOf(analyser) {
+  analyser.getFloatTimeDomainData(meterData);
+  let peak = 0;
+  for (const v of meterData) if (Math.abs(v) > peak) peak = Math.abs(v);
+  return peak;
+}
+/** Draw loop for playheads and meters: only runs while something sounds. */
+let frame = null;
+let quiet = 0;
+function animate() {
+  quiet = 0;
+  frame ??= requestAnimationFrame(draw);
+}
+function draw() {
+  frame = null;
+  const pos = position();
+  moves.tick(pos);
+  panels.timeline.setPlayhead(pos !== null && audio.transport.mode === 'song' ? pos : null);
+  panels.dock.setPlayhead?.(pos, audio?.transport.mode);
+  panels.top.tick(pos);
+  let loudest = 0;
+  if (audio) {
+    for (const node of document.querySelectorAll('[data-meter]')) {
+      const id = node.dataset.meter;
+      const analyser = id === 'master' ? audio.graph.analyser : audio.graph.meter(id);
+      if (!analyser) continue;
+      const level = Math.max(peakOf(analyser), (levels.get(node) ?? 0) * 0.9);
+      levels.set(node, level);
+      loudest = Math.max(loudest, level);
+      const db = 20 * Math.log10(Math.max(level, 1e-4));
+      node.style.setProperty('--level', clamp((db + 54) / 54, 0, 1, 0).toFixed(3));
+      if (level >= 0.999 && id !== 'master') node.classList.add('hot');
+    }
+  }
+  quiet = loudest < 0.002 && pos === null ? quiet + 1 : 0;
+  if (quiet < 30) frame = requestAnimationFrame(draw);
+}
+
+// ---------- notes from the keyboard and MIDI ----------
+
+const held = new Map();
+const heldRec = new Map();
+/** Everything played in the last minute, recorded or not. */
+let recent = [];
+
+/** Track that receives played notes: the selected one if it is an instrument. */
+const noteTrack = () => [trackOf(project, sel.track), project.tracks.find((t) => t.type === 'synth')].find((t) => t && t.type !== 'audio');
+
+/** `track` plays another track than the selected one (pads); `key` tells apart two controls that send the same pitch. */
+function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
+  const t = trackOf(project, track) ?? noteTrack();
+  if (!t) return;
+  const { ctx, graph, transport } = ensureAudio();
+  animate();
+  if (t.type === 'drum') playDrum(ctx, t.kind, ctx.currentTime + 0.005, velocity, graph.input(t.id), t.drumParams, buffers);
+  else {
+    held.get(key)?.release(ctx.currentTime);
+    pedal.delete(key);
+    held.set(key, startVoice(ctx, t.synth, pitch, ctx.currentTime + 0.005, velocity, graph.input(t.id), undefined, buffers));
+  }
+  panels.dock.onNote?.(pitch, true);
+  const at = transport.playing ? Math.max(0, transport.now()) : 0;
+  const span = transport.playing ? spansAt(project, transport.mode, Math.floor(at)).find((s) => s.track?.id === t.id) : null;
+  const patternId = span ? Object.keys(project.patterns).find((id) => project.patterns[id] === span.pattern) : null;
+  const now = ctx.currentTime;
+  recent = recent.filter((e) => now - e.on < RECALL_SECONDS);
+  recent.push({ key, track: t.id, pitch, velocity, on: now, off: null, pattern: patternId, local: span ? span.local + (at % 1) : 0 });
+  if (!recordingNotes || !transport.playing) return;
+  if (!span) return status(`Aquí no hay ningún patrón de ${t.name} en el arreglo. Coloca uno o graba en modo «Patrón».`, 'warn');
+  const grid = ui.rollSnap || 1 / TICKS;
+  const total = patternSteps(span.pattern);
+  heldRec.set(key, { pitch, track: t.id, pattern: patternId, step: (Math.round((span.local + (at % 1)) / grid) * grid) % total, at: ctx.currentTime, velocity, total, grid });
+}
+
+/** Keys already lifted that keep ringing because the sustain pedal is down. */
+const pedal = new Set();
+let pedalDown = false;
+function sustain(on) {
+  pedalDown = on;
+  if (on) return;
+  for (const key of pedal) { held.get(key)?.release(audio.ctx.currentTime); held.delete(key); }
+  pedal.clear();
+}
+/** Pitch wheel and vibrato on whatever is being held. */
+function bendHeld(cents) {
+  if (audio) for (const voice of held.values()) voice.bend?.(cents, audio.ctx.currentTime);
+}
+
+function noteOff(pitch, { key = pitch } = {}) {
+  if (!audio) return;
+  const now = audio.ctx.currentTime;
+  if (pedalDown && held.has(key)) pedal.add(key);
+  else {
+    held.get(key)?.release(now);
+    held.delete(key);
+  }
+  const heard = recent.findLast((e) => e.key === key && e.off === null);
+  if (heard) heard.off = now;
+  panels.dock.onNote?.(pitch, false);
+  const r = heldRec.get(key);
+  heldRec.delete(key);
+  const pattern = r && project.patterns[r.pattern];
+  const t = r && trackOf(project, r.track);
+  if (!pattern || !t) return;
+  const length = Math.max(r.grid, Math.min(r.total - r.step, Math.round((now - r.at) / stepSeconds(project.bpm) / r.grid) * r.grid));
+  commit('Grabar notas', () => {
+    if (t.type === 'drum') (pattern.drums[t.id] ??= new Array(128).fill(0))[Math.floor(r.step)] = clamp(r.velocity, 0.05, 1);
+    else if (!notesOf(pattern, t.id).some((n) => n.step === r.step && n.pitch === pitch)) editNotes(pattern, t.id).push({ step: r.step, pitch, length, velocity: clamp(r.velocity, 0.05, 1) });
+  });
+}
+
+/** Write the last played phrase: into its pattern if music was playing, into a new one if not. */
+function recall() {
+  const drum = (id) => trackOf(project, id)?.type === 'drum';
+  const known = recent.filter((e) => trackOf(project, e.track) && (e.pattern === null || project.patterns[e.pattern]));
+  const r = lastPhrase(known, { bpm: project.bpm, grid: drum(known.at(-1)?.track) ? 1 : ui.rollSnap || 1, now: audio?.ctx.currentTime, total: (id) => patternSteps(project.patterns[id]) });
+  if (!r) return status('No has tocado nada en el último minuto. Toca con A W S E D F… o con tu teclado MIDI y vuelve a probar.');
+  const target = commit('Recuperar lo tocado', (p) => {
+    const id = r.pattern ?? arrange.addPattern(p, { label: 'Idea', bars: Math.min(r.bars, MAX_BARS) });
+    if (!id) return null;
+    const pattern = p.patterns[id];
+    if (drum(r.track)) for (const n of r.notes) editSteps(pattern, r.track)[Math.floor(n.step)] = n.velocity;
+    else {
+      const notes = editNotes(pattern, r.track);
+      for (const n of r.notes) if (!notes.some((x) => x.step === n.step && x.pitch === n.pitch)) notes.push(n);
+    }
+    p.currentPattern = id;
+    if (r.pattern === null) p.playMode = 'pattern';
+    return id;
+  });
+  if (!target) return status('Ya usas los 26 patrones. Quita uno y vuelve a probar.', 'warn');
+  sel.track = r.track;
+  recent = [];
+  setUi({ dockTab: drum(r.track) ? 'channels' : 'roll', dockOpen: true });
+  status(`Recuperadas ${r.notes.length} notas en el patrón ${target}. Pulsa Espacio para oírlas.`, 'good');
+}
+
+async function enableMidi() {
+  if (!control.supported) throw new Error('este navegador no tiene Web MIDI');
+  const inputs = await control.enable();
+  ui.midi.on = true;
+  saveUi();
+  return inputs;
+}
+
+/** One undo step for a whole movement of a fader or knob of the keyboard. */
+let gestureTimer = null;
+function gesture(label) {
+  if (!gestureTimer) pushUndo(label);
+  clearTimeout(gestureTimer);
+  gestureTimer = setTimeout(() => { gestureTimer = null; refresh(); }, 700);
+}
+
+// ---------- commands ----------
+
+const selectedClips = () => project.clips.filter((c) => sel.clips.has(c.id));
+
+const run = {
+  play: togglePlay,
+  toStart() {
+    const was = audio?.transport.playing;
+    if (was) stop();
+    setPlayheadStart(0);
+    if (was) play();
+  },
+  record: () => panels.dock.record.toggle(),
+  recall,
+  moves: () => moves.toggle(),
+  chordLane: () => setUi({ chordLane: !ui.chordLane }),
+  loop: () => commit('Bucle', (p) => { p.loop.on = !p.loop.on; }),
+  metronome: () => commit('Metrónomo', (p) => { p.master.metronome = !p.master.metronome; }),
+  mode: () => setMode(project.playMode === 'song' ? 'pattern' : 'song'),
+  undo, redo,
+  copy() {
+    clipboard = structuredClone(selectedClips());
+    status(clipboard.length ? `${clipboard.length} clips copiados. Pega con Ctrl + V en el cursor.` : 'Selecciona clips del arreglo para copiarlos.');
+  },
+  cut() { run.copy(); if (clipboard.length) run.remove(); },
+  paste() {
+    if (!clipboard.length) return status('No hay clips copiados.');
+    commit('Pegar clips', (p) => { sel.clips = arrange.pasteClips(p, clipboard, playhead); });
+  },
+  duplicate() {
+    if (sel.section) return commit('Duplicar sección', (p) => { sel.section = arrange.duplicateSection(p, sel.section).id; });
+    if (!sel.clips.size) return status('Selecciona clips o una sección para duplicar.');
+    commit('Duplicar clips', (p) => { sel.clips = arrange.duplicateClips(p, sel.clips); });
+  },
+  selectAll() { sel.clips = new Set(project.clips.map((c) => c.id)); refresh(); },
+  remove() {
+    if (sel.clips.size) commit('Borrar clips', (p) => { p.clips = p.clips.filter((c) => !sel.clips.has(c.id)); });
+    else if (sel.section) commit('Borrar sección', (p) => arrange.removeSection(p, sel.section));
+  },
+  toolSelect: () => setUi({ tool: 'select' }), toolPaint: () => setUi({ tool: 'paint' }), toolCut: () => setUi({ tool: 'cut' }),
+  zoomIn: () => panels.timeline.zoom(1.3), zoomOut: () => panels.timeline.zoom(1 / 1.3), zoomFit: () => panels.timeline.fit(),
+  muteTrack: () => commit('Silenciar pista', (p) => { const m = trackOf(p, sel.track).mixer; m.mute = !m.mute; }),
+  soloTrack: () => commit('Solo de pista', (p) => { const m = trackOf(p, sel.track).mixer; m.solo = !m.solo; }),
+  addTrack: () => panels.timeline.addTrackMenu(),
+  inspector: () => setUi({ inspector: !ui.inspector }),
+  octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
+  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
+  palette: () => paletteDialog(app), settings: () => settingsDialog(app), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
+  importMidi: () => pickMidi(app),
+};
+DOCK_TABS.forEach((t, i) => { run[`dock${i + 1}`] = () => setUi({ dockTab: t.id, dockOpen: !(ui.dockOpen && ui.dockTab === t.id && document.activeElement === document.body) }); });
+
+function shiftOctave(d) {
+  ui.kbdOctave = clamp(ui.kbdOctave + d, -3, 3, 0);
+  saveUi();
+  status(`Teclado de notas: octava ${ui.kbdOctave > 0 ? '+' : ''}${ui.kbdOctave}.`);
+}
+
+function setMode(mode) {
+  const was = audio?.transport.playing;
+  if (was) stop();
+  live((p) => { p.playMode = mode; });
+  refresh();
+  if (was) play();
+}
+
+function setPlayheadStart(step) {
+  playhead = clamp(Math.round(step), 0, 400 * STEPS_PER_BAR, 0);
+  panels.timeline.setPlayhead(null);
+  panels.top.tick(null);
+}
+
+function setUi(patch) {
+  Object.assign(ui, patch);
+  saveUi();
+  applyTheme(ui);
+  refresh();
+}
+
+// ---------- panels ----------
+
+const app = {
+  get project() { return project; },
+  get audio() { return audio; },
+  get midi() { return control; },
+  get control() { return control; },
+  get moves() { return moves; },
+  get lastUndo() { return undoStack.at(-1) ?? null; },
+  mergeUndo,
+  get playhead() { return playhead; },
+  get playing() { return audio?.transport.playing ?? false; },
+  get recordingNotes() { return recordingNotes; },
+  get undoLabel() { return undoStack.at(-1)?.label ?? null; },
+  get redoLabel() { return redoStack.at(-1)?.label ?? null; },
+  ui, sel, save, buffers, run,
+  heard: null, // while a tool shows a draft: () => the song as it would be, for the transport only
+  commit, live, status, refresh, setUi, saveUi, setMode, setPlayheadStart, position,
+  ensureAudio, getRecorder, audition, preview, noteOn, noteOff, bendHeld, sustain, gesture, play, stop, enableMidi, loadBuffers, openProject, version, animate,
+  setRecordingNotes(on) {
+    recordingNotes = on;
+    refresh();
+    status(on ? 'Lo que toques mientras suena se escribe en el patrón. Teclas A W S E D F… o tu teclado MIDI.' : 'Ya no se graban las notas que toques.');
+  },
+  selectTrack(id) { sel.track = id; refresh(); },
+  pattern: () => patternOf(project),
+  cloneProject: () => cloneProject(project),
+};
+
+const moves = createMoves(app);
+const control = createControl(app);
+const panels = { top: topbar(app, $('topbar')), timeline: timeline(app, $('timeline')), inspector: inspector(app, $('inspector')), dock: dock(app, $('dock')) };
+app.panels = panels;
+
+let pending = null;
+/** Redraw everything once per frame, however many changes happened. */
+function refresh() {
+  pending ??= requestAnimationFrame(() => {
+    pending = null;
+    fixSelection();
+    document.body.dataset.inspector = ui.inspector ? 'on' : 'off';
+    applyScene(ui, sceneOf(project));
+    panels.top.render();
+    panels.timeline.render();
+    panels.inspector.render();
+    panels.dock.render();
+  });
+}
+
+// ---------- keyboard ----------
+
+const isTyping = (node) => /^(INPUT|SELECT|TEXTAREA)$/.test(node.tagName) && !['range', 'checkbox'].includes(node.type);
+
+document.addEventListener('keydown', (e) => {
+  const combo = comboOf(e);
+  if (!combo) return;
+  const typing = isTyping(e.target);
+  const id = actionFor(ui, combo);
+  // While writing, only the song-level Ctrl shortcuts work; the text field keeps its own undo and copy.
+  if (typing && !['save', 'export', 'palette', 'start'].includes(id)) return;
+  if (combo === 'Escape') {
+    closeMenu();
+    if (app.playing) stop();
+    else if (sel.clips.size || sel.section) { sel.clips.clear(); sel.section = null; refresh(); }
+    return;
+  }
+  if (id) {
+    // Space and Tab keep their usual job on focused controls.
+    if (combo === 'Space' && e.target.closest('button, [role=button], input')) return;
+    if (combo === 'Tab' && e.target !== document.body) return;
+    e.preventDefault();
+    if (!e.repeat || ['undo', 'redo', 'zoomIn', 'zoomOut'].includes(id)) run[id]();
+    return;
+  }
+  const note = e.repeat ? -1 : NOTE_KEYS.indexOf(combo);
+  if (note >= 0) noteOn(keyboardBase() + note);
+});
+document.addEventListener('keyup', (e) => {
+  const note = NOTE_KEYS.indexOf(e.code.replace('Key', ''));
+  if (note < 0) return;
+  // The octave may have changed while the key was down: release whichever is sounding.
+  for (let o = -3; o <= 3; o++) if (held.has(keyboardBase() + note + 12 * o)) noteOff(keyboardBase() + note + 12 * o);
+});
+addEventListener('blur', () => { sustain(false); for (const key of [...held.keys()]) noteOff(key, { key }); });
+const keyboardBase = () => (noteTrack()?.kind === 'bass' ? 36 : 60) + 12 * ui.kbdOctave;
+
+// A file dropped outside a track must not make the browser leave the page.
+for (const type of ['dragover', 'drop']) addEventListener(type, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+
+// ---------- start ----------
+
+async function boot() {
+  applyTheme(ui);
+  const crashed = localStorage.getItem(SESSION_KEY) === 'open';
+  const stored = localStorage.getItem(KEY);
+  project = readLocal(KEY);
+  let message = null;
+  let firstRun = false;
+  if (!project && stored) {
+    // The quick copy is damaged (a power cut can do that): the library has its own.
+    const [last] = await listSongs().catch(() => []);
+    const song = last && await getSong(last.id);
+    if (song) {
+      project = normalizeProject(song.project);
+      message = [`La copia rápida estaba dañada. Recuperé «${project.name}» de tu biblioteca.`, 'warn'];
+    }
+  }
+  if (!project) {
+    project = OLD_KEYS.map(readLocal).find(Boolean) ?? null;
+    if (project) message = [`«${project.name}» viene de la versión anterior y ya está en la línea de tiempo nueva. La copia antigua sigue guardada.`, 'good'];
+  }
+  if (!project) {
+    project = createFromTemplate('synthwave');
+    firstRun = true;
+  }
+  fixSelection();
+  if (project.clips.length) ui.zoom = clamp(ui.zoom, 0.5, 14, 2.4);
+
+  // One tab owns the autosave; a second one can look but must not overwrite.
+  if (navigator.locks) {
+    await new Promise((ready) => {
+      navigator.locks.request('nova-daw', { ifAvailable: true }, (lock) => {
+        save.owner = Boolean(lock);
+        ready();
+        return lock ? new Promise(() => {}) : undefined;
+      });
+    });
+  }
+  if (save.owner) localStorage.setItem(SESSION_KEY, 'open');
+  addEventListener('pagehide', () => {
+    if (!save.owner) return;
+    try { if (localTimer) writeLocal(); } catch { /* the library copy remains */ }
+    localStorage.setItem(SESSION_KEY, 'closed');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && localTimer) try { writeLocal(); } catch { /* reported by the next save */ }
+  });
+
+  refresh();
+  await loadBuffers();
+  if (message) status(...message);
+  else if ($('status').textContent === 'Preparando el estudio…') status('Estudio listo. Pulsa Espacio para reproducir o Ctrl + K para buscar una orden.');
+  if (!save.owner) panels.top.banner('Nova DAW ya está abierta en otra pestaña. Aquí puedes mirar y exportar, pero los cambios no se guardan.', []);
+  else if (crashed && stored && !firstRun) {
+    const at = Number(localStorage.getItem(`${SESSION_KEY}.at`));
+    panels.top.banner(`La última vez la app se cerró de golpe. «${project.name}» está tal como quedó${at ? ` a las ${new Date(at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}` : ''}.`, [['Ver versiones', () => run.versions()]]);
+  }
+
+  // ?open=exports/name.nova-daw.json loads a project saved by the local server (same origin, exports/ only).
+  const params = new URLSearchParams(location.search);
+  const open = params.get('open');
+  if (LOCAL_SERVER && open && /^exports\/[\w.-]+\.json$/.test(open)) {
+    try {
+      const next = normalizeProject(await (await fetch(`/${open}`)).json());
+      await openProject(next, `«${next.name}» abierta. Pulsa reproducir para escucharla.`);
+      history.replaceState(null, '', location.pathname);
+    } catch (err) {
+      status(`No se pudo abrir ${open}: ${err.message}`, 'bad');
+    }
+  } else if (firstRun) { ui.seenVersion = VERSION; saveUi(); startDialog(app, { first: true }); }
+  else if (['start', 'record'].includes(params.get('view'))) { // shortcuts of the installed app icon
+    if (params.get('view') === 'start') run.start();
+    else setUi({ dockTab: 'record', dockOpen: true });
+    history.replaceState(null, '', location.pathname);
+  } else if (ui.seenVersion !== VERSION && save.owner) newsDialog(app);
+  // A keyboard that was already allowed connects by itself.
+  if (ui.midi.on && control.supported) control.enable().then((found) => { if (found.length) status(`Teclado listo: ${found.map((i) => i.name).join(', ')}.`, 'good'); refresh(); }).catch(() => { /* the panel explains how to turn it on */ });
+  if ('serviceWorker' in navigator && !SINGLE_FILE) navigator.serviceWorker.register('./sw.js').catch(() => { /* the app works without its offline cache */ });
+}
+
+// Handle for automated checks in the browser.
+window.__novaDaw = { app, renderProject, renderStems, audioBufferToWav, buffers, get project() { return project; }, get undoDepth() { return undoStack.length; } };
+app.ready = boot();
