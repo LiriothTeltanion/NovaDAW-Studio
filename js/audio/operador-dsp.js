@@ -160,7 +160,7 @@ export class OperatorVoice {
       const op = plan.ops[i];
       const noise = op.wave === 'ruido';
       return {
-        i, op, noise, table: table(op.wave, limit.top[i]), env: new Envelope(op, op.l[3] > 0 ? op.l[3] : 0), amp: 0, next: 0,
+        i, op, noise, table: table(op.wave, limit.top[i]), env: new Envelope(op, op.l[3] > 0 ? op.l[3] : 0), amp: 0, next: 0, x: -1, gain: 0,
         from: [], by: [], loop: plan.swing[i][i] * 0.5 * limit.loop[i] * SIZE,
         left: op.out * Math.cos(((op.pan + 1) * Math.PI) / 4) * Math.SQRT2, right: op.out * Math.sin(((op.pan + 1) * Math.PI) / 4) * Math.SQRT2,
       };
@@ -287,7 +287,11 @@ export class OperatorVoice {
       let heard = false;
       for (const o of this.ops) {
         const x = o.env.step(dt);
-        o.next = levelGain(x) * o.op.gain * (dip ? 1 - dip * o.op.ams : 1);
+        if (x !== o.x) { // held levels cost nothing
+          o.x = x;
+          o.gain = levelGain(x) * o.op.gain;
+        }
+        o.next = dip ? o.gain * (1 - dip * o.op.ams) : o.gain;
         if (o.op.out > 0 && (o.next > 0 || o.amp > 0 || o.env.stage < 2.5 || o.env.l[3] > 0)) heard = true;
       }
       this.silent = !heard;
@@ -321,6 +325,15 @@ export class OperatorVoice {
       const grow = (o.next - o.amp) / n;
       let phase = voice.phase[i] + SAFE;
       let amp = o.amp;
+      if (amp === 0 && o.next === 0) { // an operator that has died away only keeps its place
+        if (!o.quiet) out.fill(0);
+        o.quiet = true;
+        phase += step * n;
+        voice.phase[i] = phase - Math.floor(phase / SIZE) * SIZE;
+        voice.last[i] = voice.prev[i] = 0;
+        continue;
+      }
+      o.quiet = false;
       let mod = from.length ? buses[from[0]] : this.nothing;
       let g = from.length ? by[0] : 0;
       if (from.length > 1) {
@@ -358,7 +371,7 @@ export class OperatorVoice {
           out[k] = (a + (x - j) * (wave[(j & MASK) + 1] - a)) * amp;
         }
       }
-      voice.phase[i] = phase % SIZE;
+      voice.phase[i] = phase - Math.floor(phase / SIZE) * SIZE;
       if (!(o.op.out > 0)) continue;
       const left = this.gain * o.left * (stereo ? voice.left : 1);
       for (let k = 0; k < n; k++) mixL[k] += out[k] * left;
@@ -394,7 +407,7 @@ export class OperatorVoice {
       mixL[k] += l * this.gain * (stereo ? voice.left : 1);
       if (stereo) mixR[k] += r * this.gain * voice.right;
     }
-    for (let i = 0; i < OPS; i++) phase[i] %= SIZE;
+    for (let i = 0; i < OPS; i++) phase[i] -= Math.floor(phase[i] / SIZE) * SIZE;
   }
 
   decimate(line, out) {

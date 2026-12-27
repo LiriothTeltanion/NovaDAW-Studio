@@ -37,9 +37,14 @@ const fan = (count) => (count < 2 ? [0] : Array.from({ length: count }, (_, i) =
 function stack(v, make) {
   const { ctx, s, mix } = v;
   const count = Math.round(s.voices);
-  const out = ctx.createGain();
-  out.gain.value = 1.15 / Math.sqrt(count);
-  out.connect(mix);
+  const level = 1.15 / Math.sqrt(count);
+  let out = mix;
+  if (v.folds) v.scale = level;
+  else {
+    out = ctx.createGain();
+    out.gain.value = level;
+    out.connect(mix);
+  }
   // Three pan groups are enough for width and cost far less than one panner per oscillator.
   const buses = [-1, 0, 1].map((side) => {
     if (!side || s.width < 0.01) return out;
@@ -70,7 +75,7 @@ function neon(v) {
   stack(v, (bus, cents) => oscillator(v, freq, cents + (rand() - 0.5) * 3, bus, s.wave));
   if (s.oscMix > 0.02) {
     const g = v.ctx.createGain();
-    g.gain.value = s.oscMix * 0.8;
+    g.gain.value = (s.oscMix * 0.8) / (v.scale ?? 1);
     g.connect(v.mix);
     oscillator(v, freq * 2 ** (s.osc2Semi / 12), s.osc2Fine, g, s.wave2);
   }

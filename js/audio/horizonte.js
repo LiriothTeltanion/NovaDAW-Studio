@@ -96,19 +96,64 @@ function movements(v) {
   });
 }
 
+/** For each layer: `lfo`, its own slow oscillator, and `gate`, the signal and resting value of its level (null when still). */
+function layerSignals(v, sides, moves, voiceLfo, sources) {
+  const { ctx, s, time } = v;
+  let n = -1;
+  return s.hz.layers.map((layer, i) => {
+    if (!sounds(layer)) return null;
+    n++;
+    const lfo = lfoOf(layer) ? voiceLfo(ctx, layer.sound, time + layer.delay * s.entry, sources) : null;
+    const factors = sides ? sides.map((side, axis) => ({ rest: 0, from: [side[CORNERS[i][axis] > 0 ? 0 : 1]] })) : [];
+    const swell = moves.filter((m) => m?.target === 'level');
+    if (swell.length) factors.push({ rest: swell.reduce((x, m) => x * (1 - Math.min(0.5, m.amount)), 1), from: swell.map((m) => wayOf(m, n)) });
+    if (lfoOf(layer) === 'amp') factors.push({ rest: 1 - layer.sound.lfoDepth * 0.5, from: [lfo] });
+    if (factors.length < 2) return { lfo, gate: factors[0] ?? null };
+    // One product for the chord instead of a row of gains in every note.
+    const last = factors.reduce((before, { rest, from }) => {
+      let node;
+      if (before) {
+        node = ctx.createGain();
+        node.gain.value = rest;
+        before.connect(node);
+        for (const x of from) x.connect(node.gain);
+      } else if (rest) {
+        node = ctx.createGain();
+        const still = ctx.createConstantSource();
+        still.offset.value = rest;
+        still.start(time);
+        v.extra(still);
+        still.connect(node);
+        for (const x of from) x.connect(node);
+      } else [node] = from;
+      return node;
+    }, null);
+    return { lfo, gate: { rest: 0, from: [last], slow: sides && factors.length === 2 && hertz(s.orbitRate, s.orbitSync, s.bpm) <= 0.5 } };
+  });
+}
+const sounds = (layer) => layer.on && layer.level > 0;
+const lfoOf = ({ sound }) => (sound.lfoDepth > 0.001 ? sound.lfoTarget : null);
+/** Crossed movements push half of the layers one way and half the other. */
+const wayOf = (move, n) => (n % 2 && move.ways[1]) || move.ways[0];
+/** Sources with a single channel: a panner in the middle makes them quieter, so it cannot be left out. */
+const single = (s) => s.engine === 'prisma' || (['neon', 'pliegue'].includes(s.engine) && s.width < 0.01);
+
 const chords = new WeakMap();
 /**
- * Notes that start together move together, so a chord needs these signals once and not once per note.
+ * Notes that start together move together, so a chord needs these signals once and not once per note:
+ * the orbit, the movements and, for each layer, its LFO and everything that acts on its level multiplied.
  * The sources end when the last of its notes has ended.
  */
-function controls(v) {
+function controls(v, voiceLfo) {
   const { ctx, s, time } = v;
-  const key = JSON.stringify([time, s.bpm, s.motion, s.orbitX, s.orbitY, s.orbitSize, s.orbitRate, s.orbitShape, s.orbitSync]);
+  const key = JSON.stringify([time, s.bpm, s.motion, s.orbitX, s.orbitY, s.orbitSize, s.orbitRate, s.orbitShape, s.orbitSync, s.entry]);
   let last = chords.get(ctx);
   if (last?.hz !== s.hz || last.key !== key) {
     const sources = [];
     const own = { ctx, s, time, extra: (n) => sources.push(n) };
-    last = { hz: s.hz, key, sources, open: 0, until: 0, orbit: s.orbitSize > 0.005 ? orbit(own) : null, moves: movements(own) };
+    const sides = s.orbitSize > 0.005 ? orbit(own) : null;
+    const moves = movements(own);
+    last = { hz: s.hz, key, sources, open: 0, until: 0, moves, layers: layerSignals(own, sides, moves, voiceLfo, sources) };
     chords.set(ctx, last);
   }
   const chord = last;
@@ -204,7 +249,7 @@ function makeRoom(ctx, key, time) {
   if (!ringing.has(ctx)) ringing.set(ctx, new WeakMap());
   const tracks = ringing.get(ctx);
   // Finished notes leave the graph: the browser would go on computing their filters.
-  const notes = (tracks.get(key) ?? []).filter((n) => n.over > ctx.currentTime || n.parts.forEach((p) => p.pan.disconnect()));
+  const notes = (tracks.get(key) ?? []).filter((n) => n.over > ctx.currentTime || n.parts.forEach((p) => p.out.disconnect()));
   tracks.set(key, notes);
   const sounding = notes.filter((n) => !n.leaving && n.over > time);
   const old = sounding.filter((n) => n.end <= time).sort((a, b) => a.end - b.end);
@@ -216,66 +261,68 @@ function makeRoom(ctx, key, time) {
   return notes;
 }
 
-/** @param {Function} startVoice complete voice of any other engine (instruments.js) */
-export function horizonte(v, startVoice) {
+/**
+ * @param {Function} startVoice complete voice of any other engine (instruments.js)
+ * @param {Function} voiceLfo slow oscillator of a sound
+ */
+export function horizonte(v, startVoice, voiceLfo) {
   const { ctx, s, midi, time, vel, mix, buffers } = v;
   if (!s.hz) return;
   const still = orbitGains(s.orbitX, s.orbitY);
   const parts = [];
   const note = { end: Infinity, over: Infinity, parts, mix };
   makeRoom(ctx, s.hz, time).push(note);
-  // Every node counts here: a chord with tails keeps over a thousand of them, more than fit in a processor's cache.
-  const swells = s.motion > 0.005 && s.hz.moves.some((m) => m.target === 'level' && m.depth * s.motion >= 0.005);
+  // Every node counts here: a chord with tails keeps hundreds of them, and they have to fit in a processor's cache.
+  const turning = s.orbitSize > 0.005;
+  const acting = (target) => s.hz.moves.some((m) => m.target === target && m.depth * s.motion >= 0.005);
+  let count = 0;
   s.hz.layers.forEach((layer, i) => {
-    if (!layer.on || layer.level <= 0) return;
-    const first = ctx.createGain();
-    first.gain.value = still[i];
-    const second = s.orbitSize > 0.005 ? ctx.createGain() : null;
-    const swell = swells ? ctx.createGain() : null;
-    const pan = ctx.createStereoPanner();
-    pan.pan.value = layer.pan;
-    const faded = second ? first.connect(second) : first;
-    (swell ? faded.connect(swell) : faded).connect(pan).connect(mix);
+    if (!sounds(layer)) return;
+    const order = count++;
+    if (!turning && still[i] < 1e-4) return; // the resting point leaves this corner silent
+    const gate = turning || acting('level') || lfoOf(layer) === 'amp' ? ctx.createGain() : null;
+    const pan = layer.pan || acting('pan') || single(layer.sound) ? ctx.createStereoPanner() : null;
+    if (pan) pan.pan.value = layer.pan;
+    const chain = [gate, pan, mix].filter(Boolean);
+    chain.reduce((from, to) => from.connect(to));
     const start = time + layer.delay * s.entry;
-    const sound = { ...layer.sound, cutoff: clamp(layer.sound.cutoff * 2 ** layer.cut, 60, 18000), release: Math.min(layer.sound.release, s.release * 1.5), level: layer.sound.level * layer.level * LOUD };
-    const voice = startVoice(ctx, sound, midi + 12 * (s.octave + layer.octave), start, vel, first, undefined, buffers, true);
+    const sound = { ...layer.sound, cutoff: clamp(layer.sound.cutoff * 2 ** layer.cut, 60, 18000), release: Math.min(layer.sound.release, s.release * 1.5), level: layer.sound.level * layer.level * LOUD * (turning ? 1 : still[i]) };
+    const voice = startVoice(ctx, sound, midi + 12 * (s.octave + layer.octave), start, vel, chain[0], undefined, buffers, true);
     // Slow movements do not need a new filter for every sample: steps of 3 ms cost far less.
-    for (const param of [voice.parts.vcf.detune, voice.parts.vcf.frequency, pan.pan]) param.automationRate = 'k-rate';
+    for (const param of [voice.parts.vcf.detune, voice.parts.vcf.frequency, pan?.pan]) if (param) param.automationRate = 'k-rate';
     // The wheel, slides and vibrato of the whole note reach every oscillator of every layer.
     for (const n of voice.parts.tuned) {
       if (n.detune && layer.tune) n.detune.value += layer.tune * 100;
       if (n.detune && !(n instanceof AudioBufferSourceNode)) n.detune.automationRate = 'k-rate';
-      v.track(n);
+      v.tune(n);
     }
-    parts.push({ i, gates: [first, second], voice, start, swell, pan, ...voice.parts });
+    parts.push({ i, n: order, layer, gate, pan, voice, start, out: pan ?? gate ?? voice.parts.out });
   });
   if (!parts.length) return;
-  const { orbit: sides, moves } = controls(v);
-  if (sides) {
-    // Slow orbits move in steps of 3 ms: under half a turn a second each one is far below the sound itself.
-    const slow = hertz(s.orbitRate, s.orbitSync, s.bpm) <= 0.5;
-    for (const { i, gates } of parts) gates.forEach((gate, n) => {
-      if (slow) gate.gain.automationRate = 'k-rate';
-      gate.gain.value = 0;
-      sides[n][CORNERS[i][n] > 0 ? 0 : 1].connect(gate.gain);
-    });
-  }
-  for (const move of moves) {
-    if (!move) continue;
-    parts.forEach((part, n) => {
-      // Crossed movements push half of the layers one way and half the other.
-      const out = (n % 2 && move.ways[1]) || move.ways[0];
-      if (move.target === 'filter') out.connect(part.vcf.detune);
-      else if (move.target === 'pan') out.connect(part.pan.pan);
-      else if (move.target === 'pitch') part.tuned.forEach((t) => t.detune && out.connect(t.detune));
-      else {
-        part.swell.gain.value *= 1 - Math.min(0.5, move.amount);
-        out.connect(part.swell.gain);
-      }
-    });
-  }
+  const { layers, moves } = controls(v, voiceLfo);
+  parts.forEach(({ i, n, layer, gate, pan, voice: { parts: { vcf, tuned, pan: swing } } }) => {
+    const signals = layers[i];
+    if (gate) {
+      gate.gain.value = signals.gate.rest;
+      if (signals.gate.slow) gate.gain.automationRate = 'k-rate';
+      for (const x of signals.gate.from) x.connect(gate.gain);
+    }
+    const reach = (target, from) => {
+      if (target === 'pitch') for (const t of tuned) t.detune && from.connect(t.detune);
+      else from.connect(vcf.detune);
+    };
+    const own = lfoOf(layer);
+    if (own === 'pan') signals.lfo.connect(swing.pan);
+    else if (own && own !== 'amp') reach(own, signals.lfo);
+    for (const move of moves) {
+      if (!move || move.target === 'level') continue;
+      if (move.target === 'pan') wayOf(move, n).connect(pan.pan);
+      else reach(move.target, wayOf(move, n));
+    }
+  });
 
-  v.extra({ stop(at) { for (const p of parts) p.voice.kill(at); } });
+  // Layers that fade out before the note stop calculating then, not with the longest one.
+  v.extra({ stop(at) { for (const p of parts) if (!(p.voice.end <= at)) p.voice.kill(at); } });
   // A layer that has not started when the key goes up stays silent.
   v.onRelease = (end) => {
     Object.assign(note, { end, over: end + s.release * 1.6 });
