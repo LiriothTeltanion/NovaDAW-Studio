@@ -15,6 +15,7 @@ export function picture(path, done) {
     pictures.set(path, p);
     const img = new Image();
     img.decoding = 'async';
+    img.fetchPriority = 'high'; // hundreds of recorded notes may be waiting for the same connections
     img.src = asset(path);
     // A busy machine may refuse to decode ahead of time a picture that did arrive: it can still be painted.
     img.decode().catch(() => new Promise((ok, no) => { if (img.complete) return img.naturalWidth ? ok() : no(); img.onload = ok; img.onerror = no; }))

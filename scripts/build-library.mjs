@@ -161,7 +161,8 @@ async function buildKit(recipe) {
   const base = join(sources, recipe.from);
   const read = (p) => readFile(join(base, p), 'utf8');
   const maps = new Map();
-  for (const x of recipe.sources) maps.set(x.id, (await readSfz(x.sfz, read, { cc: x.cc })).zones);
+  // `files` lists the recordings themselves, for libraries without an instrument file: [path, lowest strength].
+  for (const x of recipe.sources) maps.set(x.id, x.files ? x.files.map(([file, vlo]) => ({ file, vlo, lo: 0, hi: 127 })) : (await readSfz(x.sfz, read, { cc: x.cc })).zones);
   const parts = [];
   for (const [piece, o] of Object.entries(recipe.pieces)) {
     for (const [mic, feeds] of Object.entries({ ...recipe.mics, ...o.mics })) {
@@ -182,7 +183,7 @@ async function buildKit(recipe) {
       if (!hits.length) continue;
       const chosen = STUDIO ? spread(hits, Math.max(8, recipe.layers), Math.max(5, recipe.takes)) : spread(hits, o.layers ?? recipe.layers, o.takes ?? recipe.takes);
       const top = Math.max(...chosen.map((h) => h.layer)) + 1;
-      for (const h of chosen) parts.push({ piece, mic, ...h, top, max: (o.max ?? 2) * (mic === 'sala' ? 1.3 : 1) });
+      for (const h of chosen) parts.push({ piece, mic, ...h, top, front: o.front ?? false, max: (o.max ?? 2) * (mic === 'sala' ? 1.3 : 1) });
     }
   }
   let n = 0;
@@ -202,7 +203,7 @@ async function buildKit(recipe) {
       }
       sum = next;
     }
-    const ch = trim(sum, { max: h.max, floor: 62, fade: Math.min(0.5, h.max * 0.4), front: false });
+    const ch = trim(sum, { max: h.max, floor: 62, fade: Math.min(0.5, h.max * 0.4), front: h.front }); // several microphones must keep their distance in time
     if (!ch) return;
     const level = punch(ch);
     const boost = 0.7 / peakOf(ch);

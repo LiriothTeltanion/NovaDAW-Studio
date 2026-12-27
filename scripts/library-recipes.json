@@ -2974,6 +2974,340 @@
    },
    "layers": 5,
    "takes": 4
+  },
+  {
+   "id": "palmadas",
+   "name": "Palmadas y chasquidos",
+   "family": "baterias",
+   "desc": "Un grupo dando palmas, palmadas sueltas de suave a fuerte y dedos que chasquean.",
+   "credit": "Versilian Studios y Karoryfer (CC0)",
+   "from": ".",
+   "sources": [
+    {
+     "id": "grupo",
+     "files": [
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/Clap_rr1.wav",
+       0
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/Clap_rr2.wav",
+       0
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/Clap_rr3.wav",
+       0
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/Clap_rr4.wav",
+       0
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/Clap_rr5.wav",
+       0
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/Clap_rr6.wav",
+       0
+      ]
+     ]
+    },
+    {
+     "id": "sola",
+     "files": [
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/SoloClap_vl1.wav",
+       0.0
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/SoloClap_vl2.wav",
+       0.25
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/SoloClap_vl3.wav",
+       0.5
+      ],
+      [
+       "VCSL/Idiophones/Struck Idiophones/Claps/SoloClap_vl4.wav",
+       0.75
+      ]
+     ]
+    },
+    {
+     "id": "sala",
+     "files": [
+      [
+       "body_percussion/Samples/body/handclap_vl1_rr1.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl1_rr2.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl1_rr3.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl1_rr4.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl2_rr1.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl2_rr2.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl2_rr3.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl2_rr4.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl2_rr5.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/handclap_vl2_rr6.wav",
+       0.5
+      ]
+     ]
+    },
+    {
+     "id": "capas",
+     "files": [
+      [
+       "karoryfer.frankensnare/Samples/xtra_claps/clap_stack_rr1.flac",
+       0
+      ],
+      [
+       "karoryfer.frankensnare/Samples/xtra_claps/clap_stack_rr2.flac",
+       0
+      ],
+      [
+       "karoryfer.frankensnare/Samples/xtra_claps/clap_stack_rr3.flac",
+       0
+      ],
+      [
+       "karoryfer.frankensnare/Samples/xtra_claps/clap_stack_rr4.flac",
+       0
+      ],
+      [
+       "karoryfer.frankensnare/Samples/xtra_claps/clap_stack_rr5.flac",
+       0
+      ]
+     ]
+    },
+    {
+     "id": "dedos",
+     "files": [
+      [
+       "body_percussion/Samples/body/fingerclap_vl1_rr1.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl1_rr2.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl1_rr3.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl1_rr4.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl2_rr1.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl2_rr2.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl2_rr3.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl2_rr4.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl2_rr5.wav",
+       0.5
+      ],
+      [
+       "body_percussion/Samples/body/fingerclap_vl2_rr6.wav",
+       0.5
+      ]
+     ]
+    },
+    {
+     "id": "chasquido",
+     "files": [
+      [
+       "body_percussion/Samples/body/snap_r_rr1.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/snap_r_rr2.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/snap_r_rr3.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/snap_r_rr4.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/snap_r_rr5.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/snap_r_rr6.wav",
+       0
+      ]
+     ]
+    },
+    {
+     "id": "suave",
+     "files": [
+      [
+       "body_percussion/Samples/body/pinkysnap_r_rr1.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/pinkysnap_r_rr2.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/pinkysnap_r_rr3.wav",
+       0
+      ],
+      [
+       "body_percussion/Samples/body/pinkysnap_r_rr4.wav",
+       0
+      ]
+     ]
+    }
+   ],
+   "mics": {},
+   "pieces": {
+    "clap": {
+     "name": "Palmas en grupo",
+     "key": 60,
+     "max": 0.7,
+     "front": true,
+     "mics": {
+      "aire": [
+       [
+        "grupo",
+        "."
+       ]
+      ]
+     }
+    },
+    "palma-sola": {
+     "name": "Palmada sola",
+     "key": 60,
+     "max": 0.5,
+     "front": true,
+     "kind": "clap",
+     "mics": {
+      "aire": [
+       [
+        "sola",
+        "."
+       ]
+      ]
+     }
+    },
+    "palma-abierta": {
+     "name": "Palmada con aire",
+     "key": 60,
+     "max": 0.8,
+     "front": true,
+     "kind": "clap",
+     "mics": {
+      "aire": [
+       [
+        "sala",
+        "."
+       ]
+      ]
+     }
+    },
+    "palmas-capas": {
+     "name": "Palmadas en capas",
+     "key": 60,
+     "max": 0.8,
+     "front": true,
+     "kind": "clap",
+     "mics": {
+      "aire": [
+       [
+        "capas",
+        "."
+       ]
+      ]
+     }
+    },
+    "palma-dedos": {
+     "name": "Palmada con los dedos",
+     "key": 60,
+     "max": 0.7,
+     "front": true,
+     "kind": "clap",
+     "mics": {
+      "aire": [
+       [
+        "dedos",
+        "."
+       ]
+      ]
+     }
+    },
+    "chasquido": {
+     "name": "Chasquido",
+     "key": 60,
+     "max": 0.7,
+     "front": true,
+     "kind": "clap",
+     "mics": {
+      "aire": [
+       [
+        "chasquido",
+        "."
+       ]
+      ]
+     }
+    },
+    "chasquido-suave": {
+     "name": "Chasquido suave",
+     "key": 60,
+     "max": 0.6,
+     "front": true,
+     "kind": "clap",
+     "mics": {
+      "aire": [
+       [
+        "suave",
+        "."
+       ]
+      ]
+     }
+    }
+   },
+   "layers": 4,
+   "takes": 6
   }
  ]
 }

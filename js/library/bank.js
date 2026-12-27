@@ -1,6 +1,7 @@
 // Bank of recorded instruments: which ones exist, which notes are in memory and which one answers to a key.
 import { LOCAL_SERVER } from '../runtime.js';
 import { CATALOG as ALL, FAMILIES } from './catalog.js';
+import { roomOf } from './room.js';
 
 export const CATALOG = ALL;
 /** The single-file edition carries no recordings: it asks the public web edition for the ones a song uses. */
@@ -46,7 +47,7 @@ async function bytesOf(id, file) {
   if (mine) return (await mine.blob(file)).arrayBuffer();
   const packed = globalThis.NOVA_ASSETS?.[`library/${id}/${file}`];
   if (packed) return Uint8Array.from(atob(packed), (c) => c.charCodeAt(0)).buffer;
-  const r = await fetch(address(`${id}/${file}`, wantStudio && (await studioList()).has(id) ? 'library-hq' : 'library'));
+  const r = await fetch(address(`${id}/${file}`, wantStudio && (await studioList()).has(id) ? 'library-hq' : 'library'), { priority: file.endsWith('.json') ? 'auto' : 'low' }); // what is on screen goes first
   if (!r.ok) throw new Error(`No se encuentra ${id}/${file}`);
   return r.arrayBuffer();
 }
@@ -99,6 +100,36 @@ export const sampleOf = (id, file) => {
   if (s) s.used = ++clock;
   return s?.buffer ?? null;
 };
+/** Makes the worked-out room as loud beside the close microphone as the rooms that were really recorded (see tests). */
+const ROOM_LEVEL = 0.75;
+/**
+ * The room of one hit for kits recorded without room microphones, made from the microphones they do have.
+ * It is worked out once for each recorded hit and kept with the other samples.
+ */
+export function roomSample(id, zones) {
+  const parts = zones.map((z) => [sampleOf(id, z.f), z]).filter(([b]) => b);
+  if (!parts.length) return null;
+  const file = `~sala/${parts.map(([, z]) => z.f).sort().join('+')}`;
+  const known = sampleOf(id, file);
+  if (known) return known;
+  const rate = parts[0][0].sampleRate;
+  const dry = new Float32Array(Math.max(...parts.map(([b]) => b.length)));
+  for (const [b, z] of parts) {
+    const gain = (10 ** (z.g / 20) * (z.m === 'aire' && parts.length > 1 ? 0.75 : 1) * ROOM_LEVEL) / b.numberOfChannels;
+    for (let c = 0; c < b.numberOfChannels; c++) {
+      const x = b.getChannelData(c);
+      for (let i = 0; i < x.length; i++) dry[i] += x[i] * gain;
+    }
+  }
+  const wet = roomOf(dry, rate);
+  const buffer = new AudioBuffer({ numberOfChannels: 2, length: wet[0].length, sampleRate: rate });
+  wet.forEach((x, c) => buffer.copyToChannel(x, c));
+  samples.set(`${id}/${file}`, { buffer, bytes: buffer.length * 8, used: ++clock });
+  return buffer;
+}
+/** Whether a piece of a kit was recorded with room microphones. */
+export const hasRoom = (zones, piece) => zones.some((z) => z.p === piece && z.m === 'sala');
+
 export const zonesOf = (id) => loaded.get(id)?.zones ?? null;
 
 /** Load one recorded note. Resolves to its buffer, or null when it cannot be read. */
@@ -171,11 +202,29 @@ export async function neededSamples(p) {
   return [...files.values()];
 }
 
+/** Work out the rooms a song asks for before it plays, a few milliseconds at a time. */
+async function prepareRooms(p, need) {
+  const here = new Set(need.map(([id, file]) => `${id}/${file}`));
+  let last = performance.now();
+  for (const t of p.tracks) {
+    const { kit, simulada, piece = t.kind } = t.drumParams ?? {};
+    const zones = kit && simulada > 0 ? zonesOf(kit) : null;
+    if (!zones || hasRoom(zones, piece)) continue;
+    const takes = new Map();
+    for (const z of zones) if (z.p === piece && here.has(`${kit}/${z.f}`)) takes.set(`${z.v0}:${z.r}`, [...(takes.get(`${z.v0}:${z.r}`) ?? []), z]);
+    for (const hit of takes.values()) {
+      roomSample(kit, hit);
+      if (performance.now() - last > 12) { await new Promise((ok) => setTimeout(ok)); last = performance.now(); }
+    }
+  }
+}
+
 /** Get everything a song plays into memory. */
 export async function prepareLibrary(p, onProgress) {
   const need = await neededSamples(p);
   const missing = need.filter(([id, file]) => !samples.has(`${id}/${file}`));
   if (missing.length) await loadAll(missing, onProgress);
+  await prepareRooms(p, need);
   tidy(new Set(need.map(([id, file]) => `${id}/${file}`)));
   return { total: need.length, missing: need.filter(([id, file]) => !samples.has(`${id}/${file}`)).length };
 }
