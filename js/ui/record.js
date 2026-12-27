@@ -1,6 +1,7 @@
 // Recording: input, takes on the timeline, import, vocal chains, take shelf and MIDI keyboard.
 import { extractSegment, InputRecorder } from '../audio/recorder.js';
 import { placeTake, sectionAt } from '../arrange.js';
+import { KEEP_SECONDS, placeInSong, soundingRange } from '../lastminute.js';
 import { songSteps, STEPS_PER_BAR, trackOf } from '../project.js';
 import { newTakeId, putTake, takeToBuffer } from '../store.js';
 import { bestLap, lapsOf, MAX_TAKES } from '../takes.js';
@@ -52,6 +53,7 @@ export function recordPanel(app) {
       input.devices = await InputRecorder.listInputs();
       input.id = settings.deviceId ?? input.id;
       rec.setGain(input.gain);
+      rec.keepLast(app.ui.keepLast);
       app.status(`Entrada abierta (${rec.channels === 2 ? 'estéreo' : 'mono'}). Canta fuerte un momento: la barra debe quedarse en verde o ámbar.`, 'good');
       app.refresh();
       return true;
@@ -210,6 +212,26 @@ export function recordPanel(app) {
     else app.status(takes.length === 1 ? 'Una toma guardada en el arreglo.' : `${takes.length} tomas guardadas. Arrastra sobre cada una para quedarte con sus mejores tramos.`, 'good');
   }
 
+  /** «Rescatar lo último»: what was sung without pressing record, back where the music was. */
+  async function rescue() {
+    const rec = app.getRecorder();
+    const { sampleRate } = rec.ctx;
+    const heard = soundingRange(rec.recent, sampleRate);
+    if (!heard) return app.status('En el último minuto no ha sonado nada por el micrófono.');
+    const lag = latency(rec);
+    const spot = placeInSong(app.heardBars, heard.first / sampleRate - lag);
+    // Over music it starts with that bar, so it stays in time; without music, a moment before the first sound.
+    const begin = spot ? Math.max(rec.recent[0].frame, Math.round((spot.time + lag) * sampleRate)) : heard.start;
+    const step = spot ? spot.step : app.playhead;
+    const channels = pickChannels(extractSegment(rec.recent, begin, heard.end - begin, rec.channels), app.ui.inputChannel);
+    const t = ensureTarget();
+    const take = await keep({ sampleRate, channels, name: `${t.name} rescatada ${app.project.pool.length + 1}`.slice(0, 60), bpm: app.project.bpm });
+    if (!take) return;
+    app.commit('Rescatar lo último', (p) => { app.sel.clips = new Set([placeTake(p, t.id, take, step, take.seconds).id]); });
+    app.sel.track = t.id;
+    app.status(`Rescatados ${take.seconds.toFixed(1).replace('.', ',')} s en «${t.name}», compás ${Math.floor(step / STEPS_PER_BAR) + 1}${spot ? ', justo donde sonaba la canción' : ''}.`, 'good');
+  }
+
   /** Store audio in this browser. Returns { id, name, seconds } or null. */
   async function keep(take) {
     const id = newTakeId();
@@ -298,6 +320,7 @@ export function recordPanel(app) {
       slider({ label: 'Ganancia digital', min: 0, max: 4, value: input.gain, format: fmt.gain, key: 'mic-gain', onInput: (v) => { input.gain = v; rec.setGain(v); } }),
       slider({ label: 'Compensar retraso', min: 0, max: 400, step: 1, value: app.ui.latencyMs ?? estimate, format: fmt.ms, key: 'mic-latency', title: `Medido: ${estimate} ms. Si tu voz suena tarde respecto a la música, súbelo. Para afinarlo, graba palmadas con el metrónomo.`, onInput: (v) => { app.ui.latencyMs = Math.round(v); app.saveUi(); } }),
       checkbox({ label: 'Oírme con los efectos (solo con auriculares)', checked: input.monitor, key: 'mic-monitor', onChange: (v) => { input.monitor = v; const t = ensureTarget(); rec.setMonitor(v, app.audio.graph.input(t.id)); } }),
+      checkbox({ label: 'Guardar siempre el último minuto', checked: app.ui.keepLast, key: 'mic-last', title: 'Solo en la memoria y solo con el micrófono abierto. Al cerrarlo se olvida.', onChange: (v) => { app.ui.keepLast = v; app.saveUi(); rec.keepLast(v); app.refresh(); } }),
       button('Cerrar el micrófono', closeInput, { className: 'btn small', key: 'mic-close', disabled: Boolean(busy) }),
     ]);
   }
@@ -315,6 +338,7 @@ export function recordPanel(app) {
       busy ? button('Terminar y guardar', () => app.stop(), { className: 'btn rec-btn big', icon: 'stop', key: 'rec-go' }) : button(`Grabar desde el compás ${Math.floor(app.playhead / STEPS_PER_BAR) + 1}`, () => start(app.playhead), { className: 'btn rec-btn big', icon: 'record', key: 'rec-go' }),
       busy ? button(busy.marks ? 'Descartar todas' : 'Descartar', () => { busy.cancel = true; app.stop(); }, { className: 'btn small', key: 'rec-cancel' }) : s && button(`Solo «${s.label}»`, () => start(s.start, s.length), { className: 'btn', icon: 'record', key: 'rec-section', title: 'Empieza y termina con la sección. Repítelo: las tomas se apilan y eliges la mejor.' }),
       !busy && button(`En vueltas, compases ${bar(p.loop.start)} a ${bar(p.loop.end - 1)}`, () => start(p.loop.start, p.loop.end - p.loop.start, { laps: true }), { className: 'btn', icon: 'loop', key: 'rec-loop', title: 'Repite el bucle sin parar y guarda cada vuelta como una toma. Cambia los compases en la regla del arreglo.' }),
+      open && app.ui.keepLast && !busy && button('Rescatar lo que acabo de cantar', rescue, { className: 'btn', icon: 'undo', key: 'rec-rescue', title: `Recupera lo que sonó por el micrófono en los últimos ${KEEP_SECONDS} segundos, aunque no estuvieras grabando.` }),
       filePicker('Importar audio', (files) => importFiles(files), { accept: 'audio/*', multiple: true, key: 'rec-import' }),
       !open && el('p', 'hint', 'También puedes arrastrar un archivo de audio al arreglo.'),
     ].filter(Boolean));

@@ -1,0 +1,16 @@
+/* Comparing versions and harmonizing a melody. */
+.dialog.compare { width: min(760px, calc(100vw - 32px)); }
+.compare .dialog-body > div { gap: 18px; }
+.compare-ear { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; padding: 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised); }
+.compare-ear .hint { flex-basis: 100%; margin: 0; }
+.compare-list { display: grid; gap: 14px; }
+.compare-list h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.compare-list h3 .icon { color: var(--accent); }
+.compare-list ul { display: grid; gap: 4px; margin: 0; padding-inline-start: 26px; }
+.compare .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.melody-from { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.chord-options.melody { grid-template-columns: 1fr; }
+.chord-options.melody .chord-row-names { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.version > div { min-width: 0; margin-inline-end: auto; }
+/* Secondary text of the mixer on the light theme: 4.5:1 or better. */
+[data-theme="papel"] .strip-actions .strip-fx:first-child { color: color-mix(in oklab, var(--accent), black 14%); }

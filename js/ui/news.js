@@ -3,9 +3,15 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.3.1';
+export const VERSION = '0.4.0';
 
 const NEWS = [
+  { version: '0.4.0', date: '27 de diciembre de 2026', title: 'Prueba sin miedo a perder nada', items: [
+    ['copy', 'Compara dos versiones', 'Guarda una versión, cambia lo que quieras y mira en palabras qué es distinto. Escucha las dos y cambia de una a otra sin perder el sitio.', 'versions'],
+    ['note', 'Acordes desde tu melodía', 'Tres formas de acompañar tus notas: cerca de casa, en camino o con color. Óyelas con tu melodía antes de elegir.', null],
+    ['mic', 'Rescata lo que acabas de cantar', 'Con el micrófono abierto se recuerda el último minuto. Si salió bien y no grababas, recupéralo en su compás.', 'dock7'],
+    ['route', 'Sigue en Cubase, Studio One o Bitwig', 'Un solo archivo con el tempo, las secciones, cada pista en su sitio y sus notas.', 'export'],
+  ] },
   { version: '0.3.1', date: '27 de diciembre de 2026', title: 'Exportar vuelve a abrirse', items: [
     ['share', 'Mezcla, pistas, MIDI y letra', 'La ventana de exportar no se abría. Ya puedes sacar tu canción otra vez.', 'export'],
   ] },

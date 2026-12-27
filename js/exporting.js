@@ -2,6 +2,7 @@
 import { encodeWav } from './audio/wav.js';
 import { renderProject, renderStems } from './audio/sequencer.js';
 import { measureLoudness } from './audio/loudness.js';
+import { dawProjectXml } from './dawproject.js';
 import { projectToMidi } from './midifile.js';
 import { chordSheet } from './chords.js';
 import { lyricText, songSteps, STEPS_PER_BAR } from './project.js';
@@ -54,6 +55,18 @@ function readme(p, stems) {
 export async function exportStems(p, { range, buffers, onProgress }) {
   const stems = await renderStems(p, { mode: 'song', range, buffers, onProgress });
   return stems.map((s, i) => ({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.wav`, data: encodeWav(channelsOf(s.buffer), s.buffer.sampleRate, { bitDepth: 24, normalize: false }) }));
+}
+
+/** One .dawproject file: tempo, sections, notes and every track as audio already in its place. */
+export async function exportDawProject(p, { buffers, onProgress, version }) {
+  const stems = await renderStems(p, { mode: 'song', buffers, onProgress: (x) => onProgress(x * 0.95) });
+  const files = stems.map((s, i) => ({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.wav`, seconds: s.buffer.duration, sampleRate: s.buffer.sampleRate, channels: s.buffer.numberOfChannels }));
+  const { project, metadata } = dawProjectXml(p, files, { version });
+  return { stems: stems.length, blob: makeZip([
+    { name: 'project.xml', data: project },
+    { name: 'metadata.xml', data: metadata },
+    ...files.map((f, i) => ({ name: `audio/${f.name}`, data: encodeWav(channelsOf(stems[i].buffer), f.sampleRate, { bitDepth: 24, normalize: false }) })),
+  ]) };
 }
 
 /** Everything another DAW needs, in one zip. */

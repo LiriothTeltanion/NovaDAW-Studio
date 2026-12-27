@@ -33,10 +33,21 @@ export function chordClasses(c) {
 }
 export const bassClass = (c) => c.bass ?? c.root;
 
+const FLAT_NAMES = ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'];
+/** Semitones from the first note of a mode up to its relative major. */
+const TO_MAJOR = { ionian: 0, dorian: 10, phrygian: 8, lydian: 7, mixolydian: 5, aeolian: 3, locrian: 1, harmonicMinor: 3, phrygianDominant: 8, minorPentatonic: 3, majorPentatonic: 0, blues: 3 };
+const FLAT_MAJORS = new Set([5, 10, 3, 8, 1]); // Fa, Si♭, Mi♭, La♭ and Re♭ major are written with flats
+/** True if the key signature has flats: in C minor the chord is Mi♭, not Re#. */
+export const usesFlats = (key, mode) => FLAT_MAJORS.has(pc(key + (TO_MAJOR[mode] ?? 0)));
+
+let names = KEY_SOLFEGE;
+/** Write chord names from now on as the key of the open song does. */
+export function spellChordsIn(key, mode) { names = usesFlats(key, mode) ? FLAT_NAMES : KEY_SOLFEGE; }
+
 /** Name as written on a chord sheet: «Lam», «Fa/Do». */
 export function chordLabel(c) {
-  const name = `${KEY_SOLFEGE[c.root]}${QUALITIES[c.quality].suffix}`;
-  return bassClass(c) === c.root ? name : `${name}/${KEY_SOLFEGE[c.bass]}`;
+  const name = `${names[c.root]}${QUALITIES[c.quality].suffix}`;
+  return bassClass(c) === c.root ? name : `${name}/${names[c.bass]}`;
 }
 
 /** Change the root or the type and keep the inversion it had. */

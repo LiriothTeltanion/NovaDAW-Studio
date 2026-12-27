@@ -1,6 +1,6 @@
 // Dialogs: export, command palette, settings, shortcuts, versions, and saving the song as a file.
 import { ACTIONS, comboOf, comboProblem, comboText, keyFor } from '../actions.js';
-import { exportMix, exportPackage, exportStems, fileBase, lyricSheet, mixAdvice } from '../exporting.js';
+import { exportDawProject, exportMix, exportPackage, exportStems, fileBase, lyricSheet, mixAdvice } from '../exporting.js';
 import { projectToMidi } from '../midifile.js';
 import { normalizeProject, songSeconds, songSteps } from '../project.js';
 import { packSong } from '../songfile.js';
@@ -11,6 +11,8 @@ import { makeZip } from '../zip.js';
 import { button, checkbox, dialog, el, fmt, segmented, select, slider } from './controls.js';
 import { download, megabytes } from './files.js';
 import { icon } from './icons.js';
+import { compareVersion } from './compare.js';
+import { VERSION } from './news.js';
 import { ACCENTS, DENSITIES, THEMES } from './theme.js';
 import { STYLES } from '../styles.js';
 
@@ -92,6 +94,13 @@ export function exportDialog(app) {
     return `Paquete con ${r.stems} pistas, MIDI, mezcla y guía, ${megabytes(r.blob.size)}.`;
   });
 
+  const dawproject = () => work('Preparando el proyecto', async () => {
+    const r = await exportDawProject(p, { ...options(), version: VERSION });
+    download(r.blob, `${fileBase(p)}.dawproject`);
+    finished();
+    return `Proyecto con ${r.stems} pistas de audio y sus notas, ${megabytes(r.blob.size)}. En Cubase, crea antes un proyecto vacío a ${p.bpm} BPM y ve a Archivo > Importar > DAWproject.`;
+  });
+
   function draw() {
     const card = (name, title, desc, action, fn, disabled) => el('div', 'export-row', icon(name, 24), el('div', '', el('h3', '', title), el('p', 'muted', desc)), button(action, fn, { className: 'btn', disabled: state.busy || disabled, key: `exp:${name}` }));
     body.replaceChildren(
@@ -100,7 +109,8 @@ export function exportDialog(app) {
         select({ label: 'Calidad', className: 'inline', options: [[24, '24 bits (para seguir trabajando)'], [16, '16 bits (compatible con todo)']], value: app.ui.exportBits, onChange: (v) => { app.ui.exportBits = Number(v); app.saveUi(); } })),
       card('wave', 'Mezcla final', 'Un WAV estéreo a 48 kHz, con medida de volumen.', 'Exportar WAV', mix),
       card('faders', 'Una pista por archivo', 'WAV de 24 bits alineados, sin el máster.', 'Exportar pistas', stems, state.range === 'pattern' || !hasSong),
-      card('share', 'Seguir en FL Studio o Cubase', 'Pistas, MIDI con marcadores, mezcla de referencia, letra y una guía de importación.', 'Crear paquete', pack, state.range !== 'song'),
+      card('route', 'Abrir en Cubase, Studio One o Bitwig', 'Un archivo DAWproject con el tempo, las secciones, cada pista en su sitio y sus notas en una pista silenciada.', 'Crear proyecto', dawproject, state.range !== 'song'),
+      card('share', 'Seguir en FL Studio o a mano', 'Pistas, MIDI con marcadores, mezcla de referencia, letra y una guía de importación.', 'Crear paquete', pack, state.range !== 'song'),
       card('keys', 'Solo MIDI', 'Notas, tempo, tonalidad, marcadores y letra.', 'Exportar MIDI', () => { download(projectToMidi(p, songSteps(p)), `${fileBase(p)}.mid`, 'audio/midi'); text.textContent = 'MIDI guardado en tu carpeta de descargas.'; }, !hasSong),
       card('lyrics', 'Letra', 'Texto con las secciones, en UTF-8 (español, inglés o hebreo).', 'Exportar letra', () => { download(`\ufeff${lyricSheet(p).replace(/\n/g, '\r\n')}`, `${slug(p.name)}-letra.txt`, 'text/plain;charset=utf-8'); text.textContent = 'Letra guardada en tu carpeta de descargas.'; }, !lyricSheet(p)),
       state.busy ? bar : '', text, report);
@@ -256,6 +266,7 @@ export async function versionsDialog(app) {
       el('form', 'row-wrap', name, button('Guardar versión ahora', async () => { await app.version(name.value.trim() || 'Guardada a mano', { auto: false }); draw(); }, { className: 'btn accent', icon: 'plus' })),
       list.length ? el('div', 'version-list', ...list.map((v) => el('div', `version${v.auto ? '' : ' named'}`,
         el('div', '', el('strong', '', v.reason), el('span', 'muted', `${when(v.at)} · ${v.tracks} pistas, ${v.sections} secciones, ${v.clips} clips`)),
+        button('Comparar', async () => { d.close(); compareVersion(app, await getVersion(v.n), when(v.at)); }, { className: 'btn small', icon: 'copy', key: `compare:${v.n}` }),
         button('Recuperar', async () => {
           const full = await getVersion(v.n);
           d.close();
