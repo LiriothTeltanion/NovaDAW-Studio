@@ -2,10 +2,12 @@
 // Standard input: the job, then one command per line. Standard output: JSON lines.
 // File descriptor 3: interleaved stereo 32-bit float audio. The browser plays it; nothing here opens a device.
 #include "common.h"
+#include "picture.h"
 
 #include "pluginterfaces/gui/iplugviewcontentscalesupport.h"
 
 #include <windows.h>
+#include <dwmapi.h>
 
 #include <algorithm>
 #include <cmath>
@@ -42,6 +44,7 @@ struct Live {
 	Frame frame;
 	HWND window = nullptr, messages = nullptr;
 	bool sizing = false, dirty = false;
+	bool aside = false; // the window is only for its picture: it never takes the focus or the taskbar
 	std::atomic<bool> stop {false}, playing {false};
 	std::mutex lock;
 	std::deque<std::string> commands; // for the window thread
@@ -166,7 +169,7 @@ void Live::audio ()
 			at = (at + 1) % loop.size ();
 		}
 		plugin.process (BLOCK, feed ? in.data () : nullptr, out.data ());
-		if (_write (3, out.data (), static_cast<unsigned> (out.size () * 4)) < 0) std::this_thread::sleep_for (std::chrono::milliseconds (1));
+		if (!aside && _write (3, out.data (), static_cast<unsigned> (out.size () * 4)) < 0) std::this_thread::sleep_for (std::chrono::milliseconds (1));
 		due += BLOCK / rate;
 		const double left = due - now ();
 		if (left < -0.25) due = now (); // it fell behind: do not rush to catch up
@@ -303,7 +306,7 @@ bool Live::attach ()
 	if (!view || view->isPlatformTypeSupported (kPlatformTypeHWND) != kResultTrue) return false;
 	const DWORD style = view->canResize () == kResultTrue ? WS_OVERLAPPEDWINDOW : WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
 	const auto title = wide (job.get ("title").empty () ? plugin.name : job.get ("title"));
-	window = CreateWindowExW (0, L"NovaVstWindow", title.c_str (), style | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 900, 600, nullptr, nullptr, GetModuleHandleW (nullptr), nullptr);
+	window = CreateWindowExW (aside ? WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE : 0, L"NovaVstWindow", title.c_str (), style | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 900, 600, nullptr, nullptr, GetModuleHandleW (nullptr), nullptr);
 	if (!window) return false;
 	view->setFrame (&frame);
 	if (auto scale = U::cast<IPlugViewContentScaleSupport> (view)) scale->setContentScaleFactor (static_cast<float> (GetDpiForWindow (window)) / 96.f);
@@ -311,6 +314,14 @@ bool Live::attach ()
 	if (view->getSize (&size) == kResultTrue && size.getWidth () > 0) fit (size.getWidth (), size.getHeight ());
 	if (view->attached (window, kPlatformTypeHWND) != kResultTrue) return false;
 	if (view->getSize (&size) == kResultTrue && size.getWidth () > 0) fit (size.getWidth (), size.getHeight ());
+
+	if (aside) { // drawn by the system as any other window, but kept out of sight
+		BOOL yes = TRUE;
+		DwmSetWindowAttribute (window, DWMWA_CLOAK, &yes, sizeof yes);
+		SetWindowPos (window, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+		ShowWindow (window, SW_SHOWNOACTIVATE);
+		return true;
+	}
 
 	// Whole on the screen, centred.
 	RECT r;
@@ -323,6 +334,29 @@ bool Live::attach ()
 	SetWindowPos (window, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 	ShowWindow (window, SW_SHOW);
 	command ("front");
+	return true;
+}
+
+/** Load what the job says and leave it ready to sound. */
+bool begin (Live& live, std::string& error)
+{
+	auto module = Plugin::load (live.job.get ("module"), error);
+	if (!module || !live.plugin.create (module, live.job.get ("class"), error)) return false;
+	if (const auto path = live.job.get ("state"); !path.empty ()) {
+		const auto bytes = readFile (path);
+		if (bytes.empty () || !live.plugin.setState (bytes)) {
+			error = "the saved sound could not be loaded";
+			return false;
+		}
+	}
+	live.plugin.context.tempo = live.job.number ("tempo", 120);
+	if (!live.plugin.setup (false, live.job.number ("rate", 48000), BLOCK, error)) return false;
+	if (const auto raw = readFile (live.job.get ("input")); raw.size () >= 8) {
+		const auto* x = reinterpret_cast<const float*> (raw.data ());
+		live.loop.assign (x, x + raw.size () / 8 * 2);
+	}
+	live.plugin.start ();
+	live.prepare ();
 	return true;
 }
 
@@ -339,21 +373,7 @@ int live ()
 	};
 	_setmode (3, 0x8000);
 	std::string error;
-	auto module = Plugin::load (live.job.get ("module"), error);
-	if (!module) fail (error);
-	if (!live.plugin.create (module, live.job.get ("class"), error)) fail (error);
-	if (const auto path = live.job.get ("state"); !path.empty ()) {
-		const auto bytes = readFile (path);
-		if (bytes.empty () || !live.plugin.setState (bytes)) fail ("the saved sound could not be loaded");
-	}
-	live.plugin.context.tempo = live.job.number ("tempo", 120);
-	if (!live.plugin.setup (false, live.job.number ("rate", 48000), BLOCK, error)) fail (error);
-	if (const auto raw = readFile (live.job.get ("input")); raw.size () >= 8) {
-		const auto* x = reinterpret_cast<const float*> (raw.data ());
-		live.loop.assign (x, x + raw.size () / 8 * 2);
-	}
-	live.plugin.start ();
-	live.prepare ();
+	if (!begin (live, error)) fail (error);
 	std::thread sound ([&] { live.audio (); });
 	SetTimer (live.messages, 1, 40, nullptr);
 	std::thread ([&] {
@@ -390,6 +410,50 @@ int live ()
 	sound.join ();
 	say ("{\"type\":\"closed\"}");
 	leave (0);
+}
+
+/**
+ * A picture of the plugin's real window, once it stops changing. Nobody touches it.
+ * Job: module, class, output (PNG) and width. Answer: size, and any other window the plugin opened by itself.
+ */
+int picture ()
+{
+	self = new Live;
+	auto& live = *self;
+	if (!readJob (live.job)) return 2;
+	const auto fail = [] (const std::string& text) {
+		say ("{\"type\":\"error\",\"error\":" + quote (text) + "}");
+		leave (1);
+	};
+	live.aside = true;
+	std::string error;
+	if (!begin (live, error)) fail (error);
+	std::thread ([&] { live.audio (); }).detach ();
+	SetTimer (live.messages, 1, 40, nullptr);
+	if (!live.attach ()) fail ("no window");
+
+	const double least = live.job.number ("settle", 2.5), most = live.job.number ("limit", 14), born = now ();
+	Picture last;
+	bool good = false;
+	for (double next = born + least; now () < born + most;) {
+		pump ();
+		Sleep (10);
+		if (now () < next) continue;
+		next = now () + 0.6;
+		Picture shot = grab (live.window);
+		const bool same = shot.pixels == last.pixels;
+		last = std::move (shot);
+		good = varied (last);
+		if (good && same) break;
+	}
+	auto others = openWindows (live.window);
+	std::string list;
+	for (const auto& title : others) list += (list.empty () ? "" : ",") + quote (title);
+	const bool saved = good && savePng (last, wide (live.job.get ("output")), static_cast<int> (live.job.number ("width", 560)));
+	char line[120];
+	std::snprintf (line, sizeof line, "{\"type\":\"picture\",\"ok\":%s,\"width\":%d,\"height\":%d,\"windows\":[", saved ? "true" : "false", last.width, last.height);
+	say (line + list + "]}");
+	leave (0); // the plugin saves nothing and is never told that somebody used it
 }
 
 } // namespace nova

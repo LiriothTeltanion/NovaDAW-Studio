@@ -92,5 +92,5 @@ await Promise.all(Array.from({ length: Math.max(1, Math.min(8, availableParallel
 }));
 if (failed) process.exit(1);
 const exe = join(out, 'nova-vst.exe');
-run(join(bin, 'clang++.exe'), ['--target=x86_64-w64-mingw32', '-municode', '-static', '-s', ...jobs.map((j) => j.object), '-o', exe, '-lole32', '-loleaut32', '-luuid', '-luser32', '-lgdi32', '-lshell32', '-lpsapi', '-lwinmm']);
+run(join(bin, 'clang++.exe'), ['--target=x86_64-w64-mingw32', '-municode', '-static', '-s', ...jobs.map((j) => j.object), '-o', exe, '-lole32', '-loleaut32', '-luuid', '-luser32', '-lgdi32', '-lshell32', '-lpsapi', '-lwinmm', '-lwindowscodecs', '-ldwmapi']);
 console.log(`Ready: ${exe}`);

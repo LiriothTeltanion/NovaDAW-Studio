@@ -38,7 +38,7 @@ Bytes readFile (const std::string& path);
 bool writeWav (const std::string& path, const std::vector<float>& interleaved, int rate);
 
 /** Titles of the windows that this process shows right now. */
-std::vector<std::string> openWindows ();
+std::vector<std::string> openWindows (void* except = nullptr);
 /** Run this same mode again on a desktop nobody sees, so that a background job never takes the screen. */
 int onHiddenDesktop ();
 
@@ -66,5 +66,7 @@ double now ();
 int scan (const std::string& path, const std::string& classId);
 int render ();
 int live ();
+int picture ();
+int askFolder ();
 
 } // namespace nova

@@ -159,15 +159,17 @@ void pump ()
 	}
 }
 
-std::vector<std::string> openWindows ()
+std::vector<std::string> openWindows (void* except)
 {
+	static HWND skipped;
+	skipped = static_cast<HWND> (except);
 	std::vector<std::string> out;
 	EnumDesktopWindows (GetThreadDesktop (GetCurrentThreadId ()), [] (HWND w, LPARAM list) -> BOOL {
 		DWORD pid = 0;
 		GetWindowThreadProcessId (w, &pid);
 		RECT r {};
 		GetWindowRect (w, &r);
-		if (pid != GetCurrentProcessId () || !IsWindowVisible (w) || r.right - r.left < 40 || r.bottom - r.top < 40) return TRUE;
+		if (w == skipped || pid != GetCurrentProcessId () || !IsWindowVisible (w) || r.right - r.left < 40 || r.bottom - r.top < 40) return TRUE;
 		wchar_t title[200] {};
 		GetWindowTextW (w, title, 200);
 		reinterpret_cast<std::vector<std::string>*> (list)->push_back (utf8 (title));

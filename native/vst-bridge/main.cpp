@@ -1,6 +1,8 @@
 // nova-vst: helper that runs one VST3 plugin for Nova DAW.
 //   nova-vst scan <file> [class]   what is inside, or whether one class works
 //   nova-vst render                offline audio; the job comes on standard input
+//   nova-vst picture               one image of its window, taken without showing it
+//   nova-vst folder                Windows asks for a folder; its path is the answer
 //   nova-vst live                  notes in real time, with the plugin's own window when asked
 #include "common.h"
 
@@ -37,15 +39,19 @@ int wmain (int argc, wchar_t** argv)
 		args.push_back (s);
 	}
 	const std::string mode = args.empty () ? "" : args[0];
-	if (mode != "live" && mode != "scan" && mode != "render") {
-		std::puts ("nova-vst scan <file> [class] | render | live");
+	if (mode != "live" && mode != "scan" && mode != "render" && mode != "picture" && mode != "folder") {
+		std::puts ("nova-vst scan <file> [class] | render | live | picture | folder");
 		return 2;
 	}
-	if (mode != "live" && !background) return nova::onHiddenDesktop ();
+	// Some editors draw nothing on a hidden desktop: «picture aside» uses the real one, with the window cloaked.
+	const bool aside = mode == "picture" && args.size () > 1 && args[1] == "aside";
+	if (mode != "live" && mode != "folder" && !aside && !background) return nova::onHiddenDesktop ();
 	_setmode (_fileno (stdout), _O_BINARY);
 	SetProcessDpiAwarenessContext (DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	OleInitialize (nullptr);
 	if (mode == "scan") return args.size () > 1 ? nova::scan (args[1], args.size () > 2 ? args[2] : "") : 2;
 	if (mode == "render") return nova::render ();
+	if (mode == "folder") return nova::askFolder ();
+	if (mode == "picture") return nova::picture ();
 	return nova::live ();
 }
