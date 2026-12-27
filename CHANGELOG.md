@@ -31,6 +31,7 @@
 - Add a menu bar with every command and a full options window: themes, own colours, own background picture, fonts, text size, panels, motion, audio, recording, editing, keys, export and storage. Options can be exported and imported.
 - Read an illustrated manual with search, glossary and buttons that open the feature being explained ([docs/MANUAL.md](docs/MANUAL.md)).
 - Save workspaces, show a sound explorer beside the arrangement and a spectrum in the menu bar.
+- Give the song name, save state and transport their own room in the top bar at every window width.
 - Keep names visible in the style gallery and fit options and instrument windows on narrow screens.
 - The single-file edition carries the new artwork and downloads recorded instruments from the web edition when a song needs them.
 
