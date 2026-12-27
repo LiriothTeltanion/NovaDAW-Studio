@@ -12,7 +12,8 @@ import * as arrange from './arrange.js';
 import { createMonitor } from './audio/monitor.js';
 import { buildGraph } from './audio/engine.js';
 import { followWarps } from './audio/stretcher.js';
-import { startVoice, playDrum, playSynthNote } from './audio/instruments.js';
+import { inTempo, startVoice, playDrum, playSynthNote } from './audio/instruments.js';
+import { prepareOperador } from './audio/operador.js';
 import { renderProject, renderStems, spansAt, Transport } from './audio/sequencer.js';
 import { InputRecorder } from './audio/recorder.js';
 import { createControl } from './control.js';
@@ -284,6 +285,7 @@ async function loadBuffers() {
 function ensureAudio() {
   if (!audio) {
     const ctx = new AudioContext({ latencyHint: ui.latencyHint });
+    prepareOperador(ctx);
     const monitor = createMonitor(ctx);
     const graph = buildGraph(ctx, project, { meters: true, output: monitor.input });
     audio = { ctx, graph, monitor, hint: ui.latencyHint, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
@@ -307,7 +309,7 @@ function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
     return;
   }
   const at = ctx.currentTime + 0.01;
-  if (t.type === 'synth') startVoice(ctx, t.synth, pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
+  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
   if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, graph.input(trackId), t.drumParams, buffers);
 }
 
@@ -317,7 +319,7 @@ async function auditionNote(trackId, n) {
   const t = trackOf(project, trackId);
   const s = n.x?.art ? { ...t.synth, art: n.x.art } : t.synth;
   if (s.engine === 'library') await fetchZones(s.lib, { art: s.art, midi: n.pitch + 12 * s.octave, vel: n.velocity });
-  playSynthNote(ctx, t.synth, n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, graph.input(trackId), n.syl, buffers, n.x);
+  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, graph.input(trackId), n.syl, buffers, n.x);
 }
 
 let previewing = null;
@@ -547,7 +549,7 @@ function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
   else {
     held.get(key)?.release(ctx.currentTime);
     pedal.delete(key);
-    held.set(key, startVoice(ctx, t.synth, pitch, ctx.currentTime + 0.005, velocity, graph.input(t.id), undefined, buffers));
+    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, graph.input(t.id), undefined, buffers));
   }
   panels.dock.onNote?.(pitch, true);
   const at = transport.playing ? Math.max(0, transport.now()) : 0;

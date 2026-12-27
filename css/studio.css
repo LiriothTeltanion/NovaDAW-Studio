@@ -127,6 +127,9 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
 /* ---------- floating instruments ---------- */
 .plugin-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 .plugin { position: absolute; left: 0; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 320px; min-height: 120px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); overflow: hidden; resize: both; pointer-events: auto; background: color-mix(in srgb, var(--surface) 90%, transparent); box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--c) 34%, transparent); }
+.plugin { grid-template-columns: minmax(0, 1fr); }
+.plugin-bar > :not(button) { min-width: 0; }
+.plugin-sound select { width: 100%; }
 .plugin.folded { resize: none; min-height: 0; }
 .plugin.folded .plugin-body { display: none; }
 .plugin-bar { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 6px 4px 10px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, transparent), transparent 75%); border-bottom: 1px solid var(--edge); cursor: move; touch-action: none; }
