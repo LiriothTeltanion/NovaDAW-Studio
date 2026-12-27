@@ -18,8 +18,8 @@ const card = (j) => ({ id: j.id, kind: j.kind, title: j.title, state: j.state, c
 /**
  * @param {object} o
  * @param {string} o.dir folder for the list and each job's files
- * @param {Record<string, { needs: Function, run: Function }>} o.kinds
- *   needs(job) → { card, lock, vram, memory } ; optional or(job) → another way to run it when that is not possible now
+ * @param {Record<string, { ways: Function, run: Function, explain?: Function }>} o.kinds
+ *   ways(job) → [{ card, lock, vram, memory, name }], best first: the first one the computer can take now is used
  *   run(job, tools) → result
  * @param {(need: object) => Promise<{code, text}|null>} o.busyWith
  */
@@ -104,7 +104,7 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
       guard.on('message', async (m) => {
         if (m.error) return finish(new Error(m.error));
         await Promise.race([Promise.all(lines), new Promise((r) => { setTimeout(r, 1500); })]);
-        m.code === 0 ? finish(null, said ?? { log: tail.join('\n') }) : finish(new Error(`El programa terminó con el código ${m.code}`));
+        m.code === 0 || said ? finish(null, said ?? { log: tail.join('\n') }) : finish(new Error(`El programa terminó con el código ${m.code}`));
       });
       guard.on('exit', () => setTimeout(() => finish(new Error('El programa se cerró antes de tiempo')), 1600));
       guard.send({ command: exe, args, cwd, env });
@@ -115,6 +115,7 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
     const abort = new AbortController();
     active = { job, abort };
     let token = null;
+    let end = null;
     try {
       if (way.lock && way.card !== false && way.takesLock !== false) {
         token = await take(way.lock);
@@ -125,14 +126,16 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
       await mkdir(join(dir, job.id), { recursive: true });
       await save();
       const note = (m) => { job.progress = { ...job.progress, ...m }; };
-      job.result = await kinds[job.kind].run(job, { dir: join(dir, job.id), way, note, signal: abort.signal, command: command(job, abort.signal, note) });
+      const result = await kinds[job.kind].run(job, { dir: join(dir, job.id), way, note, signal: abort.signal, command: command(job, abort.signal, note) });
       if (abort.signal.aborted) throw abort.signal.reason;
-      Object.assign(job, { state: 'done', progress: null });
+      end = { state: 'done', progress: null, result };
     } catch (e) {
       const cancelled = abort.signal.aborted;
-      Object.assign(job, { state: cancelled ? 'cancelled' : 'error', progress: null, error: cancelled ? null : kinds[job.kind].explain?.(e) ?? String(e?.message ?? e).slice(0, 300) });
+      end = { state: cancelled ? 'cancelled' : 'error', progress: null, error: cancelled ? null : kinds[job.kind].explain?.(e) ?? String(e?.message ?? e).slice(0, 300) };
     } finally {
+      // First the card, then the news: whoever sees the job finished can count on it.
       if (token) { await release(way.lock, token).catch(() => {}); delete job.token; }
+      if (end) Object.assign(job, end);
       if (!OPEN.has(job.state)) job.ended = clock();
       active = null;
       await save().catch(() => {});
@@ -147,8 +150,7 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
     let chosen = null;
     try {
       for (const job of jobs.filter((j) => j.state === 'waiting').sort((a, b) => a.created - b.created)) {
-        const kind = kinds[job.kind];
-        const ways = [await kind.needs(job), ...(kind.or ? [await kind.or(job)] : [])].filter(Boolean);
+        const ways = await kinds[job.kind].ways(job);
         let reason = null;
         for (const way of ways) {
           const why = way.missing ? { code: 'none', text: way.missing } : await busyWith(way);

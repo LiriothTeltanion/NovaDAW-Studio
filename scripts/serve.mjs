@@ -117,6 +117,9 @@ const server = createServer(async (req, res) => {
   }
 });
 
+// Closing the studio gives the card back and leaves what was waiting on the list for the next time.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => { ai.close().catch(() => {}).finally(() => process.exit(0)); });
+
 server.listen(PORT, HOST, () => {
   console.log(`Nova DAW running at http://${HOST}:${PORT}/`);
 });
