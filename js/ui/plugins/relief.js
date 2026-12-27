@@ -14,7 +14,7 @@ float high(vec2 q, float lod) { return dot(textureLod(art, q, lod).rgb, LUMA); }
 void main() {
   // The bright, wide shapes come forward: a step of parallax.
   float h = high(uv, 4.5);
-  vec2 q = clamp(uv + (hand - .5) * (h - .35) * depth, .001, .999);
+  vec2 q = min(max(uv + (hand - .5) * (h - .35) * depth, .001), .999);
   vec3 base = texture(art, q).rgb;
   // Slope at two sizes: grain of the material and shape of the object.
   vec2 e = 1.5 / size;
