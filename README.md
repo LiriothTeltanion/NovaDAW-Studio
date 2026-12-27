@@ -4,6 +4,8 @@
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
 A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
+<p align="center"><a href="https://liriothteltanion.github.io/NovaDAW-Studio/"><b>Open the live studio ↗</b></a><br><sub>Try a drum pattern without signing in. Export a project file before switching browsers or devices.</sub></p>
+
 <p align="center"><a href="docs/GUIA.md">Guía en español</a> · <a href="#-one-minute-soundcheck">One-minute soundcheck</a> · <a href="#-inside-the-studio">Architecture</a> · <a href="CHANGELOG.md">Change log</a></p>
 
 [![The arrangement, chord lane and multicolour step sequencer in Nova DAW 0.3.0](docs/screens/arrange.jpg)](docs/screens/arrange.jpg)
