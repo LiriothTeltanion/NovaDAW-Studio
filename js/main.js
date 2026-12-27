@@ -304,7 +304,7 @@ function ensureAudio() {
     const ctx = new AudioContext({ latencyHint: ui.latencyHint });
     prepareOperador(ctx);
     const monitor = createMonitor(ctx);
-    const graph = buildGraph(ctx, project, { meters: true, output: monitor.input });
+    const graph = buildGraph(ctx, project, { meters: true, output: monitor.input, soloRest: () => (ui.softSolo ? 0.16 : 0) });
     audio = { ctx, graph, monitor, hint: ui.latencyHint, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
   }
   if (audio.ctx.state === 'suspended') audio.ctx.resume();

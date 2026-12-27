@@ -13,7 +13,7 @@ import { clamp } from '../util.js';
 import { driveCurve } from './instruments.js';
 import { macroOf, MACRO_PARAMS, onTrack } from '../macros.js';
 import { isMixerParam, parseTarget } from '../project.js';
-import { audible, groupById, groupsOf, usesComp } from '../groups.js';
+import { groupById, groupsOf, heardLevel, usesComp } from '../groups.js';
 import { autoMakeup, CUT_Q, highCutOn, lowCutOn } from '../eq.js';
 
 const RAMP = 0.015;
@@ -369,9 +369,10 @@ export function buildMaster(ctx, project, input, output = ctx.destination) {
  * Build the mixer on any BaseAudioContext (live or offline).
  * @param {{ raw?: boolean, meters?: boolean }} options raw: skip the master section (stems and
  *   partial renders); meters: one analyser per track for the live mixer
+ * @param {() => number} options.soloRest level of the other tracks during a solo; only while listening
  * @param {AudioNode} options.output where the master goes: the speakers, or the listening tools when live
  */
-export function buildGraph(ctx, project, { raw = false, meters = false, output = ctx.destination } = {}) {
+export function buildGraph(ctx, project, { raw = false, meters = false, output = ctx.destination, soloRest = () => 0 } = {}) {
   const bus = ctx.createGain();
   const master = raw ? null : buildMaster(ctx, project, bus, output);
   if (raw) bus.connect(ctx.destination);
@@ -481,7 +482,7 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
         s.pan.connect(to);
         s.to = to;
       }
-      set(s.fader.gain, audible(p, t) ? t.mixer.volume : 0);
+      set(s.fader.gain, t.mixer.volume * heardLevel(p, t, soloRest()));
       set(s.reverb.gain, t.mixer.reverb * groupLevel(p, t));
       set(s.delay.gain, t.mixer.delay * groupLevel(p, t));
     }
@@ -539,7 +540,7 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
     const macro = macroOf(t, param);
     if (macro && onTrack(macro) && s.modules.amp) to(s.modules.amp.push.gain, ampPush(value));
     if (!isMixerParam(param)) return;
-    if (param === 'volume') to(s.fader.gain, audible(current, t) ? value : 0);
+    if (param === 'volume') to(s.fader.gain, value * heardLevel(current, t, soloRest()));
     if (param === 'pan') to(s.pan.pan, value);
     if (param === 'reverb') to(s.reverb.gain, value * groupLevel(current, t));
     if (param === 'delay') to(s.delay.gain, value * groupLevel(current, t));
