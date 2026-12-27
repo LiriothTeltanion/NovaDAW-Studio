@@ -13,6 +13,8 @@ export const ENGINE_SPEC = {
   prisma: { ratio: [0.25, 14, 2], index: [0, 1, 0.35], indexDecay: [0.02, 4, 0.5], indexHold: [0, 1, 0.3], ratio2: [0.25, 16, 7], mix2: [0, 1, 0] },
   madera: { hardness: [0, 1, 0.5], ring: [0.2, 3, 1], tremRate: [0, 9, 0] },
   niebla: { blur: [0, 1, 0.4], color: [0, 1, 0.5] },
+  // Recorded instruments. body and air in dB, start in seconds, drift in cents.
+  library: { double: [0, 1, 0], legato: [0, 1, 0], start: [0, 0.3, 0], body: [-15, 15, 0], air: [-15, 15, 0], drift: [0, 30, 3] },
 };
 export const ENGINE_ENUMS = { pliegue: { table: TABLES }, madera: { material: MATERIALS }, niebla: { cloud: CLOUDS } };
 
@@ -26,6 +28,7 @@ export const engineDefaults = (engine) => ({
  * [label, [parameter, value at 0, value at 1, curve]…]
  */
 export const SYNTHS = {
+  sonoteca: { name: 'Sonoteca', art: 'sonoteca', color: '#ffd37a', first: 'lib:violines', engine: 'library', desc: 'Instrumentos grabados nota a nota: orquesta, guitarras, bajos, pianos y percusión.' },
   neon: { name: 'Neón', art: 'neon', color: '#3ef0ff', first: 'neonHimno', desc: 'Hasta siete ondas abiertas en estéreo. Leads de estadio, acordes trance y colchones anchos.' },
   grave: { name: 'Grave', art: 'grave', color: '#a06bff', first: 'graveLargo', desc: '808 con golpe, saturación y deslizamiento entre notas.' },
   prisma: { name: 'Prisma', art: 'prisma', color: '#7fd4ff', first: 'prismaTeclas', desc: 'Síntesis FM: pianos eléctricos, cristal, metales y bajos con mordida.' },

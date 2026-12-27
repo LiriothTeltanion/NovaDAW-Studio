@@ -5,10 +5,11 @@ import { trackLook } from '../tracks.js';
 import { clamp, midiToName } from '../util.js';
 import { button, checkbox, el, iconButton, menu, redraw, select } from './controls.js';
 import { NOTE_TOOLS, notePanel } from './notepanel.js';
+import { LANES, laneSpec, laneValue, noteStrip, setLane } from './notestrip.js';
 import { cssVar } from './theme.js';
 
-const LOW = 24;
-const HIGH = 96;
+const LOW = 21;
+const HIGH = 108;
 const ROW = 15;
 const KEYS_W = 58;
 const FORCE_H = 58;
@@ -35,6 +36,9 @@ export function rollPanel(app) {
     list: () => list(), track: () => track(), total: () => total(), picks: () => [...chosen].sort((a, b) => a - b), redraw: () => draw(),
     settle: (picks) => { chosen = new Set(picks); }, focus: () => requestAnimationFrame(() => requestAnimationFrame(() => canvas?.focus({ preventScroll: true }))),
   });
+
+  const strip = noteStrip(app, { notes: () => [...chosen].map((i) => list()[i]).filter(Boolean), track: () => track(), changed: () => draw() });
+  const lane = () => (LANES[app.ui.rollLane] ? app.ui.rollLane : 'vel');
 
   const track = () => {
     const t = trackOf(app.project, app.sel.track);
@@ -167,6 +171,7 @@ export function rollPanel(app) {
         g.lineWidth = 1.5;
         g.stroke();
       }
+      if (n.x) ornament(g, n, z, nw);
       if (nw > 26) {
         g.fillStyle = '#0a0a14';
         g.fillText(n.syl ?? midiToName(n.pitch), n.step * z + 5, y(n.pitch) + ROW / 2);
@@ -198,15 +203,37 @@ export function rollPanel(app) {
     const f = setup(force, w, FORCE_H);
     f.fillStyle = V.bg;
     f.fillRect(0, 0, w, FORCE_H);
+    const [min, max] = laneSpec(lane());
+    const low = lane() === 'vel' ? 0 : min;
+    const level = (v) => FORCE_H - 4 - ((v - low) / (max - low)) * (FORCE_H - 8);
+    const base = low < 0 ? level(0) : FORCE_H;
+    if (low < 0) { f.fillStyle = V.strong; f.fillRect(0, base, w, 1); }
     notes.forEach((n, i) => {
       f.fillStyle = marked.has(i) ? V.sel : color;
-      const h = n.velocity * (FORCE_H - 8);
-      f.fillRect(n.step * z + 1, FORCE_H - h, 3, h);
+      const top = level(laneValue(n, lane()));
+      f.fillRect(n.step * z + 1, Math.min(top, base), 3, Math.abs(base - top));
       f.beginPath();
-      f.arc(n.step * z + 2.5, FORCE_H - h, 3.5, 0, 7);
+      f.arc(n.step * z + 2.5, top, 3.5, 0, 7);
       f.fill();
     });
+    strip.draw();
     canvas.setAttribute('aria-label', describe());
+  }
+
+  /** Small marks on a note with its own character: how it comes in, how it leaves, and a wave for the vibrato. */
+  function ornament(g, n, z, nw) {
+    const x = n.step * z + 1;
+    const top = y(n.pitch) + 1;
+    g.save();
+    g.strokeStyle = '#0a0a14';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    if (n.x.bend) { g.moveTo(x + 1, top + (n.x.bend < 0 ? ROW - 4 : 1)); g.lineTo(x + Math.min(9, nw * 0.4), top + (ROW - 3) / 2); }
+    if (n.x.fall) { g.moveTo(x + nw - Math.min(9, nw * 0.4), top + (ROW - 3) / 2); g.lineTo(x + nw - 1, top + (n.x.fall < 0 ? ROW - 4 : 1)); }
+    if (n.x.vib) for (let i = 0, from = x + nw * 0.45; from + i < x + nw - 3; i++) g[i ? 'lineTo' : 'moveTo'](from + i, top + ROW - 5 + Math.sin(i * 0.9) * 1.6);
+    g.stroke();
+    if (n.x.art || n.x.tone || n.x.pan) { g.fillStyle = '#0a0a14'; g.beginPath(); g.arc(x + nw - 4, top + 4, 1.8, 0, 7); g.fill(); }
+    g.restore();
   }
 
   function describe() {
@@ -353,13 +380,17 @@ export function rollPanel(app) {
     const apply = (m) => {
       const r = force.getBoundingClientRect();
       const step = (m.clientX - r.left) / zoom();
-      const v = clamp(1 - (m.clientY - r.top) / (r.height - 6), 0.05, 1);
+      const [min, max, rest] = laneSpec(lane());
+      const low = lane() === 'vel' ? 0 : min;
+      let v = clamp(low + (max - low) * (1 - (m.clientY - r.top - 4) / (r.height - 8)), min, max);
+      if (low < 0 && Math.abs(v - rest) < (max - low) * 0.035) v = rest;
+      if (['bend', 'fall'].includes(lane()) && !m.shiftKey) v = Math.round(v / 100) * 100;
       const near = list().map((n, i) => [Math.abs(n.step - step), i]).filter(([d, i]) => d * zoom() < 10 && (!chosen.size || chosen.has(i)));
       if (!near.length) return;
-      if (!begun) app.commit('Fuerza de las notas', () => {}, { render: false });
+      if (!begun) app.commit(`${LANES[lane()][0]} de las notas`, () => {}, { render: false });
       begun = true;
       const best = Math.min(...near.map(([d]) => d));
-      app.live((p) => near.filter(([d]) => d === best).forEach(([, i]) => { p.patterns[p.currentPattern].notes[track().id][i].velocity = v; }));
+      app.live((p) => near.filter(([d]) => d === best).forEach(([, i]) => setLane(p.patterns[p.currentPattern].notes[track().id][i], lane(), v)));
       draw();
     };
     apply(e);
@@ -503,7 +534,9 @@ export function rollPanel(app) {
         play(e);
         drag(keys, e, play, () => { lit.clear(); draw(); });
       });
-      scroller = el('div', 'roll-scroll', el('div', 'roll-grid', keys, el('div', 'roll-notes', canvas, cursorNode), el('div', 'roll-corner', 'Fuerza'), force));
+      const corner = el('div', 'roll-corner', select({ label: 'Qué se dibuja abajo', hideLabel: true, className: 'lane-pick', key: 'roll-lane', options: Object.entries(LANES).map(([id, [name]]) => [id, name]), value: lane(), onChange: (v) => app.setUi({ rollLane: v }) }));
+      corner.title = LANES[lane()][1];
+      scroller = el('div', 'roll-scroll', el('div', 'roll-grid', keys, el('div', 'roll-notes', canvas, cursorNode), corner, force));
       scroller.addEventListener('wheel', (e) => {
         if (!e.ctrlKey) return;
         e.preventDefault();
@@ -518,12 +551,13 @@ export function rollPanel(app) {
         select({ label: 'Al pintar', className: 'inline', key: 'roll-chord', options: Object.entries(CHORDS).map(([k, [name]]) => [k, name]), value: ui.chord, onChange: (v) => app.setUi({ chord: v }) }),
         checkbox({ label: 'Solo notas de la escala', checked: ui.scaleLock, key: 'roll-lock', onChange: (v) => app.setUi({ scaleLock: v }) }),
         checkbox({ label: 'Ver las otras pistas', checked: ui.ghost, key: 'roll-ghost', onChange: (v) => app.setUi({ ghost: v }) }),
+        checkbox({ label: 'Carácter por nota', checked: ui.noteStrip, key: 'roll-strip', onChange: (v) => app.setUi({ noteStrip: v }) }),
         button('Retocar', (e) => toolMenu(e.currentTarget), { className: 'btn small', icon: 'spark', key: 'roll-tools' }),
         button('Lo que acabo de tocar', () => app.run.recall(), { className: 'btn small', icon: 'undo', title: 'Recupera las notas del último minuto, aunque no estuvieras grabando', key: 'roll-recall' }),
         el('span', 'spacer'),
         el('span', 'hint roll-hint', 'Clic pone, arrastra para mover o alargar, clic derecho borra. Mayús + arrastrar elige varias.'),
         iconButton('minus', 'Alejar', () => { ui.rollZoom = clamp(ui.rollZoom / 1.3, 6, 90); app.setUi({}); }, { key: 'roll-out' }),
-        iconButton('plus', 'Acercar', () => { ui.rollZoom = clamp(ui.rollZoom * 1.3, 6, 90); app.setUi({}); }, { key: 'roll-in' })), panel.on ? el('div', 'roll-side', scroller, panel.node) : scroller);
+        iconButton('plus', 'Acercar', () => { ui.rollZoom = clamp(ui.rollZoom * 1.3, 6, 90); app.setUi({}); }, { key: 'roll-in' })), strip.node, panel.on ? el('div', 'roll-side', scroller, panel.node) : scroller);
       if (panel.on) panel.compute();
       else draw();
       if (view) scroller.scrollTo(...view); // the canvases only have their size after drawing

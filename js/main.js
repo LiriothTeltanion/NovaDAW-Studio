@@ -1,4 +1,5 @@
 // App core: state, undo, saving, audio, transport, keyboard and MIDI notes. Panels live in js/ui.
+import { fetchZones, prepareLibrary, warmUp, zonesReady } from './library/bank.js';
 import { SINGLE_FILE } from './assets.js';
 import { LOCAL_SERVER } from './runtime.js';
 import { legacySettings } from './profile.js';
@@ -9,7 +10,7 @@ import * as arrange from './arrange.js';
 import { createMonitor } from './audio/monitor.js';
 import { buildGraph } from './audio/engine.js';
 import { followWarps } from './audio/stretcher.js';
-import { startVoice, playDrum } from './audio/instruments.js';
+import { startVoice, playDrum, playSynthNote } from './audio/instruments.js';
 import { renderProject, renderStems, spansAt, Transport } from './audio/sequencer.js';
 import { InputRecorder } from './audio/recorder.js';
 import { createControl } from './control.js';
@@ -54,7 +55,7 @@ function readLocal(key) {
 function loadUi() {
   const defaults = {
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
-    rollSnap: 1, rollZoom: 22, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
+    rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
     chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
   };
@@ -285,9 +286,24 @@ function getRecorder() {
 function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
   const { ctx, graph } = ensureAudio();
   const t = trackOf(project, trackId);
+  const lib = t.synth?.engine === 'library' ? t.synth.lib : t.drumParams?.kit;
+  if (lib && !zonesReady(lib, t.synth ? { art: t.synth.art, midi: pitch + 12 * t.synth.octave, vel: velocity } : { piece: t.drumParams.piece ?? t.kind, vel: velocity })) {
+    // First time this note is heard: fetch it and play it when it lands.
+    fetchZones(lib, t.synth ? { art: t.synth.art, midi: pitch + 12 * t.synth.octave, vel: velocity } : { piece: t.drumParams.piece ?? t.kind, vel: velocity }).then((ok) => { if (ok && trackOf(project, trackId) === t) audition(trackId, pitch, velocity, duration); });
+    return;
+  }
   const at = ctx.currentTime + 0.01;
   if (t.type === 'synth') startVoice(ctx, t.synth, pitch, at, velocity, graph.input(trackId), undefined, buffers).release(at + duration);
   if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, graph.input(trackId), t.drumParams, buffers);
+}
+
+/** One written note exactly as it will sound, with its own character. */
+async function auditionNote(trackId, n) {
+  const { ctx, graph } = ensureAudio();
+  const t = trackOf(project, trackId);
+  const s = n.x?.art ? { ...t.synth, art: n.x.art } : t.synth;
+  if (s.engine === 'library') await fetchZones(s.lib, { art: s.art, midi: n.pitch + 12 * s.octave, vel: n.velocity });
+  playSynthNote(ctx, t.synth, n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, graph.input(trackId), n.syl, buffers, n.x);
 }
 
 let previewing = null;
@@ -335,7 +351,38 @@ function stop() {
   panels.dock.record.onStop();
   panels.top.render();
 }
-const togglePlay = () => (audio?.transport.playing ? stop() : play());
+async function togglePlay() {
+  if (audio?.transport.playing) return stop();
+  ensureAudio();
+  // A song with recorded instruments waits for its notes instead of starting with holes.
+  if (!recorded.ready) await syncLibrary();
+  if (!audio.transport.playing) play();
+}
+
+/** Recorded instruments: the notes the song plays first, then the whole keyboard of the selected track. */
+const recorded = { sign: '', ready: true, job: null };
+function syncLibrary() {
+  const used = project.tracks.filter((t) => t.synth?.engine === 'library' || t.drumParams?.kit);
+  const sign = JSON.stringify([project.id, sel.track, used.map((t) => (t.synth ? [t.id, t.synth.lib, t.synth.art, t.synth.octave, t.synth.double > 0] : [t.id, t.drumParams.kit, t.drumParams.piece]))]);
+  if (sign === recorded.sign) return recorded.job;
+  recorded.sign = sign;
+  if (!used.length) return (recorded.job = null);
+  recorded.ready = false;
+  const current = project;
+  let told = 0;
+  const tell = (x) => { if (recorded.sign === sign && performance.now() - told > 250) { told = performance.now(); status(`Cargando instrumentos grabados… ${Math.round(x * 100)} %`); } };
+  recorded.job = (async () => {
+    const { missing } = await prepareLibrary(current, tell);
+    if (recorded.sign !== sign) return recorded.job;
+    recorded.ready = true;
+    if (missing) status(`No se pudieron cargar ${missing} notas grabadas. Comprueba la conexión y vuelve a elegir el sonido.`, 'warn');
+    else if (told) status('Instrumentos grabados listos.', 'good');
+    const t = used.find((x) => x.id === sel.track);
+    if (t) warmUp(t.synth?.lib ?? t.drumParams.kit, t.synth ? { art: t.synth.art } : { piece: t.drumParams.piece ?? t.kind });
+    return null;
+  })();
+  return recorded.job;
+}
 
 let listenedFrom = null;
 function onEnd() {
@@ -624,7 +671,7 @@ const app = {
   ui, sel, save, buffers, run,
   heard: null, // while a tool shows a draft: () => the song as it would be, for the transport only
   commit, live, status, refresh, setUi, saveUi, setMode, setPlayheadStart, position,
-  ensureAudio, getRecorder, audition, preview, noteOn, noteOff, bendHeld, sustain, gesture, play, stop, enableMidi, loadBuffers, openProject, version, animate,
+  ensureAudio, getRecorder, audition, auditionNote, preview, noteOn, noteOff, bendHeld, sustain, gesture, play, stop, enableMidi, loadBuffers, openProject, version, animate,
   setRecordingNotes(on) {
     recordingNotes = on;
     refresh();
@@ -647,6 +694,7 @@ function refresh() {
     pending = null;
     fixSelection();
     spellChordsIn(project.key, project.mode);
+    syncLibrary();
     document.body.dataset.inspector = ui.inspector ? 'on' : 'off';
     applyScene(ui, sceneOf(project));
     panels.top.render();

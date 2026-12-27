@@ -2,7 +2,8 @@ import { mixEditor } from './mix-editor.js';
 // Sound panel: the instrument rack, the sounds of each instrument, its controls and the insert effects.
 import { asset } from '../assets.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS, synthOfEngine } from '../engines.js';
-import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
+import { libraryEntries, libraryEntry } from '../library/bank.js';
+import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, MIC_SPEC, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
 import { applySound, balance, ENUM_NAMES, invent, KIT_NAMES, MACROS, macroValue, ownPreset, ownSound, ownSounds, saveOwn, setMacro, soundName, soundOptions, soundsOf, USES } from '../soundlab.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
 import { trackLook } from '../tracks.js';
@@ -20,6 +21,7 @@ const ENGINE_LABELS = {
   voices: ['Voces apiladas', fmt.int, { round: true }], spread: ['Apertura', fmt.pct], morph: ['Forma', fmt.pct], morphEnv: ['Viaje de la forma', signedPct], morphTime: ['Tiempo del viaje', fmt.sec, { log: true }],
   punch: ['Golpe', fmt.pct], punchTime: ['Caída del golpe', fmt.sec, { log: true }], glide: ['Deslizamiento', fmt.ms], grit: ['Armónicos', fmt.pct],
   ratio: ['Proporción', fmt.times], index: ['Modulación', fmt.pct], indexDecay: ['Caída del brillo', fmt.sec, { log: true }], indexHold: ['Brillo que queda', fmt.pct], ratio2: ['Proporción 2', fmt.times], mix2: ['Golpe metálico', fmt.pct],
+  double: ['Segundo músico', fmt.pct], legato: ['Ligado entre notas', fmt.pct], start: ['Ataque recortado', fmt.sec], body: ['Cuerpo', fmt.db], air: ['Aire', fmt.db], drift: ['Afinación viva', fmt.cents],
   hardness: ['Dureza de la maza', fmt.pct], ring: ['Resonancia', fmt.times, { log: true }], tremRate: ['Giro', fmt.rate], blur: ['Bruma', fmt.pct], color: ['Luz', fmt.pct],
 };
 const ENUM_LABELS = { table: 'Tabla de onda', material: 'Material', cloud: 'Nube' };
@@ -46,6 +48,22 @@ function instrumentArt(id, className) {
     box.append(img);
   } else box.append(trackArt(ART[id] ?? 'synth', 30));
   return box;
+}
+
+const MIC_NAMES = { cerca: 'Cercano', aire: 'Aéreo', sala: 'Sala' };
+const micsOf = (kit) => libraryEntry(kit)?.mics ?? [];
+/** Give a drum track the kit of another one, with the piece that suits it. */
+function useKit(track, from) {
+  const d = track.drumParams;
+  delete d.kit;
+  delete d.piece;
+  if (!from.kit) return (d.model = from.model);
+  const { pieces } = libraryEntry(from.kit);
+  const piece = pieces[track.kind] ? track.kind : Object.keys(pieces).find((id) => pieces[id].kind === track.kind);
+  if (!piece) return null;
+  Object.assign(d, { kit: from.kit, sample: null, ...Object.fromEntries(Object.keys(MIC_SPEC).map((k) => [k, from[k]])) });
+  if (piece !== track.kind) d.piece = piece;
+  return d;
 }
 
 export function soundPanel(app) {
@@ -178,6 +196,21 @@ export function soundPanel(app) {
     button('Inventar un sonido', () => inventNow(t), { className: 'btn small accent', icon: 'dice', key: 'snd-invent' }),
     select({ label: 'Familia del sonido inventado', hideLabel: true, className: 'inventor-cat', key: 'snd-cat', options: Object.entries(CATS), value: view.cat, onChange: (v) => { view.cat = v; } }));
 
+  // ---------- recorded instruments ----------
+
+  /** Ways of playing the instrument: bow, pizzicato, mute… One note can have its own in the piano roll. */
+  function articulations(t) {
+    const arts = libraryEntry(t.synth.lib)?.arts ?? [];
+    if (arts.length < 2) return null;
+    const row = el('div', 'arts', ...arts.map((a) => button(a.name, () => {
+      app.commit(`Tocar: ${a.name.toLowerCase()}`, (p) => { trackOf(p, t.id).synth.art = a.id; });
+      hear(t.id, a.short ? 0.3 : 0.9);
+    }, { className: 'art', pressed: (t.synth.art ?? arts[0].id) === a.id, key: `art:${a.id}` })));
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Forma de tocar');
+    return row;
+  }
+
   // ---------- instrument head: art, macros and a small keyboard ----------
 
   function keyboard(t) {
@@ -220,10 +253,11 @@ export function soundPanel(app) {
     const s = SYNTHS[id];
     const vocal = s.engine === 'vocal';
     const sample = s.engine === 'sampler' ? app.project.pool.find((x) => x.id === t.synth.sample)?.name : null;
-    const name = invented.get(t.id)?.name ?? sample ?? soundName(app.ui, t.preset) ?? (vocal ? 'Voz guía' : 'Ajustado a mano');
+    const recordedAs = s.engine === 'library' ? libraryEntry(t.synth.lib) : null;
+    const name = invented.get(t.id)?.name ?? sample ?? soundName(app.ui, t.preset) ?? recordedAs?.name ?? (vocal ? 'Voz guía' : 'Ajustado a mano');
     const macros = MACROS[s.engine].map((m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `mac:${i}`, title: `${m[0]}: arrastra arriba o abajo.`, onInput: (x) => app.live((p) => setMacro(trackOf(p, t.id), m, x)) }));
     const box = el('section', 'inst-head', instrumentArt(id, 'wide'),
-      el('div', 'inst-text', el('h3', '', name), el('p', '', el('b', '', s.name), ` ${s.desc}`), !vocal && s.engine !== 'sampler' && !ownSound(app.ui, t.preset) && button('Guardar como mío', () => save(t), { className: 'btn small', icon: 'heart', key: 'snd-save' })),
+      el('div', 'inst-text', el('h3', '', name), el('p', '', el('b', '', s.name), ` ${recordedAs?.desc ?? s.desc}`), recordedAs && articulations(t), !vocal && s.engine !== 'sampler' && !ownSound(app.ui, t.preset) && button('Guardar como mío', () => save(t), { className: 'btn small', icon: 'heart', key: 'snd-save' })),
       el('div', 'macros', ...macros), keyboard(t));
     box.setAttribute('aria-label', `Instrumento ${s.name}`);
     box.style.setProperty('--c', s.color);
@@ -272,14 +306,39 @@ export function soundPanel(app) {
     ];
   }
 
+  /** Recorded kits: the whole kit at once, and any piece of any kit for this track. */
+  function recordedKits(t) {
+    const all = libraryEntries().filter((x) => x.kind === 'drum');
+    if (!all.length) return null;
+    const { kit, piece } = t.drumParams;
+    const use = (entry, id) => {
+      app.commit('Cambiar batería', (p) => {
+        const d = trackOf(p, t.id).drumParams;
+        Object.assign(d, { kit: entry.id, sample: null, ...Object.fromEntries(Object.entries(MIC_SPEC).map(([k, v]) => [k, d[k] ?? v[2]])) });
+        if (id === t.kind) delete d.piece;
+        else d.piece = id;
+      });
+      app.audition(t.id, 60, 0.9);
+    };
+    const fits = (entry) => (entry.pieces[t.kind] ? t.kind : Object.keys(entry.pieces).find((id) => entry.pieces[id].kind === t.kind) ?? Object.keys(entry.pieces)[0]);
+    const row = el('div', 'kits recorded', ...all.map((x) => button(x.name, () => use(x, fits(x)), { className: 'kit', art: t.kind, artSize: 34, pressed: kit === x.id, key: `rec:${x.id}`, title: x.desc })));
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Baterías grabadas');
+    const now = all.find((x) => x.id === kit);
+    const list = now && el('div', 'pieces', ...Object.entries(now.pieces).map(([id, x]) => button(x.name, () => use(now, id), { className: 'sound-item', pressed: (piece ?? t.kind) === id, key: `piece:${id}` })));
+    list?.setAttribute('role', 'group');
+    list?.setAttribute('aria-label', `Piezas de ${now.name}`);
+    return el('div', 'kit-box', el('h3', 'kit-title', 'Grabadas de verdad'), row, now && el('p', 'hint', now.desc), list);
+  }
+
   function kits(t) {
     const row = el('div', 'kits', ...DRUM_MODELS.map((m) => button(KIT_NAMES[m], () => {
-      app.commit('Cambiar batería', (p) => { Object.assign(trackOf(p, t.id).drumParams, { model: m, sample: null }); });
+      app.commit('Cambiar batería', (p) => { const d = trackOf(p, t.id).drumParams; Object.assign(d, { model: m, sample: null }); delete d.kit; delete d.piece; });
       app.audition(t.id, 60, 0.9);
-    }, { className: 'kit', art: KIT_ART[m], artSize: 34, pressed: !t.drumParams.sample && t.drumParams.model === m, key: `kit:${m}` })));
+    }, { className: 'kit', art: KIT_ART[m], artSize: 34, pressed: !t.drumParams.sample && !t.drumParams.kit && t.drumParams.model === m, key: `kit:${m}` })));
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', 'Batería');
-    return row;
+    return el('div', 'kit-box', recordedKits(t), el('h3', 'kit-title', 'Sintetizadas'), row);
   }
 
   function drum(t) {
@@ -290,8 +349,9 @@ export function soundPanel(app) {
       group('Golpe', [
         t.drumParams.sample && button(`Quitar «${sample?.name ?? 'sonido propio'}»`, () => app.commit('Quitar sonido propio', (p) => { where(p).sample = null; }), { className: 'btn small' }),
         D('tune', 'Afinación', fmt.semi), D('decay', 'Duración', fmt.times), D('tone', 'Brillo', fmt.pct), D('drive', 'Saturación', fmt.pct),
-        !t.drumParams.sample && button('Esta batería en todas las pistas', () => app.commit('Cambiar toda la batería', (p) => { for (const x of p.tracks) if (x.type === 'drum') x.drumParams.model = t.drumParams.model; }), { className: 'btn small', key: 'kit-all' }),
+        !t.drumParams.sample && button('Esta batería en todas las pistas', () => app.commit('Cambiar toda la batería', (p) => { for (const x of p.tracks) if (x.type === 'drum') useKit(x, t.drumParams); }), { className: 'btn small', key: 'kit-all' }),
       ].filter(Boolean)),
+      t.drumParams.kit && micsOf(t.drumParams.kit).length > 1 && group('Micrófonos', micsOf(t.drumParams.kit).map((m) => specKnob(app, MIC_SPEC, m, MIC_NAMES[m], where, fmt.pct, { key: `mic:${m}` }))),
       group('Toque humano', [D('humanTime', 'Tiempo', fmt.ms), D('humanVel', 'Fuerza', fmt.pct)]),
     ];
   }

@@ -1,0 +1,22 @@
+/* Recorded instruments, drum kits and the character of single notes. */
+
+.arts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.art { min-height: calc(var(--ctl) - 4px); padding: 3px 11px; border: 1px solid var(--edge); border-radius: 999px; background: var(--raised); cursor: pointer; }
+.art:hover { background: var(--raised-2); }
+.art[aria-pressed="true"] { border-color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 20%, var(--raised)); font-weight: 600; }
+
+.kit-box { display: grid; gap: 2px; }
+.kit-title { margin: 10px 12px 0; font-size: .93em; color: var(--muted); }
+.kit-box > .hint { margin: 6px 12px 0; }
+.pieces { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px 2px; }
+.pieces .sound-item { border-color: var(--edge); }
+
+.note-strip { flex: none; display: flex; align-items: center; gap: 14px; padding: 4px 12px; border-bottom: 1px solid var(--edge); background: color-mix(in srgb, var(--surface) 78%, transparent); overflow-x: auto; }
+.note-strip[hidden] { display: none; }
+[data-glass="on"] .note-strip { backdrop-filter: blur(14px); }
+.note-strip-title { white-space: nowrap; }
+.note-strip-dials { display: flex; gap: 6px; }
+.note-strip .knob { min-width: 74px; }
+.note-strip .btn { white-space: nowrap; }
+.roll-corner .lane-pick select { max-width: 56px; padding: 2px; border: 0; background: none; font-size: .95em; }
+@media (max-width: 700px) { .note-strip { gap: 8px; padding-inline: 8px; } }

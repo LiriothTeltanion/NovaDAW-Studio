@@ -1,4 +1,5 @@
 // Sound workshop: what each instrument exposes, its big macro controls, invented sounds and user presets.
+import { FAMILIES } from './library/presets.js';
 import { ENGINE_SPEC, engineDefaults, SYNTHS } from './engines.js';
 import { SYNTH_PRESETS, setTrackPreset } from './genres.js';
 import { createEmptyProject, defaultFx, defaultSynth, editNotes, FX_SPEC, makeTrack, SYNTH_SPEC, VOICE_SPEC } from './project.js';
@@ -21,6 +22,7 @@ export const USES = {
   niebla: new Set(SHARED),
   pluck: new Set(['level', 'octave', 'cutoff', 'decay', 'release', 'velSens', 'width']),
   guitar: new Set(['octave', 'cutoff', 'decay', 'release', 'velSens', 'detune', 'lfoRate', 'lfoDepth']),
+  library: new Set(['level', 'octave', 'cutoff', 'resonance', 'drive', 'attack', 'decay', 'sustain', 'release', 'velSens', 'lfoRate', 'lfoDepth']),
   sampler: new Set(['level', 'octave', 'cutoff', 'resonance', 'attack', 'decay', 'sustain', 'release', 'velSens']),
   vocal: new Set(['octave', 'attack', 'decay', 'sustain', 'release', 'velSens']),
 };
@@ -36,6 +38,7 @@ export const MACROS = {
   niebla: [['Bruma', ['blur', 0, 1]], ['Luz', ['color', 0, 1], ['cutoff', 900, 12000, 'log']], ['Entrada', ['attack', 0.01, 2, 'log']], ['Cola', ['release', 0.1, 4, 'log']]],
   guitar: [['Distorsión', ['fx.amp', 0, 1]], ['Brillo', ['cutoff', 1500, 9000, 'log']], ['Sostenido', ['decay', 0.1, 2, 'log']], ['Final', ['release', 0.03, 0.8, 'log']]],
   pluck: [['Brillo', ['cutoff', 900, 9000, 'log']], ['Sostenido', ['decay', 0.1, 2, 'log']], ['Anchura', ['width', 0, 1]], ['Final', ['release', 0.05, 2, 'log']]],
+  library: [['Brillo', ['cutoff', 500, 14000, 'log']], ['Cuerpo', ['body', -12, 12]], ['Anchura', ['double', 0, 1]], ['Cola', ['release', 0.03, 3, 'log']]],
   sampler: [['Brillo', ['cutoff', 300, 14000, 'log']], ['Entrada', ['attack', 0.003, 1.5, 'log']], ['Sostenido', ['sustain', 0, 1]], ['Cola', ['release', 0.03, 3, 'log']]],
   vocal: [['Tamaño', ['formant', 0.7, 1.5]], ['Brillo', ['brightness', 0, 1]], ['Aliento', ['breath', 0, 1]], ['Vibrato', ['vibDepth', 0, 120]]],
 };
@@ -140,7 +143,7 @@ export function soundOptions(ui, none) {
   const own = ownSounds(ui);
   return [
     ['', none], own.length && { group: 'Mis sonidos', options: own.map((x) => [ownPreset(x), x.name]) },
-    ...Object.entries(CATS).map(([cat, group]) => ({ group, options: Object.entries(SYNTH_PRESETS).filter(([, p]) => p.cat === cat).map(([id, p]) => [id, p.name]) })),
+    ...Object.entries({ ...FAMILIES, ...CATS }).map(([cat, group]) => ({ group, options: Object.entries(SYNTH_PRESETS).filter(([, p]) => p.cat === cat).map(([id, p]) => [id, p.name]) })).filter((x) => x.options.length),
   ].filter(Boolean);
 }
 
@@ -148,7 +151,7 @@ export function soundOptions(ui, none) {
 export function soundsOf(instrument) {
   const { engine } = SYNTHS[instrument];
   const list = Object.entries(SYNTH_PRESETS).filter(([, p]) => (p.synth.engine ?? 'subtractive') === engine);
-  return Object.entries(CATS).map(([cat, name]) => [name, list.filter(([, p]) => p.cat === cat)]).filter(([, x]) => x.length);
+  return Object.entries(engine === 'library' ? FAMILIES : CATS).map(([cat, name]) => [name, list.filter(([, p]) => p.cat === cat)]).filter(([, x]) => x.length);
 }
 
 export const ENUM_NAMES = {
