@@ -97,3 +97,28 @@ test('a section sits on both sides, borrows neighbouring notes and stays as loud
   const power = 1 + played.reduce((s, x) => s + x.level ** 2, 0);
   assert.ok(Math.abs(gain * Math.sqrt(power) - 1) < 1e-9);
 });
+
+/** A recording made here: a tone with a start and a side. */
+const madeSound = (seconds, f, sampleRate = 48000) => { const x = Float32Array.from({ length: Math.round(seconds * sampleRate) }, (_, i) => f(i / sampleRate)); return { sampleRate, length: x.length, duration: seconds, getChannelData: () => x }; };
+
+test('a low layer takes the pitch, the moment and the side of the recording under it', async () => {
+  const { bodyOf } = await import('../js/audio/drum-life.js');
+  for (const [hz, side, late] of [[52, 1, 0.004], [68, -1, 0.012], [90, 1, 0]]) {
+    const b = bodyOf(madeSound(0.6, (t) => (t < late ? 0 : side * 0.6 * Math.sin(2 * Math.PI * hz * (t - late)) * Math.exp(-(t - late) * 7))), 'kick');
+    assert.ok(Math.abs(b.hz - hz) < hz * 0.08, `${b.hz} for ${hz}`);
+    assert.equal(b.side, side);
+    assert.ok(Math.abs(b.at - late - 1 / (4 * hz)) < 0.0025, `${b.at}`);
+  }
+});
+
+test('a tied note starts where its recording already stands, and strengths meet at the border', async () => {
+  const { evenOf, settledAt } = await import('../js/audio/phrasing.js');
+  const slow = madeSound(2, (t) => Math.min(1, t / 0.2) * 0.5 * Math.sin(2 * Math.PI * 440 * t));
+  assert.ok(settledAt(slow) > 0.1 && settledAt(slow) < 0.2, String(settledAt(slow)));
+  const [soft, loud] = [{ v0: 0, v1: 0.4, g: 0, s: madeSound(1.4, (t) => 0.05 * Math.sin(2764 * t)) }, { v0: 0.4, v1: 1.01, g: 0, s: madeSound(1.4, (t) => 0.2 * Math.sin(2764 * t)) }];
+  const find = (zones, { vel }) => zones.filter((z) => vel >= z.v0 && vel < z.v1);
+  const at = (vel) => { const own = find([soft, loud], { vel }); return 20 * Math.log10(own[0] === loud ? 0.2 : 0.05) + evenOf(find, [soft, loud], own, { vel }, (z) => z.s, 1); };
+  assert.ok(at(0.401) - at(0.399) < 0.5, 'no step at the border');
+  assert.ok(at(0.65) > at(0.5) && at(0.5) > at(0.3), 'harder is louder');
+  assert.equal(evenOf(find, [soft, loud], [soft], { vel: 0.3 }, (z) => z.s, 0), -0 + 0);
+});

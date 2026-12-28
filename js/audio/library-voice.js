@@ -1,7 +1,7 @@
 // Plays recorded instruments: strength layers, alternating takes, articulations, doubling and drum microphones.
 import { rand } from '../rand.js';
 import { clamp } from '../util.js';
-import { addPlayers, newPhrase, phraseOf, shadeOf, swell } from './phrasing.js';
+import { addPlayers, evenOf, newPhrase, phraseOf, settledAt, shadeOf, swell } from './phrasing.js';
 import { bleed, crush, cutAt, muffleLast, nextTake, playerOf, touch } from './drum-life.js';
 import { hasRoom, roomSample, sampleOf, zonesFor, zonesOf } from '../library/bank.js';
 import { LIBRARY_DRUM_GAIN } from '../library/levels.js';
@@ -38,14 +38,16 @@ export function startLibrary(ctx, s, midi, time, velocity, dest, { filter, shape
   // «Fraseo» reads the line: which notes are tied, where it climbs, and what was played just before.
   const phrase = s.fraseo > 0 ? phraseOf(last, { time, key, held: Boolean(zones?.some((z) => z.a === s.art && z.le)) }, s.fraseo) : null;
   const tied = phrase?.tied ?? 0;
-  const attack = tied ? 0.045 + 0.05 * tied : joined ? 0.02 + 0.05 * s.legato : Math.max(0.002, s.attack);
+  const attack = tied ? 0.035 + 0.035 * tied : joined ? 0.02 + 0.05 * s.legato : Math.max(0.002, s.attack);
   if (phrase) peak *= phrase.level;
   vca.gain.setValueAtTime(0, time);
   vca.gain.linearRampToValueAtTime(peak, time + attack);
-  if (tied) last.leave(time, 0.05 + 0.05 * tied);
+  // The note before keeps sounding until this one stands: a tie has no hole.
+  if (tied) last.leave(time, attack * 0.9, 0.05 + 0.03 * tied);
   if (s.sustain < 0.995) vca.gain.setTargetAtTime(peak * s.sustain, time + attack, Math.max(0.01, s.decay / 3));
 
   let shade = 0;
+  let even = 0; // decibels
   const add = (list, { pan = 0, late = 0, level = 1, cents = 0, from = 0 }) => {
     for (const z of list) {
       const src = ctx.createBufferSource();
@@ -62,7 +64,7 @@ export function startLibrary(ctx, s, midi, time, velocity, dest, { filter, shape
       }
       if (z.le) Object.assign(src, { loop: true, loopStart: z.ls, loopEnd: z.le });
       const g = ctx.createGain();
-      g.gain.value = db(z.g) * level;
+      g.gain.value = db(z.g + even) * level;
       let out = src.connect(g);
       if (pan) {
         const p = ctx.createStereoPanner();
@@ -70,7 +72,7 @@ export function startLibrary(ctx, s, midi, time, velocity, dest, { filter, shape
         out = out.connect(p);
       }
       out.connect(mix);
-      const skip = Math.min(src.buffer.duration * 0.5, s.start + (tied ? phrase.skip : joined ? 0.07 * s.legato : 0) + from);
+      const skip = Math.min(src.buffer.duration * 0.5, s.start + (tied ? Math.max(phrase.skip, settledAt(src.buffer) * src.playbackRate.value ** -1 * tied) : joined ? 0.07 * s.legato : 0) + from);
       src.start(time + late, skip);
       nodes.push(src);
     }
@@ -84,7 +86,7 @@ export function startLibrary(ctx, s, midi, time, velocity, dest, { filter, shape
     if (!list.length) list = nearestReady(s.lib, zones.filter((z) => z.a === (s.art ?? zones[0].a)), key);
     const off = (rand() * 2 - 1) * s.drift;
     const two = s.double > 0.01;
-    if (phrase) { list = list.filter((z) => z.k === list[0].k); shade = shadeOf(zones, list, vel, s.fraseo); }
+    if (phrase) { list = list.filter((z) => z.k === list[0].k); shade = shadeOf(zones, list, vel, s.fraseo); even = evenOf(zonesFor, zones, list, want, (z) => sampleOf(s.lib, z.f), s.fraseo); }
     add(list, { cents: off, pan: two ? -0.85 * s.double : 0, level: two ? 0.8 : 1 });
     if (two && list.length) {
       // A second player: another recording when there is one, a little later and never quite in tune.
@@ -129,7 +131,7 @@ export function startLibrary(ctx, s, midi, time, velocity, dest, { filter, shape
     lfo.start(time);
     nodes.push(lfo);
   }
-  const state = { key, end: Infinity, start: time, vel, phrase: phrase ?? newPhrase(), leave: (at, seconds) => { vca.gain.cancelScheduledValues(at); vca.gain.setTargetAtTime(0, at, seconds / 2); } };
+  const state = { key, end: Infinity, start: time, vel, phrase: phrase ?? newPhrase(), leave: (at, hold, seconds) => { vca.gain.cancelScheduledValues(Math.min(at, state.end)); vca.gain.setTargetAtTime(0, at + hold, seconds / 2); } };
   played.set(dest, state);
   return voiceHandle(vca.gain, nodes, time, Math.max(0.015, s.release), { tuned, onRelease: (end) => { state.end = end; } });
 }
@@ -158,7 +160,7 @@ export function neighbours(zones, own, { piece, vel }) {
   return [-0.09, 0.09].flatMap((d) => zonesFor(zones, { piece, vel: clamp(vel + d, 0.02, 0.99, vel) })).filter((z, i, all) => !here.has(z.v0) && all.indexOf(z) === i);
 }
 
-/** One hit of a recorded drum kit. Returns false when nothing of it is in memory yet. */
+/** One hit of a recorded drum kit. Returns its closest recording as { buffer, rate, level }, or false when nothing of it is in memory yet. */
 export function playRecordedDrum(ctx, kind, time, v, dest, dp, { filter, noiseSource, percEnvelope, home = dest }) {
   const zones = zonesOf(dp.kit);
   if (!zones) return false;
@@ -221,5 +223,6 @@ export function playRecordedDrum(ctx, kind, time, v, dest, dp, { filter, noiseSo
     src.start(time);
     src.stop(time + full);
   }
-  return true;
+  const close = heard.reduce((a, b) => (b.level > a.level ? b : a));
+  return { buffer: close.buffer, rate, level: close.level * out.gain.value };
 }

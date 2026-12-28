@@ -187,6 +187,8 @@ export async function neededSamples(p) {
           if (seen.has(key)) continue;
           seen.add(key);
           want(t.synth.lib, zonesFor(inst.zones, { art, midi, vel: n.velocity }));
+          // The bands beside this one: their loudness is needed to go from one to the other without a step.
+          if (t.synth.fraseo > 0) for (const z of zonesFor(inst.zones, { art, midi, vel: n.velocity }).slice(0, 1)) for (const vel of [z.v0 - 0.02, Math.min(1, z.v1) + 0.02]) if (vel > 0 && vel < 1) want(t.synth.lib, zonesFor(inst.zones, { art, midi, vel }).slice(0, 1));
           if (t.synth.seccion > 0) for (const by of [-4, -3, -2, -1, 1, 2, 3, 4]) want(t.synth.lib, zonesFor(inst.zones, { art, midi: midi + by, vel: n.velocity }));
           if (t.synth.double > 0) want(t.synth.lib, zonesFor(inst.zones, { art, midi: midi + 1, vel: n.velocity }));
         }

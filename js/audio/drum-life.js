@@ -74,7 +74,7 @@ function crusher(ctx, dest) {
   rooms.set(home, room);
   return room;
 }
-export const CRUSH_LEVEL = 0.42; // makes the squeezed room at 100 % as loud as the close microphone (measured)
+export const CRUSH_LEVEL = 0.84; // the squeezed room at 100 % is about 2 dB under the close microphone (measured with a kick, a snare and a tom)
 
 /** Send the room of one hit to the squeezed room. `level` 0–1.5, `cut` 0–1 closes it before its natural end. */
 export function crush(ctx, dest, { buffer, rate, level, force, time, cut }) {
@@ -100,7 +100,7 @@ export function crush(ctx, dest, { buffer, rate, level, force, time, cut }) {
 
 /** Where the microphones that overhear each drum stand: [metres away, side, loudness in dB]. */
 const NEIGHBOURS = {
-  kick: [[0.9, 0.05, -23], [1.3, 0.5, -28]], snare: [[0.7, 0, -20], [0.5, -0.45, -24]], hat: [[0.45, 0, -19], [1.2, 0.3, -30]],
+  kick: [[0.9, 0.05, -14], [1.3, 0.5, -19]], snare: [[0.7, 0, -25], [0.5, -0.45, -29]], hat: [[0.45, 0, -19], [1.2, 0.3, -30]],
   openhat: [[0.45, 0, -18], [1.2, 0.3, -28]], tom: [[0.6, 0, -21], [0.9, 0.5, -25]], ride: [[0.7, 0.45, -21], [1.3, 0, -29]], crash: [[0.8, -0.3, -21], [1, 0.4, -24]],
 };
 /** The same hit as the closed microphones of the other drums hear it: later, dull and small; and the wires of the snare that shake with a kick or a tom. */
@@ -115,7 +115,7 @@ export function bleed(ctx, kind, out, { buffer, rate, level, time, v, amount }, 
     g.gain.value = level * amount * db(loud + 8);
     const p = ctx.createStereoPanner();
     p.pan.value = side;
-    src.connect(filter(ctx, 'lowpass', 5200 - metres * 2200)).connect(filter(ctx, 'highpass', 140)).connect(g).connect(p).connect(out);
+    src.connect(filter(ctx, 'lowpass', 5200 - metres * 2200)).connect(filter(ctx, 'highpass', kind === 'kick' || kind === 'tom' ? 62 : 140)).connect(g).connect(p).connect(out);
     src.start(time + metres / 343);
     src.stop(time + metres / 343 + buffer.duration / rate);
   }
@@ -126,16 +126,59 @@ export function bleed(ctx, kind, out, { buffer, rate, level, time, v, amount }, 
 
 // ---------- layers ----------
 
+/** Where the weight of each drum lives, in hertz. */
+const WEIGHT = { kick: [32, 105], snare: [130, 290], tom: [55, 230] };
+const bodies = new WeakMap();
+/**
+ * The weight of a recording: its pitch, when its first big swing peaks, to which side, and how tall it is.
+ * A layer that ignored this would fight the drum: half of the times it took weight away instead of adding it.
+ */
+export function bodyOf(buffer, kind) {
+  if (!bodies.has(buffer)) bodies.set(buffer, {});
+  const known = bodies.get(buffer);
+  if (known[kind]) return known[kind];
+  const rate = buffer.sampleRate;
+  const n = Math.min(buffer.length, Math.round(rate * 0.35));
+  const x = Float32Array.from(buffer.getChannelData(0).subarray(0, n));
+  let tall = 0;
+  for (const v of x) tall = Math.max(tall, Math.abs(v));
+  const [lo, hi] = WEIGHT[kind] ?? WEIGHT.kick;
+  // Forwards and backwards, so that filtering does not move the peaks.
+  const smooth = (data, hz) => {
+    const k = 1 - Math.exp((-2 * Math.PI * hz) / rate);
+    const y = Float32Array.from(data);
+    for (let s = 0, i = 0; i < n; i++) y[i] = s += k * (y[i] - s);
+    for (let s = 0, i = n - 1; i >= 0; i--) y[i] = s += k * (y[i] - s);
+    return y;
+  };
+  const low = smooth(smooth(x, hi * 1.5), hi * 1.5);
+  const floor = smooth(low, lo * 0.5);
+  let peak = 0;
+  for (let i = 0; i < n; i++) { low[i] -= floor[i]; peak = Math.max(peak, Math.abs(low[i])); }
+  let at = 0;
+  for (let i = 1; i < n - 1; i++) if (Math.abs(low[i]) >= peak * 0.6 && Math.abs(low[i]) >= Math.abs(low[i - 1]) && Math.abs(low[i]) > Math.abs(low[i + 1])) { at = i; break; }
+  const crossings = [];
+  let big = 0;
+  for (let i = at + 1; i < n && crossings.length < 7; i++) {
+    big = Math.max(big, Math.abs(low[i]));
+    if (low[i - 1] < 0 !== low[i] < 0) { if (crossings.length && big < peak * 0.12) break; crossings.push(i); big = 0; }
+  }
+  const hz = crossings.length > 1 ? ((crossings.length - 1) * rate) / (2 * (crossings.at(-1) - crossings[0])) : Math.sqrt(lo * hi);
+  return (known[kind] = { hz: Math.min(hi, Math.max(lo, hz)), at: at / rate, side: low[at] < 0 ? -1 : 1, peak, tall });
+}
+
 const TOMS = { 'tom-suelo': 74, 'tom-medio': 98 };
 /** Drums that can have a low layer under them. */
 export const HAS_FLOOR = new Set(['kick', 'snare', 'tom']);
 /**
  * Layers of the app's own over a hit: `ataque` is the first instant (beater, stick) and `fondo` the weight below it.
+ * `hit` is the recording they go with, when there is one: { buffer, rate, level }. They take its pitch, its moment and its size.
  */
-export function layers(ctx, kind, time, v, dest, dp, { filter, noiseSource, percEnvelope, sweep }) {
+export function layers(ctx, kind, time, v, dest, dp, { filter, noiseSource, percEnvelope, sweep }, recorded = null) {
   const tune = 2 ** ((dp.tune ?? 0) / 12);
   const long = dp.decay ?? 1;
-  const hit = v ** 1.5;
+  const body = recorded && bodyOf(recorded.buffer, kind);
+  const hit = recorded ? recorded.level * body.tall * 1.3 : v ** 1.5;
   const { ataque = 0, fondo = 0 } = dp;
   if (ataque > 0.005) {
     const tick = (hz, q, level, seconds, type = 'bandpass') => noiseSource(ctx, time, seconds * 3).connect(filter(ctx, type, hz, q)).connect(percEnvelope(ctx, dest, time, hit * ataque * level, seconds));
@@ -152,7 +195,19 @@ export function layers(ctx, kind, time, v, dest, dp, { filter, noiseSource, perc
     } else tick(kind === 'clap' ? 2400 : 8200, 0.8, 0.4, 0.007, kind === 'clap' ? 'bandpass' : 'highpass');
   }
   if (fondo > 0.005 && HAS_FLOOR.has(kind)) {
-    if (kind === 'kick') sweep(ctx, dest, time, { from: 128 * tune, to: 47 * tune, glide: 0.045, level: hit * fondo * 0.75, decay: 0.2 * long });
+    if (recorded) {
+      const hz = body.hz * recorded.rate;
+      const swing = ctx.createOscillator();
+      swing.frequency.value = hz;
+      const start = time + Math.max(0, body.at / recorded.rate - 1 / (4 * hz));
+      const seconds = { kick: 0.62, snare: 0.3, tom: 0.85 }[kind] * long;
+      const side = ctx.createGain();
+      side.gain.value = body.side;
+      swing.connect(side).connect(percEnvelope(ctx, dest, start, fondo * recorded.level * body.peak * 1.2, seconds));
+      swing.start(start);
+      swing.stop(start + seconds + 0.05);
+      if (kind === 'snare') noiseSource(ctx, time, 0.4).connect(filter(ctx, 'bandpass', 3400, 0.5)).connect(percEnvelope(ctx, dest, time, hit * fondo * 0.2, 0.2 * long));
+    } else if (kind === 'kick') sweep(ctx, dest, time, { from: 128 * tune, to: 47 * tune, glide: 0.045, level: hit * fondo * 0.75, decay: 0.2 * long });
     else if (kind === 'snare') {
       sweep(ctx, dest, time, { from: 262 * tune, to: 186 * tune, glide: 0.02, level: hit * fondo * 0.5, decay: 0.095 * long });
       noiseSource(ctx, time, 0.4).connect(filter(ctx, 'bandpass', 3400, 0.5)).connect(percEnvelope(ctx, dest, time, hit * fondo * 0.26, 0.12 * long));

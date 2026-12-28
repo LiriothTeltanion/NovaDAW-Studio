@@ -45,6 +45,50 @@ export function shadeOf(zones, own, vel, amount) {
   return amount * (alone ? clamp((vel - 0.75) * 12, -8, 2.5, 0) : clamp((vel - (v0 + top) / 2) / Math.max(0.05, top - v0), -0.5, 0.5, 0) * 5);
 }
 
+const settled = new WeakMap();
+/** Seconds that a recording needs to reach its full sound: the bow or the breath getting going. */
+export function settledAt(buffer) {
+  if (settled.has(buffer)) return settled.get(buffer);
+  const list = strengths(buffer, 0.9);
+  const body = [...list.slice(Math.min(30, list.length >> 1))].sort((a, b) => a - b);
+  const full = body[body.length >> 1] ?? 0;
+  const at = Math.max(0, list.findIndex((x) => x >= full * 0.75)) / 100;
+  const found = Math.min(0.4, buffer.duration * 0.3, at);
+  settled.set(buffer, found);
+  return found;
+}
+/** Strength of every hundredth of a second. */
+function strengths(buffer, seconds) {
+  const x = buffer.getChannelData(0);
+  const n = Math.round(buffer.sampleRate / 100);
+  const out = [];
+  for (let i = 0; i + n <= Math.min(x.length, buffer.sampleRate * seconds); i += n) { let e = 0; for (let j = i; j < i + n; j++) e += x[j] * x[j]; out.push(Math.sqrt(e / n)); }
+  return out;
+}
+const loudness = new WeakMap();
+const loudOf = (buffer) => {
+  if (!loudness.has(buffer)) { const list = strengths(buffer, 1.2).slice(8); loudness.set(buffer, 10 * Math.log10(list.reduce((s, x) => s + x * x, 0) / Math.max(1, list.length) + 1e-9)); }
+  return loudness.get(buffer);
+};
+/**
+ * Decibels that carry a recording to where its strength falls between two bands, so that playing a little harder is
+ * a little louder and not another instrument. `find` looks for notes, `sample` gives their sound when it is in memory.
+ */
+export function evenOf(find, zones, own, want, sample, amount) {
+  if (!own.length) return 0;
+  const { v0, v1 } = own[0];
+  const top = Math.min(1, v1);
+  const mid = (v0 + top) / 2;
+  const up = want.vel > mid;
+  if (up ? top >= 0.99 : v0 <= 0.01) return 0;
+  const other = find(zones, { ...want, vel: up ? Math.min(1, top + 0.02) : Math.max(0.01, v0 - 0.02) }).find((z) => z.v0 !== v0 && sample(z));
+  const mine = sample(own[0]);
+  if (!other || !mine) return 0;
+  const middle = (other.v0 + Math.min(1, other.v1)) / 2;
+  const step = other.g + loudOf(sample(other)) - own[0].g - loudOf(mine);
+  return clamp((amount * step * (want.vel - mid)) / (middle - mid), -9, 9, 0);
+}
+
 /** A held note that opens and rests instead of standing still. Returns where the voice has to be connected. */
 export function swell(ctx, dest, { time, attack, amount, tied }) {
   const arc = ctx.createGain();

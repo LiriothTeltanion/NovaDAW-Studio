@@ -159,7 +159,8 @@ const DRUM_GAIN = {
 
 export function playDrum(ctx, kind, time, velocity, dest, dp = {}, buffers = null) {
   let v = clamp(velocity, 0.05, 1, 0.8);
-  if (dp.ataque > 0 || dp.fondo > 0) layers(ctx, kind, time, v, dest, dp, TOOLS);
+  const layered = dp.ataque > 0 || dp.fondo > 0;
+  if (layered && !dp.kit) layers(ctx, kind, time, v, dest, dp, TOOLS);
   if (dp.vivo > 0 && !dp.kit) {
     // Recorded drums change of recording; the rest only changes a little from hit to hit.
     const feel = touch(playerOf(dest), time, dp.vivo);
@@ -178,7 +179,9 @@ export function playDrum(ctx, kind, time, velocity, dest, dp = {}, buffers = nul
     ws.connect(trim).connect(dest);
     out = ws;
   }
-  if (dp.kit && playRecordedDrum(ctx, kind, time, v, out, dp, { ...TOOLS, home: dest })) return;
+  const recorded = dp.kit && playRecordedDrum(ctx, kind, time, v, out, dp, { ...TOOLS, home: dest });
+  if (layered && dp.kit) layers(ctx, kind, time, v, dest, dp, TOOLS, recorded || null);
+  if (recorded) return;
   const sample = dp.sample && buffers?.get(dp.sample);
   if (sample) {
     const src = ctx.createBufferSource();
