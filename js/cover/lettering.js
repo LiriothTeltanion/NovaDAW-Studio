@@ -159,7 +159,12 @@ export function layout(g, W, H, recipe) {
     // A few short lines read better than a long small one.
     if (!best || size > best.size * 1.04) best = { size, lines: list };
   }
-  if (best) { pen(g, L.face, 100, face.track + L.spacing); best.size = Math.min(best.size * (woven ? Math.max(0.85, L.size) : L.size), (maxW / Math.max(...best.lines.map((t) => g.measureText(t).width))) * 100); }
+  if (best) {
+    pen(g, L.face, 100, face.track + L.spacing);
+    // The smallest title still reads on a cover of 64 pixels, unless somebody asks for a smaller one by hand.
+    const chosen = best.size * (woven ? Math.max(0.85, L.size) : L.size);
+    best.size = Math.min(recipe.mix && L.size >= 0.5 ? Math.max(chosen, Math.min(best.size, 112 * (face.scale ?? 1))) : chosen, (maxW / Math.max(...best.lines.map((t) => g.measureText(t).width))) * 100);
+  }
   const smallFace = FACES[face.small];
   let small = artist ? clamp((best?.size ?? 60) * 0.3, 27, giant ? 52 : 42) * (smallFace.scale ?? 1) : 0;
   const smallTrack = rtl || isRtl(artist) ? 0.04 : 0.2;
@@ -424,7 +429,7 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
   };
   let shape = recipe.mix?.shape ?? 'recto';
   // A cut makes small words hard to read, and echoes would leave the label behind.
-  if ((shape === 'corte' && (lines[0].size < 84 || ['gala', 'cursiva', 'fina', 'romana', 'mano', 'pincel', 'solitreo'].includes(L.face))) || (shape === 'eco' && shaded)) shape = 'recto';
+  if ((shape === 'corte' && (lines[0].size < 128 || ['gala', 'cursiva', 'fina', 'romana', 'mano', 'pincel', 'solitreo'].includes(L.face))) || (shape === 'eco' && shaded)) shape = 'recto';
   const titles = lines.filter((l) => l.kind === 'title');
   if (['recto', 'lado', 'tejido'].includes(shape) || !titles.length) for (const l of lines) letter(t, l);
   else {
