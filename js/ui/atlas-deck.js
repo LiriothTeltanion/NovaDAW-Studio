@@ -15,7 +15,9 @@ function emblem(card) {
   for (let r = 0; r < rings; r++) {
     const radius = 24 + r * (62 / rings);
     const turn = next() * Math.PI * 2;
-    const step = 1 + Math.floor(next() * Math.max(1, n / 2 - 0.6));
+    // Only steps that visit every point, so the line always closes over all of them.
+    const steps = Array.from({ length: Math.ceil(n / 2) - 1 }, (_, i) => i + 1).filter((v) => { let a = v; let b = n; while (b) [a, b] = [b, a % b]; return a === 1; });
+    const step = steps[Math.floor(next() * steps.length)];
     const at = (i) => { const a = turn + (i / n) * Math.PI * 2; return [100 + Math.cos(a) * radius, 100 + Math.sin(a) * radius]; };
     const order = Array.from({ length: n + 1 }, (_, i) => at((i * step) % n).map((v) => v.toFixed(1)).join(' '));
     s += `<g class="turn" style="--t:${(26 + r * 14).toFixed(0)}s;--d:${r % 2 ? 'reverse' : 'normal'}"><path d="M${order.join('L')}" fill="var(--hue)" fill-opacity="${(0.05 + r * 0.03).toFixed(2)}"/>${Array.from({ length: n }, (_, i) => { const [x, y] = at(i); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.2 + next() * 3.4).toFixed(1)}"/>`; }).join('')}<circle class="orbit" cx="100" cy="100" r="${radius.toFixed(1)}"/></g>`;

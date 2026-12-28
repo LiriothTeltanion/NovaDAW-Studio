@@ -99,7 +99,9 @@ export function composePanel(c) {
     s.says = says;
     s.songs = propose({ ...want, seed: s.seed }, { count: 3, tries: 8 });
     drawOut();
-    out.scrollTo?.({ top: 0 });
+    // On a phone the songs are below the form.
+    if (node.clientWidth && out.offsetTop > node.clientHeight * 0.6) out.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    else out.scrollTo?.({ top: 0 });
   }
   function dice() {
     const w = surprise(Math.floor(Math.random() * 1e9));
@@ -127,7 +129,7 @@ export function composePanel(c) {
       select({ label: 'Lugar', options: [['', w.style ? PLACES[styleById(w.style).place][0] : 'Cualquiera'], ...Object.entries(REGIONS).map(([id, r]) => [id, r.name])], value: w.region, onChange: (v) => { w.region = v; if (v) w.style = ''; drawForm(); } }),
       select({ label: 'Época', options: [['', 'Cualquiera'], ...ERAS.map((e) => [e.id, e.name])], value: w.era, onChange: (v) => { w.era = v; if (v) w.style = ''; drawForm(); } }),
       select({ label: 'Método', options: [['', 'Ninguno en especial'], ...usableMethods().map((m) => [m.id, `${METHOD_FAMILIES[m.family]}: ${m.name}`])], value: w.method, onChange: set('method') }));
-    const energy = el('div', 'atp-energy', slider({ label: 'Energía', min: 0, max: 1, step: 0.05, value: w.energy ?? 0.5, format: (v) => (w.energy === null ? 'la del estilo' : v < 0.25 ? 'íntima' : v < 0.5 ? 'tranquila' : v < 0.75 ? 'viva' : 'a tope'), onInput: (v) => { w.energy = v; } }), button('La del estilo', () => { w.energy = null; drawForm(); }, { className: 'btn small', pressed: w.energy === null }));
+    const energy = el('div', 'atp-energy', slider({ label: 'Energía', min: 0, max: 1, step: 0.05, value: w.energy ?? 0.5, format: (v) => (w.energy === null ? 'la del estilo' : v < 0.25 ? 'íntima' : v < 0.5 ? 'tranquila' : v < 0.75 ? 'viva' : 'a tope'), onInput: (v) => { w.energy = v; energy.querySelector('.btn').setAttribute('aria-pressed', 'false'); } }), button('La del estilo', () => { w.energy = null; drawForm(); }, { className: 'btn small', pressed: w.energy === null }));
     const finder = el('input', 'control');
     Object.assign(finder, { type: 'search', placeholder: 'Añadir un instrumento…', autocomplete: 'off' });
     finder.setAttribute('aria-label', 'Añadir un instrumento');

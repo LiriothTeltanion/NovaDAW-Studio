@@ -256,7 +256,7 @@ export function writeSong(plan) {
     const sound = name ? inst.sound : soundFor(inst, role, style);
     setTrackPreset(t, sound);
     t.name = name ?? soundName(inst);
-    Object.assign(t.mixer, { volume: clamp(FADERS[role] * (GAINS[sound] ?? 1), 0.03, 1.4), pan, reverb });
+    Object.assign(t.mixer, { volume: clamp(FADERS[role] * (GAINS[role]?.[sound] ?? 1), 0.03, 1.2), pan, reverb });
     if (tune && (!blues || role === 'lead' || role === 'second')) t.tuning = tune;
     p.tracks.push(t);
     return t;

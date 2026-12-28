@@ -76,6 +76,7 @@ export function atlasMap({ onPlace }) {
   let aim = null;
   new ResizeObserver(() => {
     if (!root.clientWidth || !root.clientHeight) return;
+    root.style.setProperty('--s', Math.min(1.7, Math.max(1, 720 / root.clientWidth)).toFixed(2)); // names stay readable in a small map
     const next = root.clientHeight / root.clientWidth;
     if (Math.abs(next - tall) < 0.004) return;
     tall = next;
@@ -97,7 +98,7 @@ export function atlasMap({ onPlace }) {
     marks = new Map();
     dots.replaceChildren(...[...places].sort((a, b) => b[1] - a[1]).map(([place, n], i) => {
       const [x, y] = spot(place);
-      const g = svg('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, class: 'atm-dot', style: `--c:${colorOf(place)};--i:${i % 9}` },
+      const g = svg('g', { transform: `matrix(1 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)})`, class: 'atm-dot', style: `--c:${colorOf(place)};--i:${i % 9}` },
         svg('circle', { r: 13, class: 'hit' }), svg('circle', { r: (5 + 7 * Math.sqrt(n / top)).toFixed(1), class: 'halo' }), svg('circle', { r: (2.6 + 2.8 * Math.sqrt(n / top)).toFixed(1), class: 'core' }),
         svg('title', {}, `${PLACES[place][0]} · ${n}`));
       g.addEventListener('click', () => onPlace(place));
@@ -125,8 +126,13 @@ export function atlasMap({ onPlace }) {
     from.forEach((p, i) => arc(spot(p), [x, y], 'from', i));
     to.forEach((p, i) => arc([x, y], spot(p), 'to', i));
     const spots = [[x, y], ...from.map(spot), ...to.map(spot)];
-    const name = (p, main) => { const [a, b] = spot(p); const t = svg('text', { x: a.toFixed(1), y: (b - (main ? 13 : 9) * Number(root.style.getPropertyValue('--k') || 1)).toFixed(1), class: main ? 'main' : '' }); t.textContent = main && text ? text : PLACES[p][0]; return t; };
-    label.append(...[...new Set([...from, ...to])].filter((p) => p !== place).slice(0, 7).map((p) => name(p, false)), svg('circle', { cx: x, cy: y, r: 7, class: 'ping' }), name(place, true));
+    const name = (p, main) => { const [a, b] = spot(p); const t = svg('text', { x: a.toFixed(1), y: b.toFixed(1), class: main ? 'main' : '' }); t.textContent = main && text ? text : PLACES[p][0]; return t; };
+    // Names that would sit on top of another one stay out: the lit dot already marks the place.
+    const scale = Number(root.style.getPropertyValue('--s') || 1) * (move ? clampView(frame(spots)).w : view.w) / WHOLE.w; // size of the letters once the camera arrives
+    const taken = [];
+    const free = (p, main) => { const [a, b] = spot(p); const size = (main ? 23 : 15) * scale; const w = ((main && text) || PLACES[p][0]).length * size * 0.29; const box = [a - w, b - size * 1.5, a + w, b]; if (taken.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) return false; taken.push(box); return true; };
+    free(place, true);
+    label.append(...[...new Set([...from, ...to])].filter((p) => p !== place && free(p, false)).slice(0, 7).map((p) => name(p, false)), svg('circle', { cx: x, cy: y, r: 7, class: 'ping' }), name(place, true));
     if (!move) return;
     aim = spots;
     go(frame(spots));
