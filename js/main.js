@@ -848,8 +848,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (id) {
-    // Space and Tab keep their usual job on focused controls.
-    if (combo === 'Space' && e.target.closest('button, [role=button], input')) return;
+    // Space, Enter and Tab keep their usual job on focused controls.
+    if ((combo === 'Space' || combo === 'Enter') && e.target.closest('button, [role=button], input')) return;
     if (combo === 'Tab' && e.target !== document.body) return;
     e.preventDefault();
     if (!e.repeat || ['undo', 'redo', 'zoomIn', 'zoomOut'].includes(id)) run[id]();

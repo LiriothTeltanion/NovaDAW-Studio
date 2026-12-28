@@ -92,7 +92,7 @@
 /* ---------- craft pages ---------- */
 .page-motor { display: flex; flex-wrap: wrap; align-items: stretch; }
 .page-motor > :is(.motor-head, .group-box) { flex: 1 1 100%; }
-.page-motor > .group { flex: 1 1 auto; }
+.page-motor > .group { flex: 1 1 260px; width: auto; }
 .plugin-more > .segmented { margin: 2px 16px 0; flex-wrap: wrap; }
 .craft-page { display: grid; gap: 14px; padding: 14px 16px 18px; }
 .craft-page > .groups { padding: 0; }
