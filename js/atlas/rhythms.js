@@ -94,8 +94,24 @@ motorik|Motorik|popular|alemania|4|130-165|0|bateria|low:X.x...x.X.x...x.;high:.
 blast|Blast beat|popular|noruega|4|180-220|0|bateria|low:X.x.x.x.x.x.x.x.;high:.x.x.x.x.x.x.x.x;ride:x...x...x...x...|4+4+4+4|m|general|Bombo y caja se turnan tan rápido que el ritmo se vuelve textura.
 fase|Palmas en fase|siglo20|nuevayork|2|140-180|0|africa|high:XXX.XX.X.XX.|4+3+2+3|m|general|Un patrón de doce que una persona desplaza un pulso cada cierto tiempo hasta volver.
 isorritmo|Talea isorrítmica|siglo20|francia|2|80-120|0|europa|low:X...x.x...x...|4+2+4+4|m|general|Idea del siglo XIV: un ritmo fijo de una medida y una melodía de otra que tardan en coincidir.
+peonico|Pie crético (5)|europa|grecia|2|80-130|0|europa|low:X....;high:...x.;bell:x.xx.|2+1+2|m|general|Largo, corto, largo: cinco tiempos que salen de medir las sílabas. Así está escrito el Primer himno délfico.
+modoprimero|Primer modo rítmico|europa|francia|3|60-85|0|europa|low:X.....;high:x.xx.x|2+1+2+1|m|general|Largo y corto, una y otra vez. Fue el patrón más usado cuando en París empezaron a escribir el ritmo.
+zarabanda|Zarabanda|europa|espana|2|55-75|0|europa|low:X.....;high:..X...;bell:x.x.x.|2+2+2|m|general|Tres tiempos lentos, con frecuencia apoyados en el segundo. Empezó como baile vivo y acabó solemne.
+fadocorrido|Fado corrido|europa|portugal|4|70-100|0|europa|low:X...x...;high:..x...x.|4+4|m|general|Dos tiempos: el bajo pisa y el acorde contesta. La voz se retrasa y adelanta por encima.
+runo|Runo (5/4)|europa|finlandia|2|90-130|0|europa|low:X.........;high:xxxxxxx.x.|2+2+2+2+2|m|general|Cinco tiempos: seis sílabas cortas y dos largas. El compás más común de los cantos del Kalevala.
+yuanban|Yuanban|china|china|4|80-120|0|china|bell:X...o...;low:X.......;high:....x.x.|4+4|m|general|El paso medio de la ópera: un tiempo fuerte, que marca la claqueta, y otro débil. Hay versiones lentas, rápidas y libres.
+ching|Ciclo del ching|sudeste|tailandia|2|70-120|0|tailandia|bell:o...X...;low:....x..x|4+4|m|general|Los címbalos pequeños llevan el tiempo: golpe abierto y suave, golpe cerrado y fuerte. El peso cae al final.
+reng|Reng (6/8)|persa|iran|3|60-95|0|iran|low:X..x..;high:..xx.x|3+3|m|general|La danza de seis que suele cerrar una interpretación clásica en Irán.
+hosho|Hosho|africano|zimbabue|3|90-125|0|hosho|shaker:xXoxXoxXoxXo|3+3+3+3|m|general|Dos sonajas de calabaza. En muchos toques pesa el segundo golpe de cada tres, y eso levanta a la mbira.
+amadindaseis|Encaje de amadinda|africano|uganda|2|120-160|0|africa|low:X.x.x.x.x.x.;high:.x.x.x.x.x.x|2+2+2+2+2+2|m|general|Dos personas tocan turnándose nota a nota, sin pisarse nunca. Lo que oyes es la suma.
+kpanlogo|Kpanlogo|africano|ghana|4|95-125|0|africa|bell:X..x..x...x.x...;shaker:x.x.x.x.x.x.x.x.|3+3+4+2+4|m|general|La campana del kpanlogo de Acra. Es el mismo reparto que en Cuba se llama clave de son.
+bolero|Bolero cubano|bailecaribe|cuba|4|75-105|0|cuba|low:X...........x.x.;high:x.o.x.o.x.o.x.o.;shaker:x.xxx.xxx.xxx.xx|4+4+4+4|m|general|Lento y mecido, primo de un son tranquilo. Las maracas no paran y la tumbadora habla al final.
+merenguevallenato|Merengue vallenato|colombia|colombia|3|100-130|0|cuba|low:X..x..;high:..xx.x;shaker:xxxxxx|3+3|m|general|Seis por ocho. Comparte nombre con el merengue dominicano, pero es otro ritmo.
+huayno|Huayno|andino|andes|4|75-105|0|andes|low:X...X...;high:..xx..xx|2+1+1|m|general|Un golpe fuerte y dos cortos detrás. El baile más extendido de los Andes.
+sonjalisco|Son jalisciense|mexico|jalisco|2|180-230|0|europa|low:X..X..X.X.X.;high:.xx.xx.x.x.x|3+3+2+2+2|m|general|Un compás de seis por ocho y otro de tres por cuatro, y vuelta a empezar. Esa duda es el son.
+pulsocine|Pulso de cine|popular|california|4|80-120|0|japon|low:X.....x.X.....x.;shaker:x.x.x.x.x.x.x.x.|6+2|m|general|Tambores graves y cuerdas cortas que empujan sin llegar a ser baile.
 `;
-export const RHYTHM_FAMILIES = { clave: 'Claves', bailecaribe: 'Baile caribeño', jamaica: 'Jamaica', brasil: 'Brasil', rioplata: 'Río de la Plata', andino: 'Argentina andina', colombia: 'Colombia', venezuela: 'Venezuela', peru: 'Costa del Perú', africano: 'África', arabe: 'Iqa’at árabes', balcanes: 'Balcanes, Grecia y Turquía', india: 'Talas y baile de la India', sudeste: 'Gamelán', corea: 'Corea', japon: 'Japón', europa: 'Danza europea', flamenco: 'Flamenco', popular: 'Popular grabada', siglo20: 'Ideas de compositor' };
+export const RHYTHM_FAMILIES = { china: 'China', persa: 'Irán', mexico: 'México', clave: 'Claves', bailecaribe: 'Baile caribeño', jamaica: 'Jamaica', brasil: 'Brasil', rioplata: 'Río de la Plata', andino: 'Argentina andina', colombia: 'Colombia', venezuela: 'Venezuela', peru: 'Costa del Perú', africano: 'África', arabe: 'Iqa’at árabes', balcanes: 'Balcanes, Grecia y Turquía', india: 'Talas y baile de la India', sudeste: 'Gamelán', corea: 'Corea', japon: 'Japón', europa: 'Danza europea', flamenco: 'Flamenco', popular: 'Popular grabada', siglo20: 'Ideas de compositor' };
 
 // Which recorded sound plays each lane. Values are kit piece names of the app or plain drum kinds.
 export const KITS = {
@@ -107,6 +123,11 @@ export const KITS = {
   india: { low: 'bongo-bajo', high: 'bongo-alto', bell: 'triangulo', shaker: 'cascabel' },
   gamelan: { low: 'tumba', high: 'triangulo', bell: 'agogo-bajo', shaker: 'cascabel' },
   corea: { low: 'tumba', high: 'rim', bell: 'bloque-alto', shaker: 'cascabel' },
+  china: { low: 'bongo-bajo', high: 'rim', bell: 'bloque-alto', shaker: 'cascabel' },
+  iran: { low: 'tumba', high: 'bongo-alto', bell: 'triangulo', shaker: 'pandereta' },
+  tailandia: { low: 'tumba', high: 'rim', bell: 'triangulo', shaker: 'cascabel' },
+  hosho: { low: 'tumba', high: 'rim', bell: 'cabasa', shaker: 'cabasa' },
+  andes: { low: 'tumba', high: 'rim', bell: 'triangulo', shaker: 'cabasa' },
   japon: { low: 'tumba', high: 'rim', bell: 'bloque-alto', shaker: 'cascabel' },
   europa: { low: 'tumba', high: 'pandereta', bell: 'triangulo', shaker: 'pandereta' },
   flamenco: { low: 'tumba', high: 'palma-sola', bell: 'chasquido', shaker: 'palma-dedos' },

@@ -82,6 +82,21 @@ const ARTICLES = {
     "plena": "Plena",
     "reggaeton": "Dembow beat",
     "onedrop": "One drop rhythm",
+    "peonico": "Delphic Hymns",
+    "modoprimero": "Rhythmic mode",
+    "zarabanda": "Sarabande",
+    "fadocorrido": "Fado",
+    "runo": "Quintuple meter",
+    "yuanban": "Peking opera",
+    "ching": "Ching (instrument)",
+    "reng": "Persian traditional music",
+    "hosho": "Hosho (instrument)",
+    "amadindaseis": "Xylophone",
+    "kpanlogo": "Kpanlogo",
+    "bolero": "Bolero",
+    "merenguevallenato": "Vallenato",
+    "huayno": "Huayno",
+    "sonjalisco": "Son jalisciense",
     "soca": "Soca music",
     "zouk": "Zouk",
     "baiao": "Baião (music)",
@@ -205,7 +220,7 @@ const HERITAGE = {
 
 // Notes, beats or groups of these cards were read one by one in their source.
 const READ = {
-  rhythm: 'tresillo cinquillo son son23 rumba samba bossa campana12 mpre aka venda bendirtuareg aksak9 ruchenitsa maqsum baladi saidi malfuf ayyub fallahi wahda nawakht awis dharafat thurayya jurjina katakufti buleria kopanitsa kalamatianos zeibekiko'.split(' '),
+  rhythm: 'tresillo cinquillo son son23 rumba samba bossa campana12 mpre aka venda bendirtuareg aksak9 ruchenitsa maqsum baladi saidi malfuf ayyub fallahi wahda nawakht awis dharafat thurayya jurjina katakufti buleria kopanitsa kalamatianos zeibekiko peonico modoprimero kpanlogo huayno'.split(' '),
   scale: 'hirajoshi todi charukesi shruti pitagorica tonos cromatica mayor menor'.split(' '),
 };
 // Styles whose first date is a rounded guess: their article gives no year.

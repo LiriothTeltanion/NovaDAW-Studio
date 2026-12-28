@@ -1,5 +1,6 @@
 // The atlas composer: from a wish to whole songs, scored and explained. Runs in the page, without models or graphics card.
 import { instrumentById } from './atlas/instruments.js';
+import { originNotes, tieOf } from './atlas/kinship.js';
 import { methodById } from './atlas/methods.js';
 import { PLACES } from './atlas/places.js';
 import { rhythmById, RHYTHMS } from './atlas/rhythms.js';
@@ -8,31 +9,52 @@ import { MOODS, STYLES, styleById } from './atlas/styles.js';
 import { CHANGES } from './composer/melody.js';
 import { flatten, measure, tuneOf } from './composer/measure.js';
 import { ERAS, HOOKS, lock, pick, planOf, stylesFor, usableMethods } from './composer/plan.js';
+import { compareSongs, TRAITS, traitsOf } from './composer/traits.js';
 import { writeSong } from './composer/write.js';
 import { rngFrom } from './rand.js';
 import { KEY_LETTERS, KEY_SOLFEGE } from './theory.js';
 
-export { ERAS, measure, stylesFor, usableMethods };
+export { compareSongs, ERAS, measure, stylesFor, TRAITS, traitsOf, usableMethods };
 
 /** One song from a wish. */
 export function compose(want = {}) {
   const plan = planOf(want);
   const { project, story } = writeSong(plan);
   const score = measure(project);
-  return { project, plan, story, score, why: explain(plan, story, score) };
+  return { project, plan, story, score, why: explain(plan, story), origins: originNotes(plan) };
 }
 
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const listed = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] ?? '');
 
-/** Why this proposal: what it is made of and what the ruler liked, in one sentence. */
-export function explain(plan, story, score) {
+/** A scale after its key, as it is said aloud: «en Re menor», «en Sol dórico», «en La, con el maqam Rast». */
+export function sayScale(scale, key) {
+  const note = KEY_SOLFEGE[key];
+  const name = scale.name.replace(/ \(.*\)$/, '');
+  if (scale.id === 'menor') return `en ${note} menor`;
+  if (scale.id === 'armonica' || scale.id === 'melodica') return `en ${note} menor, con la escala ${scale.id === 'armonica' ? 'armónica' : 'melódica'}`;
+  if (scale.id === 'mayor' || scale.family === 'modal') return `en ${note} ${lower(name)}`;
+  if (/^(Maqam|Makam|Dastgah|Raga|Qenet|Modo) /.test(name)) return `en ${note}, con el ${lower(name)}`;
+  if (/^(Pentatónica|Escala|Octatónica|Hexatónica|Frigia|Doble) /.test(name)) return `en ${note}, con la ${lower(name)}`;
+  return `en ${note}, con la escala «${name}»`;
+}
+
+/** Why this proposal: where it comes from, what its tune does and where it goes. Short sentences, to be read aloud. */
+export function explain(plan, story) {
   const { style, scale, rhythm, lead, key, method } = plan;
-  const done = story.changes.filter((c) => CHANGES[c] && c !== 'igual' && c !== 'aire').slice(0, 2).map((c) => CHANGES[c].name);
+  // Two ways of coming back, and never two about the same thing: «un poco más aguda y más aguda» says nothing.
+  const about = (c) => (['arriba', 'abajo', 'tercera'].includes(c) ? 'altura' : c);
+  const done = story.changes.filter((c, i, l) => CHANGES[c] && c !== 'igual' && c !== 'aire' && l.findIndex((o) => about(o) === about(c)) === i).slice(0, 2).map((c) => CHANGES[c].name);
   const top = story.parts.reduce((a, b) => (b.power > a.power ? b : a));
-  // What stands out is what beats the usual song of this composer, not the highest number.
-  const strong = [['variety', 95, 'muy variada'], ['repetition', 98, 'fácil de recordar'], ['clean', 87, 'sin apenas choques'], ['register', 92, 'cómoda de cantar'], ['arc', 94, 'con una curva clara']].sort((a, b) => (score[b[0]] - b[1]) / (100.5 - b[1]) - (score[a[0]] - a[1]) / (100.5 - a[1]))[0][2];
-  return `${style.name} (${PLACES[style.place][0]}) sobre ${lower(scale.name)} en ${KEY_SOLFEGE[key]}, a ${Math.round(plan.felt)} por minuto${Math.abs(plan.felt - plan.bpm) > 1 && plan.bpm ? ` (${Math.round(plan.bpm)} en el reloj de la app)` : ''}${rhythm ? ` y con ritmo de ${lower(rhythm.name)}` : ''}: ${lower(lead.name)} canta una idea de ${story.motif.length} notas que ${listed(['vuelve', ...done])}${method && HOOKS.has(method.hook) ? `, con el método «${lower(method.name)}»` : ''}, y crece hasta «${top.label}»; sale ${strong}.`;
+  const place = PLACES[style.place][0].replace(/ \(.*\)$/, '');
+  const clock = plan.bpm && Math.abs(plan.felt - plan.bpm) > 1 ? ` (el reloj de la app marca ${Math.round(plan.bpm)})` : '';
+  const idea = story.row ? 'una serie de doce notas que reaparece transformada' : `una idea de ${story.motif.length} notas que vuelve ${done.length ? listed(done) : 'una y otra vez'}`;
+  return [
+    `${style.name}${style.name.includes(place) ? '' : ` (${place})`} ${sayScale(scale, key)}, a ${Math.round(plan.felt)} pulsos por minuto${clock}${rhythm ? `, con el ritmo «${rhythm.name}»` : ''}.`,
+    `Melodía para ${lower(lead.name)}: ${idea}.`,
+    method && HOOKS.has(method.hook) ? `Usa el método «${method.name}».` : '',
+    `El momento más intenso es ${/^[A-Z]$/.test(top.label) ? `la parte ${top.label}` : `«${top.label}»`}.`,
+  ].filter(Boolean).join(' ');
 }
 
 /**
@@ -67,10 +89,21 @@ export const VARIATIONS = {
   melodia: { name: 'Otra melodía', text: 'Mismos acordes y misma banda, otra idea.' },
   armonia: { name: 'Otros acordes', text: 'La misma idea sobre otra cadena de acordes del estilo.' },
   banda: { name: 'Otra banda', text: 'Cambia quién canta y quién acompaña.' },
-  ritmo: { name: 'Otro ritmo', text: 'Otro ritmo de la misma familia o del estilo.' },
+  ritmo: { name: 'Otro ritmo', text: 'Otro ritmo de la misma tradición. Si no hay más, uno pariente, y te lo dice.' },
   menos: { name: 'Más íntima', text: 'Menos energía y más despacio.' },
   mas: { name: 'Más grande', text: 'Más energía y un poco más rápida.' },
 };
+
+/** Other rhythms a song can take: the ones of its tradition or, when there is none, relatives that the song will declare. */
+function otherRhythms({ style, rhythm: now }) {
+  if (!now) return [];
+  const fits = (r) => r.id !== now.id && (r.family === now.family || r.place === style.place);
+  const own = RHYTHMS.filter((r) => r.id !== now.id && (style.rhythms.includes(r.id) || (fits(r) && ['propio', 'comun'].includes(tieOf(style, 'rhythm', r.id).tie))));
+  return (own.length ? own : RHYTHMS.filter(fits)).map((r) => r.id);
+}
+
+/** Whether a variation has anything to offer this song. */
+export const canVary = (song, what) => what !== 'ritmo' || otherRhythms(song.plan).length > 0;
 
 /** A proposal with one thing changed. `turn` gives another answer each time. */
 export function vary(song, what, turn = 1) {
@@ -95,8 +128,7 @@ export function vary(song, what, turn = 1) {
     base.instruments = undefined;
   }
   if (what === 'ritmo') {
-    const now = song.plan.rhythm;
-    const pool = [...new Set([...style.rhythms, ...RHYTHMS.filter((r) => now && r.family === now.family).map((r) => r.id)])].filter((id) => id !== now?.id);
+    const pool = otherRhythms(song.plan);
     if (pool.length) { base.rhythm = pick(random, pool); base.bpm = undefined; }
   }
   if (what === 'menos') { base.energy = Math.max(0.05, song.plan.energy - 0.25); base.bpm = Math.max(40, Math.round(song.plan.felt * 0.86)); }

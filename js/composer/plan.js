@@ -1,5 +1,6 @@
 // From a wish to a plan: which style, scale, rhythm, form, band and method a song will use. No sound here.
 import { INSTRUMENTS, instrumentById } from '../atlas/instruments.js';
+import { tieOf } from '../atlas/kinship.js';
 import { FORMS, methodById, METHODS } from '../atlas/methods.js';
 import { PLACES } from '../atlas/places.js';
 import { rhythmById, RHYTHMS, seatRhythm } from '../atlas/rhythms.js';
@@ -87,7 +88,9 @@ export function planOf(want = {}) {
   let scale = scaleById(want.scale) ?? scaleById(pick(random, style.scales));
   const minor = isMinor(scale);
   const suits = (list) => (list ?? []).filter((p) => { const m = minorProg(p); return m === null || m === minor || scale.family === 'afroamericana'; });
-  let options = suits(style.chords.a);
+  // Music without chord changes has no third to agree on: its one chord follows the scale, never the other way round.
+  const still = [...style.chords.a, ...(style.chords.b ?? [])].every((p) => p.length === 1 && /^i$/i.test(p[0]));
+  let options = still ? [[minor ? 'i' : 'I']] : suits(style.chords.a);
   if (!options.length && !want.scale) {
     const other = style.scales.map(scaleById).filter((s) => style.chords.a.some((p) => minorProg(p) === isMinor(s)));
     if (other.length) { scale = pick(random, other); options = style.chords.a.filter((p) => minorProg(p) === isMinor(scale)); }
@@ -95,11 +98,16 @@ export function planOf(want = {}) {
   }
   if (!options.length) options = [isMinor(scale) ? ['i', 'VI', 'III', 'VII'] : ['I', 'vi', 'IV', 'V']];
   const a = pick(random, options);
-  const second = (style.chords.b ?? []).filter((p) => { const m = minorProg(p); return m === null || m === isMinor(scale) || scale.family === 'afroamericana'; });
+  const second = (still ? [] : style.chords.b ?? []).filter((p) => { const m = minorProg(p); return m === null || m === isMinor(scale) || scale.family === 'afroamericana'; });
   const b = second.length ? pick(random, second) : a.length > 1 ? [...a.slice(Math.ceil(a.length / 2)), ...a.slice(0, Math.ceil(a.length / 2))] : a;
 
   let rhythm = rhythmById(want.rhythm) ?? rhythmById(style.rhythms.length ? pick(random, style.rhythms) : null) ?? null;
-  if (hook === 'impar') rhythm = pick(random, RHYTHMS.filter((r) => [5, 7, 9, 11, 13].includes(r.pulses) && r.bpm[1] > 90));
+  if (hook === 'impar') {
+    // An uneven rhythm of the tradition when it has one; otherwise one from elsewhere, which the song declares.
+    const uneven = RHYTHMS.filter((r) => [5, 7, 9, 11, 13].includes(r.pulses) && r.bpm[1] > 90);
+    const own = uneven.filter((r) => ['propio', 'comun', 'herencia'].includes(tieOf(style, 'rhythm', r.id).tie));
+    rhythm = pick(random, own.length ? own : uneven);
+  }
   const span = rhythm && !want.bpm ? [Math.max(style.bpm[0], 40), style.bpm[1]] : style.bpm;
   const lean = clamp(0.5 + (energy - style.energy) * 0.8 + (random() - 0.5) * 0.4, 0, 1);
   let felt = want.bpm ?? Math.round(span[0] + (span[1] - span[0]) * lean);

@@ -54,12 +54,13 @@ export function atlasMap({ onPlace }) {
     cancelAnimationFrame(motion);
     const from = { ...view };
     const target = clampView({ ...to });
+    names(target.w);
     if (still()) { view = target; return apply(); }
     const t0 = performance.now();
     const step = (t) => { const k = Math.min(1, (t - t0) / 700); const e = 1 - (1 - k) ** 3; for (const p of ['x', 'y', 'w', 'h']) view[p] = from[p] + (target[p] - from[p]) * e; apply(); if (k < 1 && root.isConnected) motion = requestAnimationFrame(step); };
     motion = requestAnimationFrame(step);
   }
-  const zoom = (k, at = [view.x + view.w / 2, view.y + view.h / 2], smooth = true) => { const w = Math.min(WHOLE.w, Math.max(150, view.w * k)); const r = w / view.w; const to = clampView({ x: at[0] - (at[0] - view.x) * r, y: at[1] - (at[1] - view.y) * r, w, h: 0 }); if (smooth) go(to); else { cancelAnimationFrame(motion); view = to; apply(); } };
+  const zoom = (k, at = [view.x + view.w / 2, view.y + view.h / 2], smooth = true) => { const w = Math.min(WHOLE.w, Math.max(150, view.w * k)); const r = w / view.w; const to = clampView({ x: at[0] - (at[0] - view.x) * r, y: at[1] - (at[1] - view.y) * r, w, h: 0 }); if (smooth) go(to); else { cancelAnimationFrame(motion); view = to; apply(); names(view.w); } };
   const point = (e) => { const m = root.getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; };
   root.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.18 : 0.85, point(e), false); }, { passive: false });
   let drag = null;
@@ -75,15 +76,49 @@ export function atlasMap({ onPlace }) {
   });
   root.addEventListener('pointerup', () => { drag = null; });
   let aim = null;
+  let named = null; // what the names on the map are about
+  const ruler = document.createElement('canvas').getContext('2d');
+  /**
+   * Write the names for a view `width` units wide. Each one is measured and goes over its dot, under it or nowhere:
+   * a name on top of another cannot be read, and the lit dot already marks the place.
+   */
+  function names(width) {
+    if (!named) return;
+    const k = width / WHOLE.w;
+    const s = Number(root.style.getPropertyValue('--s') || 1);
+    const family = getComputedStyle(root).fontFamily || 'sans-serif';
+    const taken = [];
+    const write = (p, main) => {
+      const [a, b] = spot(p);
+      const words = (main && named.text) || PLACES[p][0];
+      const size = (main ? 23 : 15) * k * s;
+      ruler.font = `${main ? 740 : 560} 100px ${family}`;
+      const half = (ruler.measureText(words).width / 100) * size * 0.5 + 5 * k;
+      const over = b - (main ? 14 : 9) * k;
+      const under = b + 9 * k + size * 0.8;
+      for (const base of main ? [over] : [over, under]) {
+        const box = [a - half, base - size * 0.86, a + half, base + size * 0.3];
+        if (taken.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+        taken.push(box);
+        const t = svg('text', { x: a.toFixed(1), y: b.toFixed(1), class: main ? 'main' : base === under ? 'under' : '' });
+        t.textContent = words;
+        return t;
+      }
+      return null;
+    };
+    const main = write(named.place, true);
+    label.replaceChildren(...named.others.map((p) => write(p, false)).filter(Boolean).slice(0, 7), named.ping, main);
+  }
   new ResizeObserver(() => {
     if (!root.clientWidth || !root.clientHeight) return;
     root.style.setProperty('--s', Math.min(1.7, Math.max(1, 720 / root.clientWidth)).toFixed(2)); // names stay readable in a small map
     const next = root.clientHeight / root.clientWidth;
-    if (Math.abs(next - tall) < 0.004) return;
+    if (Math.abs(next - tall) < 0.004) return names(view.w);
     tall = next;
     cancelAnimationFrame(motion);
     view = clampView(aim ? frame(aim) : { ...view });
     apply();
+    names(view.w);
   }).observe(root);
   /** The view that holds some spots with air around them. */
   function frame(spots) {
@@ -115,7 +150,7 @@ export function atlasMap({ onPlace }) {
     links.replaceChildren();
     label.replaceChildren();
     for (const [p, g] of marks) g.classList.toggle('on', p === place);
-    if (!place) { aim = null; return move && go(WHOLE); }
+    if (!place) { aim = null; named = null; return move && go(WHOLE); }
     const [x, y] = spot(place);
     const arc = (a, b, kind, i) => {
       const [x0, y0] = a; const [x1, y1] = b;
@@ -127,13 +162,9 @@ export function atlasMap({ onPlace }) {
     from.forEach((p, i) => arc(spot(p), [x, y], 'from', i));
     to.forEach((p, i) => arc([x, y], spot(p), 'to', i));
     const spots = [[x, y], ...from.map(spot), ...to.map(spot)];
-    const name = (p, main) => { const [a, b] = spot(p); const t = svg('text', { x: a.toFixed(1), y: b.toFixed(1), class: main ? 'main' : '' }); t.textContent = main && text ? text : PLACES[p][0]; return t; };
-    // Names that would sit on top of another one stay out: the lit dot already marks the place.
-    const scale = Number(root.style.getPropertyValue('--s') || 1) * (move ? clampView(frame(spots)).w : view.w) / WHOLE.w; // size of the letters once the camera arrives
-    const taken = [];
-    const free = (p, main) => { const [a, b] = spot(p); const size = (main ? 23 : 15) * scale; const w = ((main && text) || PLACES[p][0]).length * size * 0.29; const box = [a - w, b - size * 1.5, a + w, b]; if (taken.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) return false; taken.push(box); return true; };
-    free(place, true);
-    label.append(...[...new Set([...from, ...to])].filter((p) => p !== place && free(p, false)).slice(0, 7).map((p) => name(p, false)), svg('circle', { cx: x, cy: y, r: 7, class: 'ping' }), name(place, true));
+    const others = [...new Set([...from, ...to])].filter((p) => p !== place);
+    named = { others, place, text, ping: svg('circle', { cx: x, cy: y, r: 7, class: 'ping' }) };
+    names(view.w);
     if (!move) return;
     aim = spots;
     go(frame(spots));

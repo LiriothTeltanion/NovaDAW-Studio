@@ -6,7 +6,7 @@ import { PLACES, REGIONS } from '../atlas/places.js';
 import { rhythmById } from '../atlas/rhythms.js';
 import { scaleById } from '../atlas/scales.js';
 import { MOODS, STYLES, styleById } from '../atlas/styles.js';
-import { ERAS, propose, surprise, tuneLine, usableMethods, VARIATIONS, vary } from '../composer.js';
+import { canVary, compareSongs, ERAS, propose, surprise, TRAITS, traitsOf, tuneLine, usableMethods, VARIATIONS, vary } from '../composer.js';
 import { addToSong } from '../humsong/build.js';
 import { songSteps } from '../project.js';
 import { instrumentArt } from './atlas-art.js';
@@ -66,17 +66,23 @@ function songPicture(song) {
   return canvas;
 }
 
-const SCORES = [['variety', 'Variedad'], ['repetition', 'Se recuerda'], ['clean', 'Sin choques'], ['register', 'Registro'], ['arc', 'Curva']];
-/** Five petals: how each side of the song came out. */
-function scoreFlower(score) {
-  const petals = SCORES.map(([k], i) => { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; const r = 9 + (score[k] / 100) * 30; return `<path d="M50 50Q${(50 + Math.cos(a - 0.5) * r * 0.8).toFixed(1)} ${(50 + Math.sin(a - 0.5) * r * 0.8).toFixed(1)} ${(50 + Math.cos(a) * r * 1.16).toFixed(1)} ${(50 + Math.sin(a) * r * 1.16).toFixed(1)}Q${(50 + Math.cos(a + 0.5) * r * 0.8).toFixed(1)} ${(50 + Math.sin(a + 0.5) * r * 0.8).toFixed(1)} 50 50Z"/>`; }).join('');
-  const s = el('div', 'atp-score');
-  s.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="28"/>${petals}</svg><b>${Math.round(score.total)}</b>`;
-  s.title = SCORES.map(([k, name]) => `${name}: ${Math.round(score[k])}`).join('\n');
+const TRAIT_COLOR = { variedad: '#ffd166', memoria: '#ff8fb1', voz: '#7fe3c4', pulso: '#ff9e5e', tension: '#b79bff', contraste: '#74c7ff' };
+const amount = (v) => (v < 0.2 ? 'muy poca' : v < 0.4 ? 'poca' : v < 0.6 ? 'como casi todas' : v < 0.8 ? 'bastante' : 'mucha');
+/** One petal per trait. Long means more of it than the usual song, never better: there is no mark to chase. */
+function traitFlower(score) {
+  const values = traitsOf(score);
+  const n = TRAITS.length;
+  const petals = TRAITS.map((t, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; const r = 11 + values[t.id] * 29; const p = (turn, k) => `${(50 + Math.cos(a + turn) * r * k).toFixed(1)} ${(50 + Math.sin(a + turn) * r * k).toFixed(1)}`; return `<path style="--c:${TRAIT_COLOR[t.id]}" d="M50 50Q${p(-0.5, 0.8)} ${p(0, 1.14)}Q${p(0.5, 0.8)} 50 50Z"/>`; }).join('');
+  const s = el('div', 'atp-traits');
+  s.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="28"/>${petals}<circle class="heart" cx="50" cy="50" r="5"/></svg>`;
+  const words = TRAITS.map((t) => `${t.name}: ${amount(values[t.id])}`);
+  s.title = words.join('\n');
   s.setAttribute('role', 'img');
-  s.setAttribute('aria-label', `Nota ${Math.round(score.total)} de 100. ${SCORES.map(([k, name]) => `${name} ${Math.round(score[k])}`).join(', ')}.`);
+  s.setAttribute('aria-label', `Rasgos frente a lo que suele escribir la app. ${words.join(', ')}.`);
   return s;
 }
+/** The key of the flowers, once for the three songs. */
+const traitLegend = () => el('div', 'atp-legend', el('span', '', 'Pétalo largo: más de ese rasgo que en otras canciones de la app. No es una nota.'), el('ul', '', ...TRAITS.map((t) => { const li = el('li', '', t.name); li.style.setProperty('--c', TRAIT_COLOR[t.id]); li.title = `Mide ${t.says}`; return li; })));
 
 export function composePanel(c) {
   const { app } = c;
@@ -151,22 +157,24 @@ export function composePanel(c) {
       out.replaceChildren(el('div', 'atp-empty', el('div', 'atp-orbit', ...['sitar', 'saxo', 'djembe', 'piano', 'kora', 'violin'].map((id, i) => { const a = instrumentArt(instrumentById(id).art); a.style.setProperty('--i', i); return a; })), el('h3', '', 'Tres canciones enteras en un momento'), el('p', '', 'Elige una emoción y pulsa «Componer tres canciones». Cada una trae melodía, acordes, bajo, percusión y partes, y todo se puede editar.')));
       return;
     }
-    out.replaceChildren(...[s.says && el('p', 'atp-says', icon('dice', 18), el('span', '', s.says)), ...s.songs.map(songCard)].filter(Boolean));
+    const words = compareSongs(s.songs);
+    out.replaceChildren(...[s.says && el('p', 'atp-says', icon('dice', 18), el('span', '', s.says)), traitLegend(), ...s.songs.map((song, i) => songCard(song, i, words[i]))].filter(Boolean));
   }
 
-  function songCard(song, i) {
+  function songCard(song, i, words) {
     const { plan, project, story, score } = song;
     const key = `song:${i}:${plan.seed}:${plan.ideas}`;
     const seconds = Math.round(story.seconds);
     const range = bestPart(song, 24);
     const listen = button('Escuchar', () => c.hear(key, () => ({ project, range })), { className: 'btn accent', icon: 'play' });
     listen.dataset.hear = key;
-    const change = el('div', 'atp-changes', ...Object.entries(VARIATIONS).map(([id, v]) => button(v.name, () => { c.stop(); s.turn++; s.songs[i] = vary(song, id, s.turn); s.songs[i].changed = v.name; drawOut(); out.querySelectorAll('.atp-card')[i]?.querySelector('.atp-changes button')?.focus({ preventScroll: true }); }, { className: 'btn small', title: v.text })));
+    const change = el('div', 'atp-changes', ...Object.entries(VARIATIONS).map(([id, v]) => button(v.name, () => { if (!canVary(song, id)) return; c.stop(); s.turn++; s.songs[i] = vary(song, id, s.turn); s.songs[i].changed = v.name; drawOut(); out.querySelectorAll('.atp-card')[i]?.querySelector('.atp-changes button')?.focus({ preventScroll: true }); }, { className: 'btn small', title: canVary(song, id) ? v.text : 'La app solo tiene este ritmo de esta tradición.', disabled: !canVary(song, id) })));
     const band = [plan.lead, plan.second, plan.comp, plan.bass].filter((x, k, l) => x && l.indexOf(x) === k);
     const card = el('article', 'atp-card',
-      el('div', 'atp-top', scoreFlower(score), el('div', 'atp-name', el('h4', '', plan.style.name), el('p', '', `${PLACES[plan.style.place][0]} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${project.tracks.length} pistas${song.changed ? ` · ${song.changed.toLowerCase()}` : ''}`)), el('div', 'atp-band-art', ...band.slice(0, 4).map((x) => { const b = button('', () => c.open('instrument', x.id), { className: 'atp-inst', label: `Ficha de ${x.name}`, title: x.name }); b.append(instrumentArt(x.art)); return b; }))),
+      el('div', 'atp-top', traitFlower(score), el('div', 'atp-name', el('h4', '', plan.style.name), el('p', '', `${PLACES[plan.style.place][0]} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${project.tracks.length} pistas${song.changed ? ` · ${song.changed.toLowerCase()}` : ''}`), words.length && el('ul', 'atp-words', ...words.map((w) => el('li', '', `La ${w}`)))), el('div', 'atp-band-art', ...band.slice(0, 4).map((x) => { const b = button('', () => c.open('instrument', x.id), { className: 'atp-inst', label: `Ficha de ${x.name}`, title: x.name }); b.append(instrumentArt(x.art)); return b; }))),
       songPicture(song),
       el('p', 'atp-why', song.why),
+      song.origins.length && el('p', 'atp-origin', icon('globe', 17), el('span', '', song.origins.map((o) => o.text).join(' '))),
       el('div', 'atp-acts', listen, button('Abrirla', () => openSong(song), { icon: 'folder', title: 'Abrirla como canción nueva. La que tienes queda guardada en tu biblioteca.' }), button('Añadir a la mía', () => addSong(song), { icon: 'plus', title: 'Ponerla al final de la canción abierta' })),
       el('div', 'atp-vary', el('span', 'atp-label', 'Cambiar solo una cosa'), change));
     card.style.setProperty('--hue', REGIONS[PLACES[plan.style.place][3]].color);

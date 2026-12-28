@@ -1,7 +1,9 @@
 // Measures any project of the studio, whoever wrote it: variety, useful repetition, harmonic rubs, register and shape.
 // Nothing here knows how a song was made, so two generators can be compared with the same ruler.
+import { scaleById } from '../atlas/scales.js';
 import { MODES } from '../theory.js';
 import { STEPS_PER_BAR } from '../project.js';
+import { seatScale } from '../tuning.js';
 
 const pc = (n) => ((n % 12) + 12) % 12;
 const mean = (l) => (l.length ? l.reduce((s, x) => s + x, 0) / l.length : 0);
@@ -51,6 +53,19 @@ function alike(a, b) {
   const pitches = b.filter((n) => a.some((m) => Math.round(m.at) === Math.round(n.at) && m.pitch === n.pitch)).length / Math.max(a.length, b.length);
   const shape = shapeKey(a) === shapeKey(b) ? 1 : 0;
   return same * 0.5 + pitches * 0.35 + shape * 0.15;
+}
+
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+/** The scale a project says it is in: the one of the atlas when it has one, otherwise the mode of the studio. */
+function stepsOf(p) {
+  const own = scaleById(p.atlas?.scale);
+  return own ? seatScale(own.cents).steps : MODES[p.mode]?.steps ?? MAJOR;
+}
+/** Share of the pairs of a scale that stand a semitone apart. */
+function tightness(steps) {
+  let close = 0; let pairs = 0;
+  steps.forEach((a, i) => steps.slice(i + 1).forEach((b) => { pairs++; if ([1, 11].includes(pc(b - a))) close++; }));
+  return pairs ? close / pairs : 0;
 }
 
 /**
@@ -104,7 +119,9 @@ export function measure(p) {
   const rubs = shared ? rub / shared : 0;
   const scale = new Set((MODES[p.mode]?.steps ?? []).map((s) => pc(p.key + s)));
   const outside = scale.size ? mean(notes.map((x) => (scale.has(pc(x.pitch)) ? 0 : 1))) : 0;
-  const clean = 100 * Math.max(0, 1 - rubs / 0.12);
+  // Some scales are made of semitones: what is a slip in a major key is the sound itself in gagaku or in a twelve-tone row.
+  const own = stepsOf(p);
+  const clean = 100 * Math.max(0, 1 - rubs / (0.12 * Math.max(1, tightness(own) / tightness(MAJOR))));
 
   // Register: a tune that can be sung, above its harmony, and a bass that stays below.
   const list = tune.list.map((x) => x.pitch).sort((a, b) => a - b);
@@ -125,5 +142,5 @@ export function measure(p) {
 
   const total = 0.24 * variety + 0.22 * repetition + 0.24 * clean + 0.16 * register + 0.14 * arc;
   const r = (x) => Math.round(x * 10) / 10;
-  return { total: r(total), variety: r(variety), repetition: r(repetition), clean: r(clean), register: r(register), arc: r(arc), facts: { bars: bars.length, notes: notes.length, rubs: r(rubs * 100), outside: r(outside * 100), span, exact: r(share.exact * 100), cousins: r(share.cousins * 100), strange: r(share.strange * 100), over: r(over * 100) } };
+  return { total: r(total), variety: r(variety), repetition: r(repetition), clean: r(clean), register: r(register), arc: r(arc), facts: { bars: bars.length, notes: notes.length, rubs: r(rubs * 100), outside: r(outside * 100), span, exact: r(share.exact * 100), cousins: r(share.cousins * 100), strange: r(share.strange * 100), over: r(over * 100), steps: r(100 * jumps.filter((j) => j <= 2).length / Math.max(1, jumps.length)), pace: r((notes.length + hits.length) / (end * 15 / p.bpm)), depth: r(depth * 100) } };
 }

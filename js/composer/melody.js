@@ -47,18 +47,18 @@ export function newMotif(random, plan, { notes = 4, from = 2, leap = 0.35 } = {}
 const move = (m, by) => m.map((n) => ({ ...n, degree: n.degree + by }));
 const centre = (m) => Math.round(m.reduce((s, n) => s + n.degree, 0) / m.length);
 
-/** Named changes. Each keeps something of the motif, so it can still be recognised. */
+/** Named changes, worded to follow «una idea que vuelve…». Each keeps something of the motif, so it can still be recognised. */
 export const CHANGES = {
-  igual: { name: 'vuelve igual', do: (m) => m },
-  arriba: { name: 'sube un grado', do: (m) => move(m, 1) },
-  abajo: { name: 'baja un grado', do: (m) => move(m, -1) },
-  tercera: { name: 'sube una tercera', do: (m) => move(m, 2) },
-  espejo: { name: 'se da la vuelta de arriba abajo', do: (m) => { const c = m[0].degree; return m.map((n) => ({ ...n, degree: 2 * c - n.degree })); } },
-  reves: { name: 'se lee al revés', do: (m) => { const d = m.map((n) => n.degree).reverse(); return m.map((n, i) => ({ ...n, degree: d[i] })); } },
-  cola: { name: 'cambia de final', do: (m, r) => m.map((n, i) => (i < m.length - 1 ? n : { ...n, degree: n.degree + pick(r, [-2, -1, 1, 2]) })) },
-  trozo: { name: 'se queda con su principio y lo repite', do: (m, r, bar) => { const half = Math.floor(bar / 2); const head = m.filter((n) => n.at < half); const use = head.length ? head : m.slice(0, 1); return [...use.map((n) => ({ ...n, length: Math.min(n.length, half - n.at) })), ...move(use, r() < 0.5 ? 1 : -1).map((n) => ({ ...n, at: n.at + half, length: Math.min(n.length, half - n.at) }))].filter((n) => n.at < bar); } },
-  adorno: { name: 'se adorna', do: (m, r) => m.flatMap((n) => (n.length >= 4 && r() < 0.7 ? [{ ...n, length: Math.floor(n.length / 2) }, { ...n, at: n.at + Math.floor(n.length / 2), length: Math.ceil(n.length / 2), degree: n.degree + (r() < 0.5 ? 1 : -1), accent: 0.2 }] : [n])) },
-  aire: { name: 'se queda en los huesos', do: (m, r, bar) => { const keep = m.filter((n, i) => i === 0 || n.accent > 0.6); return keep.map((n, i) => ({ ...n, length: Math.min((keep[i + 1]?.at ?? bar) - n.at, Math.ceil(bar * 0.6)) })); } },
+  igual: { name: 'igual', do: (m) => m },
+  arriba: { name: 'un poco más aguda', do: (m) => move(m, 1) },
+  abajo: { name: 'un poco más grave', do: (m) => move(m, -1) },
+  tercera: { name: 'más aguda', do: (m) => move(m, 2) },
+  espejo: { name: 'cambiando subidas por bajadas', do: (m) => { const c = m[0].degree; return m.map((n) => ({ ...n, degree: 2 * c - n.degree })); } },
+  reves: { name: 'contada de atrás hacia delante', do: (m) => { const d = m.map((n) => n.degree).reverse(); return m.map((n, i) => ({ ...n, degree: d[i] })); } },
+  cola: { name: 'con otro final', do: (m, r) => m.map((n, i) => (i < m.length - 1 ? n : { ...n, degree: n.degree + pick(r, [-2, -1, 1, 2]) })) },
+  trozo: { name: 'en trozos más cortos', do: (m, r, bar) => { const half = Math.floor(bar / 2); const head = m.filter((n) => n.at < half); const use = head.length ? head : m.slice(0, 1); return [...use.map((n) => ({ ...n, length: Math.min(n.length, half - n.at) })), ...move(use, r() < 0.5 ? 1 : -1).map((n) => ({ ...n, at: n.at + half, length: Math.min(n.length, half - n.at) }))].filter((n) => n.at < bar); } },
+  adorno: { name: 'con adornos', do: (m, r) => m.flatMap((n) => (n.length >= 4 && r() < 0.7 ? [{ ...n, length: Math.floor(n.length / 2) }, { ...n, at: n.at + Math.floor(n.length / 2), length: Math.ceil(n.length / 2), degree: n.degree + (r() < 0.5 ? 1 : -1), accent: 0.2 }] : [n])) },
+  aire: { name: 'con menos notas', do: (m, r, bar) => { const keep = m.filter((n, i) => i === 0 || n.accent > 0.6); return keep.map((n, i) => ({ ...n, length: Math.min((keep[i + 1]?.at ?? bar) - n.at, Math.ceil(bar * 0.6)) })); } },
 };
 
 /** A second idea that contrasts with the first: other end of the shape, longer notes and more height. */

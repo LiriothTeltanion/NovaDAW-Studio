@@ -40,13 +40,15 @@ test('the wish is respected', () => {
   for (const mood of Object.keys(MOODS)) for (const s of propose({ mood, seed: 2 }, { tries: 1 })) assert.ok(s.plan.style.moods.includes(mood), `${mood} → ${s.plan.style.id}`);
 });
 
-test('three proposals, scored, different and explained in one sentence', () => {
+test('three proposals, different and explained in a few short sentences', () => {
   const list = propose({ mood: 'nostalgia', seed: 7 });
   assert.equal(list.length, 3);
   assert.equal(new Set(list.map((s) => s.plan.style.id)).size, 3);
   for (const s of list) {
     assert.ok(s.score.total > 60 && s.score.total <= 100);
-    assert.match(s.why, /^[^.]{60,420}\.$/);
+    assert.match(s.why, /^[A-ZÁÉÍÓÚ].{90,420}\.$/);
+    assert.doesNotMatch(s.why, /undefined|NaN|\(\)|choques|más aguda y más aguda/);
+    for (const line of s.why.split('. ')) assert.ok(line.length < 200, line);
   }
   const same = propose({ style: 'fado', seed: 7 });
   assert.ok(new Set(same.map((s) => `${s.plan.lead.id}${s.plan.scale.id}${s.plan.chords.a}`)).size >= 2);

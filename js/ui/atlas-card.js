@@ -1,6 +1,7 @@
 // A card of the atlas: picture, what it is, something to hear, a way into the song and how far it was checked.
 import { exampleOf, useInstrument, useRhythm, useScale } from '../atlas/examples.js';
 import { careOf, INSTRUMENT_FAMILIES, instrumentById, INSTRUMENTS, plain } from '../atlas/instruments.js';
+import { loansOf, TIES } from '../atlas/kinship.js';
 import { FORMS, METHOD_FAMILIES, METHODS } from '../atlas/methods.js';
 import { PLACES, REGIONS } from '../atlas/places.js';
 import { RHYTHM_FAMILIES, rhythmById, RHYTHMS } from '../atlas/rhythms.js';
@@ -130,6 +131,7 @@ export function atlasCard(c, kind, x) {
   const scene = kind === 'style' ? sceneOf(x) : null;
   const note = plain(x.note ?? x.what);
   const care = careOf(x.note ?? '');
+  const ties = kind === 'style' ? loansOf(x) : [];
   const picture = el('div', 'atc-picture', pictureOf(kind, x));
   const hero = el('header', 'atc-hero');
   if (scene) { const img = el('img', 'atc-scene'); img.src = scene; img.alt = ''; img.decoding = 'async'; hero.append(img); hero.dataset.scene = ''; }
@@ -179,6 +181,7 @@ export function atlasCard(c, kind, x) {
     el('div', 'atc-go', can && listen, uses),
     el('p', 'atc-note', note),
     care && el('p', 'atc-care', icon('warn', 18), el('span', '', care)),
+    ties.length && el('section', 'atc-ties', el('h4', '', 'Lo que viene de otras músicas'), el('ul', '', ...ties.map((t) => el('li', `is-${t.tie}`, el('b', '', TIES[t.tie]), el('span', '', t.text))))),
     el('dl', 'atc-facts', ...factsOf(kind, x).filter(Boolean)),
     kind === 'rhythm' && el('div', 'atc-lanes', ...Object.keys(x.lanes).map((l) => { const s = el('span', '', LANE_NAME[l]); s.style.setProperty('--c', LANE_COLOR[l]); return s; })),
     ...chips, proof));

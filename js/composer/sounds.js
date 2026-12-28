@@ -27,7 +27,7 @@ export function soundFor(inst, role, style) {
 }
 
 /** Name of the drums each set of pieces stands for. The pieces are Latin percussion, so most are an approximation. */
-export const DRUM_NAMES = { arabe: 'Darbuka y riq', india: 'Tabla y címbalos', africa: 'Tambores y campana', corea: 'Janggu', japon: 'Taiko', balcan: 'Davul', gamelan: 'Kendang y gongs', europa: 'Tamboril y pandero' };
+export const DRUM_NAMES = { arabe: 'Darbuka y riq', india: 'Tabla y címbalos', africa: 'Tambores y campana', corea: 'Janggu', japon: 'Taiko', china: 'Percusión de ópera', iran: 'Tombak', tailandia: 'Ching y taphon', hosho: 'Hosho', andes: 'Bombo andino', balcan: 'Davul', gamelan: 'Kendang y gongs', europa: 'Tamboril y pandero' };
 export const LANE_NAMES = { low: 'grave', D: 'dum', T: 'tak', k: 'ka', high: 'agudo', bell: 'campana', shaker: 'sacudido', ride: 'plato' };
 /** Styles that carry their rhythm without drums. They still get them when somebody asks for a drum. */
 export const NO_DRUMS = new Set(['fado', 'tango', 'barroco', 'organum', 'arsnova', 'mariachi', 'ragtime', 'griot', 'mesopotamia', 'runico', 'minimalismo', 'rebetiko', 'baganda', 'bolero']);
