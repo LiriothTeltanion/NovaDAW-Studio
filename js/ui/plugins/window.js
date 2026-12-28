@@ -64,6 +64,15 @@ export function pluginWindows(app, faceOf) {
     w.y = Math.min(innerHeight - 50, Math.max(4, y));
     Object.assign(w.node.style, { left: `${Math.round(w.x)}px`, top: `${Math.round(w.y)}px` });
   }
+  /** A smaller browser window must not leave an instrument half outside. The remembered size stays for the next time. */
+  addEventListener('resize', () => {
+    for (const w of open.values()) {
+      const { node } = w;
+      if (node.offsetWidth > innerWidth - 16) node.style.width = `${innerWidth - 16}px`;
+      if (!w.folded && node.offsetHeight > innerHeight - 16) node.style.height = `${innerHeight - 16}px`;
+      place(w, Math.max(4, Math.min(w.x, innerWidth - node.offsetWidth - 4)), Math.min(w.y, innerHeight - node.offsetHeight - 8));
+    }
+  });
   const remember = (w) => { saved()[w.kind] = { x: w.x, y: w.y, w: w.node.offsetWidth, h: w.folded ? w.height : w.node.offsetHeight }; app.saveUi(); };
 
   function header(w) {
