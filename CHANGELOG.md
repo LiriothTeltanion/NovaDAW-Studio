@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.0 · 2026-12-28
+
+### Create
+- Draw a cover for each song from its title, lyrics, tempo, key and sound. Every layer can be changed, locked or drawn again. Export stills for shops and social posts, or a loop with or without sound. The title stays clear of the subject of the picture.
+- Browse a world music atlas with 275 instruments, 100 styles and 109 rhythms. Entries that could not be checked against a source say so.
+- Write three complete, editable songs from a feeling, with an explanation of how they differ. Tracks can follow the tuning of the tradition they come from.
+
+### Instruments
+- Redraw the twelve synthesizers with their own materials and add 144 sounds, modulation cables, four effects per instrument, sound blending and guided invention. Earlier songs keep their sound.
+- Give drums their own velocity layers, a compressed room and four more kits. Connect notes in recorded sections and let sections grow.
+
+### Record, arrange and mix
+- Tune a recorded voice note by note, place its syllables on the grid and build a second voice from the same take. The recording itself never changes.
+- Launch scenes in time and record them into the arrangement.
+- Move any control with waves, steps, chance or another track. Notes that are already sounding follow the movement.
+- Give each track its own swing and place against the beat. Reshape a whole automation curve at once.
+- Save effect chains and mixes, browse the undo history and find similar samples.
+- Compare the loudness of the mix with the targets of streaming platforms.
+- Bring tracks from another song or from a returned project file, after listening to them.
+- Export FLAC and a light AAC file as well as WAV. All three carry the cover, title and artist.
+
+### Fixed
+- Stretched recordings played each attack twice, about 40 ms apart. Songs that stretch a recording will sound different: without that echo.
+- Neón and Pliegue were sometimes exported in mono and 3 dB quieter.
+- Humming to notes placed some vowels one octave too high.
+- Menus inside dialogs did not respond.
+
 ## 0.5.2 · 2026-12-28
 
 - Show the window of a VST3 plugin when the local server was started hidden. The window was open but invisible.
