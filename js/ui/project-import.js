@@ -57,6 +57,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
 
   function measure() {
     const { report } = build();
+    if (state.own) { for (const f of report.files) f.found = true; report.audioOut = 0; } // they are on their way
     const { head, came, changed, missing } = describeProject(report);
     headline.textContent = head || 'El proyecto está vacío.';
     const part = (title, tone, lines) => lines.length > 0 && el('section', `pi-part ${tone}`, el('h3', '', title), el('ul', '', ...lines.map((x) => el('li', '', x))));
@@ -92,7 +93,17 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
       const short = baseName(name);
       if (matchFiles(files, [{ name: short }]).size) wanted.push(new File([await open()], short));
     }
-    if (wanted.length && d.node.isConnected) await bring(wanted);
+    if (!wanted.length || !d.node.isConnected) return;
+    state.own = true;
+    go.disabled = true;
+    measure();
+    await bring(wanted);
+    state.own = false;
+    go.disabled = false;
+    if (!d.node.isConnected) return;
+    drawAudio();
+    measure();
+    go.focus({ preventScroll: true });
   }
 
   /** Decode the picked files the project asks for; the rest are ignored. */
@@ -131,11 +142,11 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
     const note = el('p', 'hint', state.note);
     note.setAttribute('role', 'status');
     audio.replaceChildren(...[
-      el('div', 'pi-line', el('h3', '', left.length ? `Audios que faltan: ${left.length} de ${files.length}` : 'Audios: están todos'),
+      el('div', 'pi-line', el('h3', '', state.own ? 'Preparando los audios que venían dentro' : left.length ? `Audios que faltan: ${left.length} de ${files.length}` : 'Audios: están todos'),
         el('span', 'spacer'), filePicker('Elegir archivos', bring, { accept: AUDIO_ACCEPT, multiple: true, className: 'btn', key: 'pi-files' }), folder),
-      el('p', 'hint', 'El navegador no puede entrar solo en tu disco. Elige los archivos o su carpeta y los reconozco por el nombre.'),
+      left.length > 0 && !state.own && el('p', 'hint', 'El navegador no puede entrar solo en tu disco. Elige los archivos o su carpeta y los reconozco por el nombre.'),
       note,
-      left.length > 0 && Object.assign(el('ul', 'pi-files', ...left.slice(0, 60).map((f) => {
+      left.length > 0 && !state.own && Object.assign(el('ul', 'pi-files', ...left.slice(0, 60).map((f) => {
         const li = el('li', '', el('span', 'pi-file', f.file), el('span', 'muted', f.sampler ? 'sonido de un canal' : f.uses === 1 ? '1 clip' : `${f.uses} clips`));
         li.title = f.path;
         return li;
