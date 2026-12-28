@@ -10,6 +10,7 @@ import { shapeOf } from './mix-paint.js';
 import { canvasOf, grain, noiseFrom, rgba } from './paint.js';
 import { rgbOf } from './palette.js';
 import { colorsOf } from './recipe.js';
+import { clearLettering, study } from './seat.js';
 import { getCoverImage } from './store.js';
 
 const pictures = new Map();
@@ -27,6 +28,16 @@ async function photoOf(id) {
   }
   return photos.get(id);
 }
+const studies = new WeakMap();
+const studyOf = (img) => { if (!studies.has(img)) studies.set(img, study(img)); return studies.get(img); };
+/** The lettering that leaves the subject of its photograph clear, on a square cover; the same one when there is no photograph. */
+export async function letteringFor(recipe) {
+  const { photo } = await prepare(recipe);
+  if (!photo) return recipe.lettering;
+  const { width, height } = photo;
+  const s = studyOf(photo);
+  return clearLettering(s, recipe.lettering, (lettering) => lineBoxes(1000, 1000, { ...recipe, lettering }).boxes, 1000, 1000, (width * s.crop.w) / (height * s.crop.h)).lettering;
+}
 
 /** Everything a recipe needs from disk, ready to paint without waiting. */
 export async function prepare(recipe) {
@@ -37,7 +48,7 @@ export async function prepare(recipe) {
     need.includes('photo') && recipe.photo ? photoOf(recipe.photo.id) : null,
     loadFaces([recipe.lettering.face]),
   ]);
-  return { scene, figure, photo };
+  return { scene, figure, photo, study: photo && recipe.photo.clear ? studyOf(photo) : null };
 }
 
 /** Layers of a recipe for a picture of w × h pixels: [{ z, blend, …, paint(canvas) }]. */

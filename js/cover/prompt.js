@@ -1,6 +1,8 @@
 // What the local image model is asked for: the scene of the song, in plain English, with nobody in it and nobody's style.
 // This kind of model has no list of things to avoid, and naming letters tends to bring them in: the order says what is there
 // (bare surfaces, an empty place) and never the title, the artist or a word of the song.
+import { named } from './names.js';
+import { readTitle, SAID } from './scene-words.js';
 import { THEMES } from './themes.js';
 import { placeSaid, saidBy, topicsOf } from './mix.js';
 
@@ -73,9 +75,105 @@ const near = ([r, g, b]) => {
   return `${hi < 90 ? 'deep ' : hi > 215 && lo > 120 ? 'pale ' : ''}${name}`;
 };
 
-/** What the title or the words name, as ids, ready to travel: { things: [], place: '' }. */
+/** More than one of them. The rest already are several, or are only one in the world. */
+const PLURAL = {
+  estrella: 'bright stars', nube: 'heavy clouds', gota: 'drops of water', llama: 'tall flames', montana: 'sharp mountains', ola: 'towering waves', isla: 'tiny islands',
+  arbol: 'great old trees', arbolseco: 'bare dead trees', pino: 'tall pines', hoja: 'fallen leaves', rosa: 'dark roses', tulipan: 'tulips', girasol: 'sunflowers', cactus: 'cacti',
+  ojo: 'carved stone eyes', corazon: 'glass hearts', calavera: 'weathered skulls', mascara: 'porcelain masks', cuervo: 'black ravens', paloma: 'white doves', buho: 'owls', lobo: 'wolves', ciervo: 'stags',
+  gato: 'cats', perro: 'dogs', caballo: 'horses', zorro: 'foxes', serpiente: 'coiled snakes', pez: 'shining fish', ballena: 'whales', medusa: 'glowing jellyfish', mariposa: 'butterflies', polilla: 'pale moths',
+  puerta: 'doors standing in a row', ventana: 'lit windows', espejo: 'tall mirrors', reloj: 'old clocks', casa: 'lonely houses', faro: 'lighthouses', puente: 'long bridges',
+  farola: 'street lamps', columna: 'broken marble columns', bombilla: 'glowing light bulbs', cometapapel: 'paper kites', avion: 'small aeroplanes', barco: 'sailing boats', castillo: 'ruined castles',
+  espada: 'swords in the ground', moneda: 'gold coins', bandera: 'torn plain flags', llave: 'old keys', vela: 'burning candles', farol: 'paper lanterns', paraguas: 'open umbrellas', silla: 'empty chairs',
+  botella: 'bottles washed ashore', maleta: 'leather suitcases', carta: 'sealed envelopes', guitarra: 'guitars', corona: 'tarnished crowns', barcopapel: 'paper boats', avionpapel: 'paper planes', globo: 'red balloons',
+  coche: 'old cars', tren: 'passing trains', bicicleta: 'bicycles', satelite: 'drifting satellites', robot: 'rusted robots', cadena: 'heavy chains', diente: 'golden teeth', diamante: 'rough diamonds', semaforo: 'traffic lights',
+  luna: 'crescent moons', sol: 'huge suns', pluma: 'drifting feathers', libro: 'open books with blank pages', campana: 'bronze bells', arana: 'spiders on their webs', leon: 'lions', oso: 'bears', pajaro: 'birds',
+};
+const PLURAL_WORD = /(?:[a-zñáéíóú]{2}s|ים|ות)$/iu;
+/** Words with these are drawn by the season or the weather, not by a thing apart. */
+const INSTEAD = { winter: ['copo'], snow: ['copo'], rain: ['lluvia'], ice: ['copo'], fog: ['nube'], shootingstars: ['estrella', 'cometa'] };
+const own = (map, id) => typeof id === 'string' && Object.hasOwn(map, id);
+
+/**
+ * What the title or the words name, as ids, ready to travel: { things, place, said, many, tones }.
+ * `said` is what only the model is told (a harbour, winter, rain); `tones` are pairs [thing, tone].
+ */
 export function pictureOf(traits, title = '') {
-  return { things: saidBy(traits, title).map(([id]) => id).filter((id) => THINGS[id]).slice(0, 2), place: placeSaid(traits, title)?.[0] ?? '' };
+  const { list, rest } = readTitle(title);
+  const of = (kind) => list.filter(([k]) => k === kind);
+  const text = spokenAt(title);
+  let drawn = named(rest).filter(([id]) => own(THINGS, id));
+  if (!drawn.length && !of('idiom').length && !of('thing').length) drawn = list.length ? [] : saidBy(traits, title).filter(([id]) => own(THINGS, id));
+  const gone = new Set(list.flatMap(([, id]) => INSTEAD[id] ?? []));
+  // A word that is said better with its own order is not drawn again: ashes are not a flame, a laundry is not only a machine.
+  const within = (word, kinds) => { const at = text.indexOf(word); return list.some(([k, , from, long]) => kinds.includes(k) && at >= 0 && at < from + long && from < at + word.length); };
+  drawn = drawn.filter(([id, word]) => !gone.has(id) && !within(word, ['thing']));
+  if (drawn.some(([, word]) => !within(word, ['tone']))) drawn = drawn.filter(([, word]) => !within(word, ['tone']));
+  const things = [...drawn.map(([id, word]) => [id, Math.max(0, text.indexOf(word)), word]), ...[...of('idiom'), ...of('thing')].map(([, id, at]) => [id, at, ''])].sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const many = [...new Set(things.filter(([id, , word]) => PLURAL_WORD.test(word) && own(PLURAL, id)).map(([id]) => id))];
+  // Each colour goes with the nearest thing.
+  const tones = [];
+  for (const [kind, tone, at] of [...of('many'), ...of('tone')]) {
+    const near = things.filter(([id]) => own(THINGS, id) || (kind === 'tone' && SAID[id][0] === 'thing')).sort((a, b) => Math.abs(a[1] - at) - Math.abs(b[1] - at))[0];
+    if (near) tones.push([near[0], tone]); else if (!things.length && kind === 'tone') tones.push(['', tone]);
+  }
+  // The backgrounds of the app stay out when their word is already told: a storm is a storm once, and a roller coaster is no mountain.
+  const [spot = '', word = '', from] = placeSaid(traits, title) ?? [];
+  const told = from === 'title' ? within(word, ['idiom', 'place', 'weather', 'season']) || things.some((x) => x[2] !== word && x[2].includes(word)) : of('place').length > 0;
+  const place = told || (spot === 'cordillera' && things.some(([id]) => id === 'montana')) ? '' : spot;
+  return { things: things.map(([id]) => id), place, said: ['place', 'season', 'hour', 'weather'].flatMap((k) => of(k).slice(0, k === 'place' ? 2 : 1).map(([, id]) => id)), many, tones };
+}
+const spokenAt = (title) => title.normalize('NFC');
+
+const COLOURED = /\b(?:red|golden|gold|dark|white|black|pale|silver|brass|bronze|glass|carved stone|leather|clear|old|great old|worn|torn|tarnished|rusted)\s/;
+const REPLACES = new Set('red blue green yellow black white pink violet grey gold silver glass paper plastic wooden steel rusty new'.split(' '));
+/** One thing in words, with its number, its colour and its state. */
+function thingSaid(id, many, tones) {
+  if (own(SAID, id)) { const say = SAID[id][1]; return tones.length && SAID[id][0] === 'thing' ? dress(say, tones) : say; }
+  const count = tones.map((x) => SAID[x]).find((x) => x?.[0] === 'many')?.[1];
+  const plural = own(PLURAL, id) && (many || count);
+  let say = plural ? PLURAL[id] : THINGS[id];
+  say = dress(say, tones.filter((x) => SAID[x]?.[0] === 'tone'));
+  return count && plural ? `${count} ${say}` : say;
+}
+function dress(say, tones) {
+  for (const id of tones) {
+    const word = SAID[id]?.[1];
+    if (!word || say.includes(word) || (id === 'broken' && /cracked|shattered/.test(say)) || (id === 'long' && !/road|bridge|track|wall|train|snake|ladder|shadow|river/.test(say))) continue;
+    if (REPLACES.has(id)) say = say.replace(COLOURED, '');
+    if (['tiny', 'huge'].includes(id)) say = say.replace(/\b(?:tall|great old|huge|small|giant|tiny)\s/, '');
+    if (id === 'broken') say = say.replace('lit ', '');
+    say = say.replace(/^(?:(an?|one|the)\s)?/, (_, article) => (article ? `${article === 'an' || article === 'a' ? (/^[aeiou]/.test(word) ? 'an' : 'a') : article} ${word} ` : `${word} `));
+  }
+  return say;
+}
+const listed = (x) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x.at(-1)}` : x[0]);
+/** Only what the app knows survives: this comes from a request. */
+function clean(p) {
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  const thing = (id) => own(THINGS, id) || (own(SAID, id) && ['idiom', 'thing'].includes(SAID[id][0]));
+  return {
+    place: own(WHERE, p?.place) ? p.place : '',
+    things: arr(p?.things).filter(thing).slice(0, 3),
+    said: arr(p?.said).filter((id) => own(SAID, id) && ['place', 'season', 'hour', 'weather'].includes(SAID[id][0])).slice(0, 5),
+    many: arr(p?.many).filter((id) => own(PLURAL, id)),
+    tones: arr(p?.tones).filter((x) => Array.isArray(x) && (x[0] === '' || thing(x[0])) && own(SAID, x[1]) && ['tone', 'many'].includes(SAID[x[1]][0])).slice(0, 6),
+  };
+}
+
+/** The scene of the order in one sentence, or null when nothing was named. */
+function sceneOf(traits, picture) {
+  const { place, things: all, said, many, tones } = clean(picture);
+  const theme = THEMES[topicsOf(traits)[0][0]];
+  const of = (kind) => said.filter((id) => SAID[id][0] === kind).map((id) => SAID[id][1]);
+  const things = all.filter((x) => x !== place); // dunes among dunes say nothing: the place already is that thing
+  if (!things.length && !place && !said.length) return null;
+  const spots = of('place');
+  // A place said with its own words goes before the backgrounds of the app; the two of them together only when both were named.
+  const where = spots.length ? [...spots, ...(place ? [WHERE[place]] : [])].join(', ') : place ? WHERE[place] : of('weather').length || of('season').length || theme.hour ? 'in a wide open landscape' : 'in a wide, bare space';
+  const flat = tones.filter(([id]) => id === '').map(([, t]) => SAID[t][1]);
+  if (!things.length && !place && !spots.length) return [PLACE[topicsOf(traits)[0][0]], ...of('season'), ...of('weather'), ...of('hour')].join(' ');
+  const what = things.length ? listed(things.map((id) => thingSaid(id, many.includes(id), tones.filter((x) => x[0] === id).map((x) => x[1])))) : `a vast${flat.length ? ` ${flat.join(', ')}` : ''} empty view`;
+  return [`${spots.length ? what.replace(' leading nowhere', '') : what}${what.includes(',') ? ',' : ''}`, where, ...of('season'), ...of('weather'), ...of('hour')].join(' ').replace(/ (in|on) (deep winter|spring,|high summer|autumn,|a (?:cold|frozen|burning|rainy|grey|slow|quiet|Friday))/, ', $1 $2');
 }
 
 /** The order for the image model. `colors` are the five inks of the cover; `picture` comes from pictureOf. */
@@ -83,19 +181,14 @@ export function imagePrompt(traits, colors = [], picture = null) {
   const [id] = topicsOf(traits)[0];
   const theme = THEMES[id];
   const inks = [...new Set(colors.map((c) => near([1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)))))].slice(0, 4);
-  const place = Object.hasOwn(WHERE, picture?.place ?? '') ? picture.place : '';
-  // Dunes among dunes say nothing: the place already is that thing.
-  const things = (Array.isArray(picture?.things) ? picture.things : []).filter((x) => typeof x === 'string' && Object.hasOwn(THINGS, x) && x !== place).slice(0, 2);
-  const scene = things.length || place
-    ? `${things.length ? things.map((x) => THINGS[x]).join(' and ') : 'a vast empty view'} ${place ? WHERE[place] : theme.hour ? 'in a wide open landscape' : 'in a wide, bare space'}`
-    : PLACE[id];
+  const scene = sceneOf(traits, picture) ?? PLACE[id];
   const look = LOOK[traits.family] ?? LOOK.pop;
-  const hour = theme.hour && !/night|dawn|dusk|noon|light|storm|sea$/.test(scene) ? ` ${HOUR[theme.hour]}` : '';
+  const hour = theme.hour && !/night|dawn|dusk|noon|light|storm|sea$|midnight|morning|evening|rain|snow|fog/.test(scene) ? ` ${HOUR[theme.hour]}` : '';
   return [
     `${scene[0].toUpperCase()}${scene.slice(1)}${hour}.`,
     `${look[0].toUpperCase()}${look.slice(1)}, ${traits.bpm < 90 ? 'still and spacious' : traits.bpm > 135 ? 'tense, full of movement' : 'balanced composition'}, ${traits.minor ? 'melancholic' : 'hopeful'} mood.`,
     inks.length ? `Colour palette of ${inks.join(', ')}.` : '',
-    'One clear subject in the middle, calm and open space above and below it. A deserted place with bare, unmarked surfaces.',
+    `${(clean(picture).things.length > 1 ? 'Everything gathered' : 'One clear subject')} in the middle, calm and open space above and below it, the picture fills the whole square to its edges. A deserted place with bare, unmarked surfaces.`,
   ].filter(Boolean).join(' ');
 }
 export const THINGS_OF_SYMBOLS = THINGS;

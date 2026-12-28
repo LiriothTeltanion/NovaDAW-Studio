@@ -7,7 +7,7 @@ import { coverFile, SIZES } from '../cover/output.js';
 import { LAYERS, optionsOf, settle, whyOf } from '../cover/mix.js';
 import { inksOf, PALETTES, palettesFor, tuned } from '../cover/palette.js';
 import { colorsOf, coverOf, LOCKS, LOOKS, mixedCover, normalizeCover, propose, vary } from '../cover/recipe.js';
-import { renderCover } from '../cover/render.js';
+import { letteringFor, renderCover } from '../cover/render.js';
 import { newImageId, putCoverImage } from '../cover/store.js';
 import { SYMBOL_IDS, SYMBOLS } from '../cover/symbols.js';
 import { songTraits, withMix } from '../cover/traits.js';
@@ -15,7 +15,7 @@ import { songSteps } from '../project.js';
 import { keyLabel, MODES } from '../theory.js';
 import { listSongs } from '../store.js';
 import { slug } from '../util.js';
-import { button, dialog, el, fmt, iconButton, redraw, segmented, select, slider } from './controls.js';
+import { button, checkbox, dialog, el, fmt, iconButton, redraw, segmented, select, slider } from './controls.js';
 import { download, filePicker, megabytes } from './files.js';
 import { imageModel } from './cover-model.js';
 
@@ -157,7 +157,7 @@ export async function coverDialog(app) {
     const g = stage.getContext('2d');
     const { seconds } = loopOf(s.now.traits.bpm);
     const from = performance.now();
-    const step = () => { if (signal.aborted || !stage.isConnected) return; frame(g, (((performance.now() - from) / 1000) / seconds) % 1); film = requestAnimationFrame(step); };
+    const step = () => { if (signal.aborted || !stage.isConnected) return; frame(g, (((performance.now() - from) / 1000) / seconds) % 1, quiet()); film = requestAnimationFrame(step); };
     step();
   }
 
@@ -390,7 +390,18 @@ export async function coverDialog(app) {
       const near = f.zoom > 1;
       // The drawing waits as it was, with its letters; a cover opened again with its photo goes back to the first idea.
       const undress = () => { const back = s.drawing ?? s.options[0]; change((x) => { delete x.mix; delete x.take; const { family, mix, take, seed, lettering, grain, vignette } = structuredClone(back); Object.assign(x, { family, seed, grain, vignette, ...(mix && { mix }), ...(take && { take }), ...(!s.locks.lettering && { lettering }) }); }); };
-      const usePhoto = (id, extra = {}) => { if (s.now.family !== 'photo') s.drawing = structuredClone(s.now); change((x) => { x.photo = { id, look: x.photo?.look ?? 'natural', ...extra }; x.family = 'photo'; }); };
+      const usePhoto = (id, extra = {}) => {
+        if (s.now.family !== 'photo') s.drawing = structuredClone(s.now);
+        change((x) => { x.photo = { id, look: x.photo?.look ?? 'natural', clear: true, ...extra }; x.family = 'photo'; });
+        if (s.now.photo.clear) settle();
+      };
+      // The title looks for the place where it leaves the subject alone, unless the person has pinned it.
+      const settle = async () => {
+        if (s.locks.lettering) return;
+        const { id } = s.now.photo;
+        const lettering = await letteringFor(s.now).catch(() => null);
+        if (lettering && s.now.family === 'photo' && s.now.photo?.id === id && !s.locks.lettering) change((x) => { x.lettering = { ...x.lettering, place: lettering.place, align: lettering.align, size: lettering.size }; });
+      };
       const pick = filePicker(s.now.photo ? 'Cambiar la foto' : 'Poner una foto mía', async ([file]) => {
         try {
           const { blob, small } = await readPhoto(file);
@@ -411,6 +422,7 @@ export async function coverDialog(app) {
           slider({ label: 'Bordes oscuros', min: 0, max: 1, step: 0.01, value: s.now.vignette, format: fmt.pct, key: 'cv-vignette', onInput: (v) => change((x) => { x.vignette = v; }, { soft: true, redrawAll: false }) })),
         el('h3', '', 'Tu foto'), el('div', 'row-wrap', pick, s.now.photo && button(s.now.family === 'photo' ? 'Volver al dibujo' : 'Usar la foto', () => (s.now.family === 'photo' ? undress() : usePhoto(s.now.photo.id, s.now.photo)), { className: 'btn', key: 'cv-photo-off' })),
         s.now.family === 'photo' && segmented(Object.entries(LOOKS), s.now.photo.look, (v) => change((x) => { x.photo.look = v; }), 'Aspecto de la foto'),
+        s.now.family === 'photo' && checkbox({ label: 'Dejar libre el motivo', checked: !!s.now.photo.clear, key: 'cv-photo-clear', title: 'Coloca el título y mueve o encoge la foto para que las letras no tapen lo principal. También recorta el papel que rodea algunas imágenes.', onChange: (v) => { change((x) => { x.photo.clear = v; }); if (v) settle(); } }),
         imageModel(app, () => s.now, { onImage: (id) => usePhoto(id, { made: true, look: 'natural' }), say, signal: jobs.signal }),
         el('h3', '', 'La canción'), el('p', 'muted', s.now.traits.heard ? 'La forma sale de la mezcla, medida sobre el sonido.' : 'La forma sale de las notas y los volúmenes de tu canción.'),
         el('div', 'row-wrap',
@@ -437,7 +449,7 @@ export async function coverDialog(app) {
       const format = videoFormat();
       const off = !!s.busy;
       return [
-        el('p', 'muted', 'El título, el artista y la carátula van también dentro del WAV que exportes y del paquete para otro programa.'),
+        el('p', 'muted', 'El título, el artista y la carátula van también dentro del archivo que exportes, sea WAV, FLAC o Ligero, y del paquete para otro programa.'),
         ...Object.entries(SIZES).map(([id, x]) => el('div', 'cover-file', el('i', `cover-shape ${x.w > x.h ? 'wide' : x.w < x.h ? 'tall' : ''}`), el('div', '', el('strong', '', x.name), el('small', 'muted', x.desc)), ...x.types.map((type) => button(type.toUpperCase(), () => save(id, type), { className: 'btn', disabled: off, label: `Guardar ${x.name} en ${type.toUpperCase()}`, key: `cv-${id}-${type}` })))),
         el('h3', '', 'Animada'),
         format ? el('p', 'muted', `Un bucle de ${loopOf(s.now.traits.bpm).bars} compases que respira con tu bombo, en ${format[1].toUpperCase()}. Con sonido dura unos segundos más y lleva tu parte más fuerte. ${globalThis.VideoEncoder ? 'Tarda unos segundos.' : 'Se graba a tiempo real y en silencio.'}`) : el('p', 'muted', 'Este navegador no sabe grabar vídeo. Prueba con Chrome o Edge.'),

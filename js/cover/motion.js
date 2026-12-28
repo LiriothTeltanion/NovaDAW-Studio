@@ -1,4 +1,5 @@
 // The cover, moving: the same layers, each on its own sheet, travelling a loop that ends where it began.
+import { atmosphere, bleeds, drawPlate, planes } from './alive.js';
 import { TAU, canvasOf, glow } from './paint.js';
 import { writeMp4 } from './mp4.js';
 import { rngFrom } from '../rand.js';
@@ -12,7 +13,10 @@ export function loopOf(bpm) {
   return { bars, beats: bars * 4, seconds: bars * bar };
 }
 
-/** Prepares a cover for moving. Returns `frame(g, t)`, with `t` from 0 to 1 along the loop. */
+/**
+ * Prepares a cover for moving. Returns `frame(g, t, calm)`, with `t` from 0 to 1 along the loop. A calm frame moves
+ * nothing: only its light changes, slowly.
+ */
 export async function mover(recipe, w, h, { signal } = {}) {
   const art = await prepare(recipe);
   const { list, W, H, k, colors } = layersOf(recipe, art, w, h);
@@ -24,7 +28,7 @@ export async function mover(recipe, w, h, { signal } = {}) {
     layer.paint(canvas);
     sg.globalCompositeOperation = layer.blend ?? 'source-over';
     sg.drawImage(canvas, 0, 0);
-    layers.push({ ...layer, canvas });
+    layers.push({ ...layer, canvas, full: bleeds(canvas), ...(layer.photo && planes(canvas)) });
     await new Promise((done) => setTimeout(done));
     if (signal?.aborted) return null;
   }
@@ -38,6 +42,10 @@ export async function mover(recipe, w, h, { signal } = {}) {
   const { beats } = loopOf(recipe.traits.bpm);
   const beat = recipe.traits.beat.kick;
   const r = rngFrom(recipe.seed + 5);
+  const photo = recipe.family === 'photo' && !!art.photo;
+  const air = atmosphere(recipe, still, w, h, colors, { photo, made: !!recipe.photo?.made });
+  const afloat = photo && recipe.photo.made && air.has('water');
+  const ablaze = photo && recipe.photo.made && air.has('embers');
   const specks = Array.from({ length: 70 }, () => ({ x: r(), y: r(), turns: 1 + Math.floor(r() * 2), phase: r(), size: 1 + r() * 2.4, wave: r() * TAU }));
   /** 1 on a kick, fading before the next one. */
   const thump = (t) => {
@@ -51,39 +59,67 @@ export async function mover(recipe, w, h, { signal } = {}) {
     return best;
   };
 
-  return function frame(g, t) {
-    const around = Math.sin(t * TAU);
-    const across = Math.sin(t * TAU + 1.2);
-    const hit = thump(t);
+  return function frame(g, t, calm = false) {
+    t %= 1;
+    const around = calm ? 0 : Math.sin(t * TAU);
+    const across = calm ? 0 : Math.sin(t * TAU + 1.2);
+    const hit = calm ? 0 : thump(t);
+    // The camera comes a little closer and goes back once in every loop, and gives a small nod on the kick.
+    const push = calm ? 0 : 0.5 - 0.5 * Math.cos(t * TAU);
+    const least = Math.min(w, h);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none';
     g.fillStyle = colors[0]; g.fillRect(0, 0, w, h);
     for (const l of layers) {
       const z = l.z ?? 0;
       const [ax, ay] = [(l.about?.[0] ?? 0.5) * w, (l.about?.[1] ?? 0.5) * h];
-      const near = z * 0.05 * Math.min(w, h);
-      let [x, y] = [around * near * 0.5, across * near * 0.22];
-      const grow = 1 + z * 0.045 + (l.breathe ? 0.012 * (1 + across) * l.breathe : 0) + (l.pulse ? hit * 0.012 * l.pulse : 0);
-      const turn = (l.spin ?? 0) * TAU * 0.35 * around + (l.sway ?? 0) * 0.045 * Math.sin(t * TAU * 2 + ax);
-      if (l.drift) x += around * l.drift * 16 * k;
+      const near = (0.006 + z * 0.075) * least;
+      let [x, y] = [around * near, across * near * 0.4];
+      // What fills the page grows enough to hide its edges; a figure keeps its size, so that it stays clear of the letters.
+      const grow = 1 + (l.full ? (calm ? 0 : 0.016 + z * 0.17) : 0) + push * (0.014 + z * 0.05) + hit * (0.004 + 0.02 * (l.pulse ?? 0)) + (l.breathe && !calm ? 0.012 * (1 + across) * l.breathe : 0);
+      if (l.plate) {
+        const zoom = 1 + 0.045 * push + 0.006 * hit;
+        const side = around * 0.011 * least;
+        // Scene and subject grow alike upwards, so that a horizon meets itself at both sides of the subject.
+        const size = 1 + 0.018 * push + 0.012 * hit;
+        if (calm) { g.drawImage(l.canvas, 0, 0); continue; }
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        drawPlate(g, l.plate, l, w, h, { side, zoom, tall: size, t, ripple: afloat });
+        if (l.figure) {
+          const [bx, by] = [l.base[0] * w, l.base[1] * h];
+          // It stands on its own ground, a little further to the side than the row its foot is on, and hardly grows, so that
+          // it neither leaves the page nor reaches the letters.
+          const at = side * 1.9;
+          g.save();
+          g.translate(bx + at, by + (afloat ? Math.sin(t * TAU * 2) * 0.006 * least : 0));
+          if (afloat) g.rotate(Math.sin(t * TAU * 2 + 0.8) * 0.018);
+          const flare = ablaze ? 0.012 * Math.sin(t * TAU * 5) + 0.008 * Math.sin(t * TAU * 11 + 1) + 0.03 * hit : 0;
+          g.scale(size, size * (1 + flare));
+          g.drawImage(l.figure, -bx, -by);
+          g.restore();
+        }
+        continue;
+      }
+      const turn = (l.spin ?? 0) * TAU * 0.35 * around + (calm ? 0 : (l.sway ?? 0) * 0.08 * Math.sin(t * TAU * 2 + ax));
+      if (l.drift) x += around * l.drift * 34 * k;
       if (l.slip) { x += l.slip[0] * k * hit * 1.2; y += l.slip[1] * k * hit * 1.2; }
       g.globalCompositeOperation = l.blend ?? 'source-over';
-      g.globalAlpha = l.twinkle ? 0.62 + 0.38 * Math.sin(t * TAU * 3 + z * 40) : l.pulse && l.blend === 'screen' ? 0.8 + 0.2 * hit * Math.min(1.4, l.pulse) : 1;
+      g.globalAlpha = l.twinkle ? (calm ? 0.8 : 0.55 + 0.45 * Math.sin(t * TAU * 3 + z * 40)) : l.pulse && l.blend === 'screen' ? 0.8 + 0.2 * hit * Math.min(1.4, l.pulse) : 1;
       g.save();
       g.translate(ax + x, ay + y); g.rotate(turn); g.scale(grow, grow); g.translate(-ax, -ay);
-      if (l.folds) {
+      if (l.folds && !calm) {
         // Cloth: narrow strips, each a little ahead of the next.
         const n = 60;
         for (let i = 0; i < n; i++) { const sx = (i / n) * w; g.drawImage(l.canvas, sx, 0, w / n, h, sx, Math.sin(t * TAU + i / 6) * 5 * k - 4 * k, w / n + 1, h + 8 * k); }
-      } else if (l.rain) {
-        const fall = (t * 4 % 1) * h;
+      } else if ((l.rain || l.fall) && !calm) {
+        const fall = ((t * (l.fall ? 7 : 4)) % 1) * h;
         g.drawImage(l.canvas, 0, fall); g.drawImage(l.canvas, 0, fall - h);
-      } else if (l.embers) {
+      } else if (l.embers && !calm) {
         for (const s of specks) {
           const p = (s.phase + t * s.turns) % 1;
           glow(g, (s.x * w) + Math.sin(p * TAU + s.wave) * 18 * k, h * (1.02 - p * 1.05), s.size * 5 * k, colors[3], Math.sin(p * Math.PI) * 0.9);
         }
-      } else if (l.floor) {
+      } else if (l.floor && !calm) {
         // The grid comes towards you: lines leave the horizon one bar after another.
         g.drawImage(l.canvas, 0, 0);
         const hz = l.floor * h;
@@ -94,7 +130,7 @@ export async function mover(recipe, w, h, { signal } = {}) {
         }
       } else g.drawImage(l.canvas, 0, 0);
       g.restore();
-      if (l.bars) {
+      if (l.bars && !calm) {
         // A light that goes round the grid, as the head goes round the bar.
         g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.5;
         const at = ((t * loopOf(recipe.traits.bpm).bars) % 1) * w * 1.3 - w * 0.15;
@@ -103,6 +139,8 @@ export async function mover(recipe, w, h, { signal } = {}) {
         g.fillStyle = v; g.fillRect(0, 0, w, h);
       }
     }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    air(g, t, hit, calm);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     finish(g, w, h, recipe, colors);
     g.drawImage(over, 0, 0);
