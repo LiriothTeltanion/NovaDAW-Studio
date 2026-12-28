@@ -13,7 +13,7 @@ import { moreRhymes, otherWords, rewriteLine, writeSong } from '../js/engine/wor
 import { deviceProbe, readCard, readMemory } from './engine-device.mjs';
 import { createQueue } from './engine-queue.mjs';
 import { releaseLock, takeLock } from './gpu-lock.mjs';
-import { politeThreads, speaker, textModels, unload, wakeOllama } from './text-model.mjs';
+import { onTheCard, politeThreads, speaker, textModels, unload, wakeOllama } from './text-model.mjs';
 
 const STEMS = ['drums', 'bass', 'other', 'vocals'];
 const LANGS = ['es', 'en', 'he'];
@@ -255,6 +255,12 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     busyWith: async (need) => {
       if (need.lock) await mkdir(join(need.lock, '..'), { recursive: true });
       return probe(need);
+    },
+    // Not every program looks at the lock. When one loads a text model half way through, both crawl: say so.
+    crowd: async (job, way) => {
+      if (way.card === false || ['lyrics', 'words'].includes(job.kind)) return null;
+      const [other] = await onTheCard();
+      return other ? `Otro programa ha cargado ${other} en la tarjeta gráfica y los dos van mucho más lentos. Si tienes prisa, para esto y vuelve a pedirlo cuando termine.` : null;
     },
   });
 

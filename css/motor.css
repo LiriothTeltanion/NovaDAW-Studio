@@ -244,3 +244,4 @@
 [data-motion="off"] :is(.mt-core, .mt-verseart) * { animation: none !important; }
 .mt-stems .btn, .mt-stems .btn span { color: var(--on-accent, #150e24); }
 dialog.motor[open] { overflow: clip; } /* the rings stick out: nothing may scroll towards them */
+.mt-waiting small.warn { color: var(--warn, #ffb45c); }

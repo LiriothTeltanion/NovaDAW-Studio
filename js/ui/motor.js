@@ -505,7 +505,7 @@ export function motorStage(app) {
     const bar = el('progress');
     if (j.state === 'running' && p !== null) { bar.max = 1; bar.value = p; }
     if (j.state === 'waiting') bar.hidden = true;
-    return el('div', 'mt-waiting', bar, el('span', '', j.state === 'running' ? [j.progress?.step, j.progress?.note].filter(Boolean).join(' · ') : j.waiting?.text ?? `En la cola, puesto ${j.place}`), j.state === 'waiting' && j.waiting?.code && el('small', '', AFTER[j.waiting.code] ?? 'Empezará solo cuando se pueda.'), button(j.state === 'running' ? 'Parar' : 'Quitar', () => cancel(j.id).catch((e) => { ui.error = e.message; draw(); }), { className: 'btn small', key: `stop:${j.id}` }));
+    return el('div', 'mt-waiting', bar, el('span', '', j.state === 'running' ? [j.progress?.step, j.progress?.note].filter(Boolean).join(' · ') : j.waiting?.text ?? `En la cola, puesto ${j.place}`), j.state === 'running' && j.progress?.crowd && el('small', 'warn', j.progress.crowd), j.state === 'waiting' && j.waiting?.code && el('small', '', AFTER[j.waiting.code] ?? 'Empezará solo cuando se pueda.'), button(j.state === 'running' ? 'Parar' : 'Quitar', () => cancel(j.id).catch((e) => { ui.error = e.message; draw(); }), { className: 'btn small', key: `stop:${j.id}` }));
   }
   function waitCard(j) {
     const c = el('div', 'mt-job', core({ state: j.state === 'running' ? 'work' : 'wait', progress: j.state === 'running' ? j.progress?.fraction ?? null : null, size: 62 }), el('div', '', el('b', '', `${KIND[j.kind]}: ${j.title}`), j.state === 'running' && el('small', '', `Empezó ${ago(j.started)}${j.way ? `, en ${j.way}` : ''}`), waitRow(j)));

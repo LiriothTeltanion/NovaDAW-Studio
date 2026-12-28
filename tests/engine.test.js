@@ -74,6 +74,21 @@ test('the list survives a restart and an interrupted job goes back to its place'
   assert.equal(await lockOwner(lock), null);
 });
 
+test('a running job says when another program gets in the way, and forgets it afterwards', async () => {
+  let other = 'Otro programa va por medio.';
+  let finish;
+  const q = createQueue({
+    dir: await temp(), every: 20, beat: 10, busyWith: free, take: takeLock, release: releaseLock, crowd: async () => other,
+    kinds: { song: { ways: async () => [{ card: false }], run: () => new Promise((r) => { finish = () => r({ ok: 1 }); }) } },
+  });
+  const { id } = await q.add('song', 'x', {});
+  await until(async () => (await q.get(id)).progress?.crowd === other);
+  other = null;
+  await until(async () => (await q.get(id)).progress?.crowd === null);
+  finish();
+  assert.equal((await until(async () => { const j = await q.get(id); return j.state === 'done' && j; })).progress, null);
+});
+
 test('cancelling stops the real program, and the card is given back', async () => {
   const dir = await temp();
   const lock = join(dir, 'card.lock');

@@ -117,3 +117,6 @@ function stepAside() {
 
 /** Take the model out of memory at once: the card is needed for something else. */
 export const unload = (model) => fetch(`${HOST}/api/generate`, { method: 'POST', body: JSON.stringify({ model, keep_alive: 0 }), signal: AbortSignal.timeout(5000) }).catch(() => {});
+
+/** The names of the text models that sit on the card right now, whoever loaded them. */
+export const onTheCard = () => fetch(`${HOST}/api/ps`, { signal: AbortSignal.timeout(3000) }).then((r) => r.json()).then((j) => (j.models ?? []).filter((m) => m.size_vram > 0).map((m) => m.name)).catch(() => []);

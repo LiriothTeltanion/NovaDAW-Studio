@@ -21,9 +21,10 @@ const card = (j) => ({ id: j.id, kind: j.kind, title: j.title, state: j.state, c
  * @param {Record<string, { ways: Function, run: Function, explain?: Function }>} o.kinds
  *   ways(job) → [{ card, lock, vram, memory, name }], best first: the first one the computer can take now is used
  *   run(job, tools) → result
+ * @param {(job: object, way: object) => Promise<string|null>} [o.crowd] asked while a job runs: who else is in the way
  * @param {(need: object) => Promise<{code, text}|null>} o.busyWith
  */
-export function createQueue({ dir, kinds, busyWith, take, release, every = 5000, clock = Date.now }) {
+export function createQueue({ dir, kinds, busyWith, take, release, every = 5000, clock = Date.now, crowd = null, beat = 6000 }) {
   const file = join(dir, 'cola.json');
   let jobs = [];
   let active = null; // { job, abort }
@@ -116,6 +117,7 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
     active = { job, abort };
     let token = null;
     let end = null;
+    let watch = null;
     try {
       if (way.lock && way.card !== false && way.takesLock !== false) {
         token = await take(way.lock);
@@ -126,6 +128,7 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
       await mkdir(join(dir, job.id), { recursive: true });
       await save();
       const note = (m) => { job.progress = { ...job.progress, ...m }; };
+      if (crowd) watch = setInterval(async () => { const text = await crowd(job, way).catch(() => null); if (watch) note({ crowd: text }); }, beat);
       const result = await kinds[job.kind].run(job, { dir: join(dir, job.id), way, note, signal: abort.signal, command: command(job, abort.signal, note) });
       if (abort.signal.aborted) throw abort.signal.reason;
       end = { state: 'done', progress: null, result };
@@ -134,6 +137,8 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
       if (!cancelled) await appendFile(join(dir, job.id, 'registro.txt'), `${e?.stack ?? e}\n`).catch(() => {});
       end = { state: cancelled ? 'cancelled' : 'error', progress: null, error: cancelled ? null : kinds[job.kind].explain?.(e) ?? String(e?.message ?? e).slice(0, 300) };
     } finally {
+      clearInterval(watch);
+      watch = null;
       // First the card, then the news: whoever sees the job finished can count on it.
       if (token) { await release(way.lock, token).catch(() => {}); delete job.token; }
       if (end) Object.assign(job, end);
