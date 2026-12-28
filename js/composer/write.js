@@ -62,13 +62,34 @@ const rubsWith = (c, tones) => tones.some((t) => [1, 11].includes(pc(c - t)));
 function settle(pitch, note, chord, plan) {
   if (!chord) return pitch;
   const tones = chordClasses(chord);
-  const heard = note.accent > 0.62 || note.length >= plan.bar / 4;
+  const heard = note.accent > 0.88 || note.length >= plan.bar / 3;
   const rests = restsOf(chord);
   if (rests.includes(pc(pitch))) return pitch;
   if (heard) return nearestTone(pitch, rests);
   // A passing note may be any note of the scale that does not rub against the chord.
   if (note.length > 1 && rubsWith(pc(pitch), tones)) return nearestTone(pitch, [...rests, ...classesOf(plan).filter((c) => !rubsWith(c, tones))]);
   return pitch;
+}
+
+/** Join small leaps with the scale notes in between, taken from the end of the note before: tunes walk more than they jump. */
+function walk(line, chord, plan, random, share = 0.8) {
+  const quick = (60 / plan.felt) * (4 / (plan.rhythm?.beat ?? 4) / plan.seat.grain) < 0.13; // a single step would be a blur
+  const pool = classesOf(plan);
+  const tones = chord ? chordClasses(chord) : [];
+  return line.flatMap((n, i) => {
+    const to = line[i + 1];
+    const d = to ? to.pitch - n.pitch : 0;
+    if (Math.abs(d) < 3 || Math.abs(d) > 7 || n.step + n.length < to.step || random() > share) return [n];
+    const size = n.length >= 4 ? 2 : 1;
+    if (n.length < size * 2 || (size === 1 && quick)) return [n];
+    const between = [];
+    for (let q = n.pitch + Math.sign(d); q !== to.pitch; q += Math.sign(d)) if (pool.includes(pc(q)) && (size === 1 || !rubsWith(pc(q), tones))) between.push(q);
+    if (!between.length) return [n];
+    // Two notes when the leap is wide and there is room, otherwise the one closest to where it lands.
+    const steps = between.length > 1 && n.length >= size * 4 ? between.slice(-2) : between.slice(-1);
+    const from = n.length - size * steps.length;
+    return [{ ...n, length: from }, ...steps.map((pitch, k) => ({ step: n.step + from + k * size, pitch, length: size, velocity: n.velocity * 0.82, accent: 0.1 }))];
+  });
 }
 
 /** Move the notes of a second voice that rub against the tune while both sound; drop them when nothing fits. */
@@ -340,6 +361,7 @@ export function writeSong(plan) {
           line.push({ step: n.at, pitch: map.lead.fold(pitch), length: n.length, velocity: 0.56 + 0.18 * n.accent + 0.2 * part.power, accent: n.accent });
         }
         line = tidy(line, bar);
+        if (!row && !quiet && change !== 'aire' && hook !== 'aditivo') line = walk(line, bare ? null : chord, plan, random);
         if (sings && !answering && !(hush && hook === 'ruptura')) put('lead', line, local);
 
         // Second voice: answers, imitates or doubles, depending on how this music is woven.
