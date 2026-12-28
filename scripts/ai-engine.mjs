@@ -13,7 +13,7 @@ import { moreRhymes, otherWords, rewriteLine, writeSong } from '../js/engine/wor
 import { deviceProbe, readCard, readMemory } from './engine-device.mjs';
 import { createQueue } from './engine-queue.mjs';
 import { releaseLock, takeLock } from './gpu-lock.mjs';
-import { politeThreads, speaker, textModels, unload } from './text-model.mjs';
+import { politeThreads, speaker, textModels, unload, wakeOllama } from './text-model.mjs';
 
 const STEMS = ['drums', 'bass', 'other', 'vocals'];
 const LANGS = ['es', 'en', 'he'];
@@ -81,9 +81,9 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     const at = (p) => (p ? (isAbsolute(p) ? p : resolve(root, p)) : null);
     const m = c.music ?? {}, s = c.stems ?? {};
     return {
-      music: { launcher: at(m.launcher), output: at(m.output), shell: m.shell ?? 'pwsh', python: at(m.python), worker: at(m.worker) ?? WORKER, project: at(m.project), model: text(m.model, 60) || 'acestep-v15-turbo', planner: m.planner === false ? null : text(m.planner, 60) || 'acestep-5Hz-lm-1.7B', vram: num(m.vram, 1000, 48000, 8000), memory: num(m.memory, 2, 128, 14) },
-      stems: { demucs: at(s.demucs), device: s.device ?? 'cpu' },
-      text: { model: c.text?.model ?? null, offCard: c.text?.device === 'cpu', threads: whole(c.text?.threads, 1, 32, politeThreads()) },
+      music: { launcher: at(m.launcher), output: at(m.output), shell: m.shell ?? 'pwsh', python: at(m.python), packages: at(m.packages), worker: at(m.worker) ?? WORKER, project: at(m.project), model: text(m.model, 60) || 'acestep-v15-turbo', planner: m.planner === false ? null : text(m.planner, 60) || 'acestep-5Hz-lm-1.7B', vram: num(m.vram, 1000, 48000, 8000), memory: num(m.memory, 2, 128, 14) },
+      stems: { demucs: at(s.demucs), python: at(s.python), packages: at(s.packages), cache: at(s.cache), device: s.device ?? 'cpu' },
+      text: { ollama: at(c.text?.ollama), models: at(c.text?.models), model: c.text?.model ?? null, offCard: c.text?.device === 'cpu', threads: whole(c.text?.threads, 1, 32, politeThreads()) },
       lock: at(process.env.NOVA_GPU_LOCK || c.gpuLock || s.gpuLock) ?? join(home, 'tarjeta.lock'),
       ownLock: !(process.env.NOVA_GPU_LOCK || c.gpuLock || s.gpuLock),
       card: c.card !== false && process.env.NOVA_ENGINE_CARD !== 'off',
@@ -138,7 +138,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     stems: {
       async ways() {
         const c = await config();
-        if (!c.stems.demucs || !await isFile(c.stems.demucs)) return [{ missing: 'Este PC no tiene el separador de pistas.' }];
+        if (!await isFile(c.stems.demucs ?? c.stems.python ?? '')) return [{ missing: 'Este PC no tiene el separador de pistas.' }];
         const cpu = { card: false, memory: 6, name: 'procesador' };
         return [c.stems.device !== 'cpu' && cardWay(c, { vram: 3000, memory: 6 }), cpu].filter(Boolean);
       },
@@ -148,8 +148,8 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
         const from = await audioOf(job.params.from);
         tools.note({ step: 'Separando en pistas', fraction: 0.05 });
         const device = tools.way.card ? c.stems.device : 'cpu';
-        await tools.command(c.stems.demucs, ['-n', 'htdemucs', '-d', device, ...(device === 'cpu' ? ['-j', '1'] : []), '-o', tools.dir, from], {
-          env: { OMP_NUM_THREADS: String(c.threads), MKL_NUM_THREADS: String(c.threads) },
+        await tools.command(c.stems.demucs ?? c.stems.python, [...(c.stems.demucs ? [] : ['-m', 'demucs']), '-n', 'htdemucs', '-d', device, ...(device === 'cpu' ? ['-j', '1'] : []), '-o', tools.dir, from], {
+          env: { OMP_NUM_THREADS: String(c.threads), MKL_NUM_THREADS: String(c.threads), ...(c.stems.packages && { PYTHONPATH: c.stems.packages }), ...(c.stems.cache && { TORCH_HOME: c.stems.cache }) },
           onLine: (l) => { const m = l.match(/(\d{1,3})%\|/); if (m) tools.note({ step: 'Separando en pistas', fraction: 0.05 + 0.85 * (Number(m[1]) / 100) }); },
         });
         const made = join(tools.dir, 'htdemucs');
@@ -175,7 +175,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
 
   async function wordWays(job) {
     const c = await config();
-    const all = await models();
+    const all = await models() ?? (await wakeOllama(c.text) ? await models() : null);
     if (!all) return [{ missing: 'Ollama no está abierto. Es el programa que ejecuta el modelo de letra.' }];
     const best = chooseModel(all, job.params.lang, { tested: await tested(), configured: job.params.model ?? c.text.model });
     if (!best) return [{ missing: 'Ollama no tiene ningún modelo instalado.' }];
@@ -220,7 +220,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     if (p.task === 'repaint') Object.assign(order, { start: p.start, end: p.end });
     const file = join(tools.dir, 'pedido.json');
     await writeFile(file, JSON.stringify(order));
-    const r = await tools.command(c.music.python, [c.music.worker, file], { cwd: c.music.project });
+    const r = await tools.command(c.music.python, [c.music.worker, file], { cwd: c.music.project, ...(c.music.packages && { env: { PYTHONPATH: c.music.packages } }) });
     if (!r?.ok) throw Object.assign(new Error(r?.error ?? 'El generador no devolvió ningún audio.'), { code: r?.code });
     return r.takes.map((t) => ({ file: t.file.replace(/\.wav$/, ''), seed: t.seed, took: t.seconds }));
   }

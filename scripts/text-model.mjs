@@ -1,5 +1,5 @@
 // The language model of this computer (Ollama), used from the server so that a lyric survives closing the page.
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { constants, cpus, setPriority } from 'node:os';
 
 const HOST = process.env.NOVA_OLLAMA ?? 'http://127.0.0.1:11434';
@@ -82,6 +82,29 @@ export function speaker({ model, cpu = false, shared = false, threads = politeTh
   ask.stats = stats;
   ask.fast = !cpu; // the card answers ten times sooner: worth asking for more versions
   return ask;
+}
+
+let waking = null;
+/**
+ * Start the copy of Ollama that the installer left, when none is answering. It listens only to this computer and stops
+ * with the app. Resolves to true when it answers.
+ */
+export function wakeOllama({ ollama, models }) {
+  if (!ollama || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(HOST)) return Promise.resolve(false);
+  waking ??= (async () => {
+    const child = spawn(ollama, ['serve'], { windowsHide: true, stdio: 'ignore', env: { ...process.env, OLLAMA_HOST: new URL(HOST).host, ...(models && { OLLAMA_MODELS: models }) } });
+    let gone = false;
+    child.once('error', () => { gone = true; });
+    child.once('exit', () => { gone = true; waking = null; });
+    process.once('exit', () => child.kill());
+    for (let i = 0; i < 40 && !gone; i++) {
+      if (await textModels()) return true;
+      await new Promise((r) => { setTimeout(r, 500); });
+    }
+    waking = null;
+    return false;
+  })();
+  return waking;
 }
 
 /** On the processor, the model that Ollama runs for us goes below everything else: it asks for the opposite by default. */

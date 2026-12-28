@@ -50,7 +50,7 @@
 .mt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .mt .btn.big { min-height: 46px; padding: 0 24px; border-radius: 14px; font-size: 1.06em; }
 .mt .btn.accent { background: linear-gradient(180deg, color-mix(in oklab, var(--mt), #fff 22%), var(--mt)); color: #150e24; box-shadow: 0 8px 26px color-mix(in srgb, var(--mt) 28%, transparent); }
-.mt .btn.accent:disabled { box-shadow: none; }
+.mt .btn.accent:disabled { color: var(--fg); background: color-mix(in srgb, var(--mt-c, var(--accent)) 30%, transparent); opacity: .8; box-shadow: none; }
 .mt-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
 .mt-facts > div { display: grid; gap: 1px; padding: 9px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised); }
 .mt-facts small, .mt-bars dt { color: var(--muted); font-size: .88em; }

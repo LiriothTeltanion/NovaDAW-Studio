@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,6 +22,7 @@ import { beatShift, placeStems, slices } from '../js/engine/place.js';
 import { compose } from '../js/composer.js';
 import { contextOfSong } from '../js/engine/atlas-context.js';
 import { learnScale, limits } from '../js/engine/sense-scale.js';
+import { download, fingerprint, saveConfig } from '../scripts/setup-engine.mjs';
 import { moreRhymes, otherWords, readDraft, rewriteLine, withHook, writeSong } from '../js/engine/workshop.js';
 import { buildStyle, styleById } from '../js/styles.js';
 
@@ -391,4 +393,38 @@ test('an English word outside the dictionary still has syllables', async () => {
   await loadEnglish();
   assert.deepEqual(stressOf('x-ray', 'en').length > 0, true);
   assert.ok(measureLyric(["x-ray the window", "rockin' tsk Zubrowka"], { lang: 'en' }).score >= 0);
+});
+
+test('the installer continues a cut download, and never keeps a file that is not the published one', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nova-kit-'));
+  const body = Buffer.from('modelo de mentira '.repeat(5000));
+  const asked = [];
+  let cut = true;
+  const server = createServer((req, res) => {
+    asked.push(req.headers.range ?? 'todo');
+    if (req.url === '/malo') return res.end(Buffer.alloc(body.length, 1));
+    const from = Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0);
+    res.writeHead(from ? 206 : 200, { 'content-length': body.length - from });
+    if (cut) { cut = false; res.write(body.subarray(from, 30000)); setTimeout(() => res.destroy(), 80); return; }
+    res.end(body.subarray(from));
+  });
+  await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
+  try {
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const item = { name: 'prueba', bytes: body.length, hash: createHash('sha256').update(body).digest('hex'), url: `${url}/bueno`, to: 'a/b.bin' };
+    const file = await download(item, root);
+    assert.deepEqual(await readFile(file), body);
+    assert.equal(asked[0], 'todo');
+    assert.match(asked[1], /^bytes=\d+-$/);
+    const before = asked.length;
+    await download(item, root); // already there and right: nothing is asked for
+    assert.equal(asked.length, before);
+    await assert.rejects(download({ ...item, url: `${url}/malo`, to: 'malo.bin' }, root, { tries: 1 }), /no coincide/);
+    await assert.rejects(readFile(join(root, 'malo.bin')));
+    assert.equal(await fingerprint(file, 'git:'), `git:${createHash('sha1').update(`blob ${body.length}\0`).update(body).digest('hex')}`);
+    await mkdir(join(root, 'data'));
+    await writeFile(join(root, 'nova-engines.json'), JSON.stringify({ music: { launcher: 'x' }, otro: 1 }));
+    await saveConfig(root, () => ({ music: { python: 'y' } }));
+    assert.deepEqual(JSON.parse(await readFile(join(root, 'nova-engines.json'), 'utf8')), { music: { launcher: 'x', python: 'y' }, otro: 1 });
+  } finally { server.closeAllConnections(); server.close(); await rm(root, { recursive: true, force: true }); }
 });
