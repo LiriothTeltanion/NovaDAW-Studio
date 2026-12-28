@@ -3,7 +3,7 @@
 import { fork } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -131,6 +131,7 @@ export function createQueue({ dir, kinds, busyWith, take, release, every = 5000,
       end = { state: 'done', progress: null, result };
     } catch (e) {
       const cancelled = abort.signal.aborted;
+      if (!cancelled) await appendFile(join(dir, job.id, 'registro.txt'), `${e?.stack ?? e}\n`).catch(() => {});
       end = { state: cancelled ? 'cancelled' : 'error', progress: null, error: cancelled ? null : kinds[job.kind].explain?.(e) ?? String(e?.message ?? e).slice(0, 300) };
     } finally {
       // First the card, then the news: whoever sees the job finished can count on it.

@@ -44,6 +44,7 @@ export function explain(e) {
   if (/out of memory|CUDA out/i.test(t)) return WHY.memory;
   if (/fetch failed|ECONNREFUSED/i.test(t)) return 'El modelo de letra no responde. Comprueba que Ollama está abierto.';
   if (/respuesta llegó incompleta|JSON/i.test(t)) return 'El modelo dejó la respuesta a medias. Vuelve a probar.';
+  if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) return 'Algo falló dentro del motor. Vuelve a pedirlo; el detalle queda en el registro del trabajo.';
   return String(e?.message ?? 'No se pudo generar').split('\n')[0].slice(0, 200);
 }
 

@@ -199,7 +199,18 @@ export function motorStage(app) {
       Object.assign(input, { className: 'mt-line', value: text, maxLength: 140, dir: rtl ? 'rtl' : 'ltr', lang: draft.lang, spellcheck: true });
       input.dataset.key = `ln:${si}:${i}`;
       input.setAttribute('aria-label', `${s.label}, verso ${i + 1}`);
-      input.addEventListener('focus', () => { if (ui.line?.s !== si || ui.line.l !== i) { Object.assign(ui, { line: { s: si, l: i }, word: null, tool: null }); draw(); } });
+      input.addEventListener('focus', () => {
+        if (ui.line?.s === si && ui.line.l === i) return;
+        // One frame later, so that what the keyboard selected, or already typed, is still there after drawing the tools.
+        requestAnimationFrame(() => {
+          if (!input.isConnected || document.activeElement !== input) return;
+          const kept = [input.selectionStart, input.selectionEnd];
+          s.lines[i] = input.value.trim() || text;
+          Object.assign(ui, { line: { s: si, l: i }, word: null, tool: null });
+          draw();
+          box.querySelector(`[data-key="ln:${si}:${i}"]`)?.setSelectionRange(...kept);
+        });
+      });
       input.addEventListener('change', () => { s.lines[i] = input.value.trim() || text; save(); draw(); });
       input.addEventListener('dblclick', () => { ui.word = input.value.slice(input.selectionStart, input.selectionEnd).trim() || null; draw(); });
       const pips = el('span', 'mt-pips', ...r.stress.slice(0, 18).map((x) => el('i', x ? 'on' : '')));
@@ -276,7 +287,7 @@ export function motorStage(app) {
       text.dir = 'auto';
       right.append(el('header', 'mt-title', el('div', '', el('h3', '', draft.title), text, el('p', 'hint', `Elegida entre ${draft.sections[0]?.others.length + 1} versiones de cada parte. Pulsa un verso para cambiarlo.`)), el('div', 'mt-total', el('b', '', String(total)), el('small', '', 'de 100')), bars(parts, MEASURES)),
         el('div', 'mt-made', icon('spark', 20), el('p', '', `La ha escrito una máquina: ${draft.model ?? 'un modelo local'}, en este PC. ${own ? `${plural(own, 'verso es tuyo', 'versos son tuyos')} de ${all}.` : `De momento, los ${all} versos son suyos.`} Escribe encima de cualquiera, o pulsa el dado para pedir otro.`)),
-        draft.lang === 'he' && el('p', 'mt-trial', HEBREW),
+        ...(draft.lang === 'he' ? [el('p', 'mt-trial', HEBREW)] : []),
         ...draft.sections.map(sheetSection),
         el('p', 'hint', `La nota mide sílabas, rimas, acentos, tópicos y repeticiones${Number.isFinite(parts.sense) ? ', y lo natural que suena cada frase' : '. No mide si una frase suena rara'}. Tampoco sabe si la letra emociona: eso lo decides tú.`),
         el('div', 'mt-foot', button('Usar en mi canción', keepLyric, { className: 'btn accent', icon: 'check', key: 'mt-keep' }), button('Cantarla', () => { keepLyric(); song.sing = true; ui.room = 'cancion'; save(); draw(); }, { icon: 'mic', key: 'mt-sing' }), button('Cerrar esta letra', () => { draft = null; save(); draw(); }, { className: 'btn', key: 'mt-close' })));
@@ -352,6 +363,7 @@ export function motorStage(app) {
           el('div', 'mt-field', el('span', 'row', track().sections.length ? 'Secciones de tu canción' : 'Una estructura habitual, porque la canción aún está vacía'), strip),
           ...o.problems.map((x) => el('p', 'mt-fault', x)),
           song.mode === 'song' && el('p', 'hint', 'Los acordes exactos no se pueden pedir por escrito a este modelo. Si quieres los tuyos, usa tu canción como guía.'),
+          !line.info && el('p', 'hint', 'Leyendo el equipo…'),
           kind === null && needs('Este PC no tiene el generador de audio.', 'musica', 'Necesita una gráfica NVIDIA con 8 GB libres. Sin él siguen funcionando la letra y el compositor de notas de la app.'),
           kind === 'sketch' && el('p', 'hint', 'Este PC usa el lanzador antiguo: solo canciones nuevas y de dos minutos como mucho.'),
           line.info?.busy && el('p', 'mt-wait', icon('clock'), el('span', '', `${line.info.busy.text} Tu pedido esperará su turno solo, aunque cierres la página.`)),
