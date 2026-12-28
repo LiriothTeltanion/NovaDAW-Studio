@@ -78,16 +78,16 @@ RECIPES.guitar = RECIPES.pluck;
 const FREE = { morph: 1, morphEnv: 1, punch: 1, grit: 1, ratio2: 1, indexDecay: 1, indexHold: 1, voices: 1 };
 
 /** New sound of a family. `random` returns 0…1; the caller balances its loudness afterwards. */
-export function inventSound(cat, random = Math.random) {
+export function inventSound(cat, random = Math.random, only = null) {
   const [engines, limits] = RECIPES[cat] ?? RECIPES.lead;
-  const engine = engines[Math.floor(random() * engines.length)];
+  const engine = only ?? engines[Math.floor(random() * engines.length)];
   const s = { engine, ...engineDefaults(engine) };
   for (const [key, [a, b]] of Object.entries(limits)) {
     const x = random();
     // Times and frequencies are spread evenly to the ear, not to the number.
     s[key] = a > 0 && b / a > 4 ? a * (b / a) ** x : a + (b - a) * x;
   }
-  for (const [key, [min, max]] of Object.entries(ENGINE_SPEC[engine])) if (FREE[key] && !limits[key]) s[key] = min + (max - min) * random();
+  for (const [key, [min, max]] of Object.entries(ENGINE_SPEC[engine] ?? {})) if (FREE[key] && !limits[key]) s[key] = min + (max - min) * random();
   for (const [key, values] of Object.entries(ENGINE_ENUMS[engine] ?? {})) s[key] = values[Math.floor(random() * values.length)];
   if (engine === 'prisma') {
     // Whole and half ratios sound in tune; only bells want the odd ones.

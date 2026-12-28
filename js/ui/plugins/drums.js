@@ -7,6 +7,7 @@ import { clamp, stepSeconds } from '../../util.js';
 import { button, edit, el, fmt, redraw, segmented, select } from '../controls.js';
 import { icon, trackArt } from '../icons.js';
 import { dressNew, groovesPanel, kitsPanel, piecePanel, rehearse, soundOf } from './drum-panels.js';
+import { drawer } from './drawer.js';
 import { inside, KIT_PICTURE_IDS, KIT_PICTURES, seat, SIDE_KINDS } from './kit-pictures.js';
 import { figure } from './figures.js';
 import { dust, glow, photoStage, still, TAU, trace } from './scene.js';
@@ -273,10 +274,10 @@ function build(ctx) {
     b.addEventListener('dblclick', () => { setMic(mic, { level: MIC_SPEC[mic][2], side: 0 }); edit.finish(); });
     return [mic, b];
   }));
-  /** Nearest and farthest place of a microphone in this window, kept inside it. */
+  /** Nearest and farthest place of a microphone in this window, kept inside it with its label. */
   const path = (mic) => KIT_PICTURES[view.art].mics[mic].map(([x, y, size]) => {
     const [px, py] = scene.at(x, y);
-    return [clamp(px, 46, scene.w - 46, 0), clamp(py, 20, scene.h - 24, 0), size];
+    return [clamp(px, 46, scene.w - 46, 0), clamp(py, 20, scene.h - 50, 0), size];
   });
   const along = (mic, away) => {
     const [near, far] = path(mic);
@@ -348,14 +349,11 @@ function build(ctx) {
   const top = el('div', 'kit-tools');
   const micBar = el('div', 'kit-micbar plugin-lower');
   const side = el('div', 'kit-shelf');
-  const tabs = el('div', 'kit-tabs');
-  tabs.setAttribute('role', 'tablist');
-  tabs.setAttribute('aria-label', 'Paneles de la batería');
-  const panel = el('div', 'kit-panel');
-  panel.setAttribute('role', 'tabpanel');
+  const box = drawer(app, 'Paneles de la batería');
+  const { tabs, panel } = box;
   const face = el('div', 'drum-face',
     el('div', 'kit-left', el('div', 'kit-stage', canvas, tags, ...MICS.map((m) => micNodes[m])), micBar, el('div', 'kit-foot plugin-lower', side, top)),
-    el('div', 'kit-side plugin-lower', tabs, panel));
+    box.side);
   ctx.body.append(face);
 
   const tools = {
@@ -476,6 +474,8 @@ function build(ctx) {
     frame(state) {
       if (!view.seats) return;
       if (!still(app)) listen();
+      // The drawer lights up with the chosen piece, and less with the rest of the kit.
+      box.glow(still(app) ? 0 : Math.max(of(view.chosen).energy, state.level * 0.45));
       if (shot.frame(state) && scene.img) { redraw(tags, tagsOf()); placeMics(); }
       for (const b of side.children) {
         if (!b.dataset.track) continue;

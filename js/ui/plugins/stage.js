@@ -1,4 +1,5 @@
 // The window of a recorded instrument: it stands on a stage, and where it stands is how it sounds.
+import { playersOf, seatsOf } from '../../audio/phrasing.js';
 import { spansAt } from '../../audio/sequencer.js';
 import { ENGINE_SPEC } from '../../engines.js';
 import { libraryEntry, openInstrument, warmUp, zonesOf } from '../../library/bank.js';
@@ -7,6 +8,7 @@ import { depthOf, walk } from '../../seat.js';
 import { clamp, isBlackKey } from '../../util.js';
 import { button, edit, el, fmt, group, redraw } from '../controls.js';
 import { mixerKnob, specKnob } from '../params.js';
+import { drawer } from './drawer.js';
 import { figure, figureOf } from './figures.js';
 import { wideKeys } from './parts.js';
 import { dust, glow, light, makeCanvas, photoStage, still, TAU } from './scene.js';
@@ -198,6 +200,8 @@ function build(ctx) {
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     if (view.actor) {
+      // The rest of the section sits further back, each one in the chair where it sounds.
+      seatsOf(synth.seccion ?? 0).forEach((seat, i, all) => player(g, sc, state, clamp(look.pan + seat, -1.12, 1.12, 0), Math.min(1, look.depth + 0.16 + 0.1 * ((all.length - 1 - i) >> 1)), 0.78, i % 2 === 0));
       if (look.two > 0.01) {
         // The engine opens the two players to both sides of the place; further when «Segundo músico» is higher.
         const open = 0.85 * look.two;
@@ -285,18 +289,15 @@ function build(ctx) {
 
   const title = el('div', 'hall-title');
   const actions = el('div', 'hall-actions');
-  const tabs = el('div', 'kit-tabs');
-  tabs.setAttribute('role', 'tablist');
-  tabs.setAttribute('aria-label', 'Paneles del instrumento');
-  const panel = el('div', 'kit-panel');
-  panel.setAttribute('role', 'tabpanel');
+  const box = drawer(app, 'Paneles del instrumento');
+  const { tabs, panel } = box;
   const foots = el('div', 'hall-keys');
   const legend = el('div', 'hall-legend');
   const bottom = el('div', 'plugin-lower hall-bottom', legend, foots);
   const curve = strengthCurve(ctx, () => view.layers);
   ctx.body.append(el('div', 'hall-front',
     el('div', 'hall-stage', canvas, title, grip, readout, actions),
-    el('div', 'kit-side plugin-lower', tabs, panel)), bottom);
+    box.side), bottom);
   let board = null; // neck
 
   /** Notes that were really recorded for this way of playing, and the keys each one answers for. */
@@ -376,7 +377,9 @@ function build(ctx) {
   function playTab(t, entry, id) {
     const [E, S] = knobsOf(t);
     return [el('h4', '', 'Forma de tocar'), articulationButtons(ctx, t, entry, id), el('h4', '', 'Respuesta a la fuerza'), curve.node,
-      group('Las manos', [S('attack', 'Ataque', fmt.sec, { log: true }), S('release', 'Final', fmt.sec, { log: true }), E('legato', 'Ligado', fmt.pct), E('double', 'Segundo músico', fmt.pct)])];
+      group('Las manos', [S('attack', 'Ataque', fmt.sec, { log: true }), S('release', 'Final', fmt.sec, { log: true }), E('fraseo', 'Fraseo', fmt.pct), E('legato', 'Ligado', fmt.pct)]),
+      group('Cuántos tocan', [E('double', 'Segundo músico', fmt.pct), E('seccion', 'Sección', (v) => (playersOf(v) ? `${1 + playersOf(v)} músicos` : 'Uno'))]),
+      el('p', 'hint', 'Con «Fraseo», las notas que van pegadas se ligan, la frase crece al subir y una nota repetida no suena calcada. «Sección» sienta a más músicos con otras notas grabadas.')];
   }
   function soundTab(t) {
     const [E, S] = knobsOf(t);
@@ -427,6 +430,7 @@ function build(ctx) {
     render,
     frame(state) {
       shot.frame(state);
+      box.glow(state.level);
       follow();
       board?.frame(state);
       if (view.tab === 'tocar') curve.frame(state);

@@ -14,6 +14,7 @@ import { KIND_IDS, KINDS, trackLook } from '../tracks.js';
 import { clamp, clock, uid } from '../util.js';
 import { button, closeMenu, el, iconButton, menu, redraw, segmented, select, textField } from './controls.js';
 import { bounceDialog, freezeTrack, restoreNotes } from './bounce.js';
+import { tunerDialog } from './tuner.js';
 import { humDialog } from './hum.js';
 import { icon, trackArt } from './icons.js';
 import { isMidiFile, midiDialog } from './midi-import.js';
@@ -26,7 +27,7 @@ const SNAPS = [['bar', 'Compás', 16], ['beat', 'Negra', 4], ['step', 'Semicorch
 const NS = 'http://www.w3.org/2000/svg';
 const HEAD = 208;
 
-function svgPath(d, w, h, className) {
+export function svgPath(d, w, h, className) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.setAttribute('preserveAspectRatio', 'none');
@@ -39,7 +40,7 @@ function svgPath(d, w, h, className) {
 }
 
 /** Notes or hits of a clip as one path in a length×24 box. */
-function notesPath(p, c) {
+export function notesPath(p, c) {
   const pattern = p.patterns[c.pattern];
   const total = patternSteps(pattern);
   const notes = pattern.notes[c.track];
@@ -104,6 +105,7 @@ export function timeline(app, root) {
       { text: 'Bajar', icon: 'down', hint: 'Alt + ↓', disabled: i === app.project.tracks.length - 1, run: () => moveTrack(app, t.id, i + 1) },
       t.type === 'synth' && { text: 'Seguir los acordes', icon: 'keys', run: () => followTrack(app, t.id) },
       t.type === 'synth' && t.kind !== 'voice' && { text: 'Escribir los acordes aquí', icon: 'pencil', run: () => writeMenu(app, anchor, t.id) },
+      { text: 'Movimiento', icon: 'route', run: () => { app.selectTrack(t.id); app.run.movement(); } },
       { text: 'Curvas de automatización', icon: 'curve', run: () => curves.addMenu(anchor, t.id) },
       { text: 'Seleccionar sus clips', icon: 'cursor', run: () => { app.sel.clips = new Set(app.project.clips.filter((c) => c.track === t.id).map((c) => c.id)); app.refresh(); } },
       '-',
@@ -125,6 +127,7 @@ export function timeline(app, root) {
     const others = Object.keys(app.project.patterns).filter((id) => id !== c.pattern && hasContent(app.project.patterns[id], c.track));
     menu(at, [
       { text: c.takes ? 'Ajustar la toma' : 'Editar el patrón', icon: 'pencil', hint: 'Intro', run: () => openClip(c) },
+      c.takes && { text: 'Afinar y encajar la voz', icon: 'mic', run: () => tunerDialog(app, c.id) },
       c.takes && { text: 'Pasar a notas (tarareo → instrumento)', icon: 'pencil', run: () => humDialog(app, c.id) },
       { text: 'Duplicar', icon: 'copy', run: app.run.duplicate },
       { text: c.mute ? 'Activar' : 'Silenciar', icon: 'wave', run: () => app.commit(c.mute ? 'Activar clips' : 'Silenciar clips', each((x) => { x.mute = !c.mute; })) },

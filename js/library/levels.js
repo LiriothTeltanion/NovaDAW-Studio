@@ -1,5 +1,13 @@
 // Output gain of each recorded sound and drum piece, measured with the app's own LUFS meter so that all of them play equally loud.
 export const LIBRARY_LEVELS = {
+  'lib-chelos-seccion': 1.39,
+  'lib-clarinete-frase': 3.88,
+  'lib-erhu-frase': 4.13,
+  'lib-trombones-seccion': 4.42,
+  'lib-trompas-seccion': 3.48,
+  'lib-violas-seccion': 1.24,
+  'lib-violin-solista': 2.35,
+  'lib-violines-seccion': 1.8,
   'lib-bajo-dub': 1.68,
   'lib-bajo-metal': 0.93,
   'lib-bajo-slap': 2.96,

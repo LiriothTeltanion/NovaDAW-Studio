@@ -15,13 +15,15 @@ export const sameDevice = (a, b) => device(a) === device(b);
 
 // ---------- messages ----------
 
-/** @returns {{type: 'note'|'cc'|'bend', channel: number, on?: boolean, pitch?: number, velocity?: number, cc?: number, value?: number}|null} */
+/** @returns {{type: 'note'|'cc'|'bend'|'touch', channel: number, on?: boolean, pitch?: number, velocity?: number, cc?: number, value?: number}|null} */
 export function parse([status, d1 = 0, d2 = 0]) {
   const channel = (status & 0x0f) + 1;
   switch (status & 0xf0) {
     case 0x90: return { type: 'note', channel, on: d2 > 0, pitch: d1, velocity: d2 / 127 };
     case 0x80: return { type: 'note', channel, on: false, pitch: d1, velocity: 0 };
     case 0xb0: return { type: 'cc', channel, cc: d1, value: d2 };
+    case 0xd0: return { type: 'touch', channel, value: d1 };
+    case 0xa0: return { type: 'touch', channel, pitch: d1, value: d2 };
     case 0xe0: return { type: 'bend', channel, value: d1 | (d2 << 7) };
     default: return null;
   }
@@ -51,7 +53,7 @@ const mcuSteps = (v) => (v > 64 ? 64 - v : v === 64 ? 0 : v);
 
 /**
  * One message as an intention.
- *   key / pad: play · wheel / mod / sustain: expression · control: `source` moved a `target`
+ *   key / pad: play · wheel / mod / touch / sustain: expression · control: `source` moved a `target`
  *   (`x` 0–1 for faders and knobs, `delta` for endless knobs, `press` for buttons)
  */
 export function translate(message, portName, map = {}) {
@@ -75,6 +77,7 @@ export function translate(message, portName, map = {}) {
     if (daw) return control(`daw:fader${channel}`, channel <= 9 ? fader(channel - 1) : null, { x: message.value / 16383 });
     return { kind: 'wheel', value: clamp((message.value - 8192) / 8191, -1, 1, 0) };
   }
+  if (type === 'touch') return daw ? null : { kind: 'touch', value: message.value / 127 };
   const { cc, value } = message;
   if (daw) {
     if (cc >= 16 && cc <= 23) return control(`daw:cc${cc}`, `slot:${cc - 15}`, { delta: mcuSteps(value) });

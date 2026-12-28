@@ -2,6 +2,7 @@
 import { SYNTH_SPEC } from '../../project.js';
 import { clamp, isBlackKey, midiToName } from '../../util.js';
 import { el, fmt } from '../controls.js';
+import { bead, skin } from './skins.js';
 import { stage } from './window.js';
 
 /** Keyboard of `octaves` from `low`. Lower on the key plays harder. `mark(pitch)` may return a colour. */
@@ -66,7 +67,8 @@ const unlog = (v, [a, b]) => Math.log(clamp(v, a, b, a) / a) / Math.log(b / a);
 const relog = (x, [a, b]) => a * (b / a) ** clamp(x, 0, 1, 0);
 
 /** Attack, decay, sustain and release as a line with handles. `uses` says which of them the engine has. */
-export function envelope(ctx, uses) {
+export function envelope(ctx, uses, look = null) {
+  const foot = look === 'garganta' ? 46 : look ? 38 : 12; // room for the figures
   const has = ['attack', 'decay', 'sustain', 'release'].filter((k) => uses.has(k));
   if (has.length < 2) return null;
   const spec = (k) => SYNTH_SPEC[k];
@@ -79,27 +81,20 @@ export function envelope(ctx, uses) {
     const level = uses.has('sustain') ? y.sustain : 0;
     const s = d + quarter * 0.75;
     const r = s + 6 + (uses.has('release') ? part('release') : 0.3) * quarter;
-    const z = (v) => h - 12 - v * (h - 26);
-    return { a: [a, z(1)], d: [d, z(level)], s: [s, z(level)], r: [r, z(0)], zero: z(0) };
+    const z = (v) => h - foot - v * (h - foot - 14);
+    return { o: [12, z(0)], a: [a, z(1)], d: [d, z(level)], s: [s, z(level)], r: [r, z(0)], zero: z(0) };
   };
   const pic = stage('envelope', (g, w, h, st) => {
     const p = points(w, h);
     const c = getComputedStyle(pic.canvas).getPropertyValue('--c') || '#3ef0ff';
-    g.beginPath();
-    g.moveTo(12, p.zero);
-    for (const k of ['a', 'd', 's', 'r']) g.lineTo(...p[k]);
-    g.lineWidth = 2.5;
-    g.strokeStyle = c;
-    g.stroke();
-    g.globalAlpha = 0.16 + st.level * 0.35;
-    g.fillStyle = c;
-    g.fill();
-    g.globalAlpha = 1;
-    for (const [k, on] of [['a', 'attack'], ['d', 'decay'], ['r', 'release']]) if (uses.has(on)) { g.beginPath(); g.arc(...p[k], 5.5, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+    skin(look, g, p, w, h, st, c);
+    for (const [k, on] of [['a', 'attack'], ['d', 'decay'], ['r', 'release']]) if (uses.has(on)) bead(g, p[k], c);
   }, 'Volumen en el tiempo. Arrastra los puntos.');
   const { canvas } = pic;
   const out = el('output', 'envelope-out');
-  const say = () => { const y = ctx.track().synth; out.textContent = has.map((k) => `${{ attack: 'Ataque', decay: 'Caída', sustain: 'Sostenido', release: 'Final' }[k]} ${k === 'sustain' ? fmt.pct(y[k]) : fmt.sec(y[k])}`).join('   '); };
+  // One column per stage, name over figure: long values never run into each other.
+  const NAME = { attack: 'Ataque', decay: 'Caída', sustain: 'Sostenido', release: 'Final' };
+  const say = () => { const y = ctx.track().synth; out.replaceChildren(...has.map((k) => el('span', '', el('small', '', NAME[k]), ' ', el('b', '', k === 'sustain' ? fmt.pct(y[k]) : fmt.sec(y[k]))))); };
   canvas.addEventListener('pointerdown', (e) => {
     const r = canvas.getBoundingClientRect();
     const [w, h] = [r.width, r.height];
@@ -113,7 +108,7 @@ export function envelope(ctx, uses) {
     const move = (m) => {
       ctx.live((t) => {
         t.synth[grab[1]] = relog((m.clientX - r.left - from) / quarter, spec(grab[1]));
-        if (grab[1] === 'decay' && uses.has('sustain')) t.synth.sustain = clamp((h - 12 - (m.clientY - r.top)) / (h - 26), spec('sustain')[0], spec('sustain')[1], 0.5);
+        if (grab[1] === 'decay' && uses.has('sustain')) t.synth.sustain = clamp((h - foot - (m.clientY - r.top)) / (h - foot - 14), spec('sustain')[0], spec('sustain')[1], 0.5);
       });
       say();
     };

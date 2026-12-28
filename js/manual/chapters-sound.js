@@ -254,6 +254,12 @@ export const SOUND = [
         '«Al revés» le da la vuelta y «Subir al máximo» le da todo el volumen sin romperlo.',
         'Elige qué hacer con él: «Como golpe», «Tocarlo con el teclado» o «En el arreglo».',
       ] },
+      { t: 'Encontrar uno que se parezca', pic: 'mapa-samples', steps: [
+        'En los tres puntos de un sample pulsa «Buscar parecidos».',
+        'Sale una lista ordenada con un tanto por ciento. Pulsa cada uno para oírlo.',
+        'O pasa de «Lista» a «Mapa»: los oscuros a la izquierda, los brillantes a la derecha, los largos arriba.',
+        'Pulsa un punto para oírlo y arrástralo a una pista para usarlo.',
+      ], p: 'Compara el sonido, no el nombre ni el volumen. Todo pasa en tu ordenador. La primera vez escucha tu colección entera y puede tardar un poco.' },
       { t: 'Repartir un bucle en pads', steps: [
         'Abre un bucle y mueve «Sensibilidad a los golpes» hasta que haya una marca en cada golpe.',
         'Pulsa «Repartir en…» con el número de pads. Cada trozo pasa a una pista, con el ritmo original ya escrito.',

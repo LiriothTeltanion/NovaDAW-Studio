@@ -6,6 +6,7 @@ import { songSteps, STEPS_PER_BAR } from '../project.js';
 import { chordName, KEY_LETTERS, keyLabel, MODE_IDS, MODES } from '../theory.js';
 import { clamp, clock } from '../util.js';
 import { button, checkbox, el, fmt, iconButton, menu, redraw, segmented, select, slider, textField } from './controls.js';
+import { coverButton } from './cover-thumb.js';
 import { icon } from './icons.js';
 import { changeKey } from './tools.js';
 
@@ -25,9 +26,12 @@ export function topbar(app, root) {
   function tick(step) {
     const p = app.project;
     if (!p) return;
-    const s = step ?? (p.playMode === 'song' ? app.playhead : 0);
+    const s = step ?? (p.playMode === 'song' && !app.stage?.on ? app.playhead : 0);
     pos.textContent = `${Math.floor(s / STEPS_PER_BAR) + 1}.${Math.floor((s % STEPS_PER_BAR) / 4) + 1}.${Math.floor(s % 4) + 1}`;
-    if (p.playMode === 'song') {
+    if (app.stage?.on) {
+      time.textContent = `${clock((s * 15) / p.bpm)} en directo`;
+      where.textContent = app.stage.now();
+    } else if (p.playMode === 'song') {
       time.textContent = `${clock((s * 15) / p.bpm)} / ${clock((songSteps(p) * 15) / p.bpm)}`;
       where.textContent = sectionAt(p, Math.floor(s))?.label ?? 'Canción';
     } else {
@@ -84,6 +88,7 @@ export function topbar(app, root) {
         app.commit('Marcar tempo', (x) => { x.bpm = value; });
       }, { className: 'btn', icon: 'metronome', title: 'Pulsa cuatro veces o más al ritmo de la canción' }),
       slider({ label: 'Swing', min: 0, max: 0.5, step: 0.01, value: p.swing, format: fmt.pct, onInput: (v) => app.live((x) => { x.swing = v; }), title: 'Retrasa las semicorcheas pares para que el ritmo balancee' }),
+      button('Pulso de cada pista', () => app.run.pocket(), { className: 'btn', icon: 'faders', key: 'open-pocket', title: 'Swing propio y adelanto o retraso de cada pista' }),
     ], { className: 'menu-form' });
   }
 
@@ -133,7 +138,8 @@ export function topbar(app, root) {
       el('div', 'top-song',
         iconButton('folder', 'Menú de la canción', fileMenu, { key: 'file-menu', label: 'Menú de la canción' }),
         textField({ label: 'Nombre de la canción', hideLabel: true, className: 'song-name', key: 'song-name', value: p.name, onChange: (v) => app.commit('Cambiar nombre', (x) => { x.name = v.trim().slice(0, 80) || 'Canción sin título'; }) }),
-        saveNode),
+        saveNode,
+        p.cover ? coverButton(app) : iconButton('image', 'Crear la carátula de la canción', app.run.cover, { key: 'cover', className: 'btn icon-btn cover-new' })),
       el('div', 'top-transport',
         iconButton('start', hint('toStart', 'Volver al principio'), app.run.toStart, { key: 'to-start' }),
         iconButton(playing ? 'stop' : 'play', hint('play', playing ? 'Parar' : 'Reproducir'), app.run.play, { className: 'btn play-btn', key: 'play', pressed: playing }),

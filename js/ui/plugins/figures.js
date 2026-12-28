@@ -21,6 +21,7 @@ const FIGURES = {
   'mic-lapiz': ['micros', 1189, 24, 69, 452, 1], 'mic-caja': ['micros', 226, 24, 114, 459, 1], 'mic-bombo': ['micros', 544, 32, 436, 450, 1], 'mic-par': ['micros', 1189, 24, 192, 452, 1],
   'mic-sala': ['micros', 116, 530, 292, 464, 1], 'mic-cinta': ['micros', 649, 528, 227, 470, 1], ocarina: ['micros', 1040, 608, 459, 302, 0.42],
 };
+export const FIGURE_BOXES = FIGURES;
 export const FIGURE_IDS = Object.keys(FIGURES);
 const ratio = (f) => f[3] / f[4];
 

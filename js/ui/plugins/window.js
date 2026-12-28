@@ -2,10 +2,13 @@
 // and feed each face with what the track is really playing.
 import { trackOf } from '../../project.js';
 import { trackLook } from '../../tracks.js';
-import { applySound, soundName, soundOptions } from '../../soundlab.js';
-import { el, iconButton, redraw, select } from '../controls.js';
+import { applySound, soundName, soundOptions, soundsOf } from '../../soundlab.js';
+import { button, el, iconButton, redraw, select } from '../controls.js';
 import { trackArt } from '../icons.js';
 import { looseName } from '../vst.js';
+import { CRAFTED } from '../../craft.js';
+import { coverOf, soundBrowser, soundNow } from '../sound-browser.js';
+import { markPlain } from './cabinet.js';
 
 const WAVE = 1024;
 /** How each kind of instrument draws its window: id → { title, width, height, color, build(ctx) → { render?, frame? } }. */
@@ -43,7 +46,7 @@ export function pluginWindows(app, faceOf) {
   function tick(now) {
     loop = null;
     if (!open.size) return;
-    if (!document.hidden) for (const w of open.values()) { listen(w, now); if (!w.folded) w.face.frame?.(w.state); }
+    if (!document.hidden) for (const w of open.values()) { listen(w, now); if (!w.folded && !w.browser?.isOpen) w.face.frame?.(w.state, still()); }
     if (!still()) loop = requestAnimationFrame(tick);
   }
   const wake = () => { loop ??= requestAnimationFrame(tick); };
@@ -54,6 +57,7 @@ export function pluginWindows(app, faceOf) {
     open.delete(id);
     w.face.close?.();
     w.node.remove();
+    markPlain();
   }
 
   function place(w, x, y) {
@@ -62,19 +66,41 @@ export function pluginWindows(app, faceOf) {
     w.y = Math.min(innerHeight - 50, Math.max(4, y));
     Object.assign(w.node.style, { left: `${Math.round(w.x)}px`, top: `${Math.round(w.y)}px` });
   }
-  const remember = (w) => { saved()[w.kind] = { x: w.x, y: w.y, w: w.node.offsetWidth, h: w.folded ? w.height : w.node.offsetHeight }; app.saveUi(); };
+  // The style keeps the size someone chose; what is painted may be less in a small browser.
+  const size = (node) => ({ w: parseFloat(node.style.width) || node.offsetWidth, h: parseFloat(node.style.height) || node.offsetHeight });
+  const remember = (w) => {
+    w.home = null;
+    const { w: wide, h: high } = size(w.node);
+    saved()[w.kind] = { x: w.x, y: w.y, w: wide, h: w.folded ? w.height : high };
+    app.saveUi();
+  };
+  /** A smaller browser must not leave an instrument half outside; when there is room again it goes back to its place. */
+  addEventListener('resize', () => {
+    for (const w of open.values()) {
+      w.home ??= { x: w.x, y: w.y };
+      place(w, Math.max(4, Math.min(w.home.x, innerWidth - w.node.offsetWidth - 4)), Math.max(4, Math.min(w.home.y, innerHeight - w.node.offsetHeight - 8)));
+    }
+  });
 
   function header(w) {
     const t = trackOf(app.project, w.track);
     const look = trackLook(t);
-    const list = t.type === 'synth' && t.synth.engine !== 'vocal' && t.synth.engine !== 'sampler' ? soundOptions(app.ui, looseName(t)) : null;
+    const list = t.type !== 'synth' || t.synth.engine === 'sampler' ? null : t.synth.engine === 'vocal' ? [['', looseName(t)], ...soundsOf('garganta').map(([group, x]) => ({ group, options: x.map(([id, p]) => [id, p.name]) }))] : soundOptions(app.ui, looseName(t));
     const pick = (preset) => { app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), preset, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.8); };
     const art = trackArt(look.icon, 24);
     return [el('span', 'plugin-id', art, el('b', '', t.name), el('small', 'muted', w.face.title ?? w.def.title)),
+      w.browser && browse(w, t),
       list && select({ label: 'Sonido', hideLabel: true, className: 'plugin-sound', key: `plug-sound:${t.id}`, options: list, value: soundName(app.ui, t.preset) ? t.preset : '', onChange: (v) => v && pick(v) }),
       el('span', 'spacer'),
       iconButton(w.folded ? 'down' : 'up', w.folded ? 'Desplegar' : 'Plegar', () => { w.folded = !w.folded; if (w.folded) w.height = w.node.offsetHeight; w.node.classList.toggle('folded', w.folded); w.node.style.height = w.folded ? 'auto' : `${w.height}px`; render(); }, { key: `plug-fold:${t.id}` }),
       iconButton('close', 'Cerrar la ventana', () => close(w.track), { key: `plug-close:${t.id}` })].filter(Boolean);
+  }
+
+  /** Cover of the sound that plays: opens the browser. */
+  function browse(w, t) {
+    const b = button('Sonidos', () => w.browser.toggle(), { className: 'btn browse-btn', key: `plug-browse:${t.id}`, pressed: w.browser.isOpen, title: 'Ver, buscar, inventar y mezclar sonidos' });
+    b.prepend(coverOf(t.preset ?? `now:${t.id}`, soundNow(app, t), 30));
+    return b;
   }
 
   function show(id = app.sel.track) {
@@ -100,15 +126,17 @@ export function pluginWindows(app, faceOf) {
     open.set(id, w);
     const n = open.size - 1;
     // A place remembered on a larger screen must not leave the window half outside.
-    place(w, Math.min(was?.x ?? innerWidth, (was ? innerWidth - node.offsetWidth - 4 : (innerWidth - node.offsetWidth) / 2)) + 26 * n, (was?.y ?? Math.max(50, (innerHeight - def.height) / 2.4)) + 26 * n);
+    place(w, Math.min(was?.x ?? innerWidth, (was ? innerWidth - node.offsetWidth - 4 : (innerWidth - node.offsetWidth) / 2)) + 26 * n, Math.min(was?.y ?? Math.max(50, (innerHeight - def.height) / 2.4), innerHeight - node.offsetHeight - 8) + 26 * n);
     const get = () => trackOf(app.project, id);
-    w.face = def.build({
+    const ctx = {
       app, body, node, state: w.state, track: get,
       live: (fn) => app.live((p) => fn(trackOf(p, id), p)),
       commit: (label, fn) => app.commit(label, (p) => fn(trackOf(p, id), p)),
       hear: (pitch = get().kind === 'bass' ? 40 : 64, seconds = 0.8, velocity = 0.85) => { app.audition(id, pitch, velocity, seconds); wake(); },
       redraw: () => render(),
-    }) ?? {};
+    };
+    w.face = def.build(ctx) ?? {};
+    if (t.type === 'synth' && CRAFTED.includes(t.synth.engine ?? 'subtractive')) node.append((w.browser = soundBrowser(app, ctx)).node);
     bar.addEventListener('pointerdown', (e) => {
       if (e.button || e.target.closest('button, select, input')) return;
       bar.setPointerCapture(e.pointerId);
@@ -118,7 +146,7 @@ export function pluginWindows(app, faceOf) {
       bar.addEventListener('lostpointercapture', () => { bar.removeEventListener('pointermove', move); remember(w); }, { once: true });
     });
     node.addEventListener('pointerdown', () => raise(w), true);
-    node.addEventListener('pointerup', () => { if (node.offsetWidth !== saved()[kind]?.w || node.offsetHeight !== saved()[kind]?.h) remember(w); });
+    node.addEventListener('pointerup', () => { const now = size(node); if (!w.folded && (now.w !== saved()[kind]?.w || now.h !== saved()[kind]?.h)) remember(w); });
     node.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); close(id); document.querySelector('[data-key="open-plugin"]')?.focus(); }
       if (e.altKey && e.key.startsWith('Arrow') && e.target === node) { e.preventDefault(); e.stopPropagation(); place(w, w.x + ({ ArrowLeft: -20, ArrowRight: 20 }[e.key] ?? 0), w.y + ({ ArrowUp: -20, ArrowDown: 20 }[e.key] ?? 0)); remember(w); }
@@ -138,7 +166,8 @@ export function pluginWindows(app, faceOf) {
       if (faceOf(t) !== w.kind) { close(w.track); show(w.track); continue; } // the sound now belongs to another instrument
       redraw(w.bar, header(w));
       w.face.render?.();
-      if (still() && !w.folded) w.face.frame?.(w.state);
+      w.browser?.render();
+      if (still() && !w.folded) w.face.frame?.(w.state, true);
     }
     if (open.size) wake();
   }

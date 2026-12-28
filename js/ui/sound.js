@@ -1,6 +1,7 @@
 import { mixEditor } from './mix-editor.js';
 // Sound panel: the instrument rack, the sounds of each instrument, its controls and the insert effects.
 import { asset } from '../assets.js';
+import { playersOf } from '../audio/phrasing.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS, synthOfEngine } from '../engines.js';
 import { libraryEntries, libraryEntry } from '../library/bank.js';
 import { FAMILIES } from '../library/presets.js';
@@ -8,10 +9,13 @@ import { micField, MICS_SPEC, movableMics, putKit, roomRecorded } from '../drumk
 import { turnMacro } from '../macros.js';
 import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
 import { applySound, balance, ENUM_NAMES, invent, KIT_NAMES, MACROS, macroValue, ownPreset, ownSound, ownSounds, saveOwn, soundName, soundOptions, soundsOf, USES } from '../soundlab.js';
+import { dress } from '../evolve.js';
+import { presetOf } from '../genres.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
 import { trackLook } from '../tracks.js';
 import { midiToName } from '../util.js';
-import { button, closeMenu, el, fmt, group, iconButton, knob, menu, redraw, select, textField } from './controls.js';
+import { button, closeMenu, el, fmt, group, iconButton, knob, menu, redraw, segmented, select, textField } from './controls.js';
+import { craftPage, pagesOf } from './craft-panel.js';
 import { filePicker } from './files.js';
 import { trackArt } from './icons.js';
 import { looseName, pluginButton, pluginEffects, pluginHead, pluginList } from './vst.js';
@@ -28,7 +32,7 @@ const ENGINE_LABELS = {
   voices: ['Voces apiladas', fmt.int, { round: true }], spread: ['Apertura', fmt.pct], morph: ['Forma', fmt.pct], morphEnv: ['Viaje de la forma', signedPct], morphTime: ['Tiempo del viaje', fmt.sec, { log: true }],
   punch: ['Golpe', fmt.pct], punchTime: ['Caída del golpe', fmt.sec, { log: true }], glide: ['Deslizamiento', fmt.ms], grit: ['Armónicos', fmt.pct],
   ratio: ['Proporción', fmt.times], index: ['Modulación', fmt.pct], indexDecay: ['Caída del brillo', fmt.sec, { log: true }], indexHold: ['Brillo que queda', fmt.pct], ratio2: ['Proporción 2', fmt.times], mix2: ['Golpe metálico', fmt.pct],
-  double: ['Segundo músico', fmt.pct], legato: ['Ligado entre notas', fmt.pct], start: ['Ataque recortado', fmt.sec], body: ['Cuerpo', fmt.db], air: ['Aire', fmt.db], drift: ['Afinación viva', fmt.cents],
+  double: ['Segundo músico', fmt.pct], seccion: ['Músicos de la sección', (v) => String(1 + playersOf(v))], fraseo: ['Fraseo', fmt.pct], legato: ['Ligado entre notas', fmt.pct], start: ['Ataque recortado', fmt.sec], body: ['Cuerpo', fmt.db], air: ['Aire', fmt.db], drift: ['Afinación viva', fmt.cents],
   hardness: ['Dureza de la maza', fmt.pct], ring: ['Resonancia', fmt.times, { log: true }], tremRate: ['Giro', fmt.rate], blur: ['Bruma', fmt.pct], color: ['Luz', fmt.pct],
 };
 /** Synths with an editor of their own instead of a plain list of knobs. */
@@ -200,15 +204,21 @@ export function soundPanel(app) {
     return box;
   }
 
-  async function inventNow(t) {
+  /** `here` keeps the instrument whose window asks for it, with the new engine and its effects. */
+  async function inventNow(t, here = false) {
     if (view.busy) return;
     view.busy = true;
-    const { name, cat, synth } = invent(view.cat ?? 'lead');
+    const engine = here ? t.synth.engine ?? 'subtractive' : null;
+    const kind = here ? presetOf(t.preset)?.cat ?? CAT_OF_KIND[t.kind] : null;
+    const made = invent(kind ?? view.cat ?? 'lead', Math.random, engine);
+    const { name, cat } = made;
+    const synth = here ? dress(made.synth, cat) : made.synth;
+    const amp = engine === 'guitar' ? +(0.05 + Math.random() * 0.85).toFixed(2) : 0;
     app.status('Inventando un sonido…');
     try {
       synth.level = await balance(synth, cat);
       if (!trackOf(app.project, t.id)) return;
-      app.commit('Inventar un sonido', (p) => { const x = trackOf(p, t.id); x.synth = { ...synth, octave: x.synth.octave ?? 0 }; x.fx.amp = 0; x.preset = null; });
+      app.commit('Inventar un sonido', (p) => { const x = trackOf(p, t.id); x.synth = { ...synth, octave: x.synth.octave ?? 0 }; x.fx.amp = amp; x.preset = null; });
       invented.set(t.id, { name, cat });
       view.instrument = null;
       hear(t.id, 0.9);
@@ -401,7 +411,7 @@ export function soundPanel(app) {
       const step = (d) => load(t, list[(list.indexOf(t.preset) + d + list.length) % list.length]);
       const go = (text, name, run, key) => button(text, run, { className: 'btn small', icon: name, key: `${key}:${t.id}` });
       return el('div', 'plugin-actions', go('Probar', 'play', () => hear(t.id, 0.9), 'plug-try'), list.length > 1 && go('Anterior', 'left', () => step(-1), 'plug-prev'), list.length > 1 && go('Siguiente', 'right', () => step(1), 'plug-next'),
-        !['sampler', 'vocal'].includes(t.synth.engine) && go('Inventar', 'dice', () => inventNow(t), 'plug-invent'), t.synth.engine !== 'vocal' && !ownSound(app.ui, t.preset) && go('Guardar', 'save', () => save(t), 'plug-save'));
+        t.synth.engine !== 'sampler' && go('Inventar', 'dice', () => inventNow(t, true), 'plug-invent'), t.synth.engine !== 'vocal' && !ownSound(app.ui, t.preset) && go('Guardar', 'save', () => save(t), 'plug-save'));
     },
     render(root) {
       const t = trackOf(app.project, app.sel.track);
@@ -417,7 +427,11 @@ export function soundPanel(app) {
       const editor = t.type === 'synth' && EDITORS[t.synth.engine]?.(app, t.id);
       const groups = el('div', 'groups', ...[...body, effects(t), pluginEffects(app, t)].filter(Boolean));
       const color = trackLook(t).color;
-      const main = el('div', 'sound-main', t.type === 'synth' && head(t), t.type === 'drum' && kits(t), editor && el('div', `editor editor-${t.synth.engine}`, ...editor), groups);
+      // The same pages as in the window of the instrument; the first one is the panel of always.
+      const pages = t.type === 'synth' && t.synth.engine !== 'vst' ? pagesOf(t) : [];
+      const page = pages.some(([id]) => id === view.page) ? view.page : 'sonido';
+      const tabs = pages.length > 0 && el('div', 'craft-tabs', segmented(pages, page, (v) => { view.page = v; app.refresh(); }, 'Página de ajustes'));
+      const main = el('div', 'sound-main', t.type === 'synth' && head(t), t.type === 'drum' && kits(t), tabs, ...(page === 'sonido' ? [editor && el('div', `editor editor-${t.synth.engine}`, ...editor), groups] : [el('div', `craft-page page-${page}`, ...craftPage(app, t, page))]));
       main.dataset.scroll = 'sound';
       main.style.setProperty('--c', color);
       if (!playable) return redraw(root, bar, el('div', 'sound-panel solo', main));

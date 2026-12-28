@@ -249,7 +249,9 @@ export function textField({ label, value, onChange, maxLength = 80, placeholder 
 
 /** A titled group of controls laid out in a grid. */
 export function group(title, children, className = '') {
-  return el('fieldset', `group ${className}`, el('legend', '', title), el('div', 'controls', ...children));
+  const controls = el('div', 'controls', ...children);
+  controls.dataset.n = controls.childElementCount; // styles read it: asking the page itself (:has) costs on every change while the song plays
+  return el('fieldset', `group ${className}`, el('legend', '', title), controls);
 }
 
 /** Segmented button row with one choice pressed. */
@@ -291,7 +293,10 @@ export function menu(anchor, items, { className = '' } = {}) {
       node.append(b);
     }
   }
-  document.body.append(node);
+  // An open dialog makes the rest of the page deaf: its menus have to live inside, lifted over it.
+  const host = anchor instanceof Element && anchor.closest('dialog[open]');
+  (host || document.body).append(node);
+  if (host && node.showPopover) { node.popover = 'manual'; node.showPopover(); }
   const rect = anchor instanceof Element ? anchor.getBoundingClientRect() : { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y };
   const { width, height } = node.getBoundingClientRect();
   node.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - width - 8))}px`;

@@ -1,6 +1,6 @@
 // Audio graph.
 //
-// Track strip:  input → [filter] → [drive] → [amp + cabinet] → [crusher] → [chorus] → [comp] → duck
+// Track strip:  input → [filter] → [drive] → [amp + cabinet] → [crusher] → [chorus] → [effects of the sound] → [comp] → duck
 //                     → [EQ] → fader → pan → bus          fader ├→ reverb send
 //                                                               └→ delay send
 //                     A track inside a group goes to the strip of the group instead of the bus.
@@ -10,10 +10,11 @@
 // shaper costs as much as a busy one, and a song has a dozen tracks.
 import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
+import { CRAFT_MODULES } from './craft-fx.js';
 import { driveCurve } from './instruments.js';
 import { macroOf, MACRO_PARAMS, onTrack } from '../macros.js';
 import { isMixerParam, parseTarget } from '../project.js';
-import { audible, groupById, groupsOf, usesComp } from '../groups.js';
+import { groupById, groupsOf, heardLevel, usesComp } from '../groups.js';
 import { autoMakeup, CUT_Q, highCutOn, lowCutOn } from '../eq.js';
 
 const RAMP = 0.015;
@@ -201,6 +202,7 @@ const MODULES = {
       set(m.lfo.frequency, t.fx.chorusRate);
     },
   },
+  ...CRAFT_MODULES,
   comp: {
     needed: usesComp,
     build(ctx) {
@@ -280,6 +282,9 @@ const MODULES = {
 };
 const MODULE_IDS = Object.keys(MODULES);
 
+/** Which effect inside the sound a big control turns, or null. */
+const effectOf = (t, param) => { const key = macroOf(t, param)?.[1][0] ?? ''; return key.startsWith('craft.fx.') ? key.slice(9) : null; };
+
 function paramSetter(ctx, immediate) {
   const now = ctx.currentTime;
   return (param, value) => {
@@ -292,14 +297,14 @@ function paramSetter(ctx, immediate) {
 const MASTER_EXTRA = ['bell', 'lowCut', 'highCut'];
 const stage = (p, x, group) => {
   const compressing = groupsOf(p).some(usesComp);
-  return { group, late: compressing && (group ? !usesComp(x) : !x.group), pedal: !group && pedalMoves(p, x) };
+  return { group, late: compressing && (group ? !usesComp(x) : !x.group), pedal: !group && pedalMoves(p, x), moved: group ? null : effectsMoved(p, x), bpm: p.bpm };
 };
+const automated = (p, target) => p.curves.some((c) => c.target === target) || Object.values(p.patterns).some((x) => x.automation.some((l) => l.target === target));
+const pedalsOf = (t) => (t.type === 'synth' ? MACRO_PARAMS.map((param) => [param, macroOf(t, param)]).filter(([, m]) => m && onTrack(m)) : []);
 /** Does something in the song automate the amplifier of this track? */
-function pedalMoves(p, t) {
-  if (t.type !== 'synth') return false;
-  const macros = MACRO_PARAMS.filter((param) => { const m = macroOf(t, param); return m && onTrack(m); }).map((param) => `${t.id}.${param}`);
-  return macros.length > 0 && (p.curves.some((c) => macros.includes(c.target)) || Object.values(p.patterns).some((x) => x.automation.some((l) => macros.includes(l.target))));
-}
+const pedalMoves = (p, t) => pedalsOf(t).some(([param, m]) => m[1][0] === 'fx.amp' && automated(p, `${t.id}.${param}`));
+/** Effects inside the sound that the song automates: they have to be there even when they rest at zero. */
+const effectsMoved = (p, t) => new Set(pedalsOf(t).filter(([param, m]) => m[1][0].startsWith('craft.') && automated(p, `${t.id}.${param}`)).map(([, m]) => m[1][0].split('.')[2]));
 
 /** Master section from `input` to `output`. Returns its controls. */
 export function buildMaster(ctx, project, input, output = ctx.destination) {
@@ -369,9 +374,10 @@ export function buildMaster(ctx, project, input, output = ctx.destination) {
  * Build the mixer on any BaseAudioContext (live or offline).
  * @param {{ raw?: boolean, meters?: boolean }} options raw: skip the master section (stems and
  *   partial renders); meters: one analyser per track for the live mixer
+ * @param {() => number} options.soloRest level of the other tracks during a solo; only while listening
  * @param {AudioNode} options.output where the master goes: the speakers, or the listening tools when live
  */
-export function buildGraph(ctx, project, { raw = false, meters = false, output = ctx.destination } = {}) {
+export function buildGraph(ctx, project, { raw = false, meters = false, output = ctx.destination, soloRest = () => 0 } = {}) {
   const bus = ctx.createGain();
   const master = raw ? null : buildMaster(ctx, project, bus, output);
   if (raw) bus.connect(ctx.destination);
@@ -464,7 +470,7 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
   /** Push every mixer and effect value of the project into the graph. */
   function apply(p, immediate = false) {
     current = p;
-    const busy = new Set([...driven].map(paramOf));
+    const busy = new Set([...driven].flatMap(paramsOf));
     const write = paramSetter(ctx, immediate);
     const set = (param, value) => { if (!busy.has(param)) write(param, value); };
     for (const g of groupsOf(p)) {
@@ -481,7 +487,7 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
         s.pan.connect(to);
         s.to = to;
       }
-      set(s.fader.gain, audible(p, t) ? t.mixer.volume : 0);
+      set(s.fader.gain, t.mixer.volume * heardLevel(p, t, soloRest()));
       set(s.reverb.gain, t.mixer.reverb * groupLevel(p, t));
       set(s.delay.gain, t.mixer.delay * groupLevel(p, t));
     }
@@ -505,16 +511,19 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
 
   /** Targets an automation is writing right now: the mixer must not write over them. */
   const driven = new Set();
-  function paramOf(targetId) {
+  function paramsOf(targetId) {
     const { owner, param } = parseTarget(targetId);
-    if (owner === 'master') return { volume: master?.volume.gain, delayFeedback: feedback.gain }[param];
+    if (owner === 'master') return [{ volume: master?.volume.gain, delayFeedback: feedback.gain }[param]].filter(Boolean);
     const s = strips.get(owner);
-    return s && { volume: s.fader.gain, pan: s.pan.pan, reverb: s.reverb.gain, delay: s.delay.gain, fxFreq: s.modules.filter?.node.frequency, m1: s.modules.amp?.push.gain }[param];
+    if (!s) return [];
+    const effect = effectOf(current.tracks.find((x) => x.id === owner), param);
+    if (effect) return s.modules[effect] ? CRAFT_MODULES[effect].amount(s.modules[effect], 0).map(([x]) => x) : [];
+    return [{ volume: s.fader.gain, pan: s.pan.pan, reverb: s.reverb.gain, delay: s.delay.gain, fxFreq: s.modules.filter?.node.frequency, m1: s.modules.amp?.push.gain }[param]].filter(Boolean);
   }
   /** Forget what automation had written ahead, so that the mixer rules again. */
   function release(targets = [...driven]) {
     for (const id of targets) {
-      paramOf(id)?.cancelScheduledValues(ctx.currentTime);
+      for (const param of paramsOf(id)) param.cancelScheduledValues(ctx.currentTime);
       driven.delete(id);
     }
   }
@@ -537,9 +546,11 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
       return;
     }
     const macro = macroOf(t, param);
-    if (macro && onTrack(macro) && s.modules.amp) to(s.modules.amp.push.gain, ampPush(value));
+    const effect = effectOf(t, param);
+    if (effect && s.modules[effect]) for (const [x, v] of CRAFT_MODULES[effect].amount(s.modules[effect], value)) to(x, v);
+    if (macro && !effect && onTrack(macro) && s.modules.amp) to(s.modules.amp.push.gain, ampPush(value));
     if (!isMixerParam(param)) return;
-    if (param === 'volume') to(s.fader.gain, audible(current, t) ? value : 0);
+    if (param === 'volume') to(s.fader.gain, value * heardLevel(current, t, soloRest()));
     if (param === 'pan') to(s.pan.pan, value);
     if (param === 'reverb') to(s.reverb.gain, value * groupLevel(current, t));
     if (param === 'delay') to(s.delay.gain, value * groupLevel(current, t));
@@ -605,6 +616,17 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
     }
   }
 
+  /** The same for one track at a moment that is still to come: what is scheduled afterwards is not touched. */
+  function cutTrack(id, at) {
+    const s = strips.get(id);
+    if (!s || s.group) return;
+    const old = s.input;
+    old.gain.setTargetAtTime(0, at, 0.006);
+    setTimeout(() => old.disconnect(), Math.max(0, at - ctx.currentTime) * 1000 + 120);
+    s.input = ctx.createGain();
+    if (s.head) s.input.connect(s.head);
+  }
+
   apply(project, true);
-  return { input: (id) => strip(id).input, meter: (id) => strips.get(id)?.meter ?? null, apply, automate, driven, release, duck, duckTo, cut, watch, reduction, analyser: master?.analyser, limiter: master?.limiter, click, bus };
+  return { input: (id) => strip(id).input, cutTrack, meter: (id) => strips.get(id)?.meter ?? null, apply, automate, driven, release, duck, duckTo, cut, watch, reduction, analyser: master?.analyser, limiter: master?.limiter, click, bus };
 }

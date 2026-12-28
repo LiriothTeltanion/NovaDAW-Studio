@@ -283,3 +283,10 @@ export function closeChords(list, start, length) {
   }
   return out;
 }
+
+/** Notes of a chord close together, between F#3 and F4, with its root below. */
+export function chordNotes(chord, low = 54) {
+  const near = (pc) => low + ((((pc - low) % 12) + 12) % 12);
+  const upper = chordClasses(chord).map(near).sort((a, b) => a - b);
+  return [near(chord.root) - 12, ...upper];
+}

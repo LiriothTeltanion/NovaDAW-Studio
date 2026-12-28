@@ -2,20 +2,27 @@
 // Everything here is plain data (JSON-safe); recorded audio lives in IndexedDB (see store.js).
 import { normalizeExpression } from './notedetail.js';
 import { clamp, uid } from './util.js';
+import { normalizeCover } from './cover/recipe.js';
 import { MODE_IDS } from './theory.js';
 import { KINDS } from './tracks.js';
 import { normalizeChords } from './chords.js';
 import { normalizeCurves } from './curves.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, engineDefaults } from './engines.js';
 import { GRAIN_SPEC, LAYER_ENGINES, normalizeHz } from './horizonte.js';
-import { macroOf, macroValue, MACRO_PARAMS } from './macros.js';
+import { normalizeCraft } from './craft.js';
+import { macroOf, macroValue, MACRO_PARAMS, offered } from './macros.js';
 import { normalizeFm } from './operador.js';
 import { normalizeDetail } from './stepdetail.js';
 import { normalizeFx, normalizeRouting } from './groups.js';
 import { normalizeReference } from './reference.js';
 import { normalizeFrozen } from './frozen.js';
 import { normalizeComp } from './takes.js';
+import { normalizeMods } from './modulators.js';
+import { normalizePocket } from './pocket.js';
+import { normalizeSession } from './session.js';
+import { normalizeFix } from './tune.js';
 import { normalizeWarp } from './warp.js';
+import { normalizeTuning } from './tuning.js';
 import { normalizeEffects, normalizeRef } from './vst/model.js';
 
 export const PROJECT_VERSION = 3;
@@ -103,6 +110,9 @@ export const MIC_SPEC = { cerca: [0, 1.5, 1], aire: [0, 1.5, 0.75], sala: [0, 1.
 /** Written only when they are used, so that songs without them stay exactly as they were:
  * the room the app works out for kits recorded without one, and how far to the side each microphone stands. */
 export const MIC_MORE_SPEC = { simulada: [0, 1.5, 0], cercaLado: [-1, 1, 0], aireLado: [-1, 1, 0], salaLado: [-1, 1, 0] };
+/** Also written only when they are used: hits that never repeat (vivo), layers of the app's own (ataque, fondo),
+ * microphones that hear their neighbours (sangrado), the room squeezed by a compressor (aplaste) and closed early (corte). */
+export const DRUM_MORE_SPEC = { vivo: [0, 1, 0], ataque: [0, 1, 0], fondo: [0, 1, 0], sangrado: [0, 1, 0], aplaste: [0, 1.5, 0], corte: [0, 1, 0] };
 export const DRUM_SPEC = {
   tune: [-12, 12, 0],
   decay: [0.3, 2.5, 1],
@@ -230,11 +240,13 @@ export const AUTO_DEFS = {
   m2: { label: 'Mando 2', min: 0, max: 1 },
   m3: { label: 'Mando 3', min: 0, max: 1 },
   m4: { label: 'Mando 4', min: 0, max: 1 },
+  // The same on every instrument: what they move is in macros.js.
+  ...Object.fromEntries(['Calor', 'Conjunto', 'Eco', 'Espacio', 'Rueda', 'Presión', 'Vida'].map((label, i) => [`m${i + 5}`, { label, min: 0, max: 1 }])),
 };
 export const MIXER_AUTO = ['volume', 'pan', 'reverb', 'delay', 'fxFreq'];
 const SYNTH_AUTO = ['cutoff', 'resonance', 'envAmount', 'oscMix', 'lfoDepth', 'drive'];
 const VOICE_AUTO = ['formant', 'vibDepth', 'breath'];
-const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : t.synth?.engine === 'vst' ? [] : [...MACRO_PARAMS.filter((m) => macroOf(t, m)), ...SYNTH_AUTO]);
+const autoParamsOf = (t) => (t.synth?.engine === 'vst' ? [] : [...MACRO_PARAMS.filter((m) => macroOf(t, m)), ...(t.synth?.engine === 'vocal' ? VOICE_AUTO : SYNTH_AUTO)]);
 const MASTER_AUTO = ['volume', 'delayFeedback'];
 
 // ---------- helpers ----------
@@ -363,7 +375,7 @@ export function autoName(p, targetId) {
 export function automationTargets(p) {
   const list = MASTER_AUTO.map((param) => ({ id: `master.${param}`, label: `Máster · ${AUTO_DEFS[param].label}` }));
   for (const t of p.tracks) {
-    const params = t.type === 'synth' ? [...autoParamsOf(t), ...MIXER_AUTO] : MIXER_AUTO;
+    const params = t.type === 'synth' ? [...autoParamsOf(t).filter((x) => !macroOf(t, x) || offered(t, macroOf(t, x))), ...MIXER_AUTO] : MIXER_AUTO;
     for (const param of params) list.push({ id: `${t.id}.${param}`, label: `${t.name} · ${autoName(p, `${t.id}.${param}`)}` });
   }
   return list;
@@ -491,6 +503,8 @@ function normalizeRegion(c) {
   const warp = normalizeWarp(c.warp);
   if (comp) r.comp = comp;
   if (warp) r.warp = warp;
+  const fix = normalizeFix(c.fix, takes);
+  if (fix) r.fix = fix;
   if (Number.isInteger(c.ring) && c.ring > 0) r.ring = c.ring; // see bounce.js
   return r;
 }
@@ -648,6 +662,9 @@ export function normalizeProject(input) {
       metronome: raw.master?.metronome === true,
     },
   };
+  // Only songs with a cover carry one, so the others keep the same file.
+  const cover = normalizeCover(raw.cover);
+  if (cover) p.cover = cover;
   p.master.countIn = Math.round(p.master.countIn);
   if (p.loop.end <= p.loop.start) p.loop.end = p.loop.start + STEPS_PER_BAR;
 
@@ -661,6 +678,16 @@ export function normalizeProject(input) {
   }
   if (!p.tracks.length) p.tracks = base.tracks;
   normalizeRouting(p, raw);
+  for (const src of raw.tracks) {
+    const t = src?.mods && p.tracks.find((x) => x.id === src.id);
+    const mods = t && normalizeMods(src.mods, t, p.tracks);
+    if (mods) t.mods = mods;
+  }
+  for (const src of raw.tracks) {
+    const t = src?.pocket && p.tracks.find((x) => x.id === src.id);
+    const pocket = t && normalizePocket(src.pocket);
+    if (pocket) t.pocket = pocket;
+  }
   p.reference = normalizeReference(raw.reference);
   for (const src of raw.tracks) {
     const t = src?.frozen && p.tracks.find((x) => x.id === src.id);
@@ -674,6 +701,8 @@ export function normalizeProject(input) {
   if (!Object.keys(p.patterns).length) p.patterns.A = emptyPattern();
   p.currentPattern = Object.hasOwn(p.patterns, String(raw.currentPattern)) ? raw.currentPattern : Object.keys(p.patterns)[0];
   p.clips = normalizeClips(raw.clips, p);
+  const session = normalizeSession(raw.session, p, (c) => normalizeClips([c], p)[0]);
+  if (session) p.session = session;
   p.curves = normalizeCurves(raw.curves, (target) => isValidTarget(target, p.tracks));
   if (raw.order) layoutSong(p, raw.order);
   else {
@@ -685,6 +714,15 @@ export function normalizeProject(input) {
   p.notes = (Array.isArray(raw.notes) ? raw.notes : [])
     .filter((n) => n && typeof n.text === 'string' && n.text.trim() && Number.isFinite(n.step))
     .map((n) => ({ id: idText(n.id) ? n.id : uid('n'), step: int(n.step, 0, MAX_SONG_STEPS - 1), text: n.text.trim().slice(0, 300), done: n.done === true })).slice(0, 300);
+
+  // Where a composed song comes from: ids of the atlas, only when the song has them.
+  const origin = raw.atlas && typeof raw.atlas === 'object' ? raw.atlas : null;
+  if (origin && idText(origin.style)) {
+    p.atlas = { style: origin.style };
+    for (const k of ['scale', 'rhythm', 'method', 'mood', 'place']) p.atlas[k] = idText(origin[k]) ? origin[k] : null;
+    p.atlas.instruments = (Array.isArray(origin.instruments) ? origin.instruments : []).filter(idText).slice(0, 12);
+    p.atlas.bar = int(origin.bar, 4, 64, STEPS_PER_BAR);
+  }
 
   // Pool: every take the song knows, placed or not, so nothing recorded gets lost.
   const pool = new Map();
@@ -704,8 +742,11 @@ function normalizeTrack(src, kind) {
   t.fx = normalizeFx(src.fx);
   const vstfx = normalizeEffects(src.vstfx);
   if (vstfx) t.vstfx = vstfx;
+  const tuning = t.type === 'synth' && normalizeTuning(src.tuning);
+  if (tuning) t.tuning = tuning;
   if (t.type === 'drum') {
     t.drumParams = { ...pick(DRUM_SPEC, src.drumParams), model: DRUM_MODELS.includes(src.drumParams?.model) ? src.drumParams.model : 'analog', sample: idText(src.drumParams?.sample) ? src.drumParams.sample : null };
+    Object.assign(t.drumParams, Object.fromEntries(Object.entries(pick(DRUM_MORE_SPEC, src.drumParams)).filter(([, v]) => v)));
     const { kit, piece } = src.drumParams ?? {};
     if (libId(kit)) Object.assign(t.drumParams, { kit, ...(libId(piece) ? { piece } : {}) }, pick(MIC_SPEC, src.drumParams), Object.fromEntries(Object.entries(pick(MIC_MORE_SPEC, src.drumParams)).filter(([, v]) => v)));
   }
@@ -732,6 +773,8 @@ function normalizeTrack(src, kind) {
       Object.assign(t.synth, pick(VOICE_SPEC, s), { engine: 'vocal', vowel: VOWELS.includes(s.vowel) ? s.vowel : 'a' });
       if (!src.synth) Object.assign(t.synth, VOICE_SYNTH);
     }
+    const craft = normalizeCraft(s.craft);
+    if (craft) t.synth.craft = craft;
   }
   return t;
 }
@@ -760,6 +803,7 @@ export function normalizeLayerSound(raw) {
 export function referencedTakes(p) {
   const ids = new Set();
   for (const c of p.clips) c.takes?.forEach((id) => ids.add(id));
+  for (const s of p.session?.scenes ?? []) for (const c of Object.values(s.cells)) c.takes?.forEach((id) => ids.add(id));
   for (const t of p.tracks) {
     if (t.drumParams?.sample) ids.add(t.drumParams.sample);
     if (t.synth?.sample) ids.add(t.synth.sample);

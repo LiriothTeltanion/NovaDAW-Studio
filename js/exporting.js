@@ -1,7 +1,10 @@
 // What leaves the app: mix, stems, MIDI, the package for another DAW and the lyric sheet.
 import { encodeWav } from './audio/wav.js';
+import { flacFromWav } from './audio/flac.js';
+import { encodeLight } from './audio/light.js';
 import { renderProject, renderStems } from './audio/sequencer.js';
 import { measureLoudness } from './audio/loudness.js';
+import { coverBytes, coverFile, songTags, withCover } from './cover/output.js';
 import { dawProjectXml } from './dawproject.js';
 import { projectToMidi } from './midifile.js';
 import { chordSheet } from './chords.js';
@@ -14,11 +17,23 @@ const channelsOf = (b) => Array.from({ length: b.numberOfChannels }, (_, c) => b
 
 export const fileBase = (p) => `${slug(p.name)}-${p.bpm}bpm-${KEY_LETTERS[p.key].replace('#', 's')}${MODES[p.mode].steps.includes(3) ? 'm' : ''}`;
 
-export async function exportMix(p, { range, mode, bits, buffers, onProgress }) {
-  const audio = await renderProject(p, { mode, range, buffers, onProgress });
+/** Formats of the final mix: [id, name, what it is for]. */
+export const MIX_FORMATS = [
+  ['wav', 'WAV', 'Sin pérdida. El que piden las distribuidoras y otros programas.'],
+  ['flac', 'FLAC', 'Idéntico al WAV en cerca de la mitad de espacio. Para guardar o mandar a quien mezcla.'],
+  ['light', 'Ligero', 'Unos 1,5 MB por minuto. Para mandarla por WhatsApp o escucharla en el móvil.'],
+];
+
+export async function exportMix(p, { range, mode, bits, buffers, onProgress, format = 'wav' }) {
+  const audio = await renderProject(p, { mode, range, buffers, onProgress: (x) => onProgress?.(format === 'wav' ? x : x * 0.85) });
   const channels = channelsOf(audio);
   const report = measureLoudness(channels, audio.sampleRate);
-  return { bytes: encodeWav(channels, audio.sampleRate, { bitDepth: bits, dither: bits === 16 }), report, seconds: audio.duration, audio };
+  const rest = { report, seconds: audio.duration, audio };
+  const late = (x) => onProgress?.(0.85 + x * 0.15);
+  if (format === 'light') return { ...(await encodeLight(channels, audio.sampleRate, { title: songTags(p).title, artist: songTags(p).artist, picture: await coverBytes(p, 800), onProgress: late })), ...rest };
+  const wav = encodeWav(channels, audio.sampleRate, { bitDepth: bits, dither: bits === 16 });
+  if (format === 'flac') return { bytes: await withCover(p, await flacFromWav(wav, { tags: [['TITLE', p.name], ['BPM', String(p.bpm)]], onProgress: late })), ext: 'flac', type: 'audio/flac', ...rest };
+  return { bytes: await withCover(p, wav), ext: 'wav', type: 'audio/wav', ...rest };
 }
 
 /** Plain reading of the measurement, with one suggestion. */
@@ -79,6 +94,7 @@ export async function exportPackage(p, { buffers, onProgress }) {
     { name: 'mezcla.wav', data: mix.bytes },
     ...stems.map((s) => ({ name: `pistas/${s.name}`, data: s.data })),
   ];
+  if (p.cover) files.push({ name: 'portada.jpg', data: new Uint8Array(await (await coverFile(p.cover, 'classic')).arrayBuffer()) });
   const words = lyricSheet(p);
   if (words) files.push({ name: 'letra.txt', data: `\ufeff${words.replace(/\n/g, '\r\n')}` });
   return { blob: makeZip(files), stems: stems.length, report: mix.report };

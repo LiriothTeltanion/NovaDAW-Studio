@@ -11,6 +11,8 @@ import { restoreNotes } from './bounce.js';
 import { iconChoices, trackArt } from './icons.js';
 import { fxKnob, MIX, mixerKnob } from './params.js';
 import { tempoPanel } from './tempo.js';
+import { KEY_SOLFEGE } from '../theory.js';
+import { tunerDialog } from './tuner.js';
 import { looseName } from './vst.js';
 
 const ICON_NAMES = { snap: 'Chasquido', conga: 'Congas', tambourine: 'Pandereta', drummachine: 'Caja de ritmos', sub: 'Subgrave', ukulele: 'Ukelele', piano: 'Piano', organ: 'Órgano', accordion: 'Acordeón', synth: 'Sintetizador', choir: 'Coro', marimba: 'Marimba', kalimba: 'Kalimba', steelpan: 'Pailas', flute: 'Flauta', trumpet: 'Trompeta', megaphone: 'Megáfono', wave: 'Onda', cassette: 'Casete', vinyl: 'Vinilo', whistle: 'Silbato', star: 'Estrella', moon: 'Luna', sun: 'Sol', bolt: 'Rayo', flame: 'Llama', heart: 'Corazón', ghost: 'Fantasma', robot: 'Robot' };
@@ -38,6 +40,14 @@ export function inspector(app, root) {
     ], { className: 'look-menu' });
   }
 
+  /** Own tuning of a track: how far each of the twelve notes moves, and the way back. Only shown when there is one. */
+  function tuningPanel(t) {
+    const bars = el('div', 'tune-bars', ...t.tuning.cents.map((c, i) => { const b = el('span', c ? 'moved' : '', el('i'), el('small', '', KEY_SOLFEGE[i])); b.style.setProperty('--v', c / 100); b.title = `${KEY_SOLFEGE[i]}: ${c > 0 ? '+' : ''}${c} cents`; return b; }));
+    bars.setAttribute('role', 'img');
+    bars.setAttribute('aria-label', `Afinación ${t.tuning.name}: ${t.tuning.cents.map((c, i) => c && `${KEY_SOLFEGE[i]} ${c > 0 ? '+' : ''}${c} cents`).filter(Boolean).join(', ')}`);
+    return el('div', 'tune-box', el('div', 'tune-head', el('b', '', t.tuning.name), button('Doce notas iguales', () => app.commit('Quitar la afinación propia', (p) => { delete trackOf(p, t.id).tuning; }), { className: 'btn small', key: 'tune-off', title: 'Quitar esta afinación de la pista. Las notas no cambian de sitio.' })), bars);
+  }
+
   function trackPanel(t) {
     const look = trackLook(t);
     const face = button('', () => lookMenu(face, trackOf(app.project, t.id)), { className: 'face', title: 'Cambiar color e icono', key: 'face' });
@@ -50,8 +60,10 @@ export function inspector(app, root) {
       isFrozen(app.project, t) && el('div', 'frozen-note', el('p', '', `${isQuick(t) ? 'Congelada: suena' : 'Suena'} como audio en «${trackOf(app.project, t.frozen.to).name}».${isQuick(t) ? ' Si cambias sus notas, descongélala para oírlas.' : ''}`), button(isQuick(t) ? 'Descongelar pista' : 'Volver a las notas', () => restoreNotes(app, t.id), { className: 'btn small', icon: isQuick(t) ? 'snow' : 'undo', key: 'restore-notes' })),
       t.type === 'synth' && t.synth.engine !== 'vocal' && select({ label: 'Sonido', key: 'preset', options: presetOptions(app.ui, looseName(t)), value: soundName(app.ui, t.preset) ? t.preset : '', onChange: (v) => { if (!v) return; app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), v, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.5); } }),
       el('div', 'knobs', m('volume'), m('pan'), m('reverb'), m('delay'), t.fx.compMode === 'full' ? button('Dinámica', () => mixEditor(app, t.id), { className: 'btn small' }) : fxKnob(app, t.id, 'comp', 'Compresión', fmt.pct, { scope: 'i' }), t.kind !== 'kick' && m('duck')),
+      t.tuning && tuningPanel(t),
       button('Abrir instrumento', () => app.panels.windows.show(t.id), { className: 'btn small accent', icon: 'keys', key: 'open-plugin' }),
       button('Todo el sonido', () => app.setUi({ dockTab: 'sound', dockOpen: true }), { className: 'btn small', icon: 'gear', key: 'open-sound' }),
+      button(t.mods?.length ? `Movimiento · ${t.mods.length}` : 'Movimiento', () => app.run.movement(), { className: 'btn small', icon: 'curve', key: 'open-movement', title: 'Mandos que se mueven solos, a ritmo' }),
     );
   }
 
@@ -83,6 +95,7 @@ export function inspector(app, root) {
       el('div', 'row-wrap',
         checkbox({ label: 'Al revés', checked: c.reverse, key: 'clip-reverse', onChange: (v) => app.commit('Invertir toma', (q) => { get(q).reverse = v; }) }),
         checkbox({ label: 'Silenciada', checked: c.mute, key: 'clip-mute', onChange: (v) => app.commit('Silenciar clip', (q) => { get(q).mute = v; }) })),
+      button(c.fix ? 'Afinar y encajar (con arreglos)' : 'Afinar y encajar', () => tunerDialog(app, c.id), { className: 'btn', icon: 'mic', key: 'clip-tuner', disabled: !buffer, title: 'Cada nota de la voz sobre su tecla y cada sonido en su compás' }),
     ), tempoPanel(app, c)];
   }
 

@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/icon-192.png" width="78" alt="Nova DAW icon with a cyan, violet and pink waveform"></p>
 
-<h1 align="center">Nova DAW · Studio 0.5.2</h1>
+<h1 align="center">Nova DAW · Studio 0.6.0</h1>
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
 A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
@@ -28,6 +28,21 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Instrument presets and sound controls](docs/screens/sound.jpg)](docs/screens/sound.jpg) | [![Mixer channels and master level](docs/screens/mixer.jpg)](docs/screens/mixer.jpg) |
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
+
+### New in 0.6.0
+
+| Give the song a cover | Explore the music of the world |
+| --- | --- |
+| [![Cover studio: a moon over a lighted tower with the song title, nine proposals and a list of compositions](docs/screens/cover.jpg)](docs/screens/cover.jpg) | [![World music map with a list of styles, a timeline from 1400 BC to today and the sheet of one style](docs/screens/atlas.jpg)](docs/screens/atlas.jpg) |
+| Drawn from the title, lyrics, tempo, key and sound of the song. Lock what you like, draw the rest again and export a still or a loop. | 275 instruments, 100 styles and 109 rhythms to hear and bring into a song. Entries without a checked source say so. |
+| **Play an instrument made of wood** | **Launch scenes in time** |
+| [![Marimba window with twelve wooden bars, carved knobs, effects and a keyboard](docs/screens/wood.jpg)](docs/screens/wood.jpg) | [![Scene grid with seven song parts; one is playing and the next is waiting for the bar](docs/screens/scenes.jpg)](docs/screens/scenes.jpg) |
+| Twelve redrawn synthesizers, 144 new sounds, modulation cables and guided invention. | Try another order for the parts and record it into the arrangement. |
+| **Tune a recorded voice** | **Write lyrics line by line** |
+| [![Voice tuner with twelve notes on their keys, onsets on the grid and buttons for a second voice](docs/screens/tuner.jpg)](docs/screens/tuner.jpg) | [![Lyric workshop with syllable, rhyme and originality measures, and a button to ask for another line](docs/screens/workshop.jpg)](docs/screens/workshop.jpg) |
+| Move notes and syllables, compare before and after, and build a second voice. The recording never changes. | An optional local engine drafts lyrics and sings them. Every line says who wrote it. Hebrew is experimental. |
+
+The lyric and song engine is optional. It needs a separate installation and an NVIDIA graphics card, and it never runs on the public page.
 
 ### New in 0.5.0
 
