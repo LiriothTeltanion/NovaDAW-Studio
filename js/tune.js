@@ -1,11 +1,10 @@
 // What was corrected in the takes of a region, apart from the recording, which never changes:
 // `fix` = { [take]: { notes: [{ a, b, midi, by, flat }], marks: [{ at, to }] } }, in seconds of the take.
 // `by` moves a note (semitones), `flat` takes out its trembling (0…1); a mark says «what sounds at `at` goes to `to`».
-import { MAX_TRACKS, trackOf } from './project.js';
 import { snapToScale } from './theory.js';
-import { clamp, uid } from './util.js';
+import { clamp } from './util.js';
 
-const cent = (v) => Math.round(v * 100) / 100;
+export const cent = (v) => Math.round(v * 100) / 100;
 const ms = (v) => Math.round(v * 1000) / 1000;
 const NEAR = 0.03; // two marks need this much between them
 export const REACH = 12;
@@ -112,45 +111,4 @@ export function marksToGrid(starts, { grid, first = 0, much = 1, seconds }) {
     out.push({ at, to: Math.max(0.02, at + (line - at) * much) });
   }
   return tidyMarks(out);
-}
-
-// ---------- second voices ----------
-
-export const VOICES = [
-  ['third', 'Tercera arriba', 2, 'La que más se usa en estribillos.'],
-  ['thirdDown', 'Tercera abajo', -2, 'Da cuerpo sin tapar la voz principal.'],
-  ['fifth', 'Quinta arriba', 4, 'Abierta y épica.'],
-  ['octave', 'Octava abajo', -7, 'Peso, casi un susurro grave.'],
-];
-/** Walk along the scale: a third up from «do» is «mi», from «re» is «fa». */
-export function alongScale(pitch, degrees, key, mode) {
-  let at = snapToScale(Math.round(pitch), key, mode);
-  const dir = Math.sign(degrees);
-  for (let i = 0; i < Math.abs(degrees); i++) { at += dir; while (snapToScale(at, key, mode) !== at) at += dir; }
-  return at;
-}
-/** The same words sung on other notes of the key. */
-export const secondVoice = (notes, degrees, key, mode) => notes.map((n) => {
-  const goal = alongScale(n.midi + n.by, degrees, key, mode);
-  return { a: n.a, b: n.b, midi: n.midi, by: cent(clamp(goal - n.midi, -REACH, REACH)), flat: Math.max(n.flat, 0.3) };
-});
-/** A new track under the one that sings, with the same recording on other notes. @returns {string | null} its id */
-export function addSecondVoice(p, clipId, take, notes, id) {
-  const c = p.clips.find((x) => x.id === clipId);
-  const lead = c && trackOf(p, c.track);
-  const [, name, degrees] = VOICES.find((v) => v[0] === id) ?? [];
-  if (!lead || !name || p.tracks.length >= MAX_TRACKS) return null;
-  const t = structuredClone(lead);
-  t.id = uid('t');
-  t.name = `${lead.name.slice(0, 22)} · ${name.toLowerCase()}`;
-  delete t.frozen;
-  t.mixer.volume *= 0.55;
-  t.mixer.solo = false;
-  t.mixer.pan = clamp(lead.mixer.pan + (degrees > 0 ? 0.35 : -0.35), -1, 1);
-  p.tracks.splice(p.tracks.indexOf(lead) + 1, 0, t);
-  const made = { ...structuredClone(c), id: uid('c'), track: t.id, active: take, takes: [take] };
-  delete made.comp;
-  made.fix = normalizeFix({ [take]: { notes: secondVoice(notes, degrees, p.key, p.mode), marks: c.fix?.[take]?.marks ?? [] } }, [take]);
-  p.clips.push(made);
-  return t.id;
 }
