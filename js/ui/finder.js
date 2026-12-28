@@ -27,6 +27,7 @@ export const PLACES = [
     ['Estilos y plantillas', 'Carpeta › Empezar', 'genero reggaeton trap metal pop rock plantilla canciones abrir nueva', (a) => a.run.start()],
     ['Ideas para una canción', 'Carpeta › Ideas', 'inspiracion ia tema titulo', (a) => a.run.ideas()],
     ['Abrir un proyecto de FL Studio o Cubase', 'Carpeta › Abrir proyecto', 'flp cpr importar', (a) => (a.run.importProject ?? a.run.open)()],
+    ['Traer pistas de otra canción', 'Archivo › Traer pistas', 'colaborar importar unir mezclar canciones amigo compartir novadaw', (a) => a.run.merge()],
     ['Traer un archivo MIDI', 'Carpeta › Traer MIDI', 'importar midi mid', (a) => a.run.importMidi()],
     ['Guardar en un archivo', 'Carpeta › Guardar', 'novadaw copia', (a) => a.run.save()],
     ['Versiones y comparar', 'Carpeta › Versiones', 'historial recuperar anterior', (a) => a.run.versions()],

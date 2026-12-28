@@ -40,6 +40,7 @@ import { explorer } from './ui/explorer.js';
 import { historyDialog } from './ui/history.js';
 import { chainsDialog } from './ui/chains.js';
 import { loudnessDialog } from './ui/loudness.js';
+import { mergeDialog } from './ui/merge.js';
 import { movementDialog } from './ui/movement.js';
 import { pocketDialog } from './ui/pocket.js';
 import { createStage } from './stage.js';
@@ -738,7 +739,7 @@ const run = {
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.
   demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
-  importMidi: () => pickMidi(app),
+  importMidi: () => pickMidi(app), merge: () => mergeDialog(app),
   vst: () => vstGallery(app),
   drums: () => {
     const t = [trackOf(project, sel.track), ...project.tracks].find((x) => x?.type === 'drum');

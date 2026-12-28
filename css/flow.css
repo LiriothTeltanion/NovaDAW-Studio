@@ -281,3 +281,26 @@
 [data-theme="papel"] :is(.pad.playing, .pad.leaving) .pad-art { fill: color-mix(in srgb, var(--c), black 68%); }
 
 .has-formats .segmented { margin-top: 8px; width: fit-content; }
+
+/* ---------- tracks from another song ---------- */
+.dialog-body > .merge-body { display: grid; gap: 13px; }
+.merge-body h3 { margin: 4px 0 0; }
+.merge-songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.merge-songs > p { grid-column: 1 / -1; }
+.merge-song { display: grid; gap: 4px; padding: 9px; border: 1px solid var(--edge); border-radius: 13px; text-align: start; color: var(--text); background: linear-gradient(150deg, var(--raised-2), var(--raised)); cursor: pointer; transition: border-color .15s, transform .15s; }
+.merge-song:hover { border-color: var(--accent); transform: translateY(-1px); }
+.merge-song:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.merge-song .minimap, .merge-from .minimap { width: 100%; height: auto; border-radius: 8px; background: #11141f; }
+.merge-song strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.merge-from { display: grid; grid-template-columns: 210px 1fr auto; gap: 14px; align-items: center; }
+.merge-from > div { display: grid; gap: 2px; }
+.merge-tracks { display: grid; gap: 4px; max-height: 44vh; overflow: auto; }
+.merge-track { display: grid; grid-template-columns: 26px 34px minmax(110px, 170px) 1fr; gap: 9px; align-items: center; padding: 5px 9px; border: 1px solid transparent; border-radius: 11px; background: var(--raised); cursor: pointer; }
+.merge-track:hover { background: var(--raised-2); }
+.merge-track.on { border-color: color-mix(in srgb, var(--c), transparent 40%); background: color-mix(in srgb, var(--c), var(--raised) 88%); }
+.merge-name { display: grid; min-width: 0; }
+.merge-name b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.merge-lane { position: relative; height: 26px; border-radius: 7px; background: #11141f; overflow: hidden; }
+.merge-lane i { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background: linear-gradient(color-mix(in srgb, var(--c), white 25%), var(--c)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
+.merge-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-top: 4px; }
+@media (max-width: 560px) { .merge-from { grid-template-columns: 1fr auto; } .merge-from .minimap { grid-column: 1 / -1; } .merge-track { grid-template-columns: 26px 30px 1fr; } .merge-lane { grid-column: 1 / -1; height: 18px; } }
