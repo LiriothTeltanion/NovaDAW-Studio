@@ -43,5 +43,5 @@ add('hxFeria', 'keys', 'Feria abandonada', 'cine · lo-fi · oscuro · expresivo
   stack([layer('opOrganoAlba', { level: 0.6, cut: -0.8 }), layer('opCaja', { level: 0.6, octave: 1, tune: 0.12 }), layer('nieblaAire', { level: 0.35 })], [move('pitch', 'random', 0.8, 0.14)], { release: 0.5 }),
   { drift: 1, fx: { warm: 0.6, warmTone: 0.35, room: 0.3, roomType: 'sala', roomSize: 2.4, roomTone: 0.3 } });
 add('hxDespegue', 'hits', 'Cuenta atrás', 'house · cine · con movimiento · largo', 'Subida de cuatro capas para llegar al estribillo. Mantén la nota dos compases.',
-  stack([layer('neonSucio', { level: 0.5 }), layer('nieblaAire', { level: 0.7, octave: 1 }), layer('opNiquel', { level: 0.5, delay: 0.6 })], [move('level', 'square', 8, 0.6, { sync: '1/16' })], { attack: 0.3, release: 0.5, cutoff: 500, resonance: 3 }),
-  { envA: 3.6, envD: 8, envS: 1, mods: [route('env>cutoff', 1), route('env>pitch', 0.6)], fx: { warm: 0.35, room: 0.4, roomType: 'catedral', roomSize: 3 } });
+  stack([layer('neonSucio', { level: 0.5 }), layer('nieblaAire', { level: 0.7, octave: 1 }), layer('opNiquel', { level: 0.5, delay: 0.6 })], [], { attack: 0.3, release: 0.5, cutoff: 500, resonance: 3 }),
+  { envA: 3.6, envD: 8, envS: 1, lfo2Sync: '1/16', lfo2Wave: 'square', mods: [route('env>cutoff', 1), route('env>pitch', 0.6), route('lfo2>level', 0.6)], fx: { warm: 0.35, room: 0.4, roomType: 'catedral', roomSize: 3 } });

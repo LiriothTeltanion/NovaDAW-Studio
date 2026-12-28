@@ -8,7 +8,7 @@ add('plMandibula', 'bass', 'Quijada', 'darksynth · metalcore · agresivo · con
   { table: 'metal', voices: 3, spread: 0.18, morph: 0.3, morphEnv: 0.2, morphTime: 0.2, cutoff: 1500, resonance: 3.5, envAmount: 0.25, filterDecay: 0.15, drive: 0.5, attack: 0.003, decay: 0.3, sustain: 0.85, release: 0.06, width: 0.3, sub: 0.45 },
   { filter: 'escalera', push: 0.45, solo: true, lfo2Sync: '1/8', lfo2Wave: 'triangle', mods: [route('lfo2>shape', 0.7), route('rueda>cutoff', 0.6)], fx: { warm: 0.45, warmType: 'valvula' } });
 add('plElastico', 'bass', 'Goma', 'house · pop · corto · con movimiento', 'Bajo elástico: la onda se dobla en el ataque y vuelve.',
-  { table: 'hueco', voices: 1, spread: 0, morph: 0.55, morphEnv: -0.6, morphTime: 0.1, cutoff: 1700, resonance: 1.8, envAmount: 0.35, filterDecay: 0.1, attack: 0.002, decay: 0.22, sustain: 0.45, release: 0.06, width: 0, sub: 0.5 },
+  { table: 'hueco', voices: 1, spread: 0, morph: 0.55, morphEnv: -0.6, morphTime: 0.1, cutoff: 1700, resonance: 1.8, envAmount: 0.35, filterDecay: 0.1, attack: 0.003, decay: 0.22, sustain: 0.45, release: 0.06, width: 0, sub: 0.5 },
   { filter: 'escalera', solo: true, velTone: 0.8, fx: { warm: 0.3 } });
 add('plHorizonteRojo', 'lead', 'Horizonte rojo', 'darksynth · synthwave · agresivo · ancho', 'Lead de tabla que se afila con la presión hasta gritar.',
   { table: 'sierra', voices: 5, spread: 0.35, morph: 0.2, morphEnv: 0.35, morphTime: 0.6, cutoff: 4200, resonance: 2, envAmount: 0.2, drive: 0.35, attack: 0.006, decay: 0.4, sustain: 0.8, release: 0.18, width: 0.8 },
@@ -17,10 +17,10 @@ add('plVocoder', 'lead', 'Boca de máquina', 'pop · trap · expresivo · limpio
   { table: 'voz', voices: 3, spread: 0.2, morph: 0.4, morphEnv: 0.15, morphTime: 0.4, cutoff: 6000, envAmount: 0, attack: 0.02, decay: 0.3, sustain: 0.85, release: 0.16, width: 0.6 },
   { solo: true, glide: 0.06, lfo2Rate: 5.2, lfo2Fade: 0.5, mods: [route('fuerza>shape', 0.7), route('lfo2>pitch', 0.12), route('rueda>shape', -0.5)], fx: { wide: 0.35, echo: 0.2, room: 0.22, roomType: 'placa' } });
 add('plTelar', 'pluck', 'Telar', 'house · ambient · corto · con movimiento', 'Cada nota sale de otro punto de la tabla: un arpegio nunca se repite.',
-  { table: 'digital', voices: 3, spread: 0.25, morph: 0.5, morphEnv: 0.4, morphTime: 0.18, cutoff: 3600, resonance: 1.6, envAmount: 0.35, filterDecay: 0.12, attack: 0.002, decay: 0.22, sustain: 0.05, release: 0.25, width: 0.7 },
+  { table: 'digital', voices: 3, spread: 0.25, morph: 0.5, morphEnv: 0.4, morphTime: 0.18, cutoff: 3600, resonance: 1.6, envAmount: 0.35, filterDecay: 0.12, attack: 0.003, decay: 0.22, sustain: 0.05, release: 0.25, width: 0.7 },
   { filter: 'escalera', mods: [route('azar>shape', 0.9), route('azar>pan', 0.45)], fx: { warm: 0.2, echo: 0.36, echoTime: '1/8.', echoBack: 0.5, room: 0.25 } });
 add('plVidriera', 'bells', 'Vidriera', 'cine · pop · brillante · largo', 'Campana de tabla metálica que se apaga cambiando de color.',
-  { table: 'metal', voices: 1, spread: 0, morph: 0.75, morphEnv: -0.8, morphTime: 1.6, cutoff: 9000, envAmount: 0.2, filterDecay: 1, attack: 0.002, decay: 1.6, sustain: 0, release: 1.6, width: 0.5 },
+  { table: 'metal', voices: 1, spread: 0, morph: 0.75, morphEnv: -0.8, morphTime: 1.6, cutoff: 9000, envAmount: 0.2, filterDecay: 1, attack: 0.003, decay: 1.6, sustain: 0, release: 1.6, width: 0.5 },
   { velTone: 0.7, fx: { wide: 0.3, room: 0.42, roomType: 'catedral', roomSize: 4.5, roomTone: 0.7 } });
 add('plCinta', 'keys', 'Órgano gastado', 'lo-fi · blackgaze · cálido · con movimiento', 'Tubos grabados en una cinta vieja que nadie rebobinó.',
   { table: 'tubos', voices: 3, spread: 0.15, morph: 0.45, morphEnv: 0, cutoff: 2600, envAmount: 0, attack: 0.02, decay: 0.3, sustain: 1, release: 0.2, width: 0.5, noise: 0.03 },

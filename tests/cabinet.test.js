@@ -6,6 +6,9 @@ import { CABINET, PANEL } from '../js/ui/plugins/cabinet-plan.js';
 import { chordClasses, chordNotes, keyChords } from '../js/chords.js';
 import { BANKS, VOICES } from '../js/banks/index.js';
 import { ALL_TAGS } from '../js/banks/kit.js';
+import { craftFxOf, craftOf } from '../js/craft.js';
+import { setTrackPreset } from '../js/genres.js';
+import { createEmptyProject, makeTrack, normalizeProject } from '../js/project.js';
 
 test('knobs, plates and the view fit in the panel without touching', () => {
   const [W, H] = PANEL;
@@ -46,4 +49,19 @@ test('twelve sounds per instrument, each with words to find it by', () => {
   }
   assert.equal(Object.keys(count).length, 12);
   assert.ok(Object.values(count).every((n) => n >= 12));
+});
+
+test('nothing a bank asks for is dropped or cut when the song is cleaned', () => {
+  for (const [id, sound] of Object.entries({ ...BANKS, ...VOICES })) {
+    const p = createEmptyProject();
+    const t = makeTrack({ id: 'x', kind: sound.synth.engine === 'vocal' ? 'voice' : 'keys' });
+    setTrackPreset(t, id);
+    p.tracks = [t];
+    const clean = normalizeProject(structuredClone(p)).tracks[0].synth;
+    for (const [key, value] of Object.entries(sound.synth)) if (key !== 'craft') assert.deepEqual(clean[key], value, `${id}: ${key}`);
+    // What equals the default is not stored: compare what is read, not what is written.
+    const [asked, kept] = [sound.synth, clean].map((x) => ({ ...craftOf(x), fx: craftFxOf(x) }));
+    for (const [key, value] of Object.entries(sound.synth.craft)) if (key !== 'fx') assert.deepEqual(kept[key] ?? clean.craft[key], value, `${id}: craft.${key}`);
+    assert.deepEqual(kept.fx, asked.fx, id);
+  }
 });
