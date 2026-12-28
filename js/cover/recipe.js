@@ -3,13 +3,16 @@ import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
 import { FAMILIES, familiesFor, familyById } from './families.js';
 import { ALIGNS, FACES, FINISHES, PLACES } from './lettering.js';
-import { dressFor, mixFor, normalizeMix } from './mix.js';
+import { dressFor, mixFor, normalizeMix, SENSES } from './mix.js';
 import { isHex, keyHue, PALETTES, paletteById, palettesFor, tuned } from './palette.js';
 import { normalizeTraits } from './shape.js';
 
 export const LOOKS = { natural: 'Al natural', tinta: 'A dos tintas', puntos: 'Impresa en puntos' };
 /** What can be kept while everything else changes. */
-export const LOCKS = { family: 'Composición', palette: 'Colores', lettering: 'Letra' };
+export const LOCKS = { family: 'Composición', symbols: 'Dibujos', print: 'Impresión', palette: 'Colores', lettering: 'Letra' };
+const HELD = { family: ['layout'], symbols: ['symbols', 'sense'], print: ['style', 'texture', 'light', 'frame', 'ground'] };
+/** Layers that the locks keep. */
+const heldBy = (mix, locks) => Object.fromEntries(Object.entries(HELD).filter(([k]) => locks[k] && mix).flatMap(([, list]) => list.map((x) => [x, mix[x]])));
 
 const oneOf = (x, map, fallback) => (Object.hasOwn(map, x) ? x : fallback);
 const seedOf = (x) => Math.round(clamp(x, 0, 4294967295, 1));
@@ -56,7 +59,27 @@ export function mixedCover(traits, { sense = 'literal', seed = 1, title = '', ar
 /**
  * Several covers for a song, the most fitting first. `keep` is the current recipe and `locks` what must not change in it.
  */
-export function propose(traits, { count = 6, seed = 1, title = '', artist = '', keep = null, locks = {} } = {}) {
+export function propose(traits, { count = 6, seed = 1, title = '', artist = '', keep = null, locks = {}, bias = {}, series = null } = {}) {
+  // One that says it, one that tells it sideways and one that only moves; between them, the compositions of the house.
+  const senses = Object.keys(SENSES);
+  const held = heldBy(keep?.mix, locks);
+  const layered = series || (locks.family && keep?.mix) || locks.symbols || locks.print;
+  if (locks.family && keep && !keep.mix) return single(traits, { count, seed, title, artist, keep, locks });
+  const old = layered ? [] : single(traits, { count: Math.ceil(count / 2), seed, title, artist, keep, locks });
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    if (i % 2 && old.length) { out.push(old.shift()); continue; }
+    const x = mixedCover(traits, { sense: senses[Math.floor(i / (layered ? 1 : 2)) % 3], seed: seed * 1009 + i * 31, title, artist, bias, avoid: out, keep: { ...held, ...series?.mix } });
+    if (series) Object.assign(x, { lettering: { ...x.lettering, ...series.lettering }, grain: series.grain ?? x.grain });
+    if (keep && locks.palette) Object.assign(x, { palette: keep.palette, hue: keep.hue, vivid: keep.vivid, colors: keep.colors });
+    if (keep && locks.lettering) x.lettering = { ...keep.lettering };
+    if (keep?.photo) x.photo = { ...keep.photo };
+    out.push(normalizeCover(x));
+  }
+  return out;
+}
+/** Proposals from the compositions that draw the song itself. */
+function single(traits, { count, seed, title, artist, keep, locks }) {
   const r = rngFrom(seed * 7919 + 13);
   const families = familiesFor(traits);
   const colors = palettesFor(traits);
@@ -77,8 +100,18 @@ export function propose(traits, { count = 6, seed = 1, title = '', artist = '', 
 }
 
 /** The same idea told again: another draw, and small changes in what is not locked. */
-export function vary(cover, locks = {}, seed = cover.seed + 1) {
+export function vary(cover, locks = {}, seed = cover.seed + 1, bias = {}) {
   const r = rngFrom(seed * 31 + 5);
+  if (cover.mix) {
+    // Two layers move, the rest of the idea stays.
+    const free = ['scene', 'style', 'light', 'texture', 'frame', 'shape', 'ground', 'symbols'].filter((k) => !(k in heldBy(cover.mix, locks)));
+    const keep = { ...cover.mix };
+    for (let i = 0; i < 3 && free.length; i++) delete keep[free.splice(Math.floor(r() * free.length), 1)[0]];
+    const x = mixedCover(cover.traits, { sense: cover.mix.sense, seed, title: cover.title, artist: cover.artist, bias, keep });
+    if (locks.palette) Object.assign(x, { palette: cover.palette, hue: cover.hue, vivid: cover.vivid, colors: cover.colors });
+    if (locks.lettering || r() < 0.5) x.lettering = { ...cover.lettering };
+    return normalizeCover({ ...cover, ...x, frame: cover.frame, photo: cover.photo });
+  }
   const x = structuredClone(cover);
   x.seed = 1 + Math.floor(r() * 1e9);
   if (!locks.palette && !x.colors) {

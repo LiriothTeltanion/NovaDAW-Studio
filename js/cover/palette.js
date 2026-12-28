@@ -83,3 +83,26 @@ export function palettesFor(traits) {
   return [...PALETTES].sort((a, b) => score(b) - score(a));
 }
 const lightness = (x) => x.colors.reduce((s, c) => s + toOklch(rgbOf(c))[0], 0) / 5;
+
+/** Five inks of a picture, from its darkest to its lightest, with its strongest colour as the accent. `data` holds RGBA pixels. */
+export function inksOf(data) {
+  const px = [];
+  const every = Math.max(1, Math.floor(data.length / 4 / 6000)) * 4;
+  for (let i = 0; i < data.length; i += every) if (data[i + 3] > 200) px.push(toOklch([data[i], data[i + 1], data[i + 2]]));
+  if (px.length < 20) return null;
+  const mean = (list, k) => list.reduce((s, x) => s + x[k], 0) / Math.max(1, list.length);
+  const hueOf = (list) => { let [x, y] = [0, 0]; for (const [, C, h] of list) { x += Math.cos(h) * C; y += Math.sin(h) * C; } return Math.atan2(y, x); };
+  px.sort((a, b) => a[0] - b[0]);
+  const part = (a, b) => px.slice(Math.floor(px.length * a), Math.max(Math.floor(px.length * a) + 1, Math.floor(px.length * b)));
+  const ink = (list, L, C) => hexOf(fromOklch([L, C, hueOf(list)]));
+  // The accent: the hue with most colour in it, not the most common one.
+  const bins = Array.from({ length: 24 }, () => []);
+  for (const x of px) bins[Math.floor(((x[2] + Math.PI) / (Math.PI * 2)) * 24) % 24].push(x);
+  const strong = bins.map((list) => [list.reduce((s, x) => s + x[1] ** 2, 0), list]).sort((a, b) => b[0] - a[0])[0][1];
+  const [dark, low, mid, high] = [part(0, 0.12), part(0.12, 0.4), part(0.35, 0.7), part(0.88, 1)];
+  return [
+    ink(dark, clamp(mean(dark, 0), 0.1, 0.24), Math.min(0.06, mean(dark, 1))), ink(low, clamp(mean(low, 0), 0.26, 0.42), Math.min(0.14, mean(low, 1) * 1.1)),
+    ink(mid, clamp(mean(mid, 0), 0.46, 0.62), Math.min(0.17, mean(mid, 1) * 1.15)), ink(strong, clamp(mean(strong, 0), 0.62, 0.76), clamp(mean(strong, 1) * 1.25, 0.02, 0.22)),
+    ink(high, clamp(mean(high, 0), 0.92, 0.97), Math.min(0.05, mean(high, 1))),
+  ];
+}

@@ -4,10 +4,12 @@ import { FAMILIES, familyById } from '../cover/families.js';
 import { ALIGNS, FACES, FINISHES, loadFaces, PLACES } from '../cover/lettering.js';
 import { loopOf, mover, recordLoop, videoFormat } from '../cover/motion.js';
 import { coverFile, SIZES } from '../cover/output.js';
-import { PALETTES, palettesFor, tuned } from '../cover/palette.js';
-import { colorsOf, coverOf, LOCKS, LOOKS, normalizeCover, propose, vary } from '../cover/recipe.js';
+import { LAYERS, optionsOf, settle, whyOf } from '../cover/mix.js';
+import { inksOf, PALETTES, palettesFor, tuned } from '../cover/palette.js';
+import { colorsOf, coverOf, LOCKS, LOOKS, mixedCover, normalizeCover, propose, vary } from '../cover/recipe.js';
 import { renderCover } from '../cover/render.js';
 import { newImageId, putCoverImage } from '../cover/store.js';
+import { SYMBOL_IDS, SYMBOLS } from '../cover/symbols.js';
 import { songTraits, withMix } from '../cover/traits.js';
 import { songSteps } from '../project.js';
 import { keyLabel, MODES } from '../theory.js';
@@ -17,9 +19,29 @@ import { download, filePicker, megabytes } from './files.js';
 import { imageModel } from './cover-model.js';
 
 const FRAMES = { square: ['Cuadrada', 1, 1], vertical: ['Vertical', 9, 16], wide: ['Horizontal', 16, 9] };
-const TABS = [['idea', 'Composición', 'grid'], ['color', 'Colores', 'sun'], ['words', 'Letra', 'lyrics'], ['frame', 'Imagen', 'image'], ['files', 'Exportar', 'share']];
+const TABS = [['idea', 'Composición', 'grid'], ['layers', 'Capas', 'layers'], ['color', 'Colores', 'sun'], ['words', 'Letra', 'lyrics'], ['frame', 'Imagen', 'image'], ['files', 'Exportar', 'share']];
 /** Unsaved covers wait here while the page is open, one per song. */
 const drafts = new Map();
+/** What each knob says at its two ends. */
+const KNOBS = { strange: ['Más limpia', 'Más extraña'], light: ['Más oscura', 'Más luminosa'], sense: ['Más literal', 'Más abstracta'] };
+/** The sense of a cover for a place of the third knob. */
+const senseAt = (v) => (v < -0.33 ? 'literal' : v > 0.33 ? 'abstracta' : 'metafora');
+const STYLE_LAYERS = ['layout', 'style', 'ground', 'light', 'texture', 'frame', 'shape'];
+/** A drawing as a small icon that takes the colour of the text. */
+function symbolIcon(id) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '-4 -4 108 108');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [tone, path, width] of SYMBOLS[id][2]) {
+    const n = document.createElementNS(svg.namespaceURI, 'path');
+    n.setAttribute('d', path);
+    n.setAttribute('class', `tone-${tone}`);
+    if (width) { n.style.fill = 'none'; n.style.strokeWidth = width; } else n.style.stroke = 'none';
+    svg.append(n);
+  }
+  return svg;
+}
+const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const quiet = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Paints into a canvas already on the page and gives up when `signal` says so. */
@@ -51,11 +73,12 @@ export function coverDialog(app) {
   const artist = p.cover?.artist ?? app.ui.coverArtist ?? '';
   const fresh = songTraits(p);
   const s = {
-    traits: p.cover?.traits ?? kept?.now.traits ?? fresh, round: kept?.round ?? 1, now: null, options: [], past: [], future: [], locks: kept?.locks ?? {},
+    traits: p.cover?.traits ?? kept?.now.traits ?? fresh, round: kept?.round ?? 1, now: null, options: [], past: [], future: [], locks: kept?.locks ?? {}, held: kept?.held ?? {}, bias: kept?.bias ?? { strange: 0, light: 0, sense: 0 }, search: '',
     tab: 'idea', frame: 'square', guides: false, moving: false, busy: null, info: null, note: '',
   };
-  const ideas = () => propose(s.traits, { count: 6, seed: s.round, title: s.now?.title ?? p.name, artist: s.now?.artist ?? artist, keep: s.now, locks: s.locks });
-  s.options = propose(s.traits, { count: 6, seed: s.round, title: p.cover?.title ?? p.name, artist });
+  const series = () => app.ui.coverSeries ?? null;
+  const ideas = () => propose(s.traits, { count: 9, bias: s.bias, series: series(), seed: s.round, title: s.now?.title ?? p.name, artist: s.now?.artist ?? artist, keep: s.now, locks: s.locks });
+  s.options = propose(s.traits, { count: 9, bias: s.bias, series: series(), seed: s.round, title: p.cover?.title ?? p.name, artist });
   s.now = kept?.now ?? (p.cover && normalizeCover(p.cover)) ?? s.options[0];
 
   const stage = el('canvas', 'cover-canvas');
@@ -80,11 +103,12 @@ export function coverDialog(app) {
     jobs.abort(); painting?.abort(); clearTimeout(timer); cancelAnimationFrame(film);
     const saved = p.cover && JSON.stringify(p.cover) === JSON.stringify(s.now);
     if (saved) drafts.delete(p.id);
-    else if (s.past.length) { drafts.set(p.id, { now: s.now, round: s.round, locks: s.locks }); app.status('La carátula no se guardó con la canción. Te espera tal como estaba si la abres antes de cerrar la página.', 'warn'); }
+    else if (s.past.length) { drafts.set(p.id, { now: s.now, round: s.round, locks: s.locks, held: s.held, bias: s.bias }); app.status('La carátula no se guardó con la canción. Te espera tal como estaba si la abres antes de cerrar la página.', 'warn'); }
   } });
 
   const shape = () => { const [, w, h] = FRAMES[s.frame]; const side = Math.min(1000, Math.round(Math.max(420, easel.clientWidth) * Math.min(2, devicePixelRatio))); return w >= h ? [side, Math.round((side * h) / w)] : [Math.round((side * w) / h), side]; };
-  const describe = () => `Carátula «${s.now.title || 'sin título'}»${s.now.artist ? ` de ${s.now.artist}` : ''}, composición ${familyById(s.now.family).name}`;
+  const describe = () => `Carátula «${s.now.title || 'sin título'}»${s.now.artist ? ` de ${s.now.artist}` : ''}, composición ${nameOf(s.now)}`;
+  const nameOf = (x) => (x.mix ? optionsOf('layout').find(([id]) => id === x.mix.layout)[1] : familyById(x.family).name);
 
   /** Repaint the stage: at once in small, then in full when the hand stops. */
   function paint(fast = false) {
@@ -153,9 +177,10 @@ export function coverDialog(app) {
   function drawFacts() {
     const t = s.now.traits;
     const loud = [...t.sections].sort((a, b) => b.energy - a.energy)[0];
-    facts.replaceChildren(el('span', '', `Sale de tu canción: ${keyLabel(t.key)} ${{ aeolian: 'menor', ionian: 'mayor' }[t.mode] ?? MODES[t.mode].name.split(' ')[0].toLowerCase()}, ${t.bpm} BPM${loud ? `, con la fuerza en «${loud.label}»` : ''}${t.motif ? `, y habla de ${{ noche: 'la noche', mar: 'el mar', fuego: 'el fuego', ciudad: 'la ciudad', bosque: 'el bosque', lluvia: 'la lluvia', sol: 'el sol', amor: 'el amor' }[t.motif]}` : ''}.`),
-      s.info?.ratio ? el('span', `cover-ratio ${s.info.ratio >= 4.5 ? 'good' : 'warn'}`, `Contraste ${s.info.ratio.toFixed(1).replace('.', ',')}:1${s.info.ratio < 4.5 ? ', cuesta leerla' : s.info.shaded ? ', con un velo suave detrás' : ''}`) : '');
+    facts.replaceChildren(el('span', '', s.now.mix ? whyOf(t, s.now.mix) : `Sale de tu canción: ${keyLabel(t.key)} ${{ aeolian: 'menor', ionian: 'mayor' }[t.mode] ?? MODES[t.mode].name.split(' ')[0].toLowerCase()}, ${t.bpm} BPM${loud ? `, con la fuerza en «${loud.label}»` : ''}${t.motif ? `, y habla de ${{ noche: 'la noche', mar: 'el mar', fuego: 'el fuego', ciudad: 'la ciudad', bosque: 'el bosque', lluvia: 'la lluvia', sol: 'el sol', amor: 'el amor' }[t.motif]}` : ''}.`),
+      s.info?.ratio ? el('span', `cover-ratio ${s.info.ratio >= 4.5 ? 'good' : 'warn'}`, `Contraste ${s.info.ratio.toFixed(1).replace('.', ',')}:1${s.info.ratio < 4.5 ? ', cuesta leerla' : s.info.shaded ? (s.now.mix ? ', sobre una etiqueta' : ', con un velo suave detrás') : ''}`) : '');
   }
+  let leaning = 0;
   let stripJob = null;
   function drawStrip() {
     stripJob?.abort();
@@ -164,16 +189,16 @@ export function coverDialog(app) {
     const cards = s.options.map((o, i) => {
       const c = el('canvas', '');
       c.width = c.height = 8;
-      const b = el('button', 'cover-option', c, el('span', '', familyById(o.family).name));
+      const b = el('button', 'cover-option', c, el('span', '', nameOf(o)));
       b.type = 'button';
       b.dataset.key = `cv-opt-${i}`;
-      b.setAttribute('aria-label', `Propuesta ${i + 1}: ${familyById(o.family).name}`);
-      b.addEventListener('click', () => { change((x) => Object.assign(x, structuredClone(o), { title: x.title, artist: x.artist })); });
+      b.setAttribute('aria-label', `Propuesta ${i + 1}: ${nameOf(o)}${o.mix ? `, ${optionsOf('sense').find(([id]) => id === o.mix.sense)[1].toLowerCase()}` : ''}`);
+      b.addEventListener('click', () => { change((x) => { delete x.mix; Object.assign(x, structuredClone(o), { title: x.title, artist: x.artist }); }); });
       return [b, c, o];
     });
     redraw(strip, el('div', 'cover-strip-row', ...cards.map(([b]) => b)), el('div', 'cover-strip-actions',
-      button('Otras seis', () => { s.round++; s.options = ideas(); drawStrip(); }, { className: 'btn', icon: 'dice', key: 'cv-more' }),
-      button('Variar esta', () => change((x) => Object.assign(x, vary(s.now, s.locks, Math.floor(Math.random() * 1e6)))), { className: 'btn', icon: 'redo', key: 'cv-vary', title: 'La misma idea, dibujada de otra forma' }),
+      button('Otras nueve', () => { s.round++; s.options = ideas(); drawStrip(); }, { className: 'btn', icon: 'dice', key: 'cv-more' }),
+      button('Variar esta', () => change((x) => Object.assign(x, vary(s.now, s.locks, Math.floor(Math.random() * 1e6), s.bias))), { className: 'btn', icon: 'redo', key: 'cv-vary', title: 'La misma idea, dibujada de otra forma' }),
       el('div', 'cover-locks', el('span', 'muted', 'No tocar'), ...Object.entries(LOCKS).map(([id, name]) => button(name, () => { s.locks = { ...s.locks, [id]: !s.locks[id] }; drawStrip(); }, { className: 'chip', icon: s.locks[id] ? 'lock' : 'unlock', pressed: !!s.locks[id], key: `cv-lock-${id}`, title: `${s.locks[id] ? 'Dejar cambiar' : 'Conservar'} ${name.toLowerCase()} al pedir otras` })))));
     (async () => { for (const [b, c, o] of cards) { await paintInto(c, o, 240, 240, signal).catch(() => {}); if (signal.aborted || jobs.signal.aborted) return; b.dataset.ready = '1'; } })();
   }
@@ -189,11 +214,59 @@ export function coverDialog(app) {
         b.type = 'button';
         b.dataset.key = `cv-fam-${f.id}`;
         b.setAttribute('aria-pressed', String(s.now.family === f.id));
-        b.addEventListener('click', () => change((x) => { const n = coverOf(x.traits, { family: f.id, palette: x.palette, seed: x.seed }); x.family = f.id; x.grain = n.grain; if (!s.locks.lettering) x.lettering = n.lettering; }));
+        b.addEventListener('click', () => change((x) => { const n = coverOf(x.traits, { family: f.id, palette: x.palette, seed: x.seed }); x.family = f.id; delete x.mix; x.grain = n.grain; if (!s.locks.lettering) x.lettering = n.lettering; }));
         return [b, c, f];
       });
       setTimeout(async () => { for (const [b, c, f] of list) { if (!b.isConnected || jobs.signal.aborted) return; const n = coverOf(s.now.traits, { family: f.id, palette: s.now.palette, seed: s.now.seed }); Object.assign(n, { hue: s.now.hue, vivid: s.now.vivid, colors: s.now.colors }); await paintInto(c, n, 116, 116, null, false).catch(() => {}); } }, 350);
       return [el('p', 'muted', 'Cada composición dibuja la forma de tu canción: su energía, su ritmo, su melodía o sus instrumentos.'), el('div', 'cover-families', ...list.map(([b]) => b))];
+    },
+    layers() {
+      const now = s.now.mix;
+      const seed = () => 1 + Math.floor(Math.random() * 1e6);
+      const { sense, ...lean } = s.bias;
+      const make = (keep, extra = {}) => {
+        const c = mixedCover(s.now.traits, { sense: keep.sense ?? senseAt(sense), seed: extra.seed ?? s.now.seed, title: s.now.title, artist: s.now.artist, keep, bias: lean });
+        change((x) => { const { palette, hue, vivid, colors, lettering, frame, photo } = x; Object.assign(x, c, { photo, frame }); if (s.locks.palette || extra.dress === false) Object.assign(x, { palette, hue, vivid, colors }); if (s.locks.lettering || extra.dress === false) x.lettering = lettering; });
+      };
+      const held = () => (now ? Object.fromEntries(Object.keys(LAYERS).filter((k) => s.held[k]).map((k) => [k, now[k]])) : {});
+      const knobs = Object.entries(KNOBS).map(([id, [a, b]]) => el('div', 'cover-lean', el('span', '', a), slider({ label: `${a} o ${b.toLowerCase()}`, min: -1, max: 1, step: 0.05, value: s.bias[id], format: (v) => (Math.abs(v) < 0.05 ? 'en medio' : v < 0 ? a.toLowerCase() : b.toLowerCase()), key: `cv-lean-${id}`, onInput: (v) => { s.bias = { ...s.bias, [id]: v }; clearTimeout(leaning); leaning = setTimeout(() => { if (s.tab === 'layers') panelsMake(); }, 220); } }), el('span', '', b)));
+      const panelsMake = () => { const keep = held(); delete keep[s.held.sense ? '' : 'sense']; make(keep, { seed: s.now.mix ? s.now.seed : seed() }); };
+      const set = (layer, value) => { const c = settle(s.now.traits, now, { [layer]: value }, { seed: s.now.seed, title: s.now.title, bias: lean }); const moved = Object.keys(LAYERS).filter((k) => k !== layer && k !== 'symbols' && c[k] !== now[k]); change((x) => { x.mix = c; }); say(moved.length ? `También cambió ${moved.map((k) => LAYERS[k].toLowerCase()).join(', ')}, porque no casaba.` : ''); };
+      if (!now) return [el('p', 'muted', 'Esta carátula es una de las composiciones enteras. Las carátulas a capas se montan con piezas sueltas: lugar, dibujo, impresión, luz, textura, marco y título.'), button('Montar una a capas', () => make({}, { seed: seed() }), { className: 'btn accent', icon: 'layers', key: 'cv-make' }), el('h3', '', 'Hacia dónde'), el('div', 'cover-leans', ...knobs)];
+      const row = (k) => el('div', 'cover-layer',
+        k === 'symbols' ? el('div', 'control', el('span', 'row', LAYERS[k]), el('span', 'cover-chosen', ...now.symbols.slice(0, 6).map((id) => { const b = el('span', '', symbolIcon(id)); b.title = SYMBOLS[id][0]; return b; })))
+          : select({ label: LAYERS[k], options: optionsOf(k), value: now[k], onChange: (v) => set(k, v), key: `cv-layer-${k}` }),
+        iconButton(s.held[k] ? 'lock' : 'unlock', `${s.held[k] ? 'Dejar cambiar' : 'No tocar'}: ${LAYERS[k].toLowerCase()}`, () => { s.held = { ...s.held, [k]: !s.held[k] }; drawPanel(); }, { key: `cv-hold-${k}`, pressed: !!s.held[k] }),
+        iconButton('dice', `Sortear ${LAYERS[k].toLowerCase()}`, () => { const keep = { ...now }; delete keep[k]; if (k === 'sense') delete keep.symbols; if (k === 'layout') delete keep.scene; make(keep, { seed: seed(), dress: false }); }, { key: `cv-roll-${k}` }));
+      const found = SYMBOL_IDS.filter((id) => plain(`${SYMBOLS[id][0]} ${SYMBOLS[id][1]}`).includes(plain(s.search.trim())));
+      const grid = el('div', 'cover-symbols', ...found.map((id) => {
+        const b = el('button', 'cover-symbol', symbolIcon(id));
+        b.type = 'button'; b.title = SYMBOLS[id][0]; b.dataset.key = `cv-sym-${id}`;
+        b.setAttribute('aria-label', SYMBOLS[id][0]); b.setAttribute('aria-pressed', String(now.symbols[0] === id));
+        b.addEventListener('click', () => change((x) => { x.mix.symbols = [id, ...x.mix.symbols.filter((o) => o !== id)].slice(0, Math.max(3, x.mix.symbols.length)); }));
+        return b;
+      }));
+      if (!found.length) grid.append(el('p', 'muted', 'No hay ningún dibujo con ese nombre. Prueba con «mar», «noche», «viaje» o «música».'));
+      const find = Object.assign(document.createElement('input'), { type: 'search', className: 'text', value: s.search, placeholder: 'Busca: luna, viaje, casa…', spellcheck: false });
+      find.dataset.key = 'cv-search';
+      find.setAttribute('aria-label', 'Buscar un dibujo');
+      find.addEventListener('input', () => { s.search = find.value; drawPanel(); });
+      // Own styles: how it is made, without what it shows.
+      const mine = app.ui.coverStyles ?? [];
+      const asStyle = (name) => ({ name, mix: Object.fromEntries(STYLE_LAYERS.map((k) => [k, now[k]])), palette: s.now.palette, hue: s.now.hue, vivid: s.now.vivid, colors: s.now.colors, lettering: { ...s.now.lettering }, grain: s.now.grain });
+      const wear = (x) => { const mix = settle(s.now.traits, now, x.mix, { seed: s.now.seed, title: s.now.title }); change((c) => Object.assign(c, { mix, palette: x.palette, hue: x.hue, vivid: x.vivid, colors: x.colors, lettering: { ...x.lettering }, grain: x.grain })); };
+      const keepStyles = (list) => { app.ui.coverStyles = list.slice(-24); app.saveUi(); drawPanel(); };
+      return [
+        el('h3', '', 'Hacia dónde'), el('div', 'cover-leans', ...knobs),
+        el('div', 'row-wrap', button('Sortear lo que no está bloqueado', () => make(held(), { seed: seed() }), { className: 'btn', icon: 'dice', key: 'cv-roll' })),
+        el('h3', '', 'Capa por capa'), el('div', 'cover-layers', ...Object.keys(LAYERS).map(row)),
+        el('h3', '', `Dibujos (${found.length})`), find, grid,
+        el('h3', '', 'Tus estilos'), el('div', 'row-wrap', ...mine.map((x, i) => el('span', 'cover-own-style', button(x.name, () => wear(x), { className: 'chip', key: `cv-style-${i}`, title: 'Vestir esta carátula con el estilo' }), iconButton('close', `Quitar el estilo ${x.name}`, () => keepStyles(mine.filter((o) => o !== x)), { key: `cv-style-off-${i}` }))),
+          button('Guardar este estilo', () => keepStyles([...mine, asStyle(`${nameOf(s.now)} ${mine.length + 1}`)]), { className: 'btn small', icon: 'plus', key: 'cv-style-save' })),
+        el('p', 'muted', 'Un estilo guarda cómo está hecha, no lo que enseña. Sirve para cualquier canción.'),
+        el('h3', '', 'Serie para un disco'), el('div', 'row-wrap', button(series() ? 'Dejar de hacer serie' : 'Hacer serie con esta', () => { if (series()) delete app.ui.coverSeries; else { const { name, palette, hue, vivid, colors, ...x } = asStyle('serie'); app.ui.coverSeries = x; } app.saveUi(); s.options = ideas(); drawStrip(); drawPanel(); }, { className: 'btn', pressed: !!series(), key: 'cv-series' })),
+        el('p', 'muted', series() ? 'Las propuestas de todas tus canciones comparten composición, impresión, marco y letra. Cambian el dibujo y los colores.' : 'Las carátulas de un mismo disco pueden compartir composición, impresión, marco y letra, y cambiar de dibujo y de colores en cada canción.'),
+      ];
     },
     color() {
       const colors = colorsOf(s.now);
@@ -213,6 +286,17 @@ export function coverDialog(app) {
         el('h3', '', 'Ajuste'), el('div', 'cover-sliders',
           slider({ label: 'Tono', min: -180, max: 180, step: 1, value: s.now.hue, format: (v) => `${v > 0 ? '+' : ''}${Math.round(v)}°`, key: 'cv-hue', onInput: (v) => change((x) => { x.hue = v; x.colors = null; }, { soft: true, redrawAll: false }) }),
           slider({ label: 'Viveza', min: 0, max: 1.6, step: 0.02, value: s.now.vivid, format: fmt.pct, key: 'cv-vivid', onInput: (v) => change((x) => { x.vivid = v; x.colors = null; }, { soft: true, redrawAll: false }) })),
+        el('h3', '', 'Desde una foto'), el('div', 'row-wrap', filePicker('Sacar los colores de una foto', async ([file]) => {
+          try {
+            const img = await createImageBitmap(file).catch(() => { throw new Error('Este navegador no puede leer esa imagen. Prueba con un JPG o un PNG.'); });
+            const c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+            const g = c.getContext('2d', { willReadFrequently: true });
+            g.drawImage(img, 0, 0, 96, 96); img.close();
+            const five = inksOf(g.getImageData(0, 0, 96, 96).data);
+            if (!five) throw new Error('Esa imagen casi no tiene píxeles visibles.');
+            change((x) => { x.colors = five; }); say('Colores sacados de la foto. La foto no se guarda.');
+          } catch (err) { say(err.message); }
+        }, { accept: 'image/*', className: 'btn', name: 'palette', key: 'cv-from-photo' })),
         el('h3', '', 'Uno por uno'), el('div', 'cover-own', ...colors.map((c, i) => {
           const input = Object.assign(document.createElement('input'), { type: 'color', value: c });
           input.dataset.key = `cv-ink-${i}`;
@@ -286,7 +370,7 @@ export function coverDialog(app) {
         el('h3', '', 'Acabado'), el('div', 'cover-sliders',
           slider({ label: 'Grano', min: 0, max: 1, step: 0.01, value: s.now.grain, format: fmt.pct, key: 'cv-grain', onInput: (v) => change((x) => { x.grain = v; }, { soft: true, redrawAll: false }) }),
           slider({ label: 'Bordes oscuros', min: 0, max: 1, step: 0.01, value: s.now.vignette, format: fmt.pct, key: 'cv-vignette', onInput: (v) => change((x) => { x.vignette = v; }, { soft: true, redrawAll: false }) })),
-        el('h3', '', 'Tu foto'), el('div', 'row-wrap', pick, s.now.photo && button(s.now.family === 'photo' ? 'Volver al dibujo' : 'Usar la foto', () => change((x) => { x.family = x.family === 'photo' ? s.options[0].family : 'photo'; }), { className: 'btn', key: 'cv-photo-off' })),
+        el('h3', '', 'Tu foto'), el('div', 'row-wrap', pick, s.now.photo && button(s.now.family === 'photo' ? 'Volver al dibujo' : 'Usar la foto', () => change((x) => { x.family = x.family !== 'photo' ? 'photo' : x.mix ? 'mix' : s.options.find((o) => !o.mix)?.family ?? FAMILIES[0].id; }), { className: 'btn', key: 'cv-photo-off' })),
         s.now.family === 'photo' && segmented(Object.entries(LOOKS), s.now.photo.look, (v) => change((x) => { x.photo.look = v; }), 'Aspecto de la foto'),
         imageModel(app, () => s.now, { onImage: (id) => usePhoto(id, { made: true, look: 'natural' }), say, signal: jobs.signal }),
         el('h3', '', 'La canción'), el('p', 'muted', s.now.traits.heard ? 'La forma sale de la mezcla, medida sobre el sonido.' : 'La forma sale de las notas y los volúmenes de tu canción.'),
@@ -379,6 +463,7 @@ export function coverDialog(app) {
     say('Guardada con la canción. La verás en «Mis canciones», junto al nombre y dentro de lo que exportes.');
     drawFoot();
   }
+  const drawPanel = () => draw();
   function draw() {
     drawTools();
     redraw(panel, segmented(TABS, s.tab, (v) => { s.tab = v; draw(); panel.scrollTop = 0; }, 'Qué cambiar'), el('div', 'cover-pane', ...[panels[s.tab]()].flat().filter(Boolean)));

@@ -13,6 +13,10 @@ import { FEELINGS, THEMES, themesFor } from './themes.js';
 export const GROUNDS = { oscuro: 'Fondo oscuro', claro: 'Fondo claro', color: 'Fondo de color' };
 export const SENSES = { literal: 'Literal', metafora: 'Metáfora', abstracta: 'Abstracta' };
 export const SHAPES = { recto: 'Recto', arco: 'En arco', onda: 'En onda', corte: 'Cortado', eco: 'Con ecos', escalera: 'En escalera' };
+/** Layers a person can change, lock or draw by lot, in the order they are chosen. */
+export const LAYERS = { sense: 'Sentido', layout: 'Composición', symbols: 'Dibujos', scene: 'Lugar', ground: 'Fondo', style: 'Impresión', light: 'Luz', texture: 'Textura', frame: 'Marco', shape: 'Forma del título' };
+/** Options of a layer for a menu: [[id, name]]. */
+export const optionsOf = (layer) => Object.entries(FIELDS[layer]).map(([id, x]) => [id, typeof x === 'string' ? x : x[0]]);
 const LETTER = { literal: 'l', metafora: 'm', abstracta: 'a' };
 const FIELDS = { layout: LAYOUTS, scene: SCENES, style: STYLES, ground: GROUNDS, light: LIGHTS, texture: TEXTURES, frame: FRAMES, shape: SHAPES, sense: SENSES };
 
@@ -64,6 +68,15 @@ const CLASH = [
   ['frame', 'grueso sello redondo', 'layout', 'cuartoscirculo baldosas muro cartelera mitades diagonal franjas'], ['frame', 'arcos doble fino esquinas', 'layout', 'postal gigante plano estampado columna cartelera arcano'],
   ['texture', 'barrido', 'layout', 'relievelineas estampado'], ['light', 'persiana foco', 'layout', 'teatro halo relievelineas'],
 ];
+/** Combinations that would look like a well-known sleeve, whatever the song. */
+const TOO_CLOSE = [
+  (m) => m.symbols?.includes('calavera') && m.symbols.includes('rosa'),
+  (m) => m.layout === 'relievelineas' && m.ground === 'oscuro',
+  (m) => ['silencio', 'gigante', 'minimo'].includes(m.layout) && m.ground === 'claro' && m.scene === 'liso' && ['limon', 'granada'].includes(m.symbols?.[0]),
+  (m, palette) => ['minimo', 'muro'].includes(m.layout) && m.ground === 'color' && ['acido', 'azufre', 'lima'].includes(palette),
+  (m) => ['flotando', 'coloso'].includes(m.layout) && /ballena|lobo|ciervo|gato|elefante|leon/.test(m.symbols?.[0] ?? '') && (m.scene === 'ciudad' || m.layout === 'coloso'),
+];
+export const tooClose = (mix, palette = '') => TOO_CLOSE.some((test) => test(mix, palette));
 const has = (list, x) => list.split(' ').includes(x);
 /** Does an option get along with what is already chosen? */
 export const agrees = (mix, layer, option) => CLASH.every(([a, x, b, y]) => !((layer === a && has(x, option) && has(y, mix[b] ?? '')) || (layer === b && has(y, option) && has(x, mix[a] ?? ''))));
@@ -105,7 +118,13 @@ export function symbolsFor(traits, sense, r, title = '') {
  * Chooses every layer. `keep` fixes some of them, `avoid` is a list of layers already used in the same round,
  * `bias` leans the choice: strange, light and literal, from −1 to 1.
  */
-export function mixFor(traits, { sense = 'literal', seed = 1, title = '', keep = {}, avoid = [], bias = {} } = {}) {
+export function mixFor(traits, options = {}) {
+  const seed = options.seed ?? 1;
+  let mix;
+  for (let i = 0; i < 8; i++) { mix = chosen(traits, { ...options, seed: seed + i * 65537 }); if (!tooClose(mix)) break; }
+  return mix;
+}
+function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, avoid = [], bias = {} } = {}) {
   const r = rngFrom(seed * 104729 + 7);
   const { strange = 0, light = 0 } = bias;
   const [styles, textures, frames, lights, grounds] = wearOf(traits.family);
@@ -151,9 +170,24 @@ export function dressFor(traits, mix, { seed = 1, avoid = [], bias = {} } = {}) 
   const tints = topicsOf(traits).map(([id]) => TINT[id]).filter(Boolean);
   const good = palettesFor(traits).map((x) => x.id);
   const lightOf = (x) => x.colors.reduce((s, c) => s + toOklch(rgbOf(c))[0], 0) / 5;
-  const palette = pick(r, PALETTES, (x) => (1 / (good.indexOf(x.id) / 5 + 1)) * (1 + tints.reduce((s, t, i) => s + (x.tags.includes(t) ? 2.4 / (i + 1) : 0), 0)) * 0.12 ** avoid.filter((a) => a.palette === x.id).length * Math.exp((bias.light ?? 0) * (lightOf(x) - 0.55) * 9)).id;
+  const palette = pick(r, PALETTES, (x) => (tooClose(mix, x.id) ? 0 : 1) * (1 / (good.indexOf(x.id) / 5 + 1)) * (1 + tints.reduce((s, t, i) => s + (x.tags.includes(t) ? 2.4 / (i + 1) : 0), 0)) * 0.12 ** avoid.filter((a) => a.palette === x.id).length * Math.exp((bias.light ?? 0) * (lightOf(x) - 0.55) * 9)).id;
   const places = LAYOUTS[mix.layout][2].place.split(' ');
   return { palette, face: first(r, faces, (x) => 0.35 ** avoid.filter((a) => a.face === x).length), place: first(r, places, (x) => 0.6 ** avoid.filter((a) => a.place === x).length), hue: Math.round((r() - 0.5) * 24), size: pick(r, [1, 0.8, 0.62, 0.5], (_, i) => [3, 3, 2.4, 1.4][i]), align: ['romana', 'libro', 'cursiva', 'fina'].includes(faces[0]) ? 'auto' : first(r, ['auto', 'centro', 'fin'], (x) => (x === 'fin' ? 0.5 : 1)) };
+}
+
+/** Changes some layers of a mix and chooses again only those that no longer get along with them. */
+export function settle(traits, mix, changes, { seed = 1, title = '', bias = {} } = {}) {
+  const next = { ...mix, ...changes };
+  const mine = new Set(Object.keys(changes));
+  const rules = LAYOUTS[next.layout][2];
+  const loose = Object.keys(LAYERS).filter((k) => !mine.has(k) && (!agrees({ ...next, [k]: undefined }, k, next[k]) || (k === 'scene' && rules.scenes && !has(rules.scenes, next.scene)) || (k === 'ground' && rules.dark && next.ground !== 'oscuro') || (k === 'symbols' && mine.has('sense'))));
+  if (mine.has('style') && next.style === 'neon' && !mine.has('ground')) next.ground = 'oscuro';
+  const keep = Object.fromEntries(Object.entries(next).filter(([k]) => !loose.includes(k) || (k === 'ground' && rules.dark)));
+  if (rules.dark && !mine.has('ground')) keep.ground = 'oscuro';
+  const made = mixFor(traits, { sense: next.sense, seed, title, bias, keep });
+  // A composition with more drawings than before gets some company.
+  if ((rules.n ?? 1) > made.symbols.length) made.symbols = [...new Set([...made.symbols, ...symbolsFor(traits, next.sense, rngFrom(seed), title).list])].slice(0, rules.n);
+  return made;
 }
 
 // ---------- painting ----------

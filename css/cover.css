@@ -110,3 +110,42 @@
   .cover-file .btn:last-child { grid-column: 3; }
 }
 @media (prefers-reduced-transparency: reduce) { .cover-panel > .segmented, .cover-foot { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* ---------- layers ---------- */
+.cover-strip-row { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.cover-leans { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 12px; background: linear-gradient(120deg, color-mix(in srgb, var(--c1, var(--raised)) 16%, var(--raised)), color-mix(in srgb, var(--c2, var(--raised)) 14%, var(--raised))); }
+.cover-lean { display: grid; grid-template-columns: 6.6em minmax(0, 1fr) 7.6em; gap: 10px; align-items: center; }
+.cover-lean > span:first-child { text-align: end; color: var(--muted); }
+.cover-lean > span:last-child { color: var(--muted); }
+.cover-lean .control > .row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cover-lean .control { position: relative; }
+.cover-layers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.cover-layer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; align-items: end; padding: 7px 8px 8px 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raised); }
+.cover-layer select { width: 100%; }
+.cover-chosen { display: flex; gap: 6px; min-height: 32px; align-items: center; }
+.cover-chosen svg { width: 28px; height: 28px; }
+.cover-chosen span + span { opacity: .55; }
+.cover-chosen span + span svg { width: 20px; height: 20px; }
+.cover-symbols { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; max-height: 296px; overflow: auto; padding: 2px; }
+.cover-symbol { display: grid; place-items: center; aspect-ratio: 1; padding: 6px; color: inherit; cursor: pointer; border: 1px solid var(--edge); border-radius: 9px; background: linear-gradient(160deg, var(--raised-2), var(--raised)); }
+.cover-symbol svg { width: 100%; height: 100%; }
+.cover-symbol:hover { border-color: var(--accent); }
+.cover-symbol[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.cover-symbols > p { grid-column: 1 / -1; }
+.tone-b { fill: var(--text); stroke: var(--text); }
+.tone-d { fill: color-mix(in srgb, var(--text) 42%, var(--raised)); stroke: color-mix(in srgb, var(--text) 42%, var(--raised)); }
+.tone-l { fill: var(--raised); stroke: var(--raised); }
+.tone-a { fill: var(--accent); stroke: var(--accent); }
+.cover-symbol path, .cover-chosen path { stroke-linecap: round; stroke-linejoin: round; }
+.cover-own-style { display: inline-flex; align-items: center; }
+@media (max-width: 900px) {
+  .cover-strip-row { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; }
+  .cover-strip-row .cover-option { flex: 0 0 104px; scroll-snap-align: start; }
+}
+@media (max-width: 520px) {
+  .cover-layers { grid-template-columns: minmax(0, 1fr); }
+  .cover-lean { grid-template-columns: 1fr 1fr; }
+  .cover-lean .control { grid-column: 1 / -1; grid-row: 2; }
+  .cover-lean > span:first-child { text-align: start; }
+  .cover-lean > span:last-child { text-align: end; }
+}

@@ -4,9 +4,14 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { encodeWav } from '../js/audio/wav.js';
 import { FAMILIES, familiesFor } from '../js/cover/families.js';
-import { FACES, isRtl, splitLines } from '../js/cover/lettering.js';
-import { contrast, luminance, PALETTES, rgbOf, tuned } from '../js/cover/palette.js';
-import { coverOf, normalizeCover, propose, vary } from '../js/cover/recipe.js';
+import { FACES, isRtl, PLACES, splitLines } from '../js/cover/lettering.js';
+import { LAYOUT_IDS, LAYOUTS } from '../js/cover/layouts.js';
+import { agrees, settle, tooClose, whyOf } from '../js/cover/mix.js';
+import { SCENES } from '../js/cover/mix-paint.js';
+import { contrast, inksOf, luminance, PALETTES, rgbOf, tuned } from '../js/cover/palette.js';
+import { coverOf, mixedCover, normalizeCover, propose, vary } from '../js/cover/recipe.js';
+import { SYMBOLS } from '../js/cover/symbols.js';
+import { THEMES, themesOf } from '../js/cover/themes.js';
 import { id3, imageSize, tagAudio } from '../js/cover/tags.js';
 import { motifOf, songTraits, withMix } from '../js/cover/traits.js';
 import { createDemo } from '../js/demo.js';
@@ -23,7 +28,7 @@ test('every ready-made style gives a complete reading and proposals of its own',
     assert.ok(t.parts.length > 1, `${s.name}: no parts`);
     assert.equal(t.family, s.family);
     const six = propose(t, { count: 6 });
-    assert.equal(new Set(six.map((x) => x.family)).size, 6);
+    assert.equal(new Set(six.map((x) => x.mix?.layout ?? x.family)).size, 6);
   }
   assert.ok(FAMILIES.length >= 12);
 });
@@ -155,4 +160,99 @@ test('FLAC: the first block stays first and the last one is marked', () => {
 test('an unknown sound comes back as it was', () => {
   const x = Uint8Array.of(1, 2, 3, 4, 5);
   assert.equal(tagAudio(x, tags), x);
+});
+
+// ---------- the layered engine ----------
+
+const NAMES = ['Donde termina la noche', 'Limonada en la azotea', 'Paper Boats', 'הלילה הארוך', 'Relámpago', 'Raíces', 'Golden Teeth', 'Marea alta', 'Carta a nadie', 'Desierto eléctrico', 'Midnight Laundry', 'הביתה בגשם', 'Sin nombre', 'Reloj de arena', 'Bailar descalzos'];
+const songs = NAMES.flatMap((title, i) => Object.keys(Object.groupBy(STYLES, (s) => s.family)).map((family, j) => ({ title, traits: { ...traits, family, bpm: 60 + ((i * 37 + j * 23) % 130), key: (i + j) % 12, minor: (i + j) % 2 === 0, mood: { ...traits.mood, dark: ((i * 29 + j * 17) % 90) + 5 }, themes: themesOf(title) } })));
+
+test('the title and the words give themes in three languages', () => {
+  const first = (x) => themesOf(x)[0]?.[0];
+  assert.equal(first('Donde termina la noche'), 'noche');
+  assert.equal(first('Autopista a Marte'), 'camino');
+  assert.equal(first('הביתה בגשם'), 'lluvia');
+  assert.equal(first('Burning letters'), 'fuego');
+  assert.deepEqual(themesOf('Marta canta', ''), []);
+  assert.ok(themesOf('Marta', 'el mar me espera\nel mar').some(([id]) => id === 'mar'));
+});
+
+test('everything the themes and the compositions name exists', () => {
+  for (const [id, x] of Object.entries(THEMES)) for (const s of [...x.literal, ...x.metaphor, ...x.abstract]) assert.ok(SYMBOLS[s], `${id}: ${s}`);
+  for (const [id, [, idea, rules]] of Object.entries(LAYOUTS)) {
+    assert.ok(idea && rules.sense && rules.place, id);
+    for (const s of rules.scenes.split(' ').filter(Boolean)) assert.ok(SCENES[s], `${id}: ${s}`);
+    for (const s of rules.place.split(' ')) assert.ok(PLACES[s], `${id}: ${s}`);
+  }
+  assert.ok(LAYOUT_IDS.length >= 40);
+  assert.ok(Object.keys(SYMBOLS).length >= 120);
+});
+
+test('five hundred songs get five hundred different covers, and no layer fights another', () => {
+  const seen = new Set();
+  const layouts = {};
+  const senses = ['literal', 'metafora', 'abstracta'];
+  for (let i = 0; i < 500; i++) {
+    const { title, traits: t } = songs[i % songs.length];
+    const c = mixedCover(t, { sense: senses[i % 3], seed: i + 1, title });
+    const m = c.mix;
+    seen.add(JSON.stringify([m, c.palette, c.lettering]));
+    layouts[m.layout] = (layouts[m.layout] ?? 0) + 1;
+    assert.ok(!tooClose(m, c.palette), JSON.stringify(m));
+    for (const k of ['scene', 'texture', 'light', 'frame']) assert.ok(agrees({ ...m, [k]: undefined }, k, m[k]), `${k} ${m[k]} in ${JSON.stringify(m)}`);
+    const rules = LAYOUTS[m.layout][2];
+    assert.ok(!rules.dark || m.ground === 'oscuro', m.layout);
+    assert.ok(rules.sense.includes({ literal: 'l', metafora: 'm', abstracta: 'a' }[m.sense]));
+    assert.match(whyOf(t, m), /\.$/);
+  }
+  assert.equal(seen.size, 500);
+  assert.ok(Object.keys(layouts).length >= 45, `only ${Object.keys(layouts).length} compositions in use`);
+  assert.ok(Math.max(...Object.values(layouts)) < 40, 'one composition takes too much');
+});
+
+test('a layered cover survives being saved, and unknown layers fall back', () => {
+  const c = mixedCover(songs[3].traits, { seed: 9, title: songs[3].title });
+  assert.deepEqual(normalizeCover(JSON.parse(JSON.stringify(c))), c);
+  const broken = normalizeCover({ ...c, mix: { ...c.mix, layout: '__proto__', symbols: ['x', 7] } });
+  assert.ok(LAYOUTS[broken.mix.layout] && SYMBOLS[broken.mix.symbols[0]]);
+  assert.equal(normalizeCover({ ...c, family: 'mix', mix: null }).family === 'mix', false);
+});
+
+test('proposals bring one literal, one metaphor and one abstract, and locks are kept', () => {
+  const nine = propose(traits, { count: 9, title: 'Marea alta' });
+  assert.deepEqual(nine.filter((x) => x.mix).slice(0, 3).map((x) => x.mix.sense), ['literal', 'metafora', 'abstracta']);
+  assert.equal(new Set(nine.filter((x) => !x.mix).map((x) => x.family)).size, 4);
+  const keep = nine[0];
+  for (const x of propose(traits, { count: 6, seed: 4, keep, locks: { symbols: true, print: true } })) {
+    assert.deepEqual(x.mix.symbols, keep.mix.symbols);
+    assert.equal(x.mix.style, keep.mix.style);
+  }
+  for (const x of propose(traits, { count: 6, seed: 4, keep, locks: { family: true, palette: true } })) assert.deepEqual([x.mix.layout, x.palette], [keep.mix.layout, keep.palette]);
+});
+
+test('the three knobs lean the choice', () => {
+  const share = (bias, test) => { let n = 0; for (let i = 0; i < 200; i++) { const { title, traits: t } = songs[i % songs.length]; if (test(mixedCover(t, { seed: i + 1, title, bias }))) n++; } return n; };
+  assert.ok(share({ light: 1 }, (c) => c.mix.ground === 'oscuro') < share({ light: -1 }, (c) => c.mix.ground === 'oscuro') / 2);
+  const odd = (c) => ['cortes', 'sobreimpreso', 'eco', 'desenfocado', 'pixel', 'mosaico', 'puntillismo'].includes(c.mix.style);
+  assert.ok(share({ strange: 1 }, odd) > share({ strange: -1 }, odd) * 1.5);
+});
+
+test('changing one layer keeps the others that still get along', () => {
+  const c = mixedCover(songs[8].traits, { seed: 3, keep: { layout: 'silencio', ground: 'claro', scene: 'liso', style: 'plano' } });
+  const neon = settle(c.traits, c.mix, { style: 'neon' });
+  assert.deepEqual([neon.style, neon.ground, neon.layout], ['neon', 'oscuro', 'silencio']);
+  const calm = settle(c.traits, c.mix, { light: 'halo' });
+  assert.deepEqual({ ...calm, light: '' }, { ...c.mix, light: '' });
+});
+
+test('five inks from a photo, dark to light', () => {
+  const data = new Uint8ClampedArray(4000 * 4);
+  for (let i = 0; i < 4000; i++) data.set(i % 10 === 0 ? [230, 60, 40, 255] : i % 2 ? [20, 30, 60, 255] : [180, 200, 220, 255], i * 4);
+  const five = inksOf(data);
+  assert.equal(five.length, 5);
+  const lum = five.map((c) => luminance(rgbOf(c)));
+  assert.ok(lum[0] < lum[1] && lum[1] < lum[2] && lum[4] > lum[3]);
+  const [r, g, b] = rgbOf(five[3]);
+  assert.ok(r > g && r > b, five[3]);
+  assert.equal(inksOf(new Uint8ClampedArray(40)), null);
 });

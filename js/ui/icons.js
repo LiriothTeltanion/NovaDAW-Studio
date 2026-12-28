@@ -44,6 +44,7 @@ const D = {
   metronome: 'M8.5 4h7l3 16h-13l3-16ZM6.5 15h11M12 15l6-9', undo: 'M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4', redo: 'm16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h4',
   image: 'M4 4h16v16H4ZM4 16l5-5 4 4 2.5-2.5L20 17M15.5 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z', lock: 'M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2', unlock: 'M6 11h12v9H6ZM8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2M12 14.5v2', dice: 'M5 5h14v14H5ZM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01',
   file: 'M6 3h8l5 5v13H6V3ZM14 3v5h5', folder: 'M3 6h6l2 2.5h10V19H3V6Z', save: 'M4 4h13l3 3v13H4V4ZM8 4v5h7V4M7 20v-6h10v6', share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',
+  layers: 'M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6', scissors: 'M6 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 8l12 10M8 16 20 6',
   pencil: 'm4 20 1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3', cursor: 'm6 3 12 9-5.5 1L10 19 6 3Z', magnet: 'M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0V4ZM5 8h4M15 8h4',
   sliders: 'M6 4v9M6 17v3M12 4v3M12 11v9M18 4v10M18 18v2M4 15h4M10 9h4M16 16h4',
