@@ -16,6 +16,7 @@ const searchable = new WeakMap();
 const textOf = (kind, x) => { if (!searchable.has(x)) searchable.set(x, fold([x.name, x.english, subtitle(kind, x), x.place && REGIONS[PLACES[x.place][3]].name, x.role, x.mood, x.what].filter(Boolean).join(' '))); return searchable.get(x); };
 
 export function atlasDialog(app, { tab = 'explorar', open = null } = {}) {
+  if (open && !(KINDS[open.kind] && itemOf(open.kind, open.id))) open = null;
   const s = { tab, kind: 'style', query: '', region: '', place: '', year: null, favs: false, shown: open ?? { kind: 'style', id: STYLES[Math.floor(Math.random() * STYLES.length)].id }, hearing: null, sheet: false };
   let asked = 0;
   let gone = false;

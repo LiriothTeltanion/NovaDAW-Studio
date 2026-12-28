@@ -72,3 +72,11 @@ test('each card says how far it was checked', () => {
     if (levelOf(kind, x) !== 'pendiente') assert.ok(sourcesOf(kind, x).length, x.id);
   }
 });
+
+test('the check column and the heritage page of every instrument keep their format', () => {
+  for (const x of INSTRUMENTS) {
+    assert.match(x.check, /^[pyntiar]*$/, x.id);
+    assert.ok(!x.unesco || /^[A-Z]{2,4}\/[a-z0-9-]+-\d{5}$/.test(x.unesco), `${x.id}: ${x.unesco}`);
+  }
+  assert.ok(INSTRUMENTS.filter((x) => x.check.includes('t')).length > 150);
+});

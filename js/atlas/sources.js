@@ -214,7 +214,7 @@ export const isLoose = (style) => LOOSE.has(style.id);
 
 export const LEVELS = {
   leida: { name: 'Comprobado', text: 'Los datos que suenan se leyeron uno a uno en la fuente.' },
-  parcial: { name: 'Comprobado en parte', text: 'El lugar y los años salen en la fuente. Lo demás se escribió sin contrastarlo línea a línea.' },
+  parcial: { name: 'Comprobado en parte', text: 'El lugar y los años salen en la fuente. Aquí ves qué más se ha comparado y qué no.' },
   enlazada: { name: 'Con fuente, sin contrastar', text: 'Hay una fuente donde ampliar, pero estos datos no se han comparado con ella.' },
   pendiente: { name: 'Sin contrastar', text: 'Escrito de conocimiento general. Tómalo como orientación.' },
 };
@@ -241,6 +241,9 @@ export function levelOf(kind, x) {
   return sourcesOf(kind, x).length ? 'enlazada' : 'pendiente';
 }
 
+/** What the article of a style names: I all its instruments, i some; R all the music it comes from, r some. */
+const STYLE_SEEN = { gagaku: 'i', gregoriano: 'I', organum: 'I', arsnova: 'i', andalusi: 'I', otomana: 'i', barroco: 'IR', clasicismo: 'IR', romanticismo: 'i', impresionismo: 'i', serial: 'i', aleatorio: 'i', concreta: 'i', minimalismo: 'ir', indostani: 'IR', bhangrapop: 'ir', gamelanjava: 'I', gamelanbali: 'IR', piphat: 'I', opera: 'I', etiope: 'ir', highlife: 'i', afrobeatng: 'iR', soukous: 'Ir', mbaqanga: 'IR', amapianosa: 'ir', fado: 'i', celta: 'i', runico: 'I', klezmer: 'I', voces: 'i', tango: 'I', soncubano: 'IR', salsa: 'Ir', merenguerd: 'I', bachatard: 'iR', bolero: 'i', cumbiaco: 'i', sambario: 'I', bossanova: 'iR', forro: 'I', vallenato: 'IR', mariachi: 'i', blues: 'I', ragtime: 'i', jazz: 'iR', bebop: 'IR', modal: 'Ir', gospel: 'IR', country: 'ir', rhythmblues: 'IR', soul: 'iR', funkus: 'IR', ska: 'i', reggae: 'iR', rock: 'Ir', metal: 'IR', progresivo: 'ir', punk: 'IR', shoegaze: 'iR', postrock: 'iR', ambiental: 'iR', motorikde: 'iR', disco: 'iR', hiphop: 'iR', trapus: 'iR', house: 'iR', techno: 'iR', jungle: 'ir', garageuk: 'iR', trance: 'IR', synthwave: 'ir', pop: 'iR', kpopc: 'IR', reggaetonpr: 'iR', hyperpop: 'IR', cine: 'iR', israeliv: 'ir', rebetiko: 'i' };
+
 /**
  * What was compared with a source and what was not, in the words of the card.
  * @returns {[string, 'si'|'no'|'parte'][]}
@@ -248,12 +251,15 @@ export function levelOf(kind, x) {
 export function claimsOf(kind, x) {
   const read = levelOf(kind, x);
   const yes = (ok) => (ok ? 'si' : 'no');
+  const seen = (all, some) => (STYLE_SEEN[x.id]?.includes(all) ? 'si' : STYLE_SEEN[x.id]?.includes(some) ? 'parte' : 'no');
   if (kind === 'instrument') return [
     ['De dónde es', yes(x.check.includes('p'))],
     ...(/[yn]/.test(x.check) ? [['Los años que cita el texto', x.check.includes('n') ? (x.check.includes('y') ? 'parte' : 'no') : 'si']] : []),
-    ['Afinación', 'no'], ['Alcance de notas', 'no'], ['Papel y forma de tocar', 'no'],
+    ['Forma de tocar', x.check.includes('t') ? 'parte' : 'no'],
+    ['Afinación', x.check.includes('a') ? 'si' : x.check.includes('i') ? 'parte' : 'no'],
+    ['Alcance de notas', yes(x.check.includes('r'))], ['Su papel', 'no'],
   ];
-  if (kind === 'style') return [['Lugar y fechas', yes(read === 'parcial')], ['Instrumentos', 'no'], ['Escalas, ritmos y acordes', 'no'], ['De qué música viene', 'no']];
+  if (kind === 'style') return [['Lugar y fechas', yes(read === 'parcial')], ['Instrumentos', seen('I', 'i')], ['De qué música viene', x.roots?.length ? seen('R', 'r') : 'no'], ['Escalas, ritmos y acordes', 'no']];
   if (kind === 'rhythm') return [['Dónde van los golpes', yes(read === 'leida')], ['Acentos y voces de adorno', 'no'], ['Velocidad', 'no']];
   if (kind === 'scale') return [['Distancias entre notas', yes(read === 'leida')], ['Carácter', 'no']];
   return [['Qué es y cómo se usa', 'no'], ['Desde cuándo', 'no']];
