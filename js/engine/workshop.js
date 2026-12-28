@@ -194,7 +194,7 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
     const again = parts.filter((x) => x.label === s.label).length;
     return parts.push({ ...s, title: again ? `${s.label} ${again + 1}` : s.label }) - 1;
   });
-  const how = (s, idea) => ({ lang, targets: s.targets, phrases: s.phrases, chorus: s.chorus, hook: s.chorus ? idea.hook : '', written });
+  const how = (s, idea) => ({ lang, targets: s.targets, phrases: s.phrases, chorus: s.chorus, hook: s.chorus ? idea.hook : '', scale: ask.scale?.[lang] ?? null, written });
   const judge = (idea, all) => {
     const list = parts.map((s, i) => ({ label: s.label, chorus: s.chorus, lines: all[i].lines, measure: measureLyric(all[i].lines, { ...how(s, idea), sense: all[i].sense }) }));
     return { idea, all, list, score: Math.round(measureSong(list) * (0.85 + 0.15 * thread(list, idea.images, lang))) };
@@ -213,8 +213,9 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
   drafts.sort((a, b) => b.score - a.score);
 
   // 3. How natural each sentence sounds, word by word, when the model can tell. It is slow: only for the best drafts.
-  const sense = async (lines, i) => (ask.sense ? ask.sense(lines[i], lines.slice(Math.max(0, i - 2), i), say.ear) : null);
-  if (ask.sense) {
+  const natural = ask.sense && ask.scale?.[lang] !== null; // null: this model cannot tell
+  const sense = async (lines, i) => (natural ? ask.sense(lines[i], lines.slice(Math.max(0, i - 2), i), say.ear) : null);
+  if (natural) {
     for (let d = 0; d < Math.min(readFully, drafts.length); d++) {
       const all = [];
       for (const [k, { lines }] of drafts[d].all.entries()) {
@@ -233,7 +234,7 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
   }
   let best = drafts[0];
   // The same story was told several times: a section that came out better elsewhere may take the place of this one.
-  for (const [k] of parts.entries()) for (const d of drafts.slice(1, ask.sense ? readFully : undefined)) {
+  for (const [k] of parts.entries()) for (const d of drafts.slice(1, natural ? readFully : undefined)) {
     if (d.idea !== best.idea) continue;
     const now = judge(best.idea, best.all.with(k, d.all[k]));
     if (now.score > best.score + 2) best = now;
@@ -258,8 +259,8 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
     step++;
     let won = null;
     for (const v of list.slice(0, 4)) {
-      const natural = await sense(v.lines, at.i);
-      const now = judge(idea, best.all.with(at.k, { lines: v.lines, sense: heard ? heard.with(at.i, natural) : null }));
+      const said = await sense(v.lines, at.i);
+      const now = judge(idea, best.all.with(at.k, { lines: v.lines, sense: heard ? heard.with(at.i, said) : null }));
       if (now.score > (won ?? best).score || (now.score === (won ?? best).score && now.list[at.k].measure.score > (won ?? best).list[at.k].measure.score)) won = now;
     }
     if (won) { best = won; given.delete(`${at.k}:${at.i}`); }
@@ -314,7 +315,7 @@ async function versions({ ask, lang, lines, at, how, why, syllables, end, story 
     prompt: `${say.who}${story ? `\n\n${say.facts.story}: ${story}` : ''}\n\n${say.fix(lines[at], why)}\n${say.fit(syllables, words.length >= 5 ? null : end)}${words.length >= 5 ? ` ${say.end(words)}` : ''}\n\n${lines.map((l, i) => (i === at ? '____' : l)).join('\n')}\n\n${say.avoid}`,
     format: { type: 'object', required: ['lines'], properties: { lines: strings(6) } }, tokens: 260, temperature: 0.9,
   });
-  const found = [...new Set((raw.lines ?? []).map((l) => clean(l)).filter((l) => l && l !== lines[at]))];
+  const found = [...new Set((raw.lines ?? []).map((l) => clean(l)).filter((l) => l && !lines.some((x) => same(x, l))))]; // a line that is already there says nothing new
   return found.map((text) => {
     const all = lines.with(at, text);
     const m = measureLyric(all, how);

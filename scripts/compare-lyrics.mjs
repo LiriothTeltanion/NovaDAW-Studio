@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { measureLyric, measureSong } from '../js/engine/lyric-measure.js';
+import { learnScale } from '../js/engine/sense-scale.js';
 import { writeSong } from '../js/engine/workshop.js';
 import { releaseLock, takeLock } from './gpu-lock.mjs';
 import { speaker, textModels, unload } from './text-model.mjs';
@@ -19,7 +20,7 @@ const THEMES = {
 const SECTIONS = ['Verso', 'Coro', 'Verso 2', 'Coro', 'Puente', 'Coro'].map((label) => ({ label }));
 
 /** Every song read again by one judge. `sense` is ask.sense of that judge. */
-export async function judgeSong(song, sense, intro) {
+export async function judgeSong(song, sense, intro, scale) {
   const done = new Map();
   const out = [];
   for (const s of song.sections) {
@@ -29,7 +30,7 @@ export async function judgeSong(song, sense, intro) {
       for (let i = 0; i < s.lines.length; i++) heard.push(await sense(s.lines[i], s.lines.slice(Math.max(0, i - 2), i), intro));
       done.set(key, heard);
     }
-    out.push({ ...s, measure: measureLyric(s.lines, { lang: song.lang, targets: s.targets, chorus: s.chorus, hook: s.chorus ? song.idea.hook : '', sense: done.get(key) }) });
+    out.push({ ...s, measure: measureLyric(s.lines, { lang: song.lang, targets: s.targets, chorus: s.chorus, hook: s.chorus ? song.idea.hook : '', sense: done.get(key), scale }) });
   }
   return { score: measureSong(out), sections: out };
 }
@@ -59,12 +60,16 @@ async function main(args) {
   const home = join(fileURLToPath(new URL('..', import.meta.url)), 'data', 'motor');
   await mkdir(home, { recursive: true });
   const songs = [];
+  const scales = {};
   try {
     for (const model of models) {
       for (const lang of (flag('--langs') ?? 'es,en,he').split(',')) for (const [theme, view] of THEMES[lang]) {
+        const ask = speaker({ model, cpu });
+        scales[`${model} ${lang}`] ??= { value: await learnScale(ask.sense, lang) };
+        ask.scale = { [lang]: scales[`${model} ${lang}`].value };
         const t = Date.now();
         try {
-          const song = await writeSong({ ask: speaker({ model, cpu }), lang, theme, view, syllables: 9, sections: SECTIONS, care: 'rapido' });
+          const song = await writeSong({ ask, lang, theme, view, syllables: 9, sections: SECTIONS, care: 'rapido' });
           songs.push({ model, lang, theme, seconds: (Date.now() - t) / 1000, song });
           console.log(`${model} · ${lang} · ${song.idea.title} · ${Math.round((Date.now() - t) / 1000)} s`);
         } catch (e) { songs.push({ model, lang, theme, seconds: (Date.now() - t) / 1000, song: null }); console.log(`${model} · ${lang} · no terminó: ${e.message}`); }
@@ -73,7 +78,7 @@ async function main(args) {
     }
     const judge = [...models].sort((a, b) => have.find((m) => m.name === a).gb - have.find((m) => m.name === b).gb)[0];
     const { sense } = speaker({ model: judge, cpu });
-    for (const s of songs) Object.assign(s, s.song ? await judgeSong(s.song, sense, '') : { score: 0, sections: [] });
+    for (const s of songs) Object.assign(s, s.song ? await judgeSong(s.song, sense, '', scales[`${judge} ${s.lang}`].value) : { score: 0, sections: [] });
     await unload(judge);
   } finally { if (token) await releaseLock(resolve(lock), token); }
   const blind = songs.map((s, i) => ({ s, id: `${s.lang}-${String((i * 7919 + Date.now()) % 9973).padStart(4, '0')}` })).sort((a, b) => a.id.localeCompare(b.id));

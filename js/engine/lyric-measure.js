@@ -120,22 +120,24 @@ export function inLanguage(text, lang) {
 const WEIGHTS = { sense: 0.22, syllables: 0.17, rhyme: 0.19, hook: 0.12, told: 0.08, stress: 0.05, fresh: 0.07, own: 0.04, concrete: 0.06 };
 export const MEASURES = { sense: 'Frases naturales', syllables: 'Sílabas', rhyme: 'Rima', hook: 'Gancho', told: 'Cuenta algo', stress: 'Acentos', fresh: 'Sin tópicos', own: 'Originalidad', concrete: 'Imágenes concretas' };
 /**
+ * Limits for a model that has not been measured yet (see sense-scale.js).
  * How expected each word of a line is after the ones before it, on average (natural logarithm). Set with sentences of
  * our own, half plain and half absurd: below LOW it is almost always a sentence nobody would say.
  */
 export const SENSE = { es: { high: -4.3, low: -7, odd: -6 }, en: { high: -4.3, low: -7, odd: -6 }, he: { high: -5.5, low: -10.5, odd: -8.7 } };
-const senseOf = (mean, lang) => Math.max(0, Math.min(1, (mean - SENSE[lang].low) / (SENSE[lang].high - SENSE[lang].low)));
+const senseOf = (mean, scale) => Math.max(0, Math.min(1, (mean - scale.low) / (scale.high - scale.low)));
 
 /**
  * Measure one section.
  * @param {string[]} lines
- * @param {{ lang?: string, targets?: number[]|number, phrases?: object[], chorus?: boolean, hook?: string, sense?: object[], written?: string[] }} o
+ * @param {{ lang?: string, targets?: number[]|number, phrases?: object[], chorus?: boolean, hook?: string, sense?: object[], scale?: object, written?: string[] }} o
  *   hook: the phrase a chorus has to bring back. sense: per line, { mean, word } from the language model's own
- *   word frequencies, or null when nobody measured it.
+ *   word frequencies, or null when nobody measured it. scale: the limits of that model, from learnScale.
  *   targets: syllables wanted per line. phrases: from melodyPhrases. written: other lyrics it must not repeat.
  * @returns {{ score: number, parts: Record<string, number>, lines: object[], sure: boolean }}
  */
-export function measureLyric(lines, { lang = 'es', targets = null, phrases = [], chorus = false, hook = '', sense = null, written = [] } = {}) {
+export function measureLyric(lines, { lang = 'es', targets = null, phrases = [], chorus = false, hook = '', sense = null, scale = null, written = [] } = {}) {
+  const limits = scale ?? SENSE[lang];
   const heard = lines.map((l) => hear(l, lang));
   const wanted = heard.map((_, i) => phrases[i % (phrases.length || 1)]?.notes ?? (Array.isArray(targets) ? targets[i % targets.length] : targets));
   const plainLines = lines.map((l) => wordsOf(l).map(plain).join(' '));
@@ -168,7 +170,7 @@ export function measureLyric(lines, { lang = 'es', targets = null, phrases = [],
     if (twin) faults.push({ id: 'self', text: `«${twin}» rima consigo misma` });
     if (OPEN_ENDS[lang]?.has(plain(h.words.at(-1) ?? '')) || h.words.some((w, k) => w === h.words[k - 1] && w.length < 4 && !/^(no|si|sí|ya|la|oh|ah|ay)$/.test(w))) faults.push({ id: 'broken', text: 'La frase se queda a medias' });
     const natural = sense?.[i] ?? null;
-    if (natural && natural.mean < SENSE[lang].odd) faults.push({ id: 'sense', text: `Esta frase suena rara${natural.word ? `, sobre todo en «${natural.word}»` : ''}` });
+    if (natural && natural.mean < limits.odd) faults.push({ id: 'sense', text: `Esta frase suena rara${natural.word ? `, sobre todo en «${natural.word}»` : ''}` });
     const worn = wornIn(h.text, lang);
     if (worn.length) faults.push({ id: 'fresh', text: `Frase muy usada: «${worn[0]}»` });
     const copied = copiedFrom(h.text, written, lang);
@@ -178,7 +180,7 @@ export function measureLyric(lines, { lang = 'es', targets = null, phrases = [],
     const vague = content.filter((w) => VAGUE_SETS[lang]?.has(w)).length;
     const fit = phrases.length ? stressFit(h.stress, phrases[i % phrases.length].strong) : null;
     if (fit !== null && fit < 0.4) faults.push({ id: 'stress', text: 'Los acentos caen fuera de los golpes de la melodía' });
-    return { text: h.text, syllables: h.syllables, wanted: wanted[i] ?? null, stress: h.stress, end: h.end?.last ?? '', count, rhyme: again ? 0.8 : best, mate, worn: worn.length, copied, twin, natural: natural && senseOf(natural.mean, lang), verb: hasVerb(h.text, lang), vague: content.length ? vague / content.length : 0, fit, sure: h.sure, faults };
+    return { text: h.text, syllables: h.syllables, wanted: wanted[i] ?? null, stress: h.stress, end: h.end?.last ?? '', count, rhyme: again ? 0.8 : best, mate, worn: worn.length, copied, twin, natural: natural && senseOf(natural.mean, limits), verb: hasVerb(h.text, lang), vague: content.length ? vague / content.length : 0, fit, sure: h.sure, faults };
   });
   // Every other line may stay loose (ABCB), but nothing rhyming at all is a fault.
   const rhymed = rows.map((r) => r.rhyme).sort((a, b) => b - a);

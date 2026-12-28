@@ -18,6 +18,7 @@ import { drumHits, lineNotes } from '../js/engine/stem-notes.js';
 import { evenGains, measureTake } from '../js/engine/take-measure.js';
 import { createEmptyProject, normalizeProject } from '../js/project.js';
 import { beatShift, placeStems, slices } from '../js/engine/place.js';
+import { learnScale, limits } from '../js/engine/sense-scale.js';
 import { moreRhymes, otherWords, readDraft, rewriteLine, withHook, writeSong } from '../js/engine/workshop.js';
 import { buildStyle, styleById } from '../js/styles.js';
 
@@ -183,7 +184,7 @@ test('drafts are read by their titles, and a chorus gets its phrase back', () =>
 });
 
 test('rewriting measures each version, and proposed rhymes are checked by ear', async () => {
-  const r = await rewriteLine({ ask: standIn(), lang: 'es', lines: LINES, at: 1, how: 'concreto' });
+  const r = await rewriteLine({ ask: standIn(), lang: 'es', lines: ['Guardé tu taza en el camino', 'Subo despacio y sin aviso', 'Nadie me espera con el vino', 'Queda la radio en el pasillo'], at: 1, how: 'concreto' });
   assert.ok(r.options.length && r.options.every((o, i, a) => !i || a[i - 1].score >= o.score));
   const words = (await moreRhymes({ ask: standIn(), word: 'latino', lang: 'es' })).map((x) => x.word);
   assert.ok(words.includes('vino') && !words.includes('árbol') && !words.includes('home'));
@@ -357,4 +358,18 @@ test('a take is moved less than half a beat to fall on the grid, and left alone 
   assert.equal(beatShift({ firstBeat: 0.4, steady: 0.1 }, 120), 0);
   assert.deepEqual(slices([{ step: 0 }, { step: 130, length: 200 }], 8).map((s) => [s.start, s.items.length, s.items[0].step]), [[0, 1, 0], [128, 1, 2]]);
   assert.equal(slices([{ step: 130, length: 200 }], 8)[0].items[0].length, 126);
+});
+
+test('each model gets its own limits, and none when it cannot tell sense from nonsense', async () => {
+  const good = [-6, -5.5, -7, -6.4];
+  const bad = [-9, -8.5, -10, -6.8];
+  const r = limits(good, bad);
+  assert.ok(r.odd < -7 && r.odd > -8.5, String(r.odd)); // the good line at -7 stays inside
+  assert.ok(r.low < r.high && r.sure > 0.9);
+  assert.equal(limits([-6, -9], [-6, -9]), null);
+  const line = 'La marca de hollín se borró del muro';
+  const sense = [{ mean: -6.6, word: 'marca' }];
+  assert.ok(measureLyric([line], { sense }).lines[0].faults.some((f) => f.id === 'sense'));
+  assert.ok(!measureLyric([line], { sense, scale: r }).lines[0].faults.some((f) => f.id === 'sense'));
+  assert.equal(await learnScale(async () => null, 'es'), null);
 });

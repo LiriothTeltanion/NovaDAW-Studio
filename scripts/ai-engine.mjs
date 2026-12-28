@@ -8,6 +8,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { evenGains } from '../js/engine/take-measure.js';
+import { learnScale } from '../js/engine/sense-scale.js';
 import { moreRhymes, otherWords, rewriteLine, writeSong } from '../js/engine/workshop.js';
 import { deviceProbe, readCard, readMemory } from './engine-device.mjs';
 import { createQueue } from './engine-queue.mjs';
@@ -185,6 +186,17 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     const half = (m) => cardWay(c, { vram: Math.min(8000, total * 0.65), memory: Math.ceil(m.gb + RESERVE), model: m.name, shared: true, name: 'gráfica y procesador' });
     return [total && (best.gb * 1100 + 900 < total ? way(best, true) : half(best)), way(best, false), small.name !== best.name && way(small, false)].filter(Boolean);
   }
+  /** The limits of a model in a language, learnt the first time it writes in it and kept in data/motor/oido.json. */
+  async function scaleOf(ask, model, lang, tools) {
+    const file = join(home, 'oido.json');
+    const known = await readFile(file, 'utf8').then(JSON.parse, () => ({}));
+    if (known[model] && lang in known[model]) return known[model][lang];
+    let read = 0;
+    const scale = await learnScale(ask.sense, lang, () => tools.note({ step: 'Afinando el oído del modelo (solo la primera vez)', note: `Frase ${++read} de 24`, fraction: null }));
+    await writeFile(file, JSON.stringify({ ...known, [model]: { ...known[model], [lang]: scale } }, null, 1));
+    return scale;
+  }
+
   async function withModel(job, tools, work) {
     const c = await config();
     const { model, card: onCard, shared } = tools.way;
@@ -192,6 +204,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     // What earlier jobs wrote counts as already said: the next song must not repeat it.
     const past = (await queue.list()).filter((j) => j.kind === 'lyrics' && j.state === 'done' && j.id !== job.id).slice(0, 25).flatMap((j) => j.result.sections.map((s) => s.lines.join('\n')));
     try {
+      if (job.params.lang && ask.sense) ask.scale = { [job.params.lang]: await scaleOf(ask, model, job.params.lang, tools) };
       const out = await work(ask, past);
       return { ...out, model, where: tools.way.name, stats: ask.stats ?? null };
     } finally {
