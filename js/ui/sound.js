@@ -1,6 +1,7 @@
 import { mixEditor } from './mix-editor.js';
 // Sound panel: the instrument rack, the sounds of each instrument, its controls and the insert effects.
 import { asset } from '../assets.js';
+import { playersOf } from '../audio/phrasing.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, SYNTHS, synthOfEngine } from '../engines.js';
 import { libraryEntries, libraryEntry } from '../library/bank.js';
 import { FAMILIES } from '../library/presets.js';
@@ -31,7 +32,7 @@ const ENGINE_LABELS = {
   voices: ['Voces apiladas', fmt.int, { round: true }], spread: ['Apertura', fmt.pct], morph: ['Forma', fmt.pct], morphEnv: ['Viaje de la forma', signedPct], morphTime: ['Tiempo del viaje', fmt.sec, { log: true }],
   punch: ['Golpe', fmt.pct], punchTime: ['Caída del golpe', fmt.sec, { log: true }], glide: ['Deslizamiento', fmt.ms], grit: ['Armónicos', fmt.pct],
   ratio: ['Proporción', fmt.times], index: ['Modulación', fmt.pct], indexDecay: ['Caída del brillo', fmt.sec, { log: true }], indexHold: ['Brillo que queda', fmt.pct], ratio2: ['Proporción 2', fmt.times], mix2: ['Golpe metálico', fmt.pct],
-  double: ['Segundo músico', fmt.pct], legato: ['Ligado entre notas', fmt.pct], start: ['Ataque recortado', fmt.sec], body: ['Cuerpo', fmt.db], air: ['Aire', fmt.db], drift: ['Afinación viva', fmt.cents],
+  double: ['Segundo músico', fmt.pct], seccion: ['Músicos de la sección', (v) => String(1 + playersOf(v))], fraseo: ['Fraseo', fmt.pct], legato: ['Ligado entre notas', fmt.pct], start: ['Ataque recortado', fmt.sec], body: ['Cuerpo', fmt.db], air: ['Aire', fmt.db], drift: ['Afinación viva', fmt.cents],
   hardness: ['Dureza de la maza', fmt.pct], ring: ['Resonancia', fmt.times, { log: true }], tremRate: ['Giro', fmt.rate], blur: ['Bruma', fmt.pct], color: ['Luz', fmt.pct],
 };
 /** Synths with an editor of their own instead of a plain list of knobs. */

@@ -6,6 +6,7 @@ import { songSteps, STEPS_PER_BAR } from '../project.js';
 import { chordName, KEY_LETTERS, keyLabel, MODE_IDS, MODES } from '../theory.js';
 import { clamp, clock } from '../util.js';
 import { button, checkbox, el, fmt, iconButton, menu, redraw, segmented, select, slider, textField } from './controls.js';
+import { coverButton } from './cover-thumb.js';
 import { icon } from './icons.js';
 import { changeKey } from './tools.js';
 
@@ -133,7 +134,8 @@ export function topbar(app, root) {
       el('div', 'top-song',
         iconButton('folder', 'Menú de la canción', fileMenu, { key: 'file-menu', label: 'Menú de la canción' }),
         textField({ label: 'Nombre de la canción', hideLabel: true, className: 'song-name', key: 'song-name', value: p.name, onChange: (v) => app.commit('Cambiar nombre', (x) => { x.name = v.trim().slice(0, 80) || 'Canción sin título'; }) }),
-        saveNode),
+        saveNode,
+        p.cover ? coverButton(app) : iconButton('image', 'Crear la carátula de la canción', app.run.cover, { key: 'cover', className: 'btn icon-btn cover-new' })),
       el('div', 'top-transport',
         iconButton('start', hint('toStart', 'Volver al principio'), app.run.toStart, { key: 'to-start' }),
         iconButton(playing ? 'stop' : 'play', hint('play', playing ? 'Parar' : 'Reproducir'), app.run.play, { className: 'btn play-btn', key: 'play', pressed: playing }),

@@ -117,6 +117,7 @@ function panned(ctx, dest, pan) {
   const node = ctx.createStereoPanner();
   node.pan.value = pan;
   mono.connect(node).connect(dest);
+  mono.novaHome = dest.novaHome ?? dest; // the drummer and the room are the ones of the track
   return mono;
 }
 

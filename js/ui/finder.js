@@ -30,6 +30,7 @@ export const PLACES = [
     ['Traer un archivo MIDI', 'Carpeta › Traer MIDI', 'importar midi mid', (a) => a.run.importMidi()],
     ['Guardar en un archivo', 'Carpeta › Guardar', 'novadaw copia', (a) => a.run.save()],
     ['Versiones y comparar', 'Carpeta › Versiones', 'historial recuperar anterior', (a) => a.run.versions()],
+    ['Carátula de la canción', 'Archivo › Carátula de la canción', 'portada cover imagen foto artwork disco single spotify historia vertical video animada', (a) => a.run.cover()],
     ['Exportar mezcla, pistas, MIDI o a Cubase', 'Arriba a la derecha', 'wav stems dawproject terminar renderizar', null, 'export'],
   ]],
   ['Instrumentos y sonidos', 'keys', [

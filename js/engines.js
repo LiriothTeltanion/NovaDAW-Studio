@@ -19,7 +19,7 @@ export const ENGINE_SPEC = {
   operador: { fmIndex: [0, 2, 1], fmFeedback: [0, 2, 1], fmMetal: [0, 1, 0], fmTime: [0.1, 4, 1], voices: [1, 5, 1], spread: [0, 1, 0], fmRate: [0.05, 40, 5], fmDelay: [0, 4, 0], fmVib: [0, 400, 0], fmTrem: [0, 1, 0] },
   horizonte: { orbitX: [-1, 1, 0], orbitY: [-1, 1, 0], orbitSize: [0, 1, 0], orbitRate: [0.01, 8, 0.1], motion: [0, 2, 1], entry: [0, 2, 1] },
   // Recorded instruments. body and air in dB, start in seconds, drift in cents.
-  library: { double: [0, 1, 0], legato: [0, 1, 0], start: [0, 0.3, 0], body: [-15, 15, 0], air: [-15, 15, 0], drift: [0, 30, 3] },
+  library: { double: [0, 1, 0], seccion: [0, 1, 0], legato: [0, 1, 0], fraseo: [0, 1, 0], start: [0, 0.3, 0], body: [-15, 15, 0], air: [-15, 15, 0], drift: [0, 30, 3] },
 };
 export const ENGINE_ENUMS = { pliegue: { table: TABLES }, madera: { material: MATERIALS }, niebla: { cloud: CLOUDS }, operador: { fmWave: LFO_SHAPES }, horizonte: { orbitShape: ORBIT_SHAPES, orbitSync: SYNC_IDS } };
 
