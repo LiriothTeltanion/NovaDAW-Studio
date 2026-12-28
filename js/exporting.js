@@ -5,7 +5,8 @@ import { renderProject, renderStems } from './audio/sequencer.js';
 import { measureLoudness } from './audio/loudness.js';
 import { coverBytes, coverFile, songTags } from './cover/output.js';
 import { dawProjectXml } from './dawproject.js';
-import { projectToMidi } from './midifile.js';
+import { arrangedNotes, projectToMidi } from './midifile.js';
+import { reaperProject } from './export-reaper.js';
 import { chordSheet } from './chords.js';
 import { lyricText, songSteps, STEPS_PER_BAR } from './project.js';
 import { KEY_LETTERS, keyLabel, MODES } from './theory.js';
@@ -80,6 +81,22 @@ export async function exportDawProject(p, { buffers, onProgress, version }) {
     { name: 'metadata.xml', data: metadata },
     ...files.map((f, i) => ({ name: `audio/${f.name}`, data: encodeWav(channelsOf(stems[i].buffer), f.sampleRate, { bitDepth: 24, normalize: false }) })),
   ]) };
+}
+
+/** A folder for REAPER, in a zip: the project and every track as audio next to it. */
+export async function exportReaper(p, { buffers, onProgress }) {
+  const stems = await renderStems(p, { mode: 'song', buffers, onProgress: (x) => onProgress(x * 0.95) });
+  const files = stems.map((s, i) => ({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.wav`, seconds: s.buffer.duration }));
+  return { stems: stems.length, blob: makeZip([
+    { name: `${slug(p.name)}.rpp`, data: reaperProject(p, files) },
+    ...files.map((f, i) => ({ name: `audio/${f.name}`, data: encodeWav(channelsOf(stems[i].buffer), stems[i].buffer.sampleRate, { bitDepth: 24, normalize: false }) })),
+  ]) };
+}
+
+/** One MIDI file for each track, in a zip. */
+export function exportMidiTracks(p) {
+  const files = p.tracks.filter((t) => t.type !== 'audio' && arrangedNotes(p, t).length).map((t, i) => ({ name: `${String(i + 1).padStart(2, '0')}-${slug(t.name)}.mid`, data: projectToMidi(p, songSteps(p), { only: t }) }));
+  return { count: files.length, blob: makeZip(files) };
 }
 
 /** Everything another DAW needs, in one zip. */

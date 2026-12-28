@@ -5,6 +5,7 @@ import { chordLabel } from './chords.js';
 import { sectionKey } from './lyrics.js';
 import { detailOf, stepSounds } from './stepdetail.js';
 import { KINDS } from './tracks.js';
+import { centsOf } from './tuning.js';
 
 const PPQ = 480;
 const TICKS_PER_STEP = PPQ / 4;
@@ -65,8 +66,20 @@ export function arrangedNotes(p, track) {
 const MAJOR_SHARPS = [0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 const MODE_TO_IONIAN = { ionian: 0, dorian: 10, phrygian: 8, lydian: 7, mixolydian: 5, aeolian: 3, locrian: 1, harmonicMinor: 3, minorPentatonic: 3, majorPentatonic: 0, blues: 3 };
 
-/** @returns {Uint8Array} */
-export function projectToMidi(p, endStep) {
+/** Sharps (or flats, below zero) of the key of a song, or null when its mode has none. */
+export function sharpsOf(p) {
+  if (!(p.mode in MODE_TO_IONIAN)) return null;
+  return { sharps: MAJOR_SHARPS[(p.key + MODE_TO_IONIAN[p.mode]) % 12], minor: ['aeolian', 'harmonicMinor', 'minorPentatonic', 'blues'].includes(p.mode) };
+}
+
+/** Pitch wheel that moves a channel some cents, with the usual reach of two semitones written before it. */
+const wheel = (channel, cents) => {
+  const v = Math.max(0, Math.min(16383, Math.round(8192 + (cents / 200) * 8192)));
+  return [[0xb0 | channel, 101, 0], [0xb0 | channel, 100, 0], [0xb0 | channel, 6, 2], [0xb0 | channel, 38, 0], [0xe0 | channel, v & 127, v >> 7]];
+};
+
+/** @param {{ only?: object }} [o] `only`: a single track instead of all of them @returns {Uint8Array} */
+export function projectToMidi(p, endStep, { only = null } = {}) {
   const tick = (step) => Math.round(step * TICKS_PER_STEP);
   const end = tick(endStep);
   const tempo = Math.round(60000000 / p.bpm);
@@ -75,11 +88,8 @@ export function projectToMidi(p, endStep) {
     { tick: 0, data: [0xff, 0x51, 3, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255] },
     { tick: 0, data: [0xff, 0x58, 4, 4, 2, 24, 8] },
   ];
-  if (p.mode in MODE_TO_IONIAN) {
-    const sharps = MAJOR_SHARPS[(p.key + MODE_TO_IONIAN[p.mode]) % 12];
-    const minor = ['aeolian', 'harmonicMinor', 'minorPentatonic', 'blues'].includes(p.mode) ? 1 : 0;
-    conductor.push({ tick: 0, data: [0xff, 0x59, 2, sharps & 255, minor] });
-  }
+  const key = sharpsOf(p);
+  if (key) conductor.push({ tick: 0, data: [0xff, 0x59, 2, key.sharps & 255, key.minor ? 1 : 0] });
   for (const s of p.sections) conductor.push({ tick: tick(s.start), data: text(0x06, s.label) });
   for (const s of p.sections) {
     const words = p.lyricBook.filter((l) => LANGS.includes(l.lang) && l.text.trim() && sectionKey(l.label) === sectionKey(s.label))[0];
@@ -88,23 +98,37 @@ export function projectToMidi(p, endStep) {
   for (const c of p.chords) if (c.start < endStep) conductor.push({ tick: tick(c.start), order: 2, data: text(0x01, chordLabel(c)) });
   const chunks = [trackChunk(conductor, end)];
   const synths = p.tracks.filter((t) => t.type === 'synth');
+  // Channels no track uses: a tuned track takes one for each different deviation, because a wheel moves a whole channel.
+  const free = Array.from({ length: 16 }, (_, c) => c).filter((c) => c !== 9 && !(only ? [only] : synths).some((_, i) => { const slot = i % 15; return (slot >= 9 ? slot + 1 : slot) === c; }));
   for (const t of p.tracks) {
-    if (t.type === 'audio') continue;
+    if (t.type === 'audio' || (only && t !== only)) continue;
     const notes = arrangedNotes(p, t);
     if (!notes.length) continue;
     const drum = t.type === 'drum';
     // Channel 10 is reserved for drums; melodic tracks share the other fifteen.
-    const slot = synths.indexOf(t) % 15;
+    const slot = only ? 0 : synths.indexOf(t) % 15;
     const channel = drum ? 9 : slot >= 9 ? slot + 1 : slot;
     const events = [{ tick: 0, order: -2, data: text(0x03, t.name) }];
     if (!drum) events.push({ tick: 0, order: -1, data: [0xc0 | channel, KINDS[t.kind].gm] });
-    for (const n of notes) {
+    const homes = new Map(); // cents → channel
+    const tuned = !drum && t.tuning ? notes.map((n) => Math.round(centsOf(t.tuning, n.pitch))) : [];
+    if (tuned.some(Boolean)) {
+      for (const cents of [...new Set(tuned)].sort((a, b) => Math.abs(a) - Math.abs(b))) {
+        const own = homes.size ? free.shift() : channel;
+        if (own === undefined) break; // no channels left: what remains goes untuned
+        homes.set(cents, own);
+        if (own !== channel) events.push({ tick: 0, order: -1, data: [0xc0 | own, KINDS[t.kind].gm] });
+        for (const data of wheel(own, cents)) events.push({ tick: 0, order: -1, data });
+      }
+    }
+    notes.forEach((n, i) => {
+      const own = homes.get(tuned[i]) ?? channel;
       const from = tick(n.step);
       const pitch = Math.max(0, Math.min(127, n.pitch));
       if (n.syl) events.push({ tick: from, order: 1, data: text(0x05, n.syl) });
-      events.push({ tick: from, order: 2, data: [0x90 | channel, pitch, Math.max(1, Math.round(n.velocity * 127))] });
-      events.push({ tick: Math.max(from + 1, tick(n.step + n.length) - 1), order: 0, data: [0x80 | channel, pitch, 0] });
-    }
+      events.push({ tick: from, order: 2, data: [0x90 | own, pitch, Math.max(1, Math.round(n.velocity * 127))] });
+      events.push({ tick: Math.max(from + 1, tick(n.step + n.length) - 1), order: 0, data: [0x80 | own, pitch, 0] });
+    });
     chunks.push(trackChunk(events, end));
   }
   return new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, chunks.length, PPQ >> 8, PPQ & 255, ...chunks.flat()]);

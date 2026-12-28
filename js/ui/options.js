@@ -168,7 +168,7 @@ export function optionsDialog(app, first = 'look') {
       pick('Frecuencia', '48 kHz es la del estudio; 44,1 la de los discos.', 'exportRate', [[48000, '48 kHz'], [44100, '44,1 kHz']], Number),
       pick('Tamaño del MP3', 'Más kbps, más limpio y más grande.', 'exportKbps', MP3_CHOICES.map(([k]) => [k, String(k)]), Number),
       row('Convertir audio suelto', 'Pasa archivos de un formato a otro sin tocar la canción.', button('Convertir', leave(app.run.convert), { icon: 'wave' })),
-      row('Sacar la canción', 'Mezcla, pistas, MIDI, letra o un proyecto para Cubase, Studio One y Bitwig.', button('Exportar', leave(app.run.export), { icon: 'share', className: 'btn accent' })),
+      row('Sacar la canción', 'Mezcla, pistas, MIDI, partitura, letra o un proyecto para Cubase, Studio One, Bitwig y REAPER.', button('Exportar', leave(app.run.export), { icon: 'share', className: 'btn accent' })),
     ],
     ai: () => {
       const line = (ok, yes, no) => el('span', `opt-value${ok ? ' good' : ''}`, state.ai ? (ok ? yes : no) : 'Mirando…');

@@ -62,7 +62,9 @@ import { manualDialog } from './ui/manual.js';
 import { emptyProfile, readProfile } from './you.js';
 import { signAs } from './cover/output.js';
 import { pickMidi } from './ui/midi-import.js';
-import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
+import { isSoundFile } from './audio/decode.js';
+import { isProjectFile, PROJECT_NAMES } from './import/open.js';
+import { pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
 import { strainNotice } from './ui/strain.js';
 import { applyScene, applyTheme, setOwnPicture, cssVar } from './ui/theme.js';
@@ -903,9 +905,29 @@ addEventListener('blur', () => { sustain(false); for (const key of [...held.keys
 const keyboardBase = () => (noteTrack()?.kind === 'bass' ? 36 : 60) + 12 * ui.kbdOctave;
 
 // A file dropped outside a track must not make the browser leave the page.
-for (const type of ['dragover', 'drop']) addEventListener(type, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-// Projects of FL Studio and Cubase open wherever they are dropped.
-addEventListener('drop', (e) => { const file = [...(e.dataTransfer?.files ?? [])].find(isProjectFile); if (file) projectDialog(app, file); });
+addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+// Whatever is dropped anywhere finds its door: projects, MIDI, songs of this app and sounds.
+addEventListener('drop', async (e) => {
+  const taken = e.defaultPrevented; // a track or a list already kept it
+  const files = [...(e.dataTransfer?.files ?? [])];
+  if (!files.length) return;
+  e.preventDefault();
+  const project = files.find(isProjectFile);
+  if (project) return projectDialog(app, project);
+  if (taken || document.querySelector('dialog[open]')) return;
+  const midi = files.find(isMidiFile);
+  if (midi) return midiDialog(app, midi);
+  const song = files.find((f) => /\.novadaw$/i.test(f.name));
+  if (song) {
+    try {
+      const { project: found } = await unpackSong(song);
+      return await app.openProject(normalizeProject(found), `«${found.name}» abierta. La canción anterior sigue en «Mis canciones».`, { label: 'Abrir un archivo' });
+    } catch (err) { return app.status(`No se pudo abrir «${song.name}»: ${err.message}`, 'bad'); }
+  }
+  const sounds = files.filter(isSoundFile);
+  if (sounds.length) return app.panels.dock.record.importFiles(sounds);
+  app.status(`No reconozco «${files[0].name}». Suelta audio, MIDI, partituras o proyectos de ${PROJECT_NAMES}.`, 'warn');
+});
 
 // ---------- start ----------
 

@@ -1,6 +1,7 @@
 // Dialogs: export, command palette, settings, shortcuts, versions, and saving the song as a file.
 import { ACTIONS, comboOf, comboProblem, comboText, keyFor } from '../actions.js';
-import { exportDawProject, exportMix, exportPackage, exportStems, fileBase, lyricSheet, MIX_FORMATS, mixAdvice } from '../exporting.js';
+import { musicXml } from '../export-score.js';
+import { exportDawProject, exportMidiTracks, exportMix, exportPackage, exportReaper, exportStems, fileBase, lyricSheet, MIX_FORMATS, mixAdvice } from '../exporting.js';
 import { projectToMidi } from '../midifile.js';
 import { normalizeProject, songSeconds, songSteps } from '../project.js';
 import { packSong } from '../songfile.js';
@@ -102,6 +103,14 @@ export function exportDialog(app) {
     return `Proyecto con ${r.stems} pistas de audio y sus notas, ${megabytes(r.blob.size)}. En Cubase, crea antes un proyecto vacío a ${p.bpm} BPM y ve a Archivo > Importar > DAWproject.`;
   });
 
+  const reaper = () => work('Preparando el proyecto', async () => {
+    const r = await exportReaper(p, options());
+    download(r.blob, `${fileBase(p)}-reaper.zip`);
+    finished();
+    return `Proyecto con ${r.stems} pistas de audio y sus notas, ${megabytes(r.blob.size)}. Descomprime el zip y abre el .rpp.`;
+  });
+  const quick = (fn) => { try { text.textContent = fn(); } catch (err) { text.textContent = `No se pudo exportar: ${err.message}`; } };
+
   function draw() {
     const card = (name, title, desc, action, fn, disabled) => el('div', 'export-row', icon(name, 24), el('div', '', el('h3', '', title), el('p', 'muted', desc)), button(action, fn, { className: 'btn', disabled: state.busy || disabled, key: `exp:${name}` }));
     body.replaceChildren(
@@ -124,7 +133,13 @@ export function exportDialog(app) {
       })(),
       card('route', 'Abrir en Cubase, Studio One o Bitwig', 'Un archivo DAWproject con el tempo, las secciones, cada pista en su sitio y sus notas en una pista silenciada.', 'Crear proyecto', dawproject, state.range !== 'song'),
       card('share', 'Seguir en FL Studio o a mano', 'Pistas, MIDI con marcadores, mezcla de referencia, letra y una guía de importación.', 'Crear paquete', pack, state.range !== 'song'),
-      card('keys', 'Solo MIDI', 'Notas, tempo, tonalidad, marcadores y letra.', 'Exportar MIDI', () => { download(projectToMidi(p, songSteps(p)), `${fileBase(p)}.mid`, 'audio/midi'); text.textContent = 'MIDI guardado en tu carpeta de descargas.'; }, !hasSong),
+      card('grid', 'Abrir en REAPER', 'Un zip con el proyecto .rpp: cada pista en su sitio, sus notas en una pista silenciada y las secciones como regiones.', 'Crear proyecto', reaper, state.range !== 'song'),
+      (() => {
+        const row = card('keys', 'Solo MIDI', `Notas, tempo, tonalidad, marcadores y letra.${p.tracks.some((t) => t.tuning) ? ' La afinación de cada pista viaja con la rueda de tono.' : ''}`, 'Exportar MIDI', () => { download(projectToMidi(p, songSteps(p)), `${fileBase(p)}.mid`, 'audio/midi'); text.textContent = 'MIDI guardado en tu carpeta de descargas.'; }, !hasSong);
+        row.children[1].append(button('Un MIDI por pista', () => quick(() => { const r = exportMidiTracks(p); download(r.blob, `${fileBase(p)}-midi.zip`); return `${r.count} archivos MIDI en un zip, en tu carpeta de descargas.`; }), { className: 'btn small', disabled: state.busy || !hasSong, key: 'exp:midi-tracks' }));
+        return row;
+      })(),
+      card('pencil', 'Partitura', 'MusicXML para MuseScore, Sibelius, Dorico o Guitar Pro: un pentagrama por instrumento, acordes, secciones y letra.', 'Exportar partitura', () => quick(() => { download(musicXml(p), `${fileBase(p)}.musicxml`, 'application/vnd.recordare.musicxml+xml'); return 'Partitura guardada en tu carpeta de descargas.'; }), !hasSong),
       card('lyrics', 'Letra', 'Texto con las secciones, en UTF-8 (español, inglés o hebreo).', 'Exportar letra', () => { download(`\ufeff${lyricSheet(p).replace(/\n/g, '\r\n')}`, `${slug(p.name)}-letra.txt`, 'text/plain;charset=utf-8'); text.textContent = 'Letra guardada en tu carpeta de descargas.'; }, !lyricSheet(p)),
       state.busy ? bar : '', text, report);
   }
