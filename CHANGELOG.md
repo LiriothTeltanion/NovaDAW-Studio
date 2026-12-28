@@ -10,6 +10,7 @@
 
 ### Fixed
 - Chorus and tape echo started at a different point of their movement on every playback, so live sound differed from the export. They now follow the position of the song.
+- The reverb, the echo and the chorus fell asleep in a pause, at a moment the browser chose, so the same track could ring differently in two exports. They now stay awake.
 - A passage sung again was compared with the key of the open song instead of its own.
 - The button to separate a take into tracks stayed hidden when the separator came from the app's own installer.
 

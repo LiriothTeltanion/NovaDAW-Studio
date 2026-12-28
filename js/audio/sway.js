@@ -1,5 +1,7 @@
 // The slow waves inside a chorus, an ensemble or a tape echo. They run on their own, so without help the
 // live sound meets them at a different point every time; tied to the song they repeat, live and exported.
+// Browsers also put a silent track to sleep, at a moment that depends on when they tidy their memory, and its waves
+// would stop with it: a second path to the output, at zero volume, keeps them moving.
 
 const TURN = 2 * Math.PI;
 /** A sine that starts at a part of its cycle, 0 to 1. */
@@ -11,11 +13,15 @@ const sineFrom = (ctx, turn) => ctx.createPeriodicWave(new Float32Array([0, Math
  */
 export function sway(ctx, to, { rate = 440, wave = null, turn = 0 } = {}) {
   let osc = null;
+  const awake = ctx.createGain();
+  awake.gain.value = 0;
+  awake.connect(ctx.destination);
   const start = (at, shape) => {
     osc = ctx.createOscillator();
     if (shape) osc.setPeriodicWave(shape);
     osc.frequency.value = rate;
     osc.connect(to);
+    osc.connect(awake);
     osc.start(at);
   };
   start(0, wave);
@@ -28,6 +34,6 @@ export function sway(ctx, to, { rate = 440, wave = null, turn = 0 } = {}) {
       const place = turn + rate * seconds;
       start(at, sineFrom(ctx, place - Math.floor(place)));
     },
-    stop: () => osc.stop(),
+    stop() { osc.stop(); awake.disconnect(); },
   };
 }
