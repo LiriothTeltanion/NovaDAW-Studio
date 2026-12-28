@@ -109,7 +109,7 @@ export function exportDialog(app) {
         select({ label: 'Calidad', className: 'inline', options: [[24, '24 bits (para seguir trabajando)'], [16, '16 bits (compatible con todo)']], value: app.ui.exportBits, onChange: (v) => { app.ui.exportBits = Number(v); app.saveUi(); } })),
       (() => {
         const chosen = MIX_FORMATS.find(([id]) => id === app.ui.exportFormat) ?? MIX_FORMATS[0];
-        const row = card('wave', 'Mezcla final', chosen[2] + (p.cover && chosen[0] === 'wav' ? ' Lleva dentro la carátula, el título y el artista.' : ''), `Exportar ${chosen[0] === 'light' ? 'ligero' : chosen[1]}`, mix);
+        const row = card('wave', 'Mezcla final', chosen[2] + (p.cover ? ' Lleva dentro la carátula, el título y el artista.' : ''), `Exportar ${chosen[0] === 'light' ? 'ligero' : chosen[1]}`, mix);
         row.children[1].append(segmented(MIX_FORMATS.map(([id, name]) => [id, name]), chosen[0], (v) => { app.ui.exportFormat = v; app.saveUi(); draw(); body.querySelector(`[data-key="seg:Formato de la mezcla:${v}"]`)?.focus(); }, 'Formato de la mezcla'));
         row.classList.add('has-formats');
         return row;

@@ -14,7 +14,7 @@ const tag = (id, ...parts) => { const body = join(parts); return join([[id, 0x80
 const MATRIX = [1, 0, 0, 0, 1, 0, 0, 0, 0x4000].flatMap((v, i) => be(4, i === 8 ? 0x40000000 : v * 65536));
 
 /** @param packets [{ data, samples }…] AAC frames in order; @param config AudioSpecificConfig */
-export function mp4(packets, { config, sampleRate, channels, title = '', kbps = KBPS, length = null }) {
+export function mp4(packets, { config, sampleRate, channels, title = '', artist = '', picture = null, kbps = KBPS, length = null }) {
   const samples = packets.reduce((n, p) => n + p.samples, 0);
   const heard = Math.min(length ?? samples, samples); // the last frame is filled up with silence
   const sizes = packets.map((p) => p.data.length);
@@ -23,6 +23,10 @@ export function mp4(packets, { config, sampleRate, channels, title = '', kbps = 
   const esds = full('esds', 0, tag(3, be(2, 1), [0], tag(4, [0x40, 0x15], be(3, 6144), be(4, kbps * 1000), be(4, kbps * 1000), tag(5, config)), tag(6, [2])));
   const sound = box('mp4a', be(6, 0), be(2, 1), be(8, 0), be(2, channels), be(2, 16), be(4, 0), be(2, sampleRate), be(2, 0), esds);
   const ftyp = box('ftyp', text('M4A '), be(4, 0), text('M4A mp42isom'));
+  // Title, artist and picture, where phones and players look for them (1 is text, 13 is JPEG).
+  const note = (id, kind, bytes) => box(id, box('data', be(4, kind), be(4, 0), bytes));
+  const notes = [['\u00a9nam', title], ['\u00a9ART', artist]].filter(([, words]) => words).map(([id, words]) => note(id, 1, new TextEncoder().encode(words)));
+  if (picture) notes.push(note('covr', 13, picture));
   const moov = (offset) => box('moov',
     full('mvhd', 0, be(8, 0), be(4, sampleRate), be(4, heard), be(4, 0x10000), be(2, 0x100), be(10, 0), MATRIX, be(24, 0), be(4, 2)),
     box('trak',
@@ -37,7 +41,7 @@ export function mp4(packets, { config, sampleRate, channels, title = '', kbps = 
             full('stsc', 0, be(4, 1), be(4, 1), be(4, packets.length), be(4, 1)),
             full('stsz', 0, be(4, 0), be(4, packets.length), sizes.flatMap((n) => be(4, n))),
             full('stco', 0, be(4, 1), be(4, offset)))))),
-    title ? box('udta', full('meta', 0, full('hdlr', 0, be(4, 0), text('mdirappl'), be(9, 0)), box('ilst', box('\u00a9nam', box('data', be(4, 1), be(4, 0), new TextEncoder().encode(title)))))) : []);
+    notes.length ? box('udta', full('meta', 0, full('hdlr', 0, be(4, 0), text('mdirappl'), be(9, 0)), box('ilst', ...notes))) : []);
   const head = moov(0).length + ftyp.length + 8;
   return join([ftyp, moov(head), be(4, sizes.reduce((a, b) => a + b, 8)), text('mdat'), ...packets.map((p) => p.data)]);
 }
@@ -87,7 +91,7 @@ export async function lightKind(channels = 2, sampleRate = 48000) {
 }
 
 /** Encode planar channels. @returns {{ bytes, ext, type, name }} */
-export async function encodeLight(channels, sampleRate, { title = '', onProgress } = {}) {
+export async function encodeLight(channels, sampleRate, { title = '', artist = '', picture = null, onProgress } = {}) {
   const kind = await lightKind(channels.length, sampleRate);
   if (!kind) throw new Error('este navegador no sabe crear archivos ligeros. Usa FLAC o WAV, o abre la app en Chrome o Edge');
   const total = channels[0].length;
@@ -126,7 +130,7 @@ export async function encodeLight(channels, sampleRate, { title = '', onProgress
   const rate = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050].indexOf(sampleRate);
   config ??= Uint8Array.from([(2 << 3) | (rate >> 1), ((rate & 1) << 7) | (channels.length << 3)]);
   const bytes = kind.ext === 'm4a'
-    ? mp4(packets, { config, sampleRate, channels: channels.length, title, length: total })
+    ? mp4(packets, { config, sampleRate, channels: channels.length, title, artist, picture, length: total })
     : ogg(packets, { channels: channels.length, total, title });
   return { bytes, ext: kind.ext, type: kind.type, name: kind.name, turnedDown: gain < 1 ? 20 * Math.log10(gain) : 0 };
 }

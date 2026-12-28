@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemo } from '../js/demo.js';
 import { cablesOf, IDEAS, listener, makeMod, modValue, moveWrites } from '../js/modulators.js';
-import { baseValue, normalizeProject, trackOf } from '../js/project.js';
-import { scheduleStep } from '../js/audio/sequencer.js';
+import { baseValue, denorm, normalizeProject, trackOf } from '../js/project.js';
+import { pushHeld, scheduleStep } from '../js/audio/sequencer.js';
 
 const close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
@@ -95,4 +95,15 @@ test('a song keeps its modulators, and bad ones are cleaned', () => {
   const [m] = trackOf(normalizeProject(JSON.parse(JSON.stringify(p))), t.id).mods;
   assert.deepEqual([m.kind, m.rate, m.to], ['wave', 16, [{ param: 'pan', depth: 1 }]]);
   assert.equal('mods' in normalizeProject(createDemo()).tracks[0], false);
+});
+
+test('a note that is already sounding follows the movement of its own control', () => {
+  const calls = [];
+  const voice = (from, end) => ({ from, end, now: { cutoff: denorm('cutoff', 0.5) }, moves: { cutoff: (value, at) => calls.push([value, at]) } });
+  const writes = { cutoff: [[0, 0.5], [0.25, 0.6], [0.5, 0.7], [0.75, 0.7]], drive: [[0, 1]] };
+  pushHeld([voice(1, 9)], writes, 2, 0.4, 2);
+  assert.deepEqual(calls.map(([value, at]) => [value, Number(at.toFixed(3))]), [[denorm('cutoff', 0.6), 2.1], [denorm('cutoff', 0.7), 2.2]], 'only real changes are written, and a control the voice cannot move is ignored');
+  calls.length = 0;
+  pushHeld([voice(1, 1.5), voice(2.15, 9)], writes, 2, 0.4, 2);
+  assert.equal(calls.length, 1, 'finished notes stay out, and nothing is written before a note starts');
 });

@@ -60,12 +60,26 @@ function moveHeld(graph, t, writes, params, time) {
     }
   }
 }
-function hold(graph, id, voice, synth, from) {
+/** The same for one control pushed by its own modulators: a held pad opens and closes while it sounds. */
+export function pushHeld(voices, pushed, grid, sps, time) {
+  for (const v of voices) {
+    if (v.end <= time) continue;
+    for (const [param, writes] of Object.entries(pushed)) {
+      for (const [x, position] of writes) {
+        const at = grid + x * sps, value = denorm(param, position);
+        if (v.from > at || v.now[param] === value) continue;
+        v.now[param] = value;
+        v.moves[param]?.(value, at, GLIDE);
+      }
+    }
+  }
+}
+function hold(graph, id, voice, synth, from, keys) {
   if (!voice.moves || !(voice.end > from)) return;
   if (!held.has(graph)) held.set(graph, new Map());
   const tracks = held.get(graph);
   if (!tracks.has(id)) tracks.set(id, []);
-  tracks.get(id).push({ end: voice.end, from, moves: voice.moves, now: Object.fromEntries(synth.moving.map((key) => [key, valueOf(synth, key)])) });
+  tracks.get(id).push({ end: voice.end, from, moves: voice.moves, now: Object.fromEntries(keys.map((key) => [key, valueOf(synth, key)])) });
 }
 
 const seedFor = (trackIndex, step, n) => (trackIndex + 1) * 73856093 ^ (step + 1) * 19349663 ^ (n + 1) * 83492791;
@@ -133,10 +147,15 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
   const grid = time - swingOffset(step, p.swing, sps);
   const cables = cablesOf(p);
   const hear = cables && listener(p, mode);
+  const pushed = {}; // synth controls with their own modulators: track → param → writes
   const drive = (target, writes) => {
     const own = cables?.get(target);
     if (own) cables.delete(target);
-    return own && !touched?.has(target) ? moveWrites(own, writes, step, hear, parseTarget(target).param) : writes;
+    if (!own || touched?.has(target)) return writes;
+    const { owner, param } = parseTarget(target);
+    const moved = moveWrites(own, writes, step, hear, param);
+    if (owner !== 'master' && isSynthAutoParam(param)) (pushed[owner] ??= {})[param] = moved;
+    return moved;
   };
   for (const { track, pattern, local } of spans) {
     for (const lane of pattern.automation) {
@@ -227,9 +246,11 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
       const length = Math.min(starts ? n.length : n.step + n.length - local, left - Math.max(0, into));
       const at = time + pocketShift(p, t, step, sps) + Math.max(0, into) * sps;
       const voice = playSynthNote(ctx, synth, n.pitch, at, Math.max(0.05, length * gate) * sps, n.velocity, graph.input(t.id), n.syl, buffers, n.x);
-      if (synth.moving?.length) hold(graph, t.id, voice, synth, at);
+      const keys = [...(synth.moving ?? []), ...Object.keys(pushed[t.id] ?? {})];
+      if (keys.length) hold(graph, t.id, voice, synth, at, keys);
     });
   }
+  for (const [id, moved] of Object.entries(pushed)) if (!only || only.has(id)) pushHeld(held.get(graph)?.get(id) ?? [], moved, grid, sps, time);
   for (const [id, lanes] of Object.entries(sweeps)) {
     if (only && !only.has(id)) continue;
     const { macros, ...params } = overrides[id];

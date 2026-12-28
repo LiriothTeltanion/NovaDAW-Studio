@@ -46,6 +46,6 @@ export const songTags = (p) => ({ title: p.cover?.title || p.name, artist: p.cov
 /** Puts the cover inside an exported sound. Songs without a cover come out byte for byte as before. */
 export async function withCover(p, bytes) {
   if (!p.cover) return bytes;
-  const picture = new Uint8Array(await (await coverFile(p.cover, { w: 1400, h: 1400 })).arrayBuffer());
-  return tagAudio(bytes, { ...songTags(p), picture });
+  return tagAudio(bytes, { ...songTags(p), picture: await coverBytes(p) });
 }
+export const coverBytes = async (p, px = 1400) => (p.cover ? new Uint8Array(await (await coverFile(p.cover, { w: px, h: px })).arrayBuffer()) : null);

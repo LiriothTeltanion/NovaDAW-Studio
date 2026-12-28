@@ -4,7 +4,7 @@ import { flacFromWav } from './audio/flac.js';
 import { encodeLight } from './audio/light.js';
 import { renderProject, renderStems } from './audio/sequencer.js';
 import { measureLoudness } from './audio/loudness.js';
-import { coverFile, withCover } from './cover/output.js';
+import { coverBytes, coverFile, songTags, withCover } from './cover/output.js';
 import { dawProjectXml } from './dawproject.js';
 import { projectToMidi } from './midifile.js';
 import { chordSheet } from './chords.js';
@@ -30,9 +30,9 @@ export async function exportMix(p, { range, mode, bits, buffers, onProgress, for
   const report = measureLoudness(channels, audio.sampleRate);
   const rest = { report, seconds: audio.duration, audio };
   const late = (x) => onProgress?.(0.85 + x * 0.15);
-  if (format === 'light') return { ...(await encodeLight(channels, audio.sampleRate, { title: p.name, onProgress: late })), ...rest };
+  if (format === 'light') return { ...(await encodeLight(channels, audio.sampleRate, { title: songTags(p).title, artist: songTags(p).artist, picture: await coverBytes(p, 800), onProgress: late })), ...rest };
   const wav = encodeWav(channels, audio.sampleRate, { bitDepth: bits, dither: bits === 16 });
-  if (format === 'flac') return { bytes: await flacFromWav(wav, { tags: [['TITLE', p.name], ['BPM', String(p.bpm)]], onProgress: late }), ext: 'flac', type: 'audio/flac', ...rest };
+  if (format === 'flac') return { bytes: await withCover(p, await flacFromWav(wav, { tags: [['TITLE', p.name], ['BPM', String(p.bpm)]], onProgress: late })), ext: 'flac', type: 'audio/flac', ...rest };
   return { bytes: await withCover(p, wav), ext: 'wav', type: 'audio/wav', ...rest };
 }
 
