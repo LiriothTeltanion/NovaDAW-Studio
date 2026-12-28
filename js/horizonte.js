@@ -16,7 +16,7 @@ export const MOVE_TARGETS = ['filter', 'pan', 'level', 'pitch'];
 export const MOVE_SPEC = { rate: [0.02, 12, 0.3], depth: [0, 1, 0] };
 
 /** Length of one turn in quarter notes; «libre» uses the rate in hertz. */
-export const SYNCS = { libre: 0, '1/16': 0.25, '1/8': 0.5, '1/4': 1, '1/2': 2, '1/1': 4, '2/1': 8, '4/1': 16 };
+export const SYNCS = { libre: 0, '1/16': 0.25, '1/8t': 1 / 3, '1/8': 0.5, '1/4t': 2 / 3, '1/4': 1, '1/2': 2, '1/1': 4, '2/1': 8, '4/1': 16 };
 export const SYNC_IDS = Object.keys(SYNCS);
 export const ORBIT_SHAPES = ['circulo', 'ocho', 'linea', 'azar'];
 /** Turns per second of something that may follow the tempo. */

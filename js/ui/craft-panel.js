@@ -3,6 +3,7 @@
 import { CRAFTED, CRAFT_FX_SPEC, CRAFT_SPEC, craftFxOf, craftOf, DOUBLES, ECHO_TIMES, FILTERS, isCrafted, LFO2_WAVES, MOD_FROM, MOD_TO, MOD_VIA, MODS, ROOMS, setMotor, SHAPE_OF, WARMTHS, writeCraft } from '../craft.js';
 import { SYNC_IDS } from '../horizonte.js';
 import { trackOf } from '../project.js';
+import { ENUM_NAMES } from '../soundlab.js';
 import { clamp } from '../util.js';
 import { button, checkbox, el, fmt, group, iconButton, knob, segmented, select } from './controls.js';
 
@@ -135,7 +136,7 @@ function modulation(app, id) {
   return [
     el('div', 'patch', el('p', 'hint', 'Tira un cable de un origen a lo que quieres mover. El grosor es la cantidad.'), patchbay(app, id, h)),
     rows(app, id, h),
-    group('LFO 2', [h.pick(0, 'lfo2Wave', 'Forma', LFO2_WAVES, LFO_TEXT), h.pick(0, 'lfo2Sync', 'Al compás', SYNC_IDS, { libre: 'Libre' }), !synced && h.dial(0, 'lfo2Rate', 'Velocidad', fmt.rate, { log: true }), h.dial(0, 'lfo2Fade', 'Tarda en entrar', fmt.sec)].filter(Boolean)),
+    group('LFO 2', [h.pick(0, 'lfo2Wave', 'Forma', LFO2_WAVES, LFO_TEXT), h.pick(0, 'lfo2Sync', 'Al compás', SYNC_IDS, ENUM_NAMES.orbitSync), !synced && h.dial(0, 'lfo2Rate', 'Velocidad', fmt.rate, { log: true }), h.dial(0, 'lfo2Fade', 'Tarda en entrar', fmt.sec)].filter(Boolean)),
     group('Envolvente 2', [h.dial(0, 'envA', 'Ataque', fmt.sec, { log: true }), h.dial(0, 'envD', 'Caída', fmt.sec, { log: true }), h.dial(0, 'envS', 'Sostenido', fmt.pct), h.dial(0, 'envR', 'Final', fmt.sec, { log: true })]),
   ];
 }

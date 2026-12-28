@@ -168,7 +168,7 @@ export const ENUM_NAMES = {
   material: { marimba: 'Marimba', vibrafono: 'Vibráfono', kalimba: 'Kalimba', pailas: 'Pailas', vidrio: 'Vidrio', campana: 'Campana', balafon: 'Balafón' },
   fmWave: { sine: 'Seno', triangle: 'Triángulo', sawtooth: 'Sierra', square: 'Cuadrada', random: 'Al azar' },
   orbitShape: { circulo: 'Círculo', ocho: 'Ocho', linea: 'Vaivén', azar: 'Al azar' },
-  orbitSync: { libre: 'Libre', '1/16': 'Semicorchea', '1/8': 'Corchea', '1/4': 'Negra', '1/2': 'Blanca', '1/1': '1 compás', '2/1': '2 compases', '4/1': '4 compases' },
+  orbitSync: { libre: 'Libre', '1/16': 'Semicorchea', '1/8t': 'Tresillo de corchea', '1/8': 'Corchea', '1/4t': 'Tresillo de negra', '1/4': 'Negra', '1/2': 'Blanca', '1/1': '1 compás', '2/1': '2 compases', '4/1': '4 compases' },
   cloud: { coro: 'Coro', cuerdas: 'Cuerdas', cristal: 'Cristal', abismo: 'Abismo', aire: 'Aire' },
 };
 export const KIT_NAMES = { analog: 'Analógica', acoustic: 'Acústica', metal: 'Metal', trap: 'Trap', retro80: 'Años 80', rock: 'Rock', urbano: 'Urbana', lofi: 'Lo-fi', club: 'Club' };
