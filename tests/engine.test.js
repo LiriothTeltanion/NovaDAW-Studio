@@ -13,7 +13,7 @@ import { encodeWav } from '../js/audio/wav.js';
 import { contextForWords, musicalContext, normalizeContext, provideContext } from '../js/engine/context.js';
 import { inLanguage, measureLyric, measureSong, melodyPhrases, wornIn } from '../js/engine/lyric-measure.js';
 import { songOrder } from '../js/engine/song-plan.js';
-import { endingOf, hear, loadEnglish, rhymes } from '../js/engine/sounds-of-words.js';
+import { endingOf, hear, loadEnglish, rhymes, stressOf } from '../js/engine/sounds-of-words.js';
 import { drumHits, lineNotes } from '../js/engine/stem-notes.js';
 import { evenGains, measureTake } from '../js/engine/take-measure.js';
 import { createEmptyProject, normalizeProject } from '../js/project.js';
@@ -385,4 +385,10 @@ test('a song made from the atlas tells the engine its style, instruments, chords
   assert.ok(contextForWords(c).includes('Tango'));
   const plain = contextOfSong(createEmptyProject());
   assert.equal(plain.english, '');
+});
+
+test('an English word outside the dictionary still has syllables', async () => {
+  await loadEnglish();
+  assert.deepEqual(stressOf('x-ray', 'en').length > 0, true);
+  assert.ok(measureLyric(["x-ray the window", "rockin' tsk Zubrowka"], { lang: 'en' }).score >= 0);
 });

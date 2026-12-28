@@ -4,6 +4,7 @@ Usage: python nova_music.py <order.json>
 The order names the ACE-Step folder, the task and an output folder. Progress goes to standard output as lines
 that start with "@@ " followed by JSON. It never plays sound and never downloads anything.
 """
+import gc
 import json
 import os
 import pathlib
@@ -40,6 +41,10 @@ def main(path):
     torch.set_num_threads(int(threads))
     if not torch.cuda.is_available():
         return fail("card", "no CUDA card")
+    # Stay inside what is really free. Past that Windows moves the model to ordinary memory without a word and a take
+    # that needs one minute needs ten; with a limit, PyTorch gives back what it keeps in reserve instead.
+    free, total = torch.cuda.mem_get_info()
+    torch.cuda.set_per_process_memory_fraction(max(0.3, min(1.0, (free - 350 * 1024 ** 2) / total)))
     from acestep.handler import AceStepHandler
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
@@ -94,6 +99,8 @@ def main(path):
         def progress(ratio, desc=None, **_):
             say(step=f"Toma {i + 1} de {len(seeds)}", take=i + 1, of=len(seeds), fraction=round(base + span * max(0.0, min(1.0, float(ratio or 0))), 3))
 
+        gc.collect()
+        torch.cuda.empty_cache()
         t = time.time()
         res = generate_music(dit, planner, GenerationParams(**common, seed=seed),
                              GenerationConfig(batch_size=1, audio_format="wav", use_random_seed=False, seeds=[seed]),

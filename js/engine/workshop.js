@@ -95,12 +95,12 @@ export function measureIdea(idea, lang, written = []) {
 }
 
 /** The phrase people will remember: easy to say, natural, with nothing worn, and it can be rhymed. */
-export async function bestHook(list, { lang, written = [], sense = null }) {
+export async function bestHook(list, { lang, written = [], sense = null, scale = null }) {
   let best = { text: '', value: -1 };
   for (const text of list) {
     const h = hear(text, lang);
     const size = h.syllables >= 4 && h.syllables <= 9 ? 1 : Math.max(0, 1 - Math.abs(h.syllables - 6.5) / 6);
-    const m = measureLyric([text], { lang, written, sense: sense ? [await sense(text)] : null });
+    const m = measureLyric([text], { lang, written, sense: sense ? [await sense(text)] : null, scale });
     const row = m.lines[0];
     const value = size * (1 - 0.35 * row.faults.length) * (0.35 + 0.65 * (row.natural ?? 0.6)) * (row.verb === false ? 0.8 : 1);
     if (value > best.value) best = { text, value };
@@ -167,6 +167,8 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
   let step = 0;
   const tell = (text, more = '') => note({ step: text, fraction: Math.min(0.99, step / steps), ...(more && { note: more }) });
 
+  const natural = ask.sense && ask.scale?.[lang] !== null; // null: this model cannot tell
+
   // 1. Ideas: different doors into the subject, one chosen by its figures.
   tell('Buscando la idea');
   const ideas = [];
@@ -178,7 +180,7 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
     });
     const idea = { angle: quick ? '' : angle, title: clean(raw.title, 60), view: clean(view, 140), story: clean(raw.story, 300), images: (raw.images ?? []).map((x) => clean(x, 60).replace(/[.,;]$/, '')).filter(Boolean), hook: '' };
     const phrases = (hook ? [hook] : [...(raw.hooks ?? []), raw.hook ?? '']).map((x) => clean(x, 70).replace(/[.,;:]+$/g, '').replace(/[«»]/g, '')).filter((x) => wordsOf(x).length > 1);
-    idea.hook = hook ? phrases[0] ?? '' : await bestHook(phrases, { lang, written, sense: ask.sense && ((x) => ask.sense(x, [], say.ear)) });
+    idea.hook = hook ? phrases[0] ?? '' : await bestHook(phrases, { lang, written, sense: natural && ((x) => ask.sense(x, [], say.ear)), scale: ask.scale?.[lang] ?? null });
     step++;
     if (!idea.hook || !idea.story) continue;
     ideas.push({ ...idea, score: measureIdea(idea, lang, written) });
@@ -213,7 +215,6 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
   drafts.sort((a, b) => b.score - a.score);
 
   // 3. How natural each sentence sounds, word by word, when the model can tell. It is slow: only for the best drafts.
-  const natural = ask.sense && ask.scale?.[lang] !== null; // null: this model cannot tell
   const sense = async (lines, i) => (natural ? ask.sense(lines[i], lines.slice(Math.max(0, i - 2), i), say.ear) : null);
   if (natural) {
     for (let d = 0; d < Math.min(readFully, drafts.length); d++) {

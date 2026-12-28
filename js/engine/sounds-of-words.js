@@ -44,7 +44,7 @@ export function stressOf(word, lang = 'es') {
   const weak = WEAK[lang]?.has(w.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) || WEAK[lang]?.has(w);
   if (lang === 'en') {
     const e = englishWord(w);
-    const marks = e ? [...e.stress].map(Number) : Array.from({ length: countSyllables(w, 'en') }, (_, i, a) => Number(i === Math.max(0, a.length - 2)));
+    const marks = e ? [...e.stress].map(Number) : Array(Math.max(1, countSyllables(w, 'en'))).fill(0).map((_, i, a) => Number(i === Math.max(0, a.length - 2)));
     return weak && marks.length === 1 ? [0] : marks;
   }
   if (lang === 'he') {
