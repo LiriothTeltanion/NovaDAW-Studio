@@ -57,6 +57,9 @@ export const PLACES = [
     ['Letra, sílabas y rimas', 'Letra', 'escribir verso coro cantar', tab('lyrics'), 'tab:lyrics'],
   ]],
   ['Que te ayude a componer', 'spark', [
+    ['Una canción entera desde una emoción', 'Generar › Componer desde una emoción', 'compositor propuestas sorprendeme estilo pais epoca inspiracion', (app) => app.run.atlasCompose()],
+    ['Estilos, instrumentos, escalas y ritmos del mundo', 'Generar › Atlas de la música', 'atlas mapa historia maqam raga clave kora sitar microtono', (app) => app.run.atlas()],
+    ['Una idea cuando te atascas', 'Generar › Cartas de creatividad', 'bloqueo inspiracion baraja cartas', (app) => app.run.atlasCards()],
     ['Ritmo, bajo, acordes y melodía nuevos', 'Generar', 'beat ia inteligencia crear automatico', tab('generate'), 'gen-go'],
     ['Orquesta alrededor de tu canción', 'Generar › Orquesta', 'cuerdas violines sinfonica epica cine arreglo orquestar', tab('generate'), 'orq-go'],
     ['Pasar la canción a instrumentos grabados', 'Generar › Tocada de verdad', 'real banda bateria acustica humanizar', tab('generate'), 'band-go'],

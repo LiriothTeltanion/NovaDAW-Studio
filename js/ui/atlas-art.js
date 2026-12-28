@@ -151,7 +151,7 @@ const D = {
   spikefiddle: (k) => necked(k, { body: 'round', w: 58, h: 58, mat: 'dark', top: 'skin', snake: true, strings: 2, hole: 'none', neckTop: 34, neck: 7, bow: true, spike: true, bridge: 0.1, over: 0, bowTilt: 12 }),
   horsefiddle: (k) => necked(k, { body: 'box', w: 88, h: 104, mat: 'red', top: 'top', strings: 2, hole: 'f', head: 'horse', neckTop: 42, neck: 10, bow: true, bridge: 0.16 }),
   // A long board across the picture: koto, guzheng, guqin and family.
-  zither: (k) => `<g transform="rotate(-34 120 120) translate(-20 46) scale(1.17 .62)">${zither(k, { strings: 9 })}</g>`,
+  zither: (k) => `<g transform="rotate(-34 120 120) translate(-8 46) scale(1.07 .62)">${zither(k, { strings: 9 })}</g>`,
   'zither-wing': (k) => zither(k, { strings: 15, shape: 'wing' }),
   dulcimer: (k) => zither(k, { strings: 13, shape: 'trapeze', mallets: true }),
   monochord: (k) => k.path('M14 144L226 130L226 158L14 176Z', k.grad('dark', 'y'), EDGE) + k.path('M14 144L226 130L226 136L14 151Z', k.grad('red', 'y')) + k.curve('M36 144Q28 84 54 34', '#c98a4b', 5) + k.oval(40, 108, 12, 15, k.grad('black', 'd'), EDGE) + k.line(38, 110, 206, 131, '#fffbe4', 1.6) + k.curve('M92 118Q126 96 170 126', 'rgb(255 250 225 / .35)', 1.2),

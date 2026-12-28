@@ -173,6 +173,7 @@ export function timeline({ onStyle, onYear }) {
     pin.type = 'button';
     pin.tabIndex = -1;
     pin.title = `${s.name} · ${yearText(s.from)}`;
+    pin.setAttribute('aria-label', pin.title);
     pin.style.cssText = `left:${(x * 100).toFixed(2)}%;top:${((y / HEIGHT) * 100).toFixed(1)}%;--c:${colorOf(s.place)}`;
     pin.addEventListener('click', () => onStyle(s.id));
     pins.set(s.id, pin);
