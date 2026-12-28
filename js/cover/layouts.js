@@ -78,7 +78,7 @@ export const LAYOUTS = {
     const y = e.text ? e.text.y - 46 : e.H * 0.72; e.horizon = y * 0.72; e.at = { x: e.W / 2, y: y * 0.5 }; scene(s, e, e.mix.scene, (g) => g.rect(0, 0, e.W, y)); put(s, e, 0, { x: e.W / 2, y: y * 0.53, size: Math.min(y * 0.78, e.W * 0.7) }); block(s, e.c.panel, 0, y, e.W, e.H - y, { z: 0.02 }); block(s, e.c.hot, 0, y, e.W, 9, { z: 0.02 });
   }],
   columna: ['Una columna', 'La imagen se estrecha y gana altura', { place: 'esquinas abajo', scenes: `${LAND} estrellas bosque ciudad ondas franjas`, sense: 'lm', likes: 'ambient techno soul orquesta rock synthwave' }, (s, e) => {
-    const w = e.W * 0.34; const b = e.wide; const x = e.side > 0 ? e.W - w - 84 : 84; const cx = x + w / 2; scene(s, e, 'liso'); e.at = { x: cx, y: b.y + b.h * 0.4 }; e.horizon = b.y + b.h * 0.7; scene(s, e, e.mix.scene, (g) => g.rect(x, b.y, w, b.h)); put(s, e, 0, { x: cx, y: b.y + b.h * 0.5, size: w * 0.92 });
+    const w = e.W * 0.36; const b = { y: 0, h: e.H }; const x = e.rtl ? 0 : e.W - w; const cx = x + w / 2; scene(s, e, 'liso'); e.at = { x: cx, y: b.h * 0.4 }; e.horizon = b.h * 0.62; scene(s, e, e.mix.scene, (g) => g.rect(x, b.y, w, b.h)); put(s, e, 0, { x: cx, y: b.y + b.h * 0.5, size: w * 0.92 });
   }],
   postal: ['Postal', 'Un recuerdo con sus bordes', { place: 'abajo', scenes: `${LAND} ciudad bosque`, sense: 'l', likes: 'soul pop rock latin reggae mundo ambient' }, (s, e) => {
     const b = e.room; const h = Math.min(b.h, b.w * 0.86); const w = Math.min(b.w, h * 1.18); const [x, y] = [(e.W - w) / 2, b.y + (b.h - h) / 2]; scene(s, e, 'liso'); s.layer({ z: 0.1, sway: 0.1 }, (g, k) => { g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 24 * k; g.shadowOffsetY = 9 * k; g.fillStyle = '#f6f1e6'; g.fillRect(x - 16, y - 16, w + 32, h + 32); });
@@ -98,7 +98,7 @@ export const LAYOUTS = {
   pulsos: ['Ondas que salen', 'El golpe se ve', { place: 'abajo arriba', scenes: 'liso degradado', sense: 'a', likes: 'house techno dnb hiphop pop synthwave reggae' }, (s, e) => {
     scene(s, e); const [x, y] = mid(e.room); const n = 7 + e.rep * 2; const R = fit(e.room, 0.5); s.layer({ z: 0.12, pulse: 1 , about: [x / e.W, y / e.H] }, (g) => { g.strokeStyle = e.c.soft; for (let i = 1; i <= n; i++) { const beat = e.t.beat.kick[i % 16] / 100; g.lineWidth = 1.4 + beat * 13 * (1 - i / n) + 1; g.globalAlpha = 1 - (i / n) * 0.72; g.beginPath(); g.arc(x, y, R * (0.36 + (i / n) * 1.1), 0, TAU); g.stroke(); } }); put(s, e, 0, { x, y, size: R * 0.66 });
   }],
-  tunel: ['Uno dentro de otro', 'El marco se repite hasta perderse', { place: 'abajo centro esquinas', scenes: 'liso', sense: 'a', likes: 'techno house synthwave dnb pop rock ambient' }, (s, e) => {
+  tunel: ['Uno dentro de otro', 'El marco se repite hasta perderse', { place: 'abajo arriba', scenes: 'liso', sense: 'a', likes: 'techno house synthwave dnb pop rock ambient' }, (s, e) => {
     scene(s, e); const n = 8 + e.rep; const [x, y] = mid(e.room); const set = [e.c.deep, e.c.mid, e.c.hot, e.c.light]; const turn = (e.r() - 0.5) * 0.24; s.layer({ z: 0.15, spin: 0.02, about: [x / e.W, y / e.H] }, (g) => { for (let i = 0; i < n; i++) { const w = 1500 * 0.8 ** i; g.save(); g.translate(x, y); g.rotate(turn * i); g.fillStyle = set[i % 4]; g.fillRect(-w / 2, -w / 2, w, w); g.restore(); } }); put(s, e, 0, { x, y, size: Math.max(170, fit(e.room, 0.4)), inks: e.onPanel, ground: e.c.panel });
   }],
   sistema: ['En órbita', 'Todo gira alrededor de una cosa', { place: 'abajo arriba', scenes: 'liso estrellas degradado', sense: 'a', likes: 'ambient techno orquesta house soul synthwave', n: 5 }, (s, e) => {
@@ -176,7 +176,7 @@ export const LAYOUTS = {
     scene(s, e); const [x, y] = mid(e.room); put(s, e, 0, { x, y, size: fit(e.room, 1.1), style: 'desenfocado' }, { z: 0.25, breathe: 1 });
   }],
   minimo: ['Solo un signo', 'Casi todo es la palabra', { place: 'gigante centro', scenes: 'liso', sense: 'l', likes: 'techno hiphop pop soul house metal rock' }, (s, e) => {
-    scene(s, e); const b = e.room; put(s, e, 0, { x: e.align === 'centro' ? e.W / 2 : b.x + 84, y: b.y + Math.min(b.h - 92, Math.max(92, b.h * 0.24)), size: Math.min(168, b.h * 0.8) });
+    scene(s, e); const b = e.room; put(s, e, 0, { x: e.align === 'centro' ? e.W / 2 : e.rtl ? e.W - 148 : b.x + 84, y: b.y + Math.min(b.h - 92, Math.max(92, b.h * 0.24)), size: Math.min(168, b.h * 0.8) });
   }],
   desfile: ['En fila', 'Pasa el tiempo de izquierda a derecha', { place: 'arriba abajo', scenes: 'liso degradado llanura', sense: 'l', likes: 'pop latin house rock mundo soul reggae' }, (s, e) => {
     scene(s, e); const b = e.room; const n = 4 + (e.rep % 4); const w = (e.W - 90) / n; const y = b.y + b.h * 0.55; for (let i = 0; i < n; i++) { const v = level(e.t.energy, (i + 0.5) / n) / 100; put(s, e, 0, { x: 45 + (i + 0.5) * w, y: y - v * b.h * 0.12, size: w * (0.62 + v * 0.75), alpha: 1, inks: { ...e.inks, b: mixHex(e.inks.b, e.inks.a, i / Math.max(1, n - 1)) } }, { z: 0.16 + i * 0.03, sway: 0.1 }); }

@@ -2,6 +2,7 @@
 import { sweep, mixHex, paper, TAU, tones } from './paint.js';
 import { MATTER } from './families-matter.js';
 import { NIGHT } from './families-night.js';
+import { MIX } from './mix.js';
 
 /** A picture brought by the person, or drawn by the local image model, treated with the colours of the cover. */
 function photo(s) {
@@ -45,7 +46,7 @@ function photo(s) {
 
 export const PHOTO = { id: 'photo', name: 'Tu foto', desc: 'Una imagen tuya, al natural o con las tintas de la carátula.', fits: '', mood: '', art: ['photo'], draw: photo, place: 'abajo', face: 'recta', grain: 0.3 };
 export const FAMILIES = [...NIGHT, ...MATTER].map((f) => ({ grain: 0.35, finish: 'limpio', ...f, fits: f.fits.split(' '), mood: f.mood.split(' ').filter(Boolean) }));
-export const familyById = (id) => (id === 'photo' ? PHOTO : FAMILIES.find((f) => f.id === id) ?? FAMILIES[0]);
+export const familyById = (id) => (id === 'photo' ? PHOTO : id === 'mix' ? MIX : FAMILIES.find((f) => f.id === id) ?? FAMILIES[0]);
 
 /** Compositions ordered by how well they suit a song, the best one first. */
 export function familiesFor(traits) {

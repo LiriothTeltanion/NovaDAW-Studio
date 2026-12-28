@@ -3,6 +3,7 @@ import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
 import { FAMILIES, familiesFor, familyById } from './families.js';
 import { ALIGNS, FACES, FINISHES, PLACES } from './lettering.js';
+import { dressFor, mixFor, normalizeMix } from './mix.js';
 import { isHex, keyHue, PALETTES, paletteById, palettesFor, tuned } from './palette.js';
 import { normalizeTraits } from './shape.js';
 
@@ -18,7 +19,8 @@ export function normalizeCover(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const traits = normalizeTraits(raw.traits);
   if (!traits) return null;
-  const f = raw.family === 'photo' ? familyById('photo') : FAMILIES.find((x) => x.id === raw.family) ?? FAMILIES[0];
+  const mix = raw.family === 'mix' ? normalizeMix(raw.mix) : null;
+  const f = raw.family === 'photo' || mix ? familyById(raw.family) : FAMILIES.find((x) => x.id === raw.family) ?? FAMILIES[0];
   const L = raw.lettering ?? {};
   const photo = /^[\w-]{1,64}$/.test(raw.photo?.id ?? '') ? { id: raw.photo.id, look: oneOf(raw.photo.look, LOOKS, 'natural'), ...(raw.photo.made === true && { made: true }) } : null;
   return {
@@ -29,7 +31,7 @@ export function normalizeCover(raw) {
     title: String(raw.title ?? '').slice(0, 80), artist: String(raw.artist ?? '').slice(0, 60),
     lettering: { face: oneOf(L.face, FACES, f.face), place: oneOf(L.place, PLACES, f.place), align: L.align === 'auto' ? 'auto' : oneOf(L.align, ALIGNS, 'auto'), finish: oneOf(L.finish, FINISHES, 'limpio'), size: clamp(L.size, 0.4, 1.6, 1), spacing: clamp(L.spacing, -0.05, 0.4, 0), caps: ['auto', 'si', 'no'].includes(L.caps) ? L.caps : 'auto', ink: isHex(L.ink) ? L.ink.toLowerCase() : 'auto' },
     frame: { zoom: clamp(raw.frame?.zoom, 1, 3, 1), x: clamp(raw.frame?.x, -1, 1, 0), y: clamp(raw.frame?.y, -1, 1, 0) },
-    grain: clamp(raw.grain, 0, 1, 0.35), vignette: clamp(raw.vignette, 0, 1, 0.25), photo, traits,
+    grain: clamp(raw.grain, 0, 1, 0.35), vignette: clamp(raw.vignette, 0, 1, 0.25), photo, traits, ...(mix && { mix }),
   };
 }
 
@@ -39,6 +41,16 @@ export const colorsOf = (r) => r.colors ?? tuned(paletteById(r.palette).colors, 
 export function coverOf(traits, { family, palette, seed = 1, title = '', artist = '' }) {
   const f = familyById(family);
   return normalizeCover({ family, palette, seed, title, artist, grain: f.grain, vignette: 0.25, lettering: { face: f.face, place: f.place, finish: f.finish }, traits });
+}
+
+/**
+ * A layered cover: every layer chosen for this song. `keep` fixes layers, `avoid` holds covers already shown.
+ */
+export function mixedCover(traits, { sense = 'literal', seed = 1, title = '', artist = '', keep = {}, avoid = [], bias = {} } = {}) {
+  const past = avoid.filter((x) => x.mix);
+  const mix = mixFor(traits, { sense, seed, title, keep, bias, avoid: past.map((x) => x.mix) });
+  const dress = dressFor(traits, mix, { seed, bias, avoid: avoid.map((x) => ({ palette: x.palette, face: x.lettering.face, place: x.lettering.place })) });
+  return normalizeCover({ family: 'mix', mix, seed, palette: dress.palette, hue: dress.hue, title, artist, grain: 0.28, vignette: mix.ground === 'oscuro' ? 0.25 : 0.08, lettering: { face: dress.face, place: dress.place, size: dress.place === 'gigante' ? 1 : dress.size, align: dress.align, finish: mix.style === 'neon' ? 'neon' : 'limpio' }, traits });
 }
 
 /**

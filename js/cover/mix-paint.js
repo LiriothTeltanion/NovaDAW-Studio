@@ -358,14 +358,16 @@ export const SCENES = {
 
 // ---------- light, wear and frames ----------
 
+/** These are poured with a blend that keeps the picture below. */
+export const LIGHT_BLEND = { alto: 'soft-light', lateral: 'soft-light', persiana: 'soft-light', halo: 'screen', fuga: 'screen' };
 export const LIGHTS = {
   plana: ['Sin luz', () => {}],
-  alto: ['Desde arriba', (g, W, H) => { g.globalCompositeOperation = 'soft-light'; g.fillStyle = sweep(g, [0, 0, 0, H], [[0, 'rgba(255,255,255,.6)'], [0.6, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,.4)']]); g.fillRect(0, 0, W, H); }],
-  lateral: ['De lado', (g, W, H) => { g.globalCompositeOperation = 'soft-light'; g.fillStyle = sweep(g, [0, 0, W, 0], [[0, 'rgba(255,255,255,.65)'], [0.5, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,.6)']]); g.fillRect(0, 0, W, H); }],
+  alto: ['Desde arriba', (g, W, H) => { g.fillStyle = sweep(g, [0, 0, 0, H], [[0, 'rgba(255,255,255,.6)'], [0.6, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,.4)']]); g.fillRect(0, 0, W, H); }],
+  lateral: ['De lado', (g, W, H) => { g.fillStyle = sweep(g, [0, 0, W, 0], [[0, 'rgba(255,255,255,.65)'], [0.5, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,.6)']]); g.fillRect(0, 0, W, H); }],
   halo: ['Halo', (g, W, H, c) => { glow(g, W / 2, H * 0.45, 560, c[3], 0.42); }],
   fuga: ['Fuga de luz', (g, W, H, c, r) => { for (let i = 0; i < 3; i++) glow(g, r() < 0.5 ? 0 : W, r() * H, 320 + r() * 260, i ? c[3] : c[4], 0.5, { sx: 0.7, sy: 1.6 }); }],
   foco: ['Foco', (g, W, H) => { const v = g.createRadialGradient(W / 2, H * 0.45, 120, W / 2, H * 0.5, Math.hypot(W, H) * 0.56); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.5, 'rgba(0,0,0,.12)'); v.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }],
-  persiana: ['A través de una persiana', (g, W, H) => { g.globalCompositeOperation = 'soft-light'; g.translate(W / 2, H / 2); g.rotate(-0.34); for (let i = -14; i < 14; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-W * 0.38, i * 62, W * 0.8, 30); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(-W, i * 62 + 30, W * 2, 32); } }],
+  persiana: ['A través de una persiana', (g, W, H) => { g.translate(W / 2, H / 2); g.rotate(-0.34); for (let i = -14; i < 14; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-W * 0.38, i * 62, W * 0.8, 30); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(-W, i * 62 + 30, W * 2, 32); } }],
 };
 
 const speck = (g, W, H, r, n, color, size) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < n; i++) { const [x, y, s] = [r() * W, r() * H, 0.4 + r() ** 6 * size]; g.moveTo(x + s, y); g.arc(x, y, s, 0, TAU); } g.fill(); };
@@ -404,6 +406,6 @@ export const FRAMES = {
   grueso: ['Paspartú', (g, W, H, c) => { g.fillStyle = c; g.beginPath(); g.rect(0, 0, W, H); g.rect(44, 44, W - 88, H - 88); g.fill('evenodd'); }],
   redondo: ['Esquinas redondas', (g, W, H, c) => { g.fillStyle = c; g.beginPath(); g.rect(0, 0, W, H); g.roundRect(32, 32, W - 64, H - 64, 60); g.fill('evenodd'); }],
   esquinas: ['Marcas de esquina', (g, W, H, c) => { g.strokeStyle = c; g.lineWidth = 3.4; g.beginPath(); for (const [x, y, a, b] of [[36, 36, 1, 1], [W - 36, 36, -1, 1], [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]]) { g.moveTo(x + a * 54, y); g.lineTo(x, y); g.lineTo(x, y + b * 54); } g.stroke(); }],
-  sello: ['Dentado de sello', (g, W, H, c) => { g.fillStyle = c; g.beginPath(); g.rect(0, 0, W, H); g.rect(46, 46, W - 92, H - 92); g.fill('evenodd'); g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); for (const n of [Math.round(W / 40)]) for (let i = 0; i <= n; i++) for (const y of [0, H]) { g.moveTo((i / n) * W + 11, y); g.arc((i / n) * W, y, 11, 0, TAU); } for (const n of [Math.round(H / 40)]) for (let i = 0; i <= n; i++) for (const x of [0, W]) { g.moveTo(x + 11, (i / n) * H); g.arc(x, (i / n) * H, 11, 0, TAU); } g.fill(); g.restore(); }],
+  sello: ['Dentado de sello', (g, W, H, c, hole) => { g.fillStyle = c; g.beginPath(); g.rect(0, 0, W, H); g.rect(46, 46, W - 92, H - 92); g.fill('evenodd'); g.save(); g.fillStyle = hole; g.beginPath(); for (const n of [Math.round(W / 40)]) for (let i = 0; i <= n; i++) for (const y of [0, H]) { g.moveTo((i / n) * W + 11, y); g.arc((i / n) * W, y, 11, 0, TAU); } for (const n of [Math.round(H / 40)]) for (let i = 0; i <= n; i++) for (const x of [0, W]) { g.moveTo(x + 11, (i / n) * H); g.arc(x, (i / n) * H, 11, 0, TAU); } g.fill(); g.restore(); }],
   arcos: ['Marco de carta', (g, W, H, c) => { g.strokeStyle = c; for (const [d, w, r] of [[28, 5, 40], [42, 1.6, 30]]) { g.lineWidth = w; g.beginPath(); g.roundRect(d, d, W - d * 2, H - d * 2, r); g.stroke(); } g.fillStyle = c; for (const [x, y] of [[W / 2, 35], [W / 2, H - 35], [35, H / 2], [W - 35, H / 2]]) { g.beginPath(); g.moveTo(x, y - 13); g.lineTo(x + 13, y); g.lineTo(x, y + 13); g.lineTo(x - 13, y); g.fill(); } }],
 };

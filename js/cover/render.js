@@ -5,7 +5,7 @@ import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
 import { familyById } from './families.js';
 import { figureOf } from './figures.js';
-import { drawLettering, loadFaces, textBox } from './lettering.js';
+import { drawLettering, lineBoxes, loadFaces, textBox } from './lettering.js';
 import { canvasOf, grain, noiseFrom, rgba } from './paint.js';
 import { rgbOf } from './palette.js';
 import { colorsOf } from './recipe.js';
@@ -46,7 +46,9 @@ export function layersOf(recipe, art, w, h, text = true) {
   const c = colorsOf(recipe);
   const { zoom, x, y } = recipe.frame;
   const list = [];
+  const letters = text && zoom === 1 ? lineBoxes(W, H, recipe) : { boxes: [], rtl: false, centred: true };
   const s = {
+    ...letters, mix: recipe.mix, words: recipe.title,
     W, H, k: k * zoom, c, rgb: c.map(rgbOf), t: recipe.traits, r: rngFrom(recipe.seed), n: noiseFrom(recipe.seed), art, look: recipe.photo?.look ?? 'natural',
     /** Where title and artist will be, or null. */
     text: text && zoom === 1 ? textBox(W, H, recipe) : null,

@@ -10,6 +10,7 @@ const word = (x, n = 40) => (typeof x === 'string' ? x.slice(0, n) : '');
 /** Traits read from a file: every number in its range, nothing else kept. */
 export function normalizeTraits(raw) {
   if (!raw || typeof raw !== 'object') return null;
+  const themes = (Array.isArray(raw.themes) ? raw.themes : []).slice(0, 5).filter((x) => /^[a-z]{2,14}$/.test(x?.[0] ?? '')).map((x) => [x[0], clamp(x[1], 0, 100, 1)]);
   const bands = Object.fromEntries(['energy', 'low', 'mid', 'high'].map((k) => [k, levels(raw[k], SLICES)]));
   return {
     v: 1, bpm: Math.round(clamp(raw.bpm, 40, 220, 110)), key: Math.round(clamp(raw.key, 0, 11, 9)), mode: MODES[raw.mode] ? raw.mode : 'aeolian', minor: raw.minor === true,
@@ -21,6 +22,7 @@ export function normalizeTraits(raw) {
     solo: /^[a-z0-9-]{1,40}$/.test(raw.solo ?? '') ? raw.solo : null,
     mood: Object.fromEntries(['dark', 'force', 'acoustic'].map((k) => [k, Math.round(clamp(raw.mood?.[k], 0, 100, 50))])),
     motif: MOTIFS.includes(raw.motif) ? raw.motif : null,
+    ...(themes.length && { themes }),
     ...(raw.heard === true && { heard: true }),
   };
 }
