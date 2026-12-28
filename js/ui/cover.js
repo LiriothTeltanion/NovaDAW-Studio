@@ -157,7 +157,7 @@ export async function coverDialog(app) {
     const g = stage.getContext('2d');
     const { seconds } = loopOf(s.now.traits.bpm);
     const from = performance.now();
-    const step = () => { if (signal.aborted || !stage.isConnected) return; frame(g, (((performance.now() - from) / 1000) / seconds) % 1); film = requestAnimationFrame(step); };
+    const step = () => { if (signal.aborted || !stage.isConnected) return; frame(g, (((performance.now() - from) / 1000) / seconds) % 1, quiet()); film = requestAnimationFrame(step); };
     step();
   }
 
@@ -449,7 +449,7 @@ export async function coverDialog(app) {
       const format = videoFormat();
       const off = !!s.busy;
       return [
-        el('p', 'muted', 'El título, el artista y la carátula van también dentro del WAV que exportes y del paquete para otro programa.'),
+        el('p', 'muted', 'El título, el artista y la carátula van también dentro del archivo que exportes, sea WAV, FLAC o Ligero, y del paquete para otro programa.'),
         ...Object.entries(SIZES).map(([id, x]) => el('div', 'cover-file', el('i', `cover-shape ${x.w > x.h ? 'wide' : x.w < x.h ? 'tall' : ''}`), el('div', '', el('strong', '', x.name), el('small', 'muted', x.desc)), ...x.types.map((type) => button(type.toUpperCase(), () => save(id, type), { className: 'btn', disabled: off, label: `Guardar ${x.name} en ${type.toUpperCase()}`, key: `cv-${id}-${type}` })))),
         el('h3', '', 'Animada'),
         format ? el('p', 'muted', `Un bucle de ${loopOf(s.now.traits.bpm).bars} compases que respira con tu bombo, en ${format[1].toUpperCase()}. Con sonido dura unos segundos más y lleva tu parte más fuerte. ${globalThis.VideoEncoder ? 'Tarda unos segundos.' : 'Se graba a tiempo real y en silencio.'}`) : el('p', 'muted', 'Este navegador no sabe grabar vídeo. Prueba con Chrome o Edge.'),

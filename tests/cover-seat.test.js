@@ -7,6 +7,7 @@ import { clearLettering, measure, seatPicture } from '../js/cover/seat.js';
 import { readTitle, SAID } from '../js/cover/scene-words.js';
 import { imagePrompt, pictureOf } from '../js/cover/prompt.js';
 import { normalizeCover, coverOf } from '../js/cover/recipe.js';
+import { airOf, bridge, relay } from '../js/cover/alive.js';
 import { songTraits } from '../js/cover/traits.js';
 import { createDemo } from '../js/demo.js';
 
@@ -94,4 +95,28 @@ test('only a picture that asks for it makes room, so older covers look the same'
   const with_ = (photo) => normalizeCover({ ...base, photo }).photo;
   const known = with_({ id, look: 'natural' });
   assert.ok(known); {assert.equal('clear' in known, false); assert.equal(with_({ id, look: 'natural', clear: true }).clear, true); assert.equal('clear' in with_({ id, look: 'natural', clear: 'yes' }), false); }
+});
+
+test('the air of a scene comes from its own words, and a loop of relays never jumps', () => {
+  const air = (title) => airOf({ traits, title });
+  assert.ok(air('Lluvia sobre la casa').has('rain') && !air('Lluvia sobre la casa').has('snow'));
+  assert.ok(air('Invierno en el puerto').has('snow') && air('Invierno en el puerto').has('water'));
+  assert.ok(air('Hierro y ceniza').has('embers'));
+  assert.ok(!air('El gato de la vecina').has('rain') && !air('El gato de la vecina').has('embers'));
+  for (let i = 0; i < 40; i++) {
+    const [a, b] = relay(i / 40);
+    assert.ok(Math.abs(a.alpha + b.alpha - 1) < 1e-9);
+    const next = relay((i + 1) / 40);
+    [a, b].forEach((x, k) => { if (Math.abs(next[k].at - x.at) > 0.5) assert.ok(next[k].alpha < 1e-9 || x.alpha < 0.01); });
+  }
+});
+
+test('behind a subject the scene goes on: no dark spots, a straight horizon, and the edges of the page too', () => {
+  const [w, h] = [40, 30];
+  const d = new Uint8ClampedArray(w * h * 4);
+  const tone = (y) => (y < 14 ? 200 : 90);
+  const hole = (i) => { const [x, y] = [i % w, (i / w) | 0]; return y > 5 && y < 26 && (Math.abs(x - 20) < 6 || x > 35); };
+  for (let i = 0; i < w * h; i++) d.set(hole(i) ? [0, 0, 0, 255] : [tone((i / w) | 0), tone((i / w) | 0), 100, 255], i * 4);
+  bridge(d, hole, w, h);
+  for (let i = 0; i < w * h; i++) { const y = (i / w) | 0; if (y !== 13 && y !== 14) assert.ok(Math.abs(d[i * 4] - tone(y)) < 2, `${i % w},${y}: ${d[i * 4]}`); }
 });

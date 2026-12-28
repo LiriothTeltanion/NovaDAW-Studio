@@ -70,6 +70,9 @@ function axis(size, long, scale, shift, a, b) {
 }
 
 const PAD = 36;
+// An empty band can be stretched to twice its size without a trace; further, only when nothing else frees the subject.
+const MOST = 3.8;
+const pull = (r) => 0.16 * (r - 1) + 0.24 * Math.max(0, r - 2.1);
 const SCALES = [1, 0.93, 0.86, 1.1, 0.79, 0.72, 0.66];
 /** How much of the subject the letters would cover, from 0 to 1. */
 const covered = (s, X, Y, boxes, pad = PAD) => boxes.reduce((all, [x, y, w, h]) => all + inside(s, X.from(x - pad), Y.from(y - pad), X.from(x + w + pad), Y.from(y + h + pad)), 0);
@@ -85,14 +88,14 @@ export function seatPicture(s, boxes, W, H, ratio) {
   let best = null;
   for (const scale of SCALES) for (let i = -9; i <= 9; i++) for (let j = -3; j <= 3; j++) {
     const Y = axis(H, ph, scale, i * H * 0.035, y, y + h);
-    if (Y.stretch > 2.1) continue;
+    if (Y.stretch > MOST) continue;
     const X = axis(W, pw, scale, j * W * 0.07, x, x + w);
-    if (X.stretch > 2.1) continue;
-    const still = 0.55 * Math.abs(1 - scale) + 0.012 * Math.abs(i) + 0.02 * Math.abs(j) + 0.16 * (X.stretch + Y.stretch - 2) + 7 * (X.cut + Y.cut);
+    if (X.stretch > MOST) continue;
+    const still = 0.55 * Math.abs(1 - scale) + 0.012 * Math.abs(i) + 0.02 * Math.abs(j) + pull(X.stretch) + pull(Y.stretch) + 7 * (X.cut + Y.cut);
     if (best && still >= best.cost) continue;
     const hidden = covered(s, X, Y, boxes);
     // The tip of a mast weighs little, but letters on it are seen: touching at all has a price.
-    const cost = still + 9 * hidden + 0.3 * Math.min(1, hidden / 0.004);
+    const cost = still + 13 * hidden + 0.3 * Math.min(1, hidden / 0.004);
     if (!best || cost < best.cost) best = { X, Y, cost, hidden, scale };
   }
   return best;

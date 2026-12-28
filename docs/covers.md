@@ -17,7 +17,7 @@ The studio writes 4000 × 4000, 3000 × 3000, 1080 × 1920, 1920 × 1080 and 640
 
 ## Sounds
 
-An exported WAV carries title, artist, tempo, key and a 1400 × 1400 cover in an `id3 ` chunk after the sound. The samples do not change. A song without a cover comes out byte for byte as before. `js/cover/tags.js` also writes MP3 (ID3v2.4) and FLAC (Vorbis comment and picture).
+Every exported format carries title, artist and cover. The WAV has them, with tempo and key, in an `id3 ` chunk after the sound (1400 × 1400 cover), the FLAC in its Vorbis comment and picture blocks, and the small file («Ligero») in its own tags with an 800 × 800 cover. The samples do not change. A WAV of a song without a cover comes out byte for byte as before. `js/cover/tags.js` also writes MP3 tags (ID3v2.4).
 
 ## Covers made of layers
 
@@ -41,7 +41,13 @@ The compositions come from principles of record design (scale, emptiness, repeti
 
 The title can stand straight, bend, be cut, echo, climb, stand on its side or go behind the drawing. A drawing may only cover the lower 40 % of the letters, because people read the upper half. When no ink reaches a contrast of 4.5, a flat cover gets a clean line around the letters or a band from edge to edge, and a deep place gets darker or lighter towards the words. There are no boxes behind a title.
 
+## Pictures and titles
+
+A photograph, or a scene drawn by an image model, shares the page with the title. `js/cover/subject.js` finds what is in it: what departs from the colour its own row would have (sky, ground and water change upwards, not sideways), as a grid of 48 × 48. It also finds the rounded or torn rim of a photographed sheet of paper, which is cut off. `js/cover/seat.js` then tries places, sides and sizes for the title, and moves or scales the picture under it; the empty bands around the subject stretch little by little, never the subject. It happens once, when the picture is put, and only if the title is not pinned; «Dejar libre el motivo» turns it off. Covers saved before this have no `photo.clear` and look the same.
+
 ## Video
+
+`js/cover/motion.js` moves the same layers and `js/cover/alive.js` adds what makes them breathe. A picture is split in two planes, the subject and the scene with its hole filled row by row. Near rows travel more than far ones, lights bloom with the kick drum, a breath of light crosses the page, mist drifts, and the words of the title decide whether there is rain, snow, embers, water, stars or petals (a photograph of your own only gets dust in the light). Everything is a whole number of turns per loop, so the last frame meets the first. With reduced motion, the preview only changes its light, slowly.
 
 `js/cover/mp4.js` writes the MP4. Where the browser has WebCodecs, every frame is coded one by one, so the loop has no lost frames and its end meets its beginning; the sound track starts after the 1024 samples that the AAC coder puts first. Other browsers record the canvas in real time.
 
@@ -57,7 +63,7 @@ Optional. The local server reads `nova-engines.json` (ignored by Git):
 { "gpuLock": "path/to/the.lock", "cover": { "python": "path/to/python", "script": "path/to/generate.py", "model": "Name shown to people" } }
 ```
 
-The script gets `--job-file` with `{ "jobs": [{ "id", "prompt", "output", "width", "height", "seed" }] }` and writes a PNG. The server waits while somebody else holds the lock and never removes a lock it did not create. The order draws what the title or the words name, in the place they name, with the style, the mood and the colours of the cover. This kind of model has no list of things to avoid, and mentioning letters tends to bring them in, so the order only describes a deserted place with bare surfaces. It never carries the title, the artist or a word of the song. The app writes the title itself.
+The script gets `--job-file` with `{ "jobs": [{ "id", "prompt", "output", "width", "height", "seed" }] }` and writes a PNG. The server waits while somebody else holds the lock and never removes a lock it did not create. The order draws what the title or the words name, in the place they name (`js/cover/scene-words.js` reads places, seasons, hours, weather, colours, numbers and set phrases in Spanish, English and Hebrew), with the style, the mood and the colours of the cover. This kind of model has no list of things to avoid, and mentioning letters tends to bring them in, so the order only describes a deserted place with bare surfaces. It never carries the title, the artist or a word of the song. The app writes the title itself.
 
 ## Typefaces
 

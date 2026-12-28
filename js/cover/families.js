@@ -18,7 +18,7 @@ function photo(s) {
   const known = s.art.study;
   const seat = known && seatPicture(known, s.boxes, W, H, (iw * known.crop.w) / (ih * known.crop.h));
   const put = (g, k) => (seat ? drawSeated(g, img, known, seat, W, H, k) : g.drawImage(img, ...box));
-  s.layer({ z: 0.08, breathe: 0.5 }, (g, k) => {
+  s.layer({ z: 0.08, photo: true }, (g, k) => {
     g.imageSmoothingQuality = 'high';
     if (s.look !== 'puntos') put(g, k);
     if (s.look === 'tinta') {
