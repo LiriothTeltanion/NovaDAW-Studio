@@ -138,6 +138,7 @@ export function musicContext(source) {
   const key = fromProject ? source.key : plan.key;
   const bpm = Math.round(fromProject ? source.bpm : plan.seat.bpm);
   const used = instruments.length ? instruments.map((x) => x.english) : fromProject ? [...new Set(source.tracks.map((t) => t.kind))] : [];
+  const modeName = (scale?.mode ?? source?.mode ?? 'ionian').replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`);
   const era = style && ERAS.find((e) => style.from >= e.from && style.from < e.to);
   return {
     key, keyName: KEY_LETTERS[key], bpm, mood, moodName: MOODS[mood] ?? null,
@@ -148,7 +149,7 @@ export function musicContext(source) {
     rhythm: rhythm && { id: rhythm.id, name: rhythm.name, pulses: rhythm.pulses, groups: rhythm.groups, lanes: rhythm.lanes },
     method: method && { id: method.id, name: method.name, what: method.what },
     instruments: instruments.map((x) => ({ id: x.id, name: x.name, english: x.english })),
-    text: [style?.article || null, `${KEY_LETTERS[key]} ${scale ? scale.id : source?.mode}`, `${bpm} bpm`, rhythm && `${rhythm.id} rhythm (${rhythm.groups})`, used.length && `instruments: ${used.join(', ')}`].filter(Boolean).join('; '),
+    text: [style?.article || null, `${KEY_LETTERS[key]} ${modeName}${scale?.micro ? ' with its own tuning' : ''}`, `${bpm} bpm`, rhythm && `${rhythm.id} rhythm (${rhythm.groups})`, used.length && `instruments: ${used.join(', ')}`].filter(Boolean).join('; '),
   };
 }
 
