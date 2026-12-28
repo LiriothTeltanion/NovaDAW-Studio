@@ -372,13 +372,18 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes, tai
       stop(this.end);
     },
     /** Slide in, slide out and vibrato of a single note with a known end. */
-    express({ bend = 0, fall = 0, vib = 0 }, end) {
+    express({ bend = 0, fall = 0, vib = 0, line = null }, end) {
       const length = Math.max(0.02, end - start);
       const ctx = nodes[0]?.context;
       const moving = tuned.filter((n) => n.detune);
       if (!ctx || !moving.length) return;
       for (const n of moving) {
         const base = n.detune.value;
+        if (line) {
+          n.detune.setValueAtTime(base + line[0], start);
+          for (let i = 1; i < line.length; i++) n.detune.linearRampToValueAtTime(base + line[i], start + (length * i) / (line.length - 1));
+          continue;
+        }
         if (bend) {
           n.detune.setValueAtTime(base + bend, start);
           n.detune.linearRampToValueAtTime(base, start + Math.min(0.14, length * 0.45));
@@ -388,7 +393,7 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes, tai
           n.detune.linearRampToValueAtTime(base + fall, end);
         }
       }
-      if (vib) {
+      if (vib && !line) {
         const lfo = ctx.createOscillator();
         lfo.frequency.value = 5.4;
         const depth = ctx.createGain();
@@ -640,7 +645,8 @@ export function voiceLfo(ctx, s, time, sources) {
 export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null, lean = false) {
   const voice = openVoice(ctx, s, midi, time, velocity, dest, syl, buffers, lean);
   const cents = centsOf(s.tuning, midi);
-  if (cents) voice.tune?.(cents);
+  // A plugin has one wheel for all its keys, so it also needs to hear that the next key is back in tune.
+  if (cents || (s.tuning && s.engine === 'vst')) voice.tune?.(cents);
   return voice;
 }
 

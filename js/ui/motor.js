@@ -56,7 +56,7 @@ export function motorStage(app) {
   const draw = () => { if (box?.isConnected) redraw(box, ...stage()); };
   const say = (text, tone = 'good') => { app.status(text, tone); };
   const style = () => STYLES.find((s) => s.template === app.project.genre) ?? STYLES.find((s) => s.subId === app.project.subgenre) ?? STYLES[0];
-  const lang = () => form.lang ?? app.project.lyricBook[0]?.lang ?? 'es';
+  const lang = () => form.lang ?? app.project.lyricBook[0]?.lang ?? (app.ui.you?.lang || 'es');
   const track = () => app.project;
   provideContext('atlas', () => contextOfSong(app.project));
 

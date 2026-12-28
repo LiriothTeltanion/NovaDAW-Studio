@@ -9,7 +9,7 @@ Para quien toca, canta o tararea y nunca ha usado un estudio en el ordenador. Es
 - **Primeros pasos.** [Tu primera canción en diez minutos](#primera-cancion) · [La pantalla y sus partes](#pantalla) · [Guardar sin perder nada](#guardar) · [Equivocarse sin miedo](#deshacer) · [Espacios de trabajo](#espacios) · [Dónde están las Opciones](#donde-opciones) · [Opciones, página por página](#opciones)
 - **Escribir música.** [La barra de menú](#menu) · [Reproducir, bucle y metrónomo](#transporte) · [Tempo, swing y tonalidad](#tempo-tono) · [El arreglo: tu canción de izquierda a derecha](#arreglo) · [Mover, copiar y cortar clips](#clips) · [Patrones: escribir una vez, usar muchas](#patrones) · [Secciones: intro, verso, coro…](#secciones) · [El carril de acordes](#acordes) · [Canales: el ritmo por pasos](#canales) · [Piano roll: dibujar notas](#piano-roll) · [Carácter por nota](#caracter) · [Retocar: ajustar, arpegiar, rasguear](#retocar) · [Letra, sílabas y rimas](#letra) · [Pulso: que cada pista respire](#pulso) · [Automatización: mandos que se mueven solos](#automatizacion) · [Movimiento: que algo respire a ritmo](#movimiento)
 - **Sonidos e instrumentos.** [El panel Sonido](#sonido) · [Ventanas de instrumento](#ventanas) · [Neón: acordes enormes](#neon) · [Grave: bajos que se sienten](#grave) · [Prisma: cristal y metal](#prisma) · [Pliegue: ondas que cambian de forma](#pliegue) · [Madera: láminas y campanas](#madera) · [Válvula: guitarra con amplificador](#valvula) · [Cuerda: guitarra punteada](#cuerda) · [Niebla: colchones y atmósferas](#niebla) · [Clásico: el sintetizador de siempre](#clasico) · [Garganta: una voz que canta tu letra](#garganta) · [Tu sonido: un instrumento hecho con tu audio](#muestra) · [Sonoteca: músicos grabados](#sonoteca) · [Operador: seis ondas que se empujan](#operador) · [Horizonte: cuatro capas en órbita](#horizonte) · [Sonidos de batería](#baterias) · [La batería completa](#ventana-bateria) · [El explorador](#explorador) · [Samples: tus propios sonidos](#samples) · [Traer librerías propias](#librerias) · [Tus VST instalados](#vst)
-- **Grabar y tocar.** [Grabar voz, guitarra o lo que quieras](#grabar) · [Grabar en vueltas y combinar tomas](#tomas) · [Latencia y auriculares](#latencia) · [Ajustar una grabación](#clip-audio) · [Afinar y encajar la voz](#afinar) · [Teclado MIDI y Arturia](#teclado-midi) · [Escenas: tocar la canción por partes](#escenas)
+- **Grabar y tocar.** [Grabar voz, guitarra o lo que quieras](#grabar) · [Grabar en vueltas y combinar tomas](#tomas) · [Latencia y auriculares](#latencia) · [Ajustar una grabación](#clip-audio) · [Afinar y encajar la voz](#afinar) · [Teclado o instrumento MIDI](#teclado-midi) · [Escenas: tocar la canción por partes](#escenas)
 - **Crear con ayuda.** [Generar: que la app proponga](#generar) · [Orquesta y banda grabada](#orquesta) · [Letra y audio con generadores de tu equipo](#ia-local) · [Motor Nova: letra, canción cantada y pistas](#motor-nova) · [Pasar un tarareo a notas](#tarareo) · [De un tarareo a una canción](#tarareo-cancion)
 - **Traer y convertir.** [Abrir proyectos de FL Studio y Cubase](#fl-cubase) · [Traer un archivo MIDI](#midi-archivo) · [Traer pistas de otra canción](#traer-pistas) · [Pasar una pista a audio](#bounce)
 - **Mezclar y terminar.** [El mezclador](#mezclador) · [Ecualizar y comprimir una pista](#ecualizador) · [Cadenas de efectos y mezclas guardadas](#cadenas) · [Hueco al bombo (sidechain)](#hueco) · [Grupos: tratar varias pistas como una](#grupos) · [El máster y el volumen final](#master) · [Sonoridad: cómo sonará en cada plataforma](#sonoridad) · [Exportar](#exportar) · [Versiones: volver a ayer](#versiones) · [Historial: cada paso y los caminos que dejaste](#historial) · [Atajos de teclado](#atajos) · [Hacerlo tuyo](#personalizar) · [Terminar la canción](#terminar) · [Cuando algo no va](#problemas)
@@ -271,7 +271,7 @@ La ventana donde cambias cómo se ve y cómo se comporta la app. Hay tres puerta
 | Notas como Do, Re, Mi | Aspecto y colores |
 | Que nada se mueva | Animaciones |
 | Que no se corte el sonido | Audio y calidad, «Prioridad del audio» |
-| Cambiar un atajo | Teclado y Arturia, «Cambiar atajos» |
+| Cambiar un atajo | Teclado o instrumento MIDI, «Cambiar atajos» |
 | Mover el explorador al otro lado | Paneles y espacios, «Lado del explorador» |
 | Sacar una copia | Guardado y espacio |
 
@@ -303,7 +303,8 @@ Una sola ventana con todas las preferencias, repartidas en once páginas y con b
 | Audio y calidad | Rápida para tocar o estable para mezclar, y calidad de los instrumentos grabados. |
 | Grabación | Cuenta previa, entrada de la interfaz y compensación del retraso. |
 | Edición y piano roll | Rejillas y ayudas al escribir. |
-| Teclado y Arturia | Teclado MIDI, octava y atajos. |
+| Tu perfil | Nombre artístico, qué tocas, tu música y el idioma de tus letras. |
+| Teclado o instrumento MIDI | Conexión, octava y atajos. |
 | Sonidos, samples y VST | Librerías propias y samples. |
 | Exportar | Calidad del WAV. |
 | IA en tu equipo | Qué generadores locales responden. |
@@ -2029,9 +2030,9 @@ Sirve también para una guitarra o una batería grabada: ahí no busques notas, 
 
 <a id="teclado-midi"></a>
 
-## 51. Teclado MIDI y Arturia
+## 51. Teclado o instrumento MIDI
 
-Toca con un teclado de verdad y mueve la mezcla con sus mandos. Para el KeyLab MkII los mandos ya vienen asignados.
+Toca con un teclado de verdad y mueve la mezcla con sus mandos. Sirve cualquier marca: la app lee su nombre al conectarlo y recuerda sus mandos.
 
 **Cuándo usarlo.** Si tienes un teclado MIDI. Si no, las teclas del ordenador también tocan.
 
@@ -2048,9 +2049,18 @@ Toca con un teclado de verdad y mueve la mezcla con sus mandos. Para el KeyLab M
 
 *En la app: botón «Llévame allí: Teclado».*
 
-### Con un KeyLab MkII
+### Repartir los mandos
 
-Esta asignación se probó con un KeyLab simulado. Si un mando de tu unidad no responde, asígnalo a mano en un momento.
+1. Con el teclado conectado, pulsa «Repartir los mandos».
+2. Gira cada mando de izquierda a derecha, y luego haz lo mismo con los faders.
+3. Si tienes menos, pulsa «No tengo más» y pasa a lo siguiente.
+4. Pulsa los botones que quieras para reproducir, parar y grabar.
+
+> **Un truco.** Cada instrumento recuerda lo suyo: puedes tener dos teclados con repartos distintos.
+
+### Si es un Arturia KeyLab MkII
+
+Este ya viene repartido. Se probó con uno simulado. Si un mando de tu unidad no responde, asígnalo a mano en un momento.
 
 | Parte | Qué mueve |
 | --- | --- |
@@ -4686,7 +4696,7 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 
 <a id="pad-g"></a>
 
-**Pad.** Un botón que dispara un sonido. En un teclado, son de goma. *Aquí:* Con un KeyLab, los dieciséis tocan la batería. Va con [Trocear](#trocear), [MIDI](#midi-g).
+**Pad.** Un botón que dispara un sonido. En un teclado, son de goma. *Aquí:* Los de tu teclado MIDI tocan la batería. Va con [Trocear](#trocear), [MIDI](#midi-g).
 
 <a id="sample-g"></a>
 
@@ -4756,7 +4766,7 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 
 <a id="midi-g"></a>
 
-**MIDI.** Órdenes musicales: qué nota, cuándo y con cuánta fuerza. No lleva sonido. *Aquí:* Mira [Teclado MIDI y Arturia](#teclado-midi) y [Traer un archivo MIDI](#midi-archivo). Va con [Controlador](#controlador), [Audio](#audio-g).
+**MIDI.** Órdenes musicales: qué nota, cuándo y con cuánta fuerza. No lleva sonido. *Aquí:* Mira [Teclado o instrumento MIDI](#teclado-midi) y [Traer un archivo MIDI](#midi-archivo). Va con [Controlador](#controlador), [Audio](#audio-g).
 
 <img src="manual/midi.svg" width="480" alt="El MIDI son notas sueltas que se pueden mover. El audio es la onda ya hecha.">
 

@@ -138,7 +138,7 @@ export const TEMPLATES = [
     },
     song: ['Intro', 'Riff', 'Verso', 'Coro', 'Riff', 'Verso', 'Coro', 'Breakdown', 'Coro', 'Final'],
     words: { Verso: 'Palabras cortas y duras que caigan con los golpes del bombo.', Coro: 'La herida, cantada limpia y sostenida.', Breakdown: 'Una palabra. El silencio hace el resto.' },
-    record: 'Puedes cambiar las guitarras por las tuyas: graba en «Guitarra» con la Focusrite y silencia las sintéticas.',
+    record: 'Puedes cambiar las guitarras por las tuyas: graba en «Guitarra» con tu interfaz de audio y silencia las sintéticas.',
   },
   {
     id: 'blackgaze', name: 'Blackgaze', icon: 'pad', color: '#b18cff',

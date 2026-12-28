@@ -1,4 +1,5 @@
 // Beatbox: finds every hit of a recording and says whether it sounds like a kick, a snare or a hat.
+import { colourOf, nameHits } from './mouth.js';
 import { snapStep, stepper } from './pulse.js';
 
 const HOP = 0.004;
@@ -43,8 +44,11 @@ function bands(channels, rate) {
   });
 }
 
-/** Hits of a take: [{ start, kind: 'kick'|'snare'|'hat'|'openhat', level }], times in seconds. */
-export function heardHits(channels, rate) {
+/**
+ * Hits of a take: [{ start, kind, level, colour }], times in seconds. Without examples of the person's own sounds
+ * (see mouth.js) a hit is a kick, a snare or a hat; with them, whatever was taught.
+ */
+export function heardHits(channels, rate, mouth = null) {
   const parts = bands(channels, rate);
   const n = parts[0].length;
   const all = Float32Array.from({ length: n }, (_, i) => parts.reduce((s, b) => s + b[i], 0));
@@ -87,7 +91,8 @@ export function heardHits(channels, rate) {
   const real = hits.filter((h) => h.level > usual * 0.12); // the tail of a loud hit is not another hit
   const deepest = Math.max(...real.map((h) => h.low), 0);
   const deep = Math.max(0.1, Math.min(0.42, deepest * 0.5));
-  return real.map((h) => ({ start: h.start, level: h.level, kind: h.low > deep ? 'kick' : h.high > 0.5 ? (h.ring > 0.15 ? 'openhat' : 'hat') : 'snare' }));
+  const named = real.map((h) => ({ start: h.start, level: h.level, colour: colourOf(channels, rate, h.start, h.ring), kind: h.low > deep ? 'kick' : h.high > 0.5 ? (h.ring > 0.15 ? 'openhat' : 'hat') : 'snare' }));
+  return mouth ? nameHits(named, mouth) : named;
 }
 
 /** Does this sound like beatbox instead of a tune? Share of the sound that has no pitch. */

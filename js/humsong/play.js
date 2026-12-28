@@ -1,7 +1,10 @@
 // Gives a sung line to a recorded instrument: octave, articulation, dynamics, vibrato and slides, as normal notes.
+import { chordClasses } from '../chords.js';
+import { SYNTH_PRESETS } from '../genres.js';
 import { libraryEntries, libraryEntry } from '../library/bank.js';
 import { normalizeExpression } from '../notedetail.js';
 import { TICKS } from '../project.js';
+import { scaleClasses } from '../theory.js';
 import { LIBRARY_PRESETS } from '../library/presets.js';
 import { clamp } from '../util.js';
 
@@ -21,13 +24,28 @@ const SHORT = ['corto', 'pizz'];
 
 export const holdsNotes = (entry) => (HELD.has(entry.family) || HELD_TOO.has(entry.id)) && entry.id !== 'arpa';
 /** Guitars and basses cannot swell a note, but fingers do bend and shake the string. */
-export const bendsNotes = (entry) => holdsNotes(entry) || entry.family === 'guitarras' || entry.family === 'bajos';
+export const bendsNotes = (entry) => Boolean(entry.bends) || holdsNotes(entry) || entry.family === 'guitarras' || entry.family === 'bajos';
 export function registerOf(entry) {
-  const [lo, hi] = REGISTER[entry.id] ?? [entry.lo + (entry.hi - entry.lo) * 0.25, entry.lo + (entry.hi - entry.lo) * 0.8];
+  const [lo, hi] = entry.best ?? REGISTER[entry.id] ?? [entry.lo + (entry.hi - entry.lo) * 0.25, entry.lo + (entry.hi - entry.lo) * 0.8];
   return [Math.max(lo, entry.lo), Math.min(hi, entry.hi)];
 }
 /** Instruments that can sing a tune, by family. */
 export const singers = () => libraryEntries().filter((x) => x.kind !== 'drum' && x.id !== 'timbales' && x.arts?.length);
+
+// Synths sing too. Each one is described like a recorded instrument, so everything else treats them the same.
+const SYNTH_RANGE = { bass: [24, 60, 28, 48], lead: [36, 100, 60, 84], brass: [36, 90, 52, 76], pad: [36, 96, 52, 76], keys: [28, 100, 52, 80], pluck: [36, 100, 57, 84], bells: [48, 108, 67, 91], guitar: [36, 90, 50, 76] };
+const SYNTH_KIND = { bass: 'bass', lead: 'lead', brass: 'lead', pad: 'pad', keys: 'keys', pluck: 'arp', bells: 'bells', guitar: 'guitar' };
+const SLIDES = new Set(['lead', 'brass', 'pad', 'bass', 'guitar']);
+/** Entry of whoever plays: a recorded instrument, or `preset:<id>` for a synth or one of your own sounds. */
+export function playerEntry(id) {
+  if (!String(id).startsWith('preset:')) return libraryEntry(id);
+  const preset = SYNTH_PRESETS[id.slice(7)];
+  const range = preset && SYNTH_RANGE[preset.cat];
+  if (!range) return null;
+  return { id, preset: id.slice(7), name: preset.name, desc: preset.desc ?? '', family: `synth-${preset.cat}`, lo: range[0], hi: range[1], best: [range[2], range[3]], arts: [], kind: SYNTH_KIND[preset.cat], bends: SLIDES.has(preset.cat) };
+}
+export const SYNTH_FAMILIES = [['synth-lead', 'Sintes que cantan'], ['synth-bass', 'Bajos de sinte'], ['synth-pluck', 'Pulsados'], ['synth-pad', 'Colchones'], ['synth-keys', 'Teclas electrónicas'], ['synth-bells', 'Campanas'], ['synth-brass', 'Metales de sinte'], ['synth-guitar', 'Guitarras de amplificador']];
+export const synthSingers = (cat) => Object.entries(SYNTH_PRESETS).filter(([, x]) => x.cat === cat && x.synth.engine !== 'vst').map(([id]) => playerEntry(`preset:${id}`)).filter(Boolean);
 
 /** Octaves to move a line so that it sits where the instrument sounds best. */
 export function bestOctave(notes, entry) {
@@ -52,7 +70,19 @@ export function bestOctave(notes, entry) {
 export const PLAYER = {
   lib: 'violin', octave: null, timing: 0.35, dynamics: 0.7, vibrato: 0.8, slides: 0.7, short: 'auto',
   attack: 0.2, brightness: 0, body: 0, second: 0, grit: 0, volume: 1,
+  follow: 'notas', vowels: 0.3, voices: 'sola',
 };
+
+/** Ways of reading the voice, ready to choose. Only what they name changes. */
+export const PLAYS = [
+  ['natural', 'Natural', 'Corrige lo justo y respeta tu manera de cantar.', { timing: 0.35, dynamics: 0.7, vibrato: 0.8, slides: 0.7, vowels: 0.3, follow: 'notas' }],
+  ['voz', 'Igual que mi voz', 'Sigue cada curva, cada deslizamiento y cada temblor.', { timing: 0.9, dynamics: 0.95, vibrato: 1, slides: 1, vowels: 0.7, follow: 'voz' }],
+  ['limpio', 'Limpio', 'Notas exactas y parejas, como escritas en partitura.', { timing: 0, dynamics: 0.25, vibrato: 0, slides: 0, vowels: 0, follow: 'notas' }],
+  ['sentido', 'Con sentimiento', 'Más vibrato y más contraste entre fuerte y suave.', { timing: 0.5, dynamics: 1, vibrato: 1, slides: 1, vowels: 0.6, follow: 'notas' }],
+  ['maquina', 'Máquina', 'Clavado al ritmo y siempre igual de fuerte.', { timing: 0, dynamics: 0, vibrato: 0, slides: 0, vowels: 0, follow: 'notas' }],
+];
+/** What a single voice becomes. */
+export const VOICES = [['sola', 'Una voz'], ['octava', 'Con octava'], ['tercera', 'A dos voces'], ['acorde', 'Acordes'], ['arpegio', 'Arpegio']];
 
 const tick = (v) => Math.round(v * TICKS) / TICKS;
 
@@ -73,7 +103,7 @@ function articulation(entry, note, seconds, detached, how) {
  */
 export function perform(notes, player, { bpm }) {
   const how = { ...PLAYER, ...player };
-  const entry = libraryEntry(how.lib);
+  const entry = playerEntry(how.lib);
   const octave = how.octave ?? bestOctave(notes, entry);
   const secs = 60 / bpm / 4;
   const top = Math.max(...notes.map((n) => n.level ?? 0), 1e-6);
@@ -92,13 +122,16 @@ export function perform(notes, player, { bpm }) {
     const accent = n.step % 16 === 0 ? 0.04 : n.step % 4 === 0 ? 0.015 : 0;
     const velocity = clamp(0.76 + (sung - 0.76) * how.dynamics + accent * (1 - how.dynamics), 0.2, 1);
     const x = {};
-    if (bends) {
+    if (bends && how.follow === 'voz' && n.line) x.line = n.line.map((v) => (Math.abs(v) < 4 ? 0 : v));
+    else if (bends) {
       if (n.vibrato?.cents) x.vib = Math.min(70, n.vibrato.cents * how.vibrato);
       if (n.bend) x.bend = clamp(n.bend, -500, 500) * how.slides;
       if (n.fall && (n.phraseEnd ?? true)) x.fall = clamp(n.fall, -500, 500) * how.slides;
       for (const k of ['bend', 'fall']) if (Math.abs(x[k] ?? 0) < 25) delete x[k];
       if (x.vib < 5) delete x.vib;
     }
+    if (n.open && how.vowels) x.tone = Math.round(n.open * how.vowels * 60) / 100;
+    if (Math.abs(x.tone ?? 0) < 0.06) delete x.tone;
     const gap = next ? next.step - n.step - n.length : 4;
     const art = articulation(entry, n, n.length * secs, gap >= 0.5, how.short);
     if (art) x.art = art;
@@ -118,10 +151,58 @@ export function perform(notes, player, { bpm }) {
   return out;
 }
 
+const pc = (n) => ((n % 12) + 12) % 12;
+/**
+ * The other notes that a sung line asks for: an octave, a second voice in the scale, or the chord of each moment.
+ * @param {object[]} line what `perform` gave. @param {{ key, mode, chords }} song chords one per bar
+ */
+export function companions(line, player, { key, mode, chords = [] }) {
+  const how = { ...PLAYER, ...player };
+  if (how.voices === 'sola') return [];
+  const entry = playerEntry(how.lib);
+  const inside = (n) => n.pitch >= entry.lo && n.pitch <= entry.hi;
+  const under = ({ x, ...n }, by) => ({ ...n, velocity: Math.round(n.velocity * by * 100) / 100, ...(x && { x: { ...x } }) });
+  const plain = (n, by) => { const { x, ...rest } = under(n, by); return { ...rest, ...(x?.tone && { x: { tone: x.tone } }) }; };
+  if (how.voices === 'octava') return line.map((n) => ({ ...under(n, 0.8), pitch: n.pitch - 12 })).map((n) => (inside(n) ? n : { ...n, pitch: n.pitch + 24 })).filter(inside);
+  const scale = scaleClasses(key, mode);
+  if (how.voices === 'tercera') return line.map((n) => {
+    let pitch = n.pitch;
+    for (let left = 2; left > 0;) { pitch--; if (scale.has(pc(pitch))) left--; if (n.pitch - pitch > 6) break; }
+    return { ...under(n, 0.78), pitch };
+  }).filter(inside);
+  const under3 = (pitch, step) => {
+    const chord = chords[Math.floor((step + 1e-6) / 16)] ?? chords.at(-1);
+    const classes = new Set(chord ? chordClasses(chord) : []);
+    const tones = [];
+    for (let p = pitch - 3; p > pitch - 24 && tones.length < 3; p--) if (classes.has(pc(p)) && p >= entry.lo) tones.push(p);
+    return tones;
+  };
+  const out = [];
+  for (const n of line) {
+    if (how.voices === 'acorde') { if (n.length >= 1.5) for (const p of under3(n.pitch, n.step)) out.push({ ...plain(n, 0.72), pitch: p }); continue; }
+    // Arpeggio: the tune stays on top and the chord runs under it in eighths, or sixteenths when there is little room.
+    const each = n.length >= 4 ? 2 : 1;
+    for (let k = 1; k * each < n.length - 0.01; k++) {
+      const step = tick(n.step + k * each);
+      const tones = under3(n.pitch, step).reverse();
+      if (tones.length) out.push({ ...plain(n, 0.62), step, length: each, pitch: tones[(k - 1) % tones.length] });
+    }
+  }
+  return out;
+}
+
 /** Sound settings of the melody track: { preset, synth, fx }. */
 export function soundOf(player) {
   const how = { ...PLAYER, ...player };
-  const entry = libraryEntry(how.lib);
+  const entry = playerEntry(how.lib);
+  if (entry.preset) {
+    const own = SYNTH_PRESETS[entry.preset];
+    const synth = {};
+    if (how.brightness && own.synth.cutoff) synth.cutoff = Math.round(clamp(own.synth.cutoff * 2 ** (how.brightness * 1.8), 80, 16000));
+    if (how.attack > 0.21 && own.synth.attack !== undefined) synth.attack = Math.max(own.synth.attack, 0.003 + 0.22 * how.attack ** 2);
+    const amp = how.grit ? Math.round(how.grit * 0.7 * 100) / 100 : 0;
+    return { preset: entry.preset, synth, fx: amp ? { amp: Math.max(amp, own.fx?.amp ?? 0) } : {} };
+  }
   const base = LIBRARY_PRESETS[`lib:${how.lib}`].synth;
   const arts = entry.arts.map((a) => a.id);
   const held = holdsNotes(entry);
@@ -138,6 +219,7 @@ export function soundOf(player) {
 
 /** Track kind that suits an instrument, for its icon and colour. */
 export function kindOf(entry) {
+  if (entry.preset) return entry.kind;
   if (entry.id === 'arpa') return 'keys';
   return { cuerdas: 'strings', guitarras: 'guitar', bajos: 'bass', teclas: 'keys', laminas: 'bells' }[entry.family] ?? 'lead';
 }

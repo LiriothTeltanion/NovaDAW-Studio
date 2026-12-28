@@ -4,11 +4,15 @@ import { placeTake } from '../arrange.js';
 import { extractSegment } from '../audio/recorder.js';
 import { fetchZones, libraryEntry } from '../library/bank.js';
 import { playSynthNote } from '../audio/instruments.js';
+import { heardNotes } from '../humsong/listen.js';
+import { nameHits, spread, teach } from '../humsong/mouth.js';
 import { addToSong, barsOf, beatPattern, buildSong, harmonies, hear, heardHits, layersOf, LAYER_IDS, looksLikeBeats, PLAYER, sketchOf, styleOf, understand } from '../humsong.js';
 import { pitchNow, voiceReader } from '../humsong/pitch.js';
 import { findPulse } from '../humsong/pulse.js';
-import { soundOf } from '../humsong/play.js';
+import { playerEntry, soundOf } from '../humsong/play.js';
+import { liveSinger } from './humsong-live.js';
 import { setTrackPreset } from '../genres.js';
+import { firstPart, firstPlayer, readProfile } from '../you.js';
 import { hasContent, makeTrack, songSteps } from '../project.js';
 import { scaleClasses } from '../theory.js';
 import { asset } from '../assets.js';
@@ -20,6 +24,7 @@ import { pickChannels } from './record.js';
 
 const DRAFT = 'hum-draft'; // the recording while the window is open, only in memory
 const LONGEST = 90; // seconds
+const LESSON = 7;
 const STEPS = [['Tu voz', 'mic'], ['Tu melodía', 'pencil'], ['Quién la toca', 'keys'], ['La banda', 'spark']];
 const FAMILY_COLOR = { cuerdas: '#ffb46b', maderas: '#8fe39a', metales: '#ffd24d', teclas: '#8fb8ff', guitarras: '#ff8a5c', bajos: '#9a9cff', laminas: '#7ee8ff', percusion: '#ffa36b', mundo: '#ff8fc7', tuyas: '#c79bff' };
 let unfinished = null; // closing by accident does not lose the take: it waits until the page is left
@@ -27,12 +32,12 @@ const pause = () => new Promise((r) => { setTimeout(r, 0); });
 
 export function humSongDialog(app) {
   const s = {
-    step: 0, part: 'tune', phase: 'idle', done: 0, error: '', note: '',
+    step: 0, part: firstPart(readProfile(app.ui.you)), phase: 'idle', done: 0, error: '', note: '',
     count: 0, countBpm: Math.round(app.project.bpm), selected: null, bar: null,
     tune: null, beat: null, // what was brought: { channels, rate, name, line, … }
-    player: { ...PLAYER }, chosen: false, family: 'cuerdas',
+    player: { ...PLAYER, lib: firstPlayer(readProfile(app.ui.you)) }, chosen: false, family: 'cuerdas',
     style: 'balada', layers: layersOf('balada'), harmony: null, harmonyId: 'emotiva', chords: null, edited: false, form: 'corta', take: 0,
-    name: 'Canción tarareada', keepVoice: false, where: 'final', fitKey: true,
+    live: false, teaching: null, name: 'Canción tarareada', keepVoice: false, where: 'final', fitKey: true,
   };
   if (unfinished) Object.assign(s, unfinished, { phase: 'idle', error: '', preparing: null, note: 'Sigues donde lo dejaste.' });
   unfinished = null;
@@ -52,7 +57,12 @@ export function humSongDialog(app) {
     onSelect(i) { s.selected = i; draw(); if (i !== null && s.part === 'tune') sound(notes()[i].pitch); },
     onPitch(i, pitch) { sound(pitch); },
     onDrop(i, pitch) { editNote(i, pitch); },
-    onKind(i, kind) { s.beat.hits[i] = { ...s.beat.hits[i], kind }; readBeat(); touched(); },
+    onKind(i, kind) {
+      s.beat.hits[i] = { ...s.beat.hits[i], kind, fixed: true };
+      if (s.alike !== false) s.beat.hits = spread(s.beat.hits);
+      readBeat();
+      touched();
+    },
     onDelete: remove, onMerge: merge,
   });
   const roll = el('div', 'hs-roll', stage.node, chordRow);
@@ -72,7 +82,7 @@ export function humSongDialog(app) {
   const tone = () => ({ key: got()?.key ?? s.beat?.key ?? 9, mode: got()?.mode ?? s.beat?.mode ?? 'aeolian' });
   const bars = () => barsOf(notes(), s.beat);
   const ready = () => notes().length > 0 || Boolean(s.beat?.pattern.hits.length);
-  const color = () => FAMILY_COLOR[libraryEntry(s.player.lib)?.family] ?? '#ffb46b';
+  const color = () => FAMILY_COLOR[playerEntry(s.player.lib)?.family] ?? (s.player.lib.startsWith('preset:') ? '#8f9bff' : '#ffb46b');
 
   function readTune() {
     s.tune.got = understand(s.tune.line, s.tune.found, s.tune.opt);
@@ -170,6 +180,7 @@ export function humSongDialog(app) {
     rec.gain.connect(mine.ear);
     const beat = 60 / s.countBpm;
     const beats = s.count * 4;
+    if (s.live && s.part === 'tune' && !s.teaching) mine.singer = liveSinger(app, s.player, got() ? tone() : {});
     mine.t0 = ctx.currentTime + (beats ? 0.12 : 0);
     for (let i = 0; i < beats; i++) tick(ctx, mine.t0 + i * beat, i % 4 === 0);
     mine.start = mine.t0 + beats * beat;
@@ -190,10 +201,13 @@ export function humSongDialog(app) {
       let peak = 0;
       for (let i = 3072; i < 4096; i++) peak = Math.max(peak, Math.abs(mine.block[i]));
       mine.top = Math.max(mine.top ?? 0, peak);
-      stage.feed({ t, midi: peak > 0.006 && s.part === 'tune' ? pitchNow(mine.block, ctx.sampleRate) : 0, level: Math.min(1, peak) });
+      const heard = peak > 0.006 && s.part === 'tune' ? pitchNow(mine.block, ctx.sampleRate) : 0;
+      // For playing along only the last instants count: half the delay.
+      if (mine.singer && s.phase === 'live') mine.singer.feed(peak > 0.006 ? pitchNow(mine.block.subarray(2048), ctx.sampleRate) : 0, peak);
+      stage.feed({ t, midi: heard, level: Math.min(1, peak) });
       if (mine.time && s.phase === 'live') mine.time.textContent = clockText(t - mine.start);
       if (mine.meter) { mine.meter.style.setProperty('--v', String(Math.min(1, Math.sqrt(peak)))); mine.meter.dataset.hot = peak > 0.97; }
-      if (t - mine.start > LONGEST) return finishRecording();
+      if (t - mine.start > (s.teaching ? LESSON : LONGEST)) return finishRecording();
       mine.frame = requestAnimationFrame(look);
     };
     mine.frame = requestAnimationFrame(look);
@@ -210,6 +224,7 @@ export function humSongDialog(app) {
   function dropSession(mine) {
     if (!mine) return;
     mine.off = true;
+    mine.singer?.stop();
     cancelAnimationFrame(mine.frame);
     try { mine.rec.gain.disconnect(mine.ear); } catch { /* it never got connected */ }
     if (mine.close) mine.rec.close();
@@ -231,8 +246,36 @@ export function humSongDialog(app) {
     const channels = length > 0 ? pickChannels(extractSegment(chunks, from, length, rec.channels), app.ui.inputChannel) : null;
     dropSession(mine);
     if (gone) return;
+    if (s.teaching) return learn(channels, ctx.sampleRate);
     if (!channels || length < ctx.sampleRate * 0.4) { s.phase = 'idle'; s.error = 'Fue muy corto. Canta al menos un par de segundos.'; return draw(); }
     await take({ channels, rate: ctx.sampleRate, name: 'Tarareo' }, s.count ? { bpm: s.countBpm, first: lead } : {});
+  }
+
+  /** Several times the same mouth sound: its colour is kept, never the recording. */
+  function learn(channels, rate) {
+    const kind = s.teaching;
+    s.teaching = null;
+    s.phase = 'idle';
+    const hits = channels ? heardHits(channels, rate) : [];
+    if (hits.length < 2) s.error = 'Necesito oírlo al menos dos veces, con un poco de silencio entre medias.';
+    else {
+      app.ui.mouth = teach(app.ui.mouth, kind, hits.map((h) => h.colour));
+      app.saveUi();
+      s.note = `Aprendido con ${hits.length} ejemplos.`;
+      if (s.beat) { s.beat.hits = nameHits(s.beat.hits, app.ui.mouth); readBeat(); }
+    }
+    draw();
+  }
+  function lesson(kind) { s.teaching = kind; s.part = 'beat'; s.note = ''; record(); }
+  /** Listen again to the same take with other ears. */
+  function rehear(change) {
+    s.tune.ear = { ...s.tune.ear, ...change };
+    const found = heardNotes(s.tune.line, s.tune.ear);
+    if (!found.length) return say('Con esos ajustes no queda ninguna nota. Sube el detalle o baja la duración mínima.');
+    s.tune.found = found;
+    s.selected = null;
+    readTune();
+    touched();
   }
 
   async function fromFile(file) {
@@ -263,7 +306,7 @@ export function humSongDialog(app) {
     if (top < 0.002) { s.error = 'Casi no llega sonido. Revisa que el micrófono sea el correcto y sube su volumen.'; return draw(); }
     const drums = s.part === 'beat' || (!s.tune && !s.beat && looksLikeBeats(line));
     if (drums) {
-      const hits = heardHits(sound.channels, sound.rate);
+      const hits = heardHits(sound.channels, sound.rate, app.ui.mouth);
       if (hits.length < 3) { s.error = 'No oigo golpes claros. Prueba «pum, chis, ka» cerca del micrófono, con un poco de aire entre ellos.'; return draw(); }
       if (s.part !== 'beat') s.note = 'Esto suena a beatbox: lo leo como batería. Si era una melodía, vuelve a «Tu voz», elige «Una melodía» y prueba otra vez.';
       s.part = 'beat';
@@ -274,9 +317,9 @@ export function humSongDialog(app) {
       if (!s.tune) Object.assign(s, { style: 'trap', layers: { ...layersOf('trap'), bateria: { on: true, amount: 0.8 } }, form: 'melodia' });
       harmonise();
     } else {
-      const found = hear(sound.channels, sound.rate, { line, ...known });
+      const found = hear(sound.channels, sound.rate, { line, hint: empty() ? null : app.project.bpm, ...known });
       if (!found.notes.length) { s.error = 'No oigo una nota clara. Canta con «la» o «ta», una voz sola, cerca del micrófono y sin música de fondo.'; return draw(); }
-      s.tune = { ...sound, line, found: found.heard, sure: found.sure, got: found, opt: { bpm: found.bpm, first: found.first, key: found.key, mode: found.mode, grid: 1, free: false, strict: false } };
+      s.tune = { ...sound, line, found: found.heard, ear: {}, sure: found.sure, got: found, opt: { bpm: found.bpm, first: found.first, key: found.key, mode: found.mode, grid: 1, free: false, strict: false } };
       if (!s.chosen) { const id = found.bpm < 86 ? 'balada' : found.bpm > 126 ? 'altrock' : 'pop'; Object.assign(s, { style: id, layers: layersOf(id), player: { ...PLAYER, lib: styleOf(id).lead, grit: styleOf(id).grit ?? 0 }, family: libraryEntry(styleOf(id).lead).family }); }
       s.edited = false;
       readTune();
@@ -304,12 +347,12 @@ export function humSongDialog(app) {
     const t = makeTrack({ kind: 'lead' });
     setTrackPreset(t, look.preset);
     Object.assign(t.synth, look.synth);
-    const entry = libraryEntry(s.player.lib);
+    const entry = playerEntry(s.player.lib);
     let p = pitch;
     while (p < entry.lo) p += 12;
     while (p > entry.hi) p -= 12;
     const mine = (sound.last = {});
-    fetchZones(t.synth.lib, { art: t.synth.art, midi: p, vel: 0.8 }).then((ok) => { if (ok && sound.last === mine && !gone && !playing) playSynthNote(ctx, t.synth, p, ctx.currentTime + 0.01, 0.4, 0.55, monitor.input); });
+    (t.synth.lib ? fetchZones(t.synth.lib, { art: t.synth.art, midi: p, vel: 0.8 }) : Promise.resolve(true)).then((ok) => { if (ok && sound.last === mine && !gone && !playing) playSynthNote(ctx, t.synth, p, ctx.currentTime + 0.01, 0.4, 0.55, monitor.input); });
   }
   const sketch = (more = {}) => sketchOf({ notes: notes(), bpm: bpm(), ...tone(), style: s.style, form: s.form, player: s.player, layers: s.layers, chords: s.chords, harmony: s.harmony, beats: s.beat, name: s.name, take: s.take, ...more });
   const silent = () => Object.fromEntries(LAYER_IDS.map((id) => [id, { on: id === 'bateria' && !s.tune, amount: 0.7 }]));
@@ -447,7 +490,7 @@ export function humSongDialog(app) {
 
   const clockText = (t) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t)) % 60).padStart(2, '0')}`;
   function paintScene() {
-    const family = libraryEntry(s.player.lib)?.family ?? 'cuerdas';
+    const family = libraryEntry(s.player.lib)?.family ?? (s.player.lib.startsWith('preset:') ? 'horizonte' : 'cuerdas');
     const [main, spare] = s.step === 3 ? [`art/fondos/${styleOf(s.style).art}.webp`, 'art/fondos/epica.webp'] : s.step === 2 ? [`art/plugins/${family}.webp`, `art/synths/${family}.webp`] : ['art/plugins/garganta.webp', 'art/synths/garganta.webp'];
     if (scene.dataset.src === main) return;
     scene.dataset.src = main;
@@ -485,7 +528,7 @@ export function humSongDialog(app) {
     view.dataset.step = String(s.step);
     if (s.phase === 'live' || s.phase === 'count') return;
     if (s.phase === 'reading' || s.step === 0 || !ready()) return stage.show({ mode: 'idle' });
-    if (s.part === 'beat' && s.beat) return stage.show({ mode: 'beat', line: s.beat.line, clock: s.beat.clock, hits: s.beat.pattern.hits.map((h) => ({ ...h, power: Math.sqrt(h.level / Math.max(...s.beat.hits.map((x) => x.level))) })), bars: bars(), selected: s.selected });
+    if (s.part === 'beat' && s.beat) return stage.show({ mode: 'beat', kinds: Object.keys(app.ui.mouth ?? {}), line: s.beat.line, clock: s.beat.clock, hits: s.beat.pattern.hits.map((h) => ({ ...h, power: Math.sqrt(h.level / Math.max(...s.beat.hits.map((x) => x.level))) })), bars: bars(), selected: s.selected });
     const top = Math.max(...notes().map((n) => n.level));
     stage.show({ mode: 'tune', line: s.tune.line, clock: got().clock, notes: notes().map((n) => ({ ...n, velocity: Math.sqrt(n.level / top) })), bars: bars(), key: tone().key, color: color(), selected: s.selected });
   }
@@ -509,7 +552,7 @@ export function humSongDialog(app) {
   const FORM_WORD = { melodia: 'Escuchar', corta: 'Escuchar el coro', completa: 'Escuchar el coro' };
 
   const ctx = {
-    app, s, d, got, notes, bpm, tone, bars, ready, draw, touched, touchedSoft, retune, readBeat, harmonise, fromFile, take, fromBuffer, remove, merge, editNote, listen, hush, shiftToSong, empty, color,
+    app, s, d, lesson, rehear, got, notes, bpm, tone, bars, ready, draw, touched, touchedSoft, retune, readBeat, harmonise, fromFile, take, fromBuffer, remove, merge, editNote, listen, hush, shiftToSong, empty, color,
     heard: () => playing !== null,
     setPart(part) { s.part = part; s.selected = null; s.error = ''; s.note = ''; if (s.step > 0 && !(part === 'tune' ? s.tune : s.beat)) s.step = 0; hush(); draw(); },
     again() { s.step = 0; hush(); draw(); },

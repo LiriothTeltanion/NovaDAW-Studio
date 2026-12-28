@@ -37,7 +37,7 @@ export const ACTIONS = [
   ['dock5', 'Ver letra', '5', 'Paneles'],
   ['dock6', 'Ver automatización', '6', 'Paneles'],
   ['dock7', 'Ver grabar', '7', 'Paneles'],
-  ['dock8', 'Ver teclado MIDI', '8', 'Paneles'],
+  ['dock8', 'Ver teclado o instrumento MIDI', '8', 'Paneles'],
   ['dock9', 'Generar partes, letra y audio', '9', 'Paneles'],
   ['dock10', 'Escenas: lanzar partes de la canción en directo', 'Shift+E', 'Paneles'],
   ['inspector', 'Mostrar u ocultar el inspector', 'I', 'Paneles'],

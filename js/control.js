@@ -3,8 +3,9 @@ import { MidiInput } from './audio/midi.js';
 import { VOICES } from './banks/index.js';
 import { isCrafted } from './craft.js';
 import { presetOf, setTrackPreset, SYNTH_PRESETS } from './genres.js';
+import { connectedName, deviceKey, deviceName, isKnown, skipStage, startTour, tourDone, tourStep, tourTarget, TOUR } from './keyboards.js';
 import { MORE, turnMacro } from './macros.js';
-import { assign, BANK, banksOf, isButtonTarget, isDawPort, isKeyLab, parse, resolve, sourceName, takeover, targetName, translate } from './midimap.js';
+import { assign, BANK, banksOf, isButtonTarget, isDawPort, parse, resolve, sourceName, takeover, targetName, translate } from './midimap.js';
 import { DRUM_MODELS, drumTracks, trackOf } from './project.js';
 import { CAT_OF_KIND } from './sounds.js';
 import { KINDS, trackLook } from './tracks.js';
@@ -24,6 +25,7 @@ export function createControl(app) {
   const listeners = new Set();
   let bank = 0;
   let learning = null;
+  let tour = null; // the guided assignment under way
   let last = null;
   let message = '';
   let wheel = 0;
@@ -32,9 +34,15 @@ export function createControl(app) {
 
   const prefs = () => {
     const m = app.ui.midi ??= { on: false, map: {}, input: '' };
-    m.map ??= {};
+    m.map ??= {}; // what was assigned before each device kept its own
+    m.maps ??= {};
     return m;
   };
+  /** Assignments belong to a device: two keyboards can use the same number for different knobs. */
+  const mapOf = (port) => prefs().maps[deviceKey(port)] ?? prefs().map;
+  const setMap = (port, map) => { prefs().maps[deviceKey(port)] = map; app.saveUi(); };
+  /** The port the panel is about. */
+  const desk = () => { const list = midi.inputs(); return (list.find((i) => midi.listening.get(i.id) === i && !isDawPort(i.name)) ?? list[0])?.name ?? ''; };
   const midi = new MidiInput({ onMessage: receive, onDevices });
 
   // ---------- redraws ----------
@@ -50,7 +58,12 @@ export function createControl(app) {
 
   // ---------- devices ----------
 
+  let seen = new Set();
   function onDevices(gone) {
+    const now = midi.inputs();
+    const fresh = now.filter((i) => !seen.has(deviceKey(i.name)) && !isDawPort(i.name));
+    if (seen.size || !midi.greeted) for (const i of fresh) greet(i.name);
+    seen = new Set(now.map((i) => deviceKey(i.name)));
     for (const port of gone) {
       for (const [key, h] of keys) if (h.port === port) { keys.delete(key); app.noteOff(h.pitch, h.pad ? { key: h.pad } : {}); }
     }
@@ -194,20 +207,46 @@ export function createControl(app) {
     lit.set(a.target, performance.now());
   }
 
+  /** Say the name of what was just plugged in, and offer the tour the first time. */
+  function greet(port) {
+    const known = isKnown(port) || prefs().maps[deviceKey(port)] || Object.keys(prefs().map).length;
+    app.status(`${deviceName(port)} conectado.${known ? '' : ' Sus teclas ya suenan. Para repartir sus mandos, abre «Teclado» y pulsa «Repartir los mandos».'}`, 'good');
+  }
+
+  // ---------- the tour ----------
+
+  function walk(a, port) {
+    const source = a.source ?? (a.kind === 'mod' ? 'cc1' : null);
+    const button = Boolean(a.button || a.kind === 'pad');
+    if (button && !(a.press || a.on)) return;
+    const step = tourStep(tour, { source, button });
+    if (!step) return;
+    setMap(port.name, assign(mapOf(port.name), step.learned.source, step.learned.target).map);
+    physical.delete(source);
+    if (a.press) pressed.set(source, true);
+    tour = step.tour;
+    message = `${sourceName(source)}: ${targetName(step.learned.target)}.`;
+    if (tourDone(tour)) endTour();
+  }
+  function endTour() {
+    const n = tour?.used.length ?? 0;
+    tour = null;
+    say(n ? `Listo: ${n} ${n === 1 ? 'control asignado' : 'controles asignados'} a ${deviceName(desk())}. Se recuerdan cada vez que lo conectes.` : 'No se asignó ningún control.', n ? 'good' : 'warn');
+  }
+
   // ---------- learning ----------
 
-  function teach(a) {
+  function teach(a, port) {
     const source = a.kind === 'mod' ? 'cc1' : a.kind === 'sustain' ? 'cc64' : a.source;
     if (!source || a.on === false || a.press === false && a.button) return;
     const button = a.kind === 'pad' || a.button || a.kind === 'sustain';
     if (button && !isButtonTarget(learning)) return say(`${sourceName(source)} es un botón y «${targetName(learning)}» necesita un mando o un fader.`, 'warn');
     const target = learning;
-    const { map, replaced, moved } = assign(prefs().map, source, target);
-    prefs().map = map;
+    const { map, replaced, moved } = assign(mapOf(port.name), source, target);
+    setMap(port.name, map);
     learning = null;
     physical.delete(source);
     if (a.press) pressed.set(source, true);
-    app.saveUi();
     say(`${sourceName(source)} ahora mueve «${targetName(target)}».${replaced ? ` Antes movía «${targetName(replaced)}».` : ''}${moved ? ` ${sourceName(moved)} vuelve a su trabajo de siempre.` : ''}`, 'good');
   }
 
@@ -215,10 +254,11 @@ export function createControl(app) {
 
   function receive(data, port) {
     if (!app.project) return;
-    const a = translate(parse(data), port.name, prefs().map);
+    const a = translate(parse(data), port.name, mapOf(port.name));
     if (!a) return;
     last = { source: a.source ?? { key: 'Tecla', wheel: 'Rueda de afinación', mod: 'Rueda de modulación', touch: 'Presión', sustain: 'Pedal' }[a.kind], bytes: [...data], port: port.name, at: performance.now() };
-    if (learning && !['key', 'wheel', 'touch'].includes(a.kind)) teach(a);
+    if (tour && ['control', 'mod', 'pad'].includes(a.kind)) walk(a, port);
+    else if (learning && !['key', 'wheel', 'touch'].includes(a.kind)) teach(a, port);
     else if (a.kind === 'key' || a.kind === 'pad') play(port, a);
     else if (a.kind === 'wheel') { wheel = a.value; bend(); }
     else if (a.kind === 'mod') { mod = expression(WHEEL, 'rueda', a.value) ? 0 : a.value; bend(); }
@@ -231,7 +271,7 @@ export function createControl(app) {
   // ---------- what the panel shows ----------
 
   function state() {
-    const m = prefs();
+    const map = mapOf(desk());
     const now = performance.now();
     const glow = (id) => now - (lit.get(id) ?? -1e9) < 260;
     const cell = (target) => {
@@ -242,11 +282,12 @@ export function createControl(app) {
     const ports = midi.inputs().map((i) => ({ id: i.id, name: i.name, daw: isDawPort(i.name), active: midi.listening.get(i.id) === i }));
     const drums = app.project ? drumTracks(app.project) : [];
     return {
-      supported: midi.supported, on: Boolean(midi.access), ports, input: midi.wanted, keylab: ports.some((p) => isKeyLab(p.name)), waiting: Boolean(midi.access && !midi.input),
+      supported: midi.supported, on: Boolean(midi.access), ports, input: midi.wanted, name: connectedName(ports), known: isKnown(desk()),
+      tour: tour && { stage: tour.stage, at: tour.at, target: tourTarget(tour), title: TOUR[tour.stage].title, say: TOUR[tour.stage].say, total: TOUR[tour.stage].targets.length, stages: TOUR.length }, waiting: Boolean(midi.access && !midi.input),
       bank, banks: app.project ? banksOf(app.project) : 1, track: app.project ? trackOf(app.project, app.sel.track)?.name ?? '' : '',
       knobs: Array.from({ length: 9 }, (_, i) => cell(`slot:${i + 1}`)), faders: Array.from({ length: 9 }, (_, i) => cell(i === 8 ? 'master' : `strip:${i + 1}`)),
-      pads: Array.from({ length: 16 }, (_, i) => ({ index: i, pitch: 36 + i, name: drums[i]?.name ?? '', trackId: drums[i]?.id ?? null, color: drums[i] ? trackLook(drums[i]).color : null, custom: m.map[`pad${36 + i}`] ?? null, glow: glow(`pad${36 + i}`) })),
-      learning, custom: Object.entries(m.map).map(([source, target]) => ({ source, name: sourceName(source), target, does: targetName(target) })),
+      pads: Array.from({ length: 16 }, (_, i) => ({ index: i, pitch: 36 + i, name: drums[i]?.name ?? '', trackId: drums[i]?.id ?? null, color: drums[i] ? trackLook(drums[i]).color : null, custom: map[`pad${36 + i}`] ?? null, glow: glow(`pad${36 + i}`) })),
+      learning, custom: Object.entries(map).map(([source, target]) => ({ source, name: sourceName(source), target, does: targetName(target) })),
       last: last && { ...last, name: /^(cc|pad|daw:)/.test(last.source) ? sourceName(last.source) : last.source, ago: now - last.at }, message,
     };
   }
@@ -271,20 +312,19 @@ export function createControl(app) {
     setBank, state,
     learn(target) {
       learning = target || null;
+      tour = null;
       message = learning ? `Mueve o pulsa ahora el control que quieras para «${targetName(learning)}».` : '';
       notify();
     },
     forget(source) {
-      const { [source]: gone, ...rest } = prefs().map;
-      prefs().map = rest;
-      app.saveUi();
+      const { [source]: gone, ...rest } = mapOf(desk());
+      setMap(desk(), rest);
       if (gone) say(`${sourceName(source)} vuelve a su trabajo de siempre.`);
     },
     reset() {
-      prefs().map = {};
       learning = null;
       physical.clear();
-      app.saveUi();
+      setMap(desk(), {});
       say('Todos los controles vuelven a su trabajo de siempre.');
     },
     /** Play a pad with the mouse. */
@@ -295,6 +335,11 @@ export function createControl(app) {
       play(port, { ...a, on: false });
       notify();
     },
+    /** Name of what is plugged in, or nothing: menus never say a brand that is not there. */
+    get device() { return midi.access ? connectedName(midi.inputs().map((i) => ({ name: i.name, active: midi.listening.get(i.id) === i }))) : ''; },
+    startTour() { learning = null; tour = startTour(); message = ''; notify(); },
+    skipTour() { if (!tour) return; tour = skipStage(tour); if (tourDone(tour)) endTour(); else notify(); },
+    stopTour() { if (tour) endTour(); },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
 }

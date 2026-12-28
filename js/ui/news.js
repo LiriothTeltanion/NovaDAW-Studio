@@ -69,7 +69,7 @@ const NEWS = [
     ['spark', 'Más de cien formas de empezar', 'Dieciséis canciones a medio hacer y 87 estilos que se generan al momento, cada uno con su ritmo, sus sonidos y su fondo. Escúchalos antes de elegir.', 'start'],
     ['pencil', 'Una baraja de ideas', 'Cuarenta y ocho historias con gancho y truco de producción. Con un modelo local configurado puedes inventar otras sin conexión.', 'ideas'],
     ['gear', 'Siete sintetizadores propios', 'Neón, Grave, Prisma, Pliegue, Madera, Niebla y Válvula, con mandos grandes. «Inventar un sonido» crea uno nuevo cada vez y puedes guardarlo.', 'dock4'],
-    ['keyboard', 'Tu Arturia manda', 'Los pads tocan la batería, los faders mezclan y los mandos mueven el sonido elegido. Si un control no te convence, enséñale otro.', 'dock8'],
+    ['keyboard', 'Tu teclado manda', 'Los pads tocan la batería, los faders mezclan y los mandos mueven el sonido elegido. Si un control no te convence, enséñale otro.', 'dock8'],
     ['route', 'Una línea de tiempo de verdad', 'Clips que se mueven, cortan y repiten, secciones, notas en la regla y audio con varias tomas.', null],
     ['keys', 'Piano roll y MIDI', 'Trae un archivo MIDI, ajusta el ritmo de tus notas y convierte acordes en arpegios o rasgueos.', 'dock2'],
     ['faders', 'Mezcla por grupos', 'Agrupa pistas, dibuja la ecualización y compara con una referencia que queda en el navegador.', 'dock3'],

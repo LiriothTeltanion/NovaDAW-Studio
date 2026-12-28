@@ -104,8 +104,8 @@ export const RECORD = [
     ],
   },
   {
-    id: 'teclado-midi', part: 'grabar', title: 'Teclado MIDI y Arturia', icon: 'keyboard', words: 'midi controller controlador keylab mkii pads faders learn asignar arturia mapping',
-    what: 'Toca con un teclado de verdad y mueve la mezcla con sus mandos. Para el KeyLab MkII los mandos ya vienen asignados.',
+    id: 'teclado-midi', part: 'grabar', title: 'Teclado o instrumento MIDI', icon: 'keyboard', words: 'midi controller controlador keylab mkii pads faders learn asignar arturia mapping',
+    what: 'Toca con un teclado de verdad y mueve la mezcla con sus mandos. Sirve cualquier marca: la app lee su nombre al conectarlo y recuerda sus mandos.',
     when: 'Si tienes un teclado MIDI. Si no, las teclas del ordenador también tocan.',
     sections: [
       { t: 'Conectarlo', pic: 'teclado', steps: [
@@ -114,9 +114,15 @@ export const RECORD = [
         'Elige una pista de instrumento y toca.',
         'Para escribir lo que tocas, pulsa `R` antes. Si se te olvida, `Mayús + R` después.',
       ], go: 'teclado' },
-      { t: 'Con un KeyLab MkII', table: { head: ['Parte', 'Qué mueve'], rows: [
+      { t: 'Repartir los mandos', steps: [
+        'Con el teclado conectado, pulsa «Repartir los mandos».',
+        'Gira cada mando de izquierda a derecha, y luego haz lo mismo con los faders.',
+        'Si tienes menos, pulsa «No tengo más» y pasa a lo siguiente.',
+        'Pulsa los botones que quieras para reproducir, parar y grabar.',
+      ], tip: 'Cada instrumento recuerda lo suyo: puedes tener dos teclados con repartos distintos.' },
+      { t: 'Si es un Arturia KeyLab MkII', table: { head: ['Parte', 'Qué mueve'], rows: [
         ['Nueve ruedas', 'La pista elegida: volumen, brillo, efectos.'], ['Nueve faders', 'Volúmenes de ocho pistas y el máster.'], ['Dieciséis pads', 'Las piezas de la batería.'], ['Botones de transporte', 'Reproducir, parar y grabar.'],
-      ] }, p: 'Esta asignación se probó con un KeyLab simulado. Si un mando de tu unidad no responde, asígnalo a mano en un momento.' },
+      ] }, p: 'Este ya viene repartido. Se probó con uno simulado. Si un mando de tu unidad no responde, asígnalo a mano en un momento.' },
       { t: 'Asignar otro mando', steps: [
         'En «Quiero mover» elige el control de la app.',
         'Pulsa «Asignar» y mueve la rueda o el fader que quieras.',

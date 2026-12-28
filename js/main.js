@@ -58,6 +58,8 @@ import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './u
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
 import { manualDialog } from './ui/manual.js';
+import { emptyProfile, readProfile } from './you.js';
+import { signAs } from './cover/output.js';
 import { pickMidi } from './ui/midi-import.js';
 import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
@@ -87,7 +89,7 @@ function readLocal(key) {
 const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
-    exportBits: 24, exportFormat: 'wav', seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
+    you: emptyProfile(), mouth: {}, humPlays: [], exportBits: 24, exportFormat: 'wav', seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
     chains: [], mixes: [], chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '', atlas: { fav: [] },
 });
 function loadUi() {
@@ -103,6 +105,8 @@ function loadUi() {
 
 let project;
 const ui = loadUi();
+ui.you = readProfile(ui.you);
+signAs(ui.you.artist);
 const sel = { track: null, clips: new Set(), section: null };
 const history = createHistory();
 const { undo: undoStack, redo: redoStack } = history;
@@ -786,6 +790,8 @@ function setPlayheadStart(step) {
 
 function setUi(patch) {
   Object.assign(ui, patch);
+  ui.you = readProfile(ui.you);
+  signAs(ui.you.artist);
   saveUi();
   applyTheme(ui);
   refresh();
@@ -793,9 +799,9 @@ function setUi(patch) {
 
 /** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
 function resetUi() {
-  const { mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas } = ui;
+  const { mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas, you, mouth, humPlays } = ui;
   localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
-  setUi({ ...uiDefaults(), mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas });
+  setUi({ ...uiDefaults(), mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas, you, mouth, humPlays });
 }
 
 // ---------- panels ----------

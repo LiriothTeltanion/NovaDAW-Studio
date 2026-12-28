@@ -15,6 +15,7 @@ import { button, checkbox, dialog, el, segmented, select } from './controls.js';
 import { coverThumb } from './cover-thumb.js';
 import { filePicker } from './files.js';
 import { MIDI_ACCEPT, midiDialog } from './midi-import.js';
+import { byTaste, readProfile } from '../you.js';
 import { icon, trackArt } from './icons.js';
 import { isProjectFile, PROJECT_ACCEPT, projectDialog } from './project-import.js';
 
@@ -97,6 +98,7 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
   function drawGrid() {
     const words = fold(state.query).split(/\s+/).filter(Boolean);
     const list = STYLES.filter((s) => (words.length ? words.every((w) => fold(`${s.name} ${s.desc} ${FAMILIES.find((f) => f.id === s.family)?.name}`).includes(w)) : state.family === 'tpl' ? s.template : s.family === state.family));
+    list.splice(0, list.length, ...byTaste(list, readProfile(app.ui.you)));
     grid.replaceChildren(!words.length && state.family === 'tpl' ? demo : '', ...list.map((s) => {
       const b = button('', () => pick(s), { className: 'style-card', pressed: s.id === state.chosen.id, key: s.id, label: `${s.name}${s.template && state.family !== 'tpl' ? ', canción completa' : ''}. ${s.desc}` });
       b.style.setProperty('--c', s.color);

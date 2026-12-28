@@ -83,7 +83,7 @@ export async function coverDialog(app) {
   opening = false;
   const p = app.project;
   const kept = drafts.get(p.id);
-  const artist = p.cover?.artist ?? app.ui.coverArtist ?? '';
+  const artist = p.cover?.artist ?? (app.ui.you?.artist || app.ui.coverArtist || '');
   const fresh = songTraits(p);
   const s = {
     traits: p.cover?.traits ?? kept?.now.traits ?? fresh, round: kept?.round ?? 1, now: null, options: [], past: [], future: [], locks: kept?.locks ?? {}, held: kept?.held ?? {}, bias: kept?.bias ?? { strange: 0, light: 0, sense: 0 }, search: '',

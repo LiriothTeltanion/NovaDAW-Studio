@@ -77,7 +77,7 @@ export const PLACES = [
     ['Grabar tu voz o tu guitarra', 'Grabar', 'microfono cantar toma focusrite', tab('record'), (r) => r.querySelector('[data-key="mic-open"], [data-key="rec-go"]')],
     ['Varias tomas y quedarte con lo mejor', 'Grabar › en vueltas', 'comping loop vueltas tomas', tab('record'), 'rec-loop'],
     ['Recuperar lo que acabas de tocar', 'Piano roll', 'score log capturar', onSynth('roll'), 'roll-recall'],
-    ['Tu teclado MIDI y sus mandos', 'Teclado', 'arturia keylab controlador faders pads', tab('midi'), 'tab:midi'],
+    ['Tu teclado o instrumento MIDI', 'Teclado', 'midi controlador faders pads mandos asignar arturia keylab novation launchkey akai mpk korg roland yamaha nektar m-audio', tab('midi'), 'tab:midi'],
     ['Traer un audio', 'Grabar', 'importar wav mp3 cancion referencia', tab('record'), 'rec-import'],
   ]],
   ['Mezclar', 'faders', [
@@ -100,6 +100,7 @@ export const PLACES = [
     ['Estirar un audio y ajustarlo al pulso', 'Clip de audio › doble clic', 'warp tempo stretch', null, (r) => r.querySelector('.clip.audio, [data-key^="more:"]')],
   ]],
   ['La app a tu gusto', 'gear', [
+    ['Tu perfil: nombre artístico, qué tocas y tu música', 'Opciones › Tu perfil', 'usuario personal nombre artista generos favoritos idioma', (a) => a.run.settings('you')],
     ['Calidad de los instrumentos grabados', 'Opciones › Audio y calidad', 'estudio sin perdida ligera memoria', (a) => a.run.settings('audio')],
     ['Subir samples', 'Explorador › Samples', 'subir sample muestra audio wav mp3 carpeta loop bucle golpe', (a) => a.run.samples()],
     ['Temas, colores y fondos', 'Opciones › Aspecto', 'aspecto imagen cristal oscuro claro tamaño', (a) => a.run.settings()],

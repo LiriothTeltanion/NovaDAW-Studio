@@ -83,6 +83,22 @@ export function voiceReader(channels, sampleRate) {
     for (let j = pad + i * STEP - 160; j < pad + i * STEP + 160; j++) e += x[j] * x[j];
     level[i] = Math.sqrt(e / 320);
   }
+  // How open the vowel is: energy above 1.2 kHz against all of it. «Uh» is dark, «ih» and «ah» are bright.
+  const bright = new Float32Array(count);
+  const soft = 1 - Math.exp((-2 * Math.PI * 1200) / RATE);
+  let slow = 0;
+  let slower = 0;
+  for (let i = 0; i < count; i++) {
+    let high = 0;
+    let all = 1e-9;
+    for (let j = pad + i * STEP; j < pad + (i + 1) * STEP; j++) {
+      slow += (x[j] - slow) * soft;
+      slower += (slow - slower) * soft;
+      high += (x[j] - slower) ** 2;
+      all += slower ** 2;
+    }
+    bright[i] = 10 * Math.log10((high + 1e-9) / all);
+  }
   const loud = percentile(level, 0.95);
   const floor = Math.max(0.0008, Math.min(loud * 0.2, Math.max(loud * 0.035, percentile(level, 0.08) * 2)));
   const options = new Array(count);
@@ -95,7 +111,7 @@ export function voiceReader(channels, sampleRate) {
       for (const stop = Math.min(count, done + most); done < stop; done++) options[done] = level[done] < floor ? [] : candidates(x, pad + done * STEP);
       return done < count;
     },
-    finish() { return walk(options, level, floor); },
+    finish() { return { ...walk(options, level, floor), bright }; },
   };
 }
 

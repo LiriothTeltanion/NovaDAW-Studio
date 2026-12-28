@@ -1,18 +1,20 @@
 // «Opciones»: one window with every preference of the studio, by pages and with a search box.
 import { engines } from '../ai.js';
 import { CATALOG, libraryEntries, setLibraryMemory, studioSounds, useStudioSounds } from '../library/bank.js';
-import { STYLES } from '../styles.js';
+import { FAMILIES, STYLES } from '../styles.js';
 import { button, checkbox, dialog, el, fmt, segmented, select, slider } from './controls.js';
 import { download, filePicker, megabytes } from './files.js';
 import { icon } from './icons.js';
 import { VERSION } from './news.js';
+import { ANY_KEYBOARD } from '../keyboards.js';
+import { LANGS, PLAYS, readProfile } from '../you.js';
 import { putExtra } from '../samples.js';
 import { layoutOf, portable, readPortable, WORKSPACES } from '../workspaces.js';
 import { ACCENTS, DENSITIES, FONTS, hasOwnPicture, OWN_COLORS, setOwnPicture, THEMES } from './theme.js';
 
 export const OPTION_PAGES = [
-  ['look', 'Aspecto y colores', 'star'], ['layout', 'Paneles y espacios', 'grid'], ['motion', 'Animaciones', 'spark'], ['audio', 'Audio y calidad', 'wave'], ['record', 'Grabación', 'mic'], ['edit', 'Edición y piano roll', 'pencil'],
-  ['keys', 'Teclado y Arturia', 'keyboard'], ['library', 'Sonidos, samples y VST', 'folder'], ['export', 'Exportar', 'share'], ['ai', 'IA en tu equipo', 'bolt'], ['files', 'Guardado y espacio', 'save'],
+  ['you', 'Tu perfil', 'mic'], ['look', 'Aspecto y colores', 'star'], ['layout', 'Paneles y espacios', 'grid'], ['motion', 'Animaciones', 'spark'], ['audio', 'Audio y calidad', 'wave'], ['record', 'Grabación', 'mic'], ['edit', 'Edición y piano roll', 'pencil'],
+  ['keys', ANY_KEYBOARD, 'keyboard'], ['library', 'Sonidos, samples y VST', 'folder'], ['export', 'Exportar', 'share'], ['ai', 'IA en tu equipo', 'bolt'], ['files', 'Guardado y espacio', 'save'],
 ];
 
 /** One entry per picture, named after the first style that uses it. */
@@ -57,7 +59,30 @@ export function optionsDialog(app, first = 'look') {
     try { app.setUi(readPortable(await file.text(), app.uiDefaults())); draw(); app.status('Opciones traídas del archivo.', 'good'); } catch (err) { app.status(`No se pudieron traer: ${err.message}.`, 'bad'); }
   }
 
+  /** Chips to choose several things. */
+  const several = (key, list, label) => {
+    const you = readProfile(ui.you);
+    const box = el('div', 'row-wrap you-chips', ...list.map(([id, name]) => button(name, () => { const now = readProfile(ui.you); set({ you: { ...now, [key]: now[key].includes(id) ? now[key].filter((x) => x !== id) : [...now[key], id] } }); }, { className: 'chip', pressed: you[key].includes(id), key: `you:${key}:${id}` })));
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', label);
+    return box;
+  };
+
   const PAGES = {
+    you: () => {
+      const you = readProfile(ui.you);
+      const artist = Object.assign(document.createElement('input'), { type: 'text', className: 'text', maxLength: 60, value: you.artist, placeholder: 'Tu nombre o el de tu grupo' });
+      artist.setAttribute('aria-label', 'Nombre artístico');
+      artist.addEventListener('change', () => set({ you: { ...readProfile(ui.you), artist: artist.value.trim() } }));
+      return [
+        row('Nombre artístico', 'Firma tus carátulas y los archivos que exportes.', artist),
+        row('Qué haces', 'La app te ofrece primero lo que vas a usar.', several('plays', PLAYS, 'Qué haces')),
+        row('Tu música', 'Tus estilos salen los primeros al empezar una canción.', several('families', FAMILIES.map((f) => [f.id, f.name]), 'Tu música')),
+        row('Idioma de tus letras', 'Para escribir y cantar con el Motor Nova.', select({ label: 'Idioma de tus letras', key: 'you:lang', options: LANGS, value: you.lang, onChange: (v) => set({ you: { ...readProfile(ui.you), lang: v } }) })),
+        row('Tu instrumento', app.control.device ? `Conectado: ${app.control.device}.` : 'Conecta cualquier teclado, pad o controlador MIDI y aquí saldrá su nombre.', button('Abrir Teclado', leave(app.run.dock8), { icon: 'keyboard' })),
+        row('Dónde se guarda', 'Solo en este equipo. Puedes borrarlo todo dejándolo en blanco.', null),
+      ];
+    },
     look: () => [
       row('Tema', 'Los colores de toda la app.', el('div', 'theme-cards', ...THEMES.map(([id, name]) => { const b = button(name, () => set({ theme: id }), { className: 'theme-card', pressed: ui.theme === id, key: `theme:${id}` }); b.dataset.themePreview = id; b.prepend(el('i'), el('i'), el('i')); return b; }))),
       row('Color de los controles', 'Botones, mandos y lo que está encendido.', el('div', 'row-wrap accent-row', ...ACCENTS.map(([c, name]) => {
@@ -124,7 +149,7 @@ export function optionsDialog(app, first = 'look') {
       toggle('Curvas bajo cada pista', 'Automatización dibujada en la línea de tiempo.', 'curveLanes'),
     ],
     keys: () => [
-      row('Teclado MIDI', ui.midi.on ? 'Activado. Los pads, mandos y faders se asignan en su panel.' : 'Conecta tu KeyLab u otro teclado y actívalo.', button('Abrir Teclado', leave(app.run.dock8), { icon: 'keyboard' })),
+      row(app.control.device || ANY_KEYBOARD, app.control.device ? `Conectado: ${app.control.device}. Sus pads, mandos y faders se asignan en su panel.` : ui.midi.on ? 'Activado. Conecta uno por USB y aparecerá solo.' : 'Conecta el tuyo, sea de la marca que sea, y actívalo.', button('Abrir Teclado', leave(app.run.dock8), { icon: 'keyboard' })),
       row('Octava del teclado del ordenador', 'Las teclas A a P tocan notas. Z y X también la cambian.', segmented([-2, -1, 0, 1, 2].map((v) => [v, v > 0 ? `+${v}` : String(v).replace('-', '−')]), ui.kbdOctave, (v) => set({ kbdOctave: Number(v) }), 'Octava')),
       row('Atajos', 'Cambia cualquier tecla por la que tú uses.', button('Cambiar atajos', leave(app.run.help), { icon: 'keyboard' })),
     ],

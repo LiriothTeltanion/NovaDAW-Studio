@@ -10,8 +10,8 @@ const VIBRATO = 5.4;
 const GRID = 256;
 const LEAD = 0.03;
 
-const PITCH = ['bend', 'fall', 'vib'];
-const ALL = [...PITCH, 'pan', 'tone'];
+const PITCH = ['bend', 'fall', 'vib', 'line'];
+const ALL = [...PITCH, 'pan', 'tone', 'off']; // `off`: cents of the tuning of the track, the same for the whole note
 const moves = (x) => Boolean(x && PITCH.some((k) => x[k]));
 
 /** What a plugin can use of the expression of a note, or null. */
@@ -27,7 +27,7 @@ export function layersOf(notes, rate) {
   for (const n of notes) {
     const x = n[4];
     if (!x) continue;
-    const look = `${x.pan ?? 0}|${x.tone ?? 0}`;
+    const look = `${x.pan ?? 0}|${x.tone ?? 0}|${x.off ?? 0}`;
     const fits = (gap) => layers.filter((l) => (l.look === look && !l.moves && !moves(x)) || n[0] - l.end >= gap * rate).sort((a, b) => (b.look === look) - (a.look === look) || a.end - b.end)[0];
     let layer = fits(REST) ?? (layers.length >= SOFT ? fits(LEAST) : null);
     if (!layer && layers.length >= HARD) layer = layers.toSorted((a, b) => a.end - b.end)[0];
@@ -37,7 +37,7 @@ export function layersOf(notes, rate) {
   }
   return [
     ...(plain.length ? [{ notes: plain }] : []),
-    ...layers.map(({ list }) => ({ notes: list.map((n) => n.slice(0, 4)), ...(list.some((n) => moves(n[4])) ? { cents: pitchCurve(list, rate) } : {}), ...(list.some((n) => n[4].pan || n[4].tone) ? { marks: marksOf(list, rate) } : {}) })),
+    ...layers.map(({ list }) => ({ notes: list.map((n) => n.slice(0, 4)), ...(list.some((n) => moves(n[4]) || n[4].off) ? { cents: pitchCurve(list, rate) } : {}), ...(list.some((n) => n[4].pan || n[4].tone) ? { marks: marksOf(list, rate) } : {}) })),
   ];
 }
 
@@ -53,15 +53,17 @@ export function pitchCurve(list, rate) {
     out.push([f, v]);
   };
   list.forEach(([from, to, , , x], i) => {
-    const { bend = 0, fall = 0, vib = 0 } = x ?? {};
+    const { off = 0, line: path = null } = x ?? {};
+    const { bend = 0, fall = 0, vib = 0 } = path ? { bend: path[0], fall: path.at(-1) } : x ?? {};
     const long = Math.max(0.02 * rate, to - from);
     const limit = i + 1 < list.length ? leadOf(list, i + 1, rate) - 1 : Infinity;
     const slid = from + Math.min(0.14 * rate, long * 0.45);
     const drop = Math.max(from + long * 0.5, to - 0.22 * rate);
     const start = leadOf(list, i, rate);
     if (start && out.length) put(start - 1, out.at(-1)[1]);
-    put(start, bend);
-    if (bend) put(from, bend);
+    put(start, off + bend);
+    if (bend || off) put(from, off + bend);
+    if (path) { path.forEach((v, k) => { if (k) put(from + (long * k) / (path.length - 1), off + v); }); return; }
     const line = (t) => (t < slid ? bend * (1 - (t - from) / (slid - from)) : t > drop ? fall * Math.min(1, (t - drop) / (to - drop)) : 0);
     if (vib) {
       const late = from + Math.min(0.25 * rate, long * 0.35);
@@ -69,12 +71,12 @@ export function pitchCurve(list, rate) {
       const fade = 0.25 * rate; // it dies with the note
       for (let t = from + GRID; t < Math.min(limit, to + fade); t += GRID) {
         const depth = vib * Math.max(0, Math.min(1, (t - late) / full)) * Math.max(0, Math.min(1, 1 - (t - to) / fade));
-        put(t, line(t) + depth * Math.sin((2 * Math.PI * VIBRATO * (t - from)) / rate));
+        put(t, off + line(t) + depth * Math.sin((2 * Math.PI * VIBRATO * (t - from)) / rate));
       }
-      if (to + fade < limit) put(to + fade, fall);
+      if (to + fade < limit) put(to + fade, off + fall);
     } else {
-      if (bend) put(slid, 0);
-      if (fall) { put(drop, 0); put(to, fall); }
+      if (bend) put(slid, off);
+      if (fall) { put(drop, off); put(to, off + fall); }
     }
   });
   return out;
