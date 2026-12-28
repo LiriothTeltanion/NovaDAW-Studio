@@ -401,7 +401,7 @@ export function coverDialog(app) {
         el('p', 'muted', 'El título, el artista y la carátula van también dentro del WAV que exportes y del paquete para otro programa.'),
         ...Object.entries(SIZES).map(([id, x]) => el('div', 'cover-file', el('i', `cover-shape ${x.w > x.h ? 'wide' : x.w < x.h ? 'tall' : ''}`), el('div', '', el('strong', '', x.name), el('small', 'muted', x.desc)), ...x.types.map((type) => button(type.toUpperCase(), () => save(id, type), { className: 'btn', disabled: off, label: `Guardar ${x.name} en ${type.toUpperCase()}`, key: `cv-${id}-${type}` })))),
         el('h3', '', 'Animada'),
-        format ? el('p', 'muted', `Un bucle de ${loopOf(s.now.traits.bpm).bars} compases que respira con tu bombo, en ${format[1].toUpperCase()}. Con sonido dura unos segundos más y lleva tu parte más fuerte. Se graba a tiempo real y en silencio.`) : el('p', 'muted', 'Este navegador no sabe grabar vídeo. Prueba con Chrome o Edge.'),
+        format ? el('p', 'muted', `Un bucle de ${loopOf(s.now.traits.bpm).bars} compases que respira con tu bombo, en ${format[1].toUpperCase()}. Con sonido dura unos segundos más y lleva tu parte más fuerte. ${globalThis.VideoEncoder ? 'Tarda unos segundos.' : 'Se graba a tiempo real y en silencio.'}`) : el('p', 'muted', 'Este navegador no sabe grabar vídeo. Prueba con Chrome o Edge.'),
         format && el('div', 'row-wrap', ...[['Cuadrada', 1080, 1080], ['Vertical', 1080, 1920]].flatMap(([name, w, h]) => [
           button(`${name}, muda`, () => video(w, h, false), { className: 'btn', icon: 'play', disabled: off, key: `cv-film-${h}` }),
           button(`${name} con sonido`, () => video(w, h, true), { className: 'btn', icon: 'wave', disabled: off || !songSteps(p), key: `cv-film-${h}-s` })])),

@@ -28,7 +28,7 @@ export const FACES = {
   galeria: { name: 'De galería', file: 'syne', range: '800', weight: 800, track: -0.02, lead: 0.98, small: 'recta', hebrew: 'secular' },
   cartel: { name: 'De cartel', file: 'secular', range: '400', weight: 400, track: -0.01, lead: 1.0, small: 'recta' },
   pincel: { name: 'De pincel', file: 'gveret', range: '400', weight: 400, track: 0, lead: 0.92, small: 'recta', scale: 1.15 },
-  solitreo: { name: 'Solitreo', file: 'solitreo', range: '400', weight: 400, track: 0, lead: 1.0, small: 'libro' },
+  solitreo: { name: 'De carta', file: 'solitreo', range: '400', weight: 400, track: 0, lead: 1.0, small: 'libro' },
   rota: { name: 'Con ruido', file: 'glitch', range: '400', weight: 400, track: 0, lead: 1.0, small: 'maquina', caps: true },
 };
 /** Files that carry only one of the two alphabets; a companion covers the other. */
