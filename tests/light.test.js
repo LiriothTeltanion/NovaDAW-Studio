@@ -13,7 +13,7 @@ function boxes(b, from = 0, to = b.length) {
 }
 
 test('an MP4 file holds its boxes, and the audio starts where the table says', () => {
-  const b = mp4(packets, { config: [0x11, 0x90], sampleRate: 48000, channels: 2, title: 'Canción', skip: 1024 });
+  const b = mp4(packets, { config: [0x11, 0x90], sampleRate: 48000, channels: 2, title: 'Canción', length: 119 * 1024 + 7 });
   const top = boxes(b);
   assert.deepEqual(top.map((x) => x.name), ['ftyp', 'moov', 'mdat']);
   const down = (parent, id) => boxes(b, parent.from, parent.to).find((x) => x.name === id);
@@ -22,7 +22,7 @@ test('an MP4 file holds its boxes, and the audio starts where the table says', (
   assert.equal(view.getUint32(down(table, 'stco').from + 8), top[2].from);
   assert.equal(view.getUint32(down(table, 'stsz').from + 8), 120);
   assert.equal(top[2].to - top[2].from, packets.reduce((n, p) => n + p.data.length, 0));
-  assert.equal(view.getUint32(down(top[1], 'mvhd').from + 16), 119 * 1024);
+  assert.equal(view.getUint32(down(top[1], 'mvhd').from + 16), 119 * 1024 + 7);
 });
 
 test('an Ogg file is a chain of whole pages that ends with the song', () => {

@@ -14,8 +14,9 @@ const tag = (id, ...parts) => { const body = join(parts); return join([[id, 0x80
 const MATRIX = [1, 0, 0, 0, 1, 0, 0, 0, 0x4000].flatMap((v, i) => be(4, i === 8 ? 0x40000000 : v * 65536));
 
 /** @param packets [{ data, samples }…] AAC frames in order; @param config AudioSpecificConfig */
-export function mp4(packets, { config, sampleRate, channels, title = '', kbps = KBPS, skip = 0 }) {
+export function mp4(packets, { config, sampleRate, channels, title = '', kbps = KBPS, length = null }) {
   const samples = packets.reduce((n, p) => n + p.samples, 0);
+  const heard = Math.min(length ?? samples, samples); // the last frame is filled up with silence
   const sizes = packets.map((p) => p.data.length);
   const runs = [];
   for (const p of packets) if (runs.at(-1)?.[1] === p.samples) runs.at(-1)[0]++; else runs.push([1, p.samples]);
@@ -23,10 +24,10 @@ export function mp4(packets, { config, sampleRate, channels, title = '', kbps = 
   const sound = box('mp4a', be(6, 0), be(2, 1), be(8, 0), be(2, channels), be(2, 16), be(4, 0), be(2, sampleRate), be(2, 0), esds);
   const ftyp = box('ftyp', text('M4A '), be(4, 0), text('M4A mp42isom'));
   const moov = (offset) => box('moov',
-    full('mvhd', 0, be(8, 0), be(4, sampleRate), be(4, samples - skip), be(4, 0x10000), be(2, 0x100), be(10, 0), MATRIX, be(24, 0), be(4, 2)),
+    full('mvhd', 0, be(8, 0), be(4, sampleRate), be(4, heard), be(4, 0x10000), be(2, 0x100), be(10, 0), MATRIX, be(24, 0), be(4, 2)),
     box('trak',
-      full('tkhd', 7, be(8, 0), be(4, 1), be(4, 0), be(4, samples - skip), be(8, 0), be(4, 0), be(2, 0x100), be(2, 0), MATRIX, be(8, 0)),
-      box('edts', full('elst', 0, be(4, 1), be(4, samples - skip), be(4, skip), be(4, 0x10000))),
+      full('tkhd', 7, be(8, 0), be(4, 1), be(4, 0), be(4, heard), be(8, 0), be(4, 0), be(2, 0x100), be(2, 0), MATRIX, be(8, 0)),
+      box('edts', full('elst', 0, be(4, 1), be(4, heard), be(4, 0), be(4, 0x10000))),
       box('mdia',
         full('mdhd', 0, be(8, 0), be(4, sampleRate), be(4, samples), be(2, 0x55c4), be(2, 0)),
         full('hdlr', 0, be(4, 0), text('soun'), be(12, 0), text('Audio'), [0]),
@@ -125,7 +126,7 @@ export async function encodeLight(channels, sampleRate, { title = '', onProgress
   const rate = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050].indexOf(sampleRate);
   config ??= Uint8Array.from([(2 << 3) | (rate >> 1), ((rate & 1) << 7) | (channels.length << 3)]);
   const bytes = kind.ext === 'm4a'
-    ? mp4(packets, { config, sampleRate, channels: channels.length, title, skip: Math.min(1024, Math.max(0, packets.reduce((n, p) => n + p.samples, 0) - total)) })
+    ? mp4(packets, { config, sampleRate, channels: channels.length, title, length: total })
     : ogg(packets, { channels: channels.length, total, title });
   return { bytes, ext: kind.ext, type: kind.type, name: kind.name, turnedDown: gain < 1 ? 20 * Math.log10(gain) : 0 };
 }
