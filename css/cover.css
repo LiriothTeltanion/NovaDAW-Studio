@@ -104,6 +104,10 @@
   .cover-foot { position: sticky; bottom: 0; z-index: 3; padding: 10px 14px 12px; background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 }
 @media (max-width: 560px) {
+  .cover-tools { gap: 4px; }
+  .cover-tools .segmented .seg { padding-inline: 8px; }
+  .cover-tools > .btn { padding-inline: 8px; }
+  .cover-tools > .btn svg { margin: 0; }
   .cover-panel > .segmented { overflow-x: auto; }
   .cover-panel > .segmented .seg svg { display: none; }
   .cover-strip-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }

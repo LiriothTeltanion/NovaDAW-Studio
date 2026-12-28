@@ -155,7 +155,7 @@ async function writeLoop(coder, recipe, { w, h, fps, loops, sound, signal, onPro
     for (let i = 0; i < total; i++) {
       if (signal?.aborted) return null;
       if (failed) throw failed;
-      frame(g, ((i / fps) / seconds) % 1);
+      frame(g, ((i / total) * loops) % 1);
       const shot = new VideoFrame(canvas, { timestamp: Math.round((i / total) * seconds * loops * 1e6), duration: Math.round(1e6 / fps) });
       video.encode(shot, { keyFrame: i % (fps * 2) === 0 });
       shot.close();
@@ -166,7 +166,7 @@ async function writeLoop(coder, recipe, { w, h, fps, loops, sound, signal, onPro
     await video.flush();
     if (coder.audio) {
       const { sampleRate, numberOfChannels } = coder.audio;
-      const sounding = { kind: 'audio', channels: numberOfChannels, scale: sampleRate, bitrate: coder.audio.bitrate, config: null, samples: [], skip: PRIMING };
+      const sounding = { kind: 'audio', channels: numberOfChannels, scale: sampleRate, bitrate: coder.audio.bitrate, config: null, samples: [], skip: PRIMING, seconds: seconds * loops };
       audio = new AudioEncoder({ output: (chunk, meta) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); if (meta?.decoderConfig?.description) sounding.config = new Uint8Array(meta.decoderConfig.description.buffer ?? meta.decoderConfig.description).slice(); sounding.samples.push({ data, duration: 1024 }); }, error: (e) => { failed ??= e; } });
       audio.configure(coder.audio);
       const needed = Math.round(seconds * loops * sampleRate) + PRIMING;

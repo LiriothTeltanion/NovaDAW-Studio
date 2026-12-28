@@ -26,7 +26,8 @@ function esds(config, bitrate) {
 function track(id, t, offsets, movie) {
   const isVideo = t.kind === 'video';
   const length = t.samples.reduce((s, x) => s + x.duration, 0);
-  const shown = Math.round(((length - (t.skip ?? 0)) / t.scale) * movie);
+  // Sound comes in blocks: the last one may go past the end of the picture, and a loop would stumble there.
+  const shown = Math.round(Math.min((length - (t.skip ?? 0)) / t.scale, t.seconds ?? Infinity) * movie);
   const entry = isVideo
     ? box('avc1', zeros(6), u16(1), zeros(16), u16(t.width), u16(t.height), u32(0x480000), u32(0x480000), u32(0), u16(1), zeros(32), u16(24), u16(0xffff), box('avcC', t.config), box('colr', text('nclx'), u16(1), u16(1), u16(1), u8(0)))
     : box('mp4a', zeros(6), u16(1), zeros(8), u16(t.channels), u16(16), u32(0), u32((t.scale << 16) >>> 0), esds(t.config, t.bitrate));
@@ -55,7 +56,7 @@ export function writeMp4(tracks, { title = '', artist = '' } = {}) {
   const words = (key, value) => (value ? [box(key, box('data', u32(1), u32(0), new TextEncoder().encode(value)))] : []);
   const tags = [...words('\u00a9nam', title), ...words('\u00a9ART', artist)];
   const index = (offsets) => {
-    const seconds = Math.max(...tracks.map((t) => (t.samples.reduce((s, x) => s + x.duration, 0) - (t.skip ?? 0)) / t.scale));
+    const seconds = Math.max(...tracks.map((t) => Math.min((t.samples.reduce((s, x) => s + x.duration, 0) - (t.skip ?? 0)) / t.scale, t.seconds ?? Infinity)));
     return box('moov', full('mvhd', 0, 0, u32(0), u32(0), u32(movie), u32(Math.round(seconds * movie)), u32(0x10000), u16(0x100), zeros(10), MATRIX, zeros(24), u32(tracks.length + 1)),
       ...tracks.map((t, i) => track(i + 1, t, offsets[i], movie)),
       ...(tags.length ? [box('udta', full('meta', 0, 0, full('hdlr', 0, 0, u32(0), text('mdir'), text('appl'), zeros(8), u8(0)), box('ilst', ...tags)))] : []));
