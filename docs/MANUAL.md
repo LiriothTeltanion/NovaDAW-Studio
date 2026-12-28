@@ -2132,9 +2132,9 @@ Con el botón derecho eliges otro patrón o «Seguir con lo que suene», para qu
 
 Dentro de la mesa: las flechas te mueven, `Intro` lanza y del `1` al `9` lanzas una escena entera.
 
-### Lo que no hace
+### Tus VST en la mesa
 
-Las pistas con un instrumento VST callan aquí, porque su sonido se prepara de antemano. Suenan al pasar la interpretación al arreglo.
+También suenan. La app prepara sus celdas en cuanto abres las escenas; un engranaje junto al nombre de la pista te avisa mientras tanto. Si lanzas una que aún no está, entra al empezar su siguiente vuelta. Si el plugin falta en este PC, la pista calla y te dice cuál es.
 
 # Crear con ayuda
 

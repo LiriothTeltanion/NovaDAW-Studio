@@ -3,9 +3,14 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.6.1';
 
 const NEWS = [
+  { version: '0.6.1', date: '28 de diciembre de 2026', title: 'Tus VST, también en directo', scene: 'epica', items: [
+    ['play', 'Tus VST suenan en las escenas', 'La app prepara sus celdas al abrir la mesa y entran a compás. Si una aún no está lista, espera a su siguiente vuelta.', 'dock10'],
+    ['wave', 'Lo que oyes es lo que exportas', 'El coro y el eco de cinta empezaban en un punto distinto cada vez que dabas a tocar. Ahora siguen la posición de la canción.', null],
+    ['lyrics', 'Cantar gasta menos memoria', 'El motor planea primero todas las tomas y luego las canta, con un solo modelo cargado cada vez.', 'motor'],
+  ] },
   { version: '0.6.0', date: '28 de diciembre de 2026', title: 'Toda la música cabe aquí', scene: 'epica', items: [
     ['image', 'Tu canción con carátula', 'Dibujada a partir de su título, su letra, su ritmo y su tono. Cambia o bloquea cada capa, ponla en movimiento y expórtala para las tiendas.', 'cover'],
     ['route', 'Atlas de la música', '275 instrumentos, 100 estilos y 109 ritmos del mundo sobre un mapa vivo. Escúchalos y llévalos a tu canción. Si un ritmo no está contrastado, te lo dice.', 'atlas'],

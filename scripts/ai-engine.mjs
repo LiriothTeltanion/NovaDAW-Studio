@@ -82,7 +82,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     const at = (p) => (p ? (isAbsolute(p) ? p : resolve(root, p)) : null);
     const m = c.music ?? {}, s = c.stems ?? {};
     return {
-      music: { launcher: at(m.launcher), output: at(m.output), shell: m.shell ?? 'pwsh', python: at(m.python), packages: at(m.packages), worker: at(m.worker) ?? WORKER, project: at(m.project), model: text(m.model, 60) || 'acestep-v15-turbo', planner: m.planner === false ? null : text(m.planner, 60) || 'acestep-5Hz-lm-1.7B', vram: num(m.vram, 1000, 48000, 8000), memory: num(m.memory, 2, 128, 14) },
+      music: { launcher: at(m.launcher), output: at(m.output), shell: m.shell ?? 'pwsh', python: at(m.python), packages: at(m.packages), worker: at(m.worker) ?? WORKER, project: at(m.project), model: text(m.model, 60) || 'acestep-v15-turbo', planner: m.planner === false ? null : text(m.planner, 60) || 'acestep-5Hz-lm-1.7B', vram: num(m.vram, 1000, 48000, 8000), memory: num(m.memory, 2, 128, 16) },
       stems: { demucs: at(s.demucs), python: at(s.python), packages: at(s.packages), cache: at(s.cache), device: s.device ?? 'cpu' },
       text: { ollama: at(c.text?.ollama), models: at(c.text?.models), model: c.text?.model ?? null, offCard: c.text?.device === 'cpu', threads: whole(c.text?.threads, 1, 32, politeThreads()) },
       lock: at(process.env.NOVA_GPU_LOCK || c.gpuLock || s.gpuLock) ?? join(home, 'tarjeta.lock'),

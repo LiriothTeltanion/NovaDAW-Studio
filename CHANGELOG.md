@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 · 2026-12-28
+
+### Improved
+- Play VST3 instruments and effects in live scenes. Their audio is computed when the scenes open and enters at the start of a turn.
+- Load one model at a time when a song is created: every take is planned first, then sung.
+
+### Fixed
+- Chorus and tape echo started at a different point of their movement on every playback, so live sound differed from the export. They now follow the position of the song.
+
 ## 0.6.0 · 2026-12-28
 
 ### Create

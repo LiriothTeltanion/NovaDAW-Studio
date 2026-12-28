@@ -152,7 +152,7 @@ export const RECORD = [
         '«Añadir al final del arreglo» la pone detrás de lo que ya tienes. «Que sea el arreglo» la pone en su lugar y guarda antes una versión.',
       ], tip: 'Haz tres pasadas sin pensar y quédate con la mejor. El orden que sale tocando suele ser mejor que el que sale dibujando.', oops: 'Lanzar todo a la vez desde el principio. Empieza con una sola celda y ve sumando.' },
       { t: 'Teclas', p: 'Dentro de la mesa: las flechas te mueven, `Intro` lanza y del `1` al `9` lanzas una escena entera.' },
-      { t: 'Lo que no hace', p: 'Las pistas con un instrumento VST callan aquí, porque su sonido se prepara de antemano. Suenan al pasar la interpretación al arreglo.' },
+      { t: 'Tus VST en la mesa', p: 'También suenan. La app prepara sus celdas en cuanto abres las escenas; un engranaje junto al nombre de la pista te avisa mientras tanto. Si lanzas una que aún no está, entra al empezar su siguiente vuelta. Si el plugin falta en este PC, la pista calla y te dice cuál es.' },
     ],
   },
 ];
