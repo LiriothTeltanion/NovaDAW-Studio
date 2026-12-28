@@ -16,7 +16,7 @@ import * as arrange from './arrange.js';
 import { createMonitor } from './audio/monitor.js';
 import { buildGraph } from './audio/engine.js';
 import { followWarps } from './audio/stretcher.js';
-import { inTempo, startVoice, playDrum, playSynthNote } from './audio/instruments.js';
+import { startVoice, playDrum, playSynthNote, soundOfTrack } from './audio/instruments.js';
 import { prepareOperador } from './audio/operador.js';
 import { renderProject, renderStems, spansAt, Transport } from './audio/sequencer.js';
 import { InputRecorder } from './audio/recorder.js';
@@ -35,6 +35,7 @@ import { dock, DOCK_TABS } from './ui/dock.js';
 import { paletteDialog } from './ui/finder.js';
 import { humDialog } from './ui/hum.js';
 import { humSongDialog } from './ui/humsong.js';
+import { atlasDialog } from './ui/atlas.js';
 import { explorer } from './ui/explorer.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
@@ -77,7 +78,7 @@ const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], atlas: { fav: [] }, seenVersion: '',
 });
 function loadUi() {
   const defaults = uiDefaults();
@@ -326,7 +327,7 @@ function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
     return;
   }
   const at = ctx.currentTime + 0.01;
-  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, app.vst.entry(trackId, graph.input(trackId)), undefined, buffers).release(at + duration);
+  if (t.type === 'synth') startVoice(ctx, soundOfTrack(t, project.bpm), pitch, at, velocity, app.vst.entry(trackId, graph.input(trackId)), undefined, buffers).release(at + duration);
   if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, app.vst.entry(trackId, graph.input(trackId)), t.drumParams, buffers);
 }
 
@@ -336,7 +337,7 @@ async function auditionNote(trackId, n) {
   const t = trackOf(project, trackId);
   const s = n.x?.art ? { ...t.synth, art: n.x.art } : t.synth;
   if (s.engine === 'library') await fetchZones(s.lib, { art: s.art, midi: n.pitch + 12 * s.octave, vel: n.velocity });
-  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, app.vst.entry(trackId, graph.input(trackId)), n.syl, buffers, n.x);
+  playSynthNote(ctx, soundOfTrack(t, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, app.vst.entry(trackId, graph.input(trackId)), n.syl, buffers, n.x);
 }
 
 let previewing = null;
@@ -568,7 +569,7 @@ function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
   else {
     held.get(key)?.release(ctx.currentTime);
     pedal.delete(key);
-    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), undefined, buffers));
+    held.set(key, startVoice(ctx, soundOfTrack(t, project.bpm), pitch, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), undefined, buffers));
   }
   panels.dock.onNote?.(pitch, true);
   const at = transport.playing ? Math.max(0, transport.now()) : 0;
@@ -727,6 +728,7 @@ const run = {
   },
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   humSong: () => humSongDialog(app),
+  atlas: (open) => atlasDialog(app, open?.kind ? { open } : {}), atlasCompose: () => atlasDialog(app, { tab: 'componer' }), atlasCards: () => atlasDialog(app, { tab: 'cartas' }),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
     if (clip) return humDialog(app, clip.id);
@@ -767,9 +769,9 @@ function setUi(patch) {
 
 /** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
 function resetUi() {
-  const { mySounds, spaces, keys, midi, seenVersion } = ui;
+  const { mySounds, spaces, keys, midi, seenVersion, atlas } = ui;
   localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
-  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion });
+  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion, atlas });
 }
 
 // ---------- panels ----------

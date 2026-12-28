@@ -8,6 +8,7 @@ import { rand, rngFrom } from '../rand.js';
 import { clamp, midiToHz } from '../util.js';
 import { NOVA_SOURCES } from './nova-synths.js';
 import { NOVA_DRUM_GAIN } from '../sound-levels.js';
+import { centsOf } from '../tuning.js';
 
 const noiseCache = new WeakMap();
 const curveCache = new Map();
@@ -383,6 +384,17 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes } = 
         nodes.push(lfo);
       }
     },
+    /** Tuning of the note, under whatever slides, vibrato or drift it already has. */
+    tune(cents) {
+      const moving = tuned.filter((n) => n.detune);
+      const ctx = moving[0]?.context; // layered sounds start their list with a plain handle, not with a node
+      if (!ctx || !moving.length) return;
+      const away = ctx.createConstantSource();
+      away.offset.value = cents;
+      moving.forEach((n) => away.connect(n.detune));
+      away.start(start);
+      nodes.push(away);
+    },
     /** Pitch wheel, in cents from the played note. */
     bend(cents, at) {
       for (const n of tuned) {
@@ -606,6 +618,8 @@ function startVocal(ctx, s, midi, time, velocity, dest, syl) {
 }
 
 /** Settings that also know the tempo, for the synth whose movements can follow it. */
+/** Sound of a track as it plays now: in tempo and with its own tuning. */
+export const soundOfTrack = (t, bpm, s = t.synth) => (t.tuning ? { ...inTempo(s, bpm), tuning: t.tuning } : inTempo(s, bpm));
 export const inTempo = (s, bpm) => (s.engine === 'horizonte' ? { ...s, bpm } : s);
 
 /** The slow oscillator of a sound, scaled for what it moves: cents, or its share of the level or the image. */
@@ -629,6 +643,13 @@ export function voiceLfo(ctx, s, time, sources) {
  *   Constant gains are worked out beforehand, and whoever starts it connects its LFO (see horizonte.js).
  */
 export function startVoice(ctx, s, midi, time, velocity, dest, syl, buffers = null, lean = false) {
+  const voice = openVoice(ctx, s, midi, time, velocity, dest, syl, buffers, lean);
+  const cents = centsOf(s.tuning, midi);
+  if (cents) voice.tune?.(cents);
+  return voice;
+}
+
+function openVoice(ctx, s, midi, time, velocity, dest, syl, buffers, lean) {
   if (s.engine === 'vocal') return startVocal(ctx, s, midi, time, velocity, dest, syl);
   if (s.engine === 'vst') return startPlugin(ctx, s, midi, time, velocity, dest);
   if (s.engine === 'pluck' || s.engine === 'guitar') return startPluck(ctx, s, midi, time, velocity, dest);
