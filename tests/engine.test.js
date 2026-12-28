@@ -16,6 +16,8 @@ import { songOrder } from '../js/engine/song-plan.js';
 import { endingOf, hear, loadEnglish, rhymes } from '../js/engine/sounds-of-words.js';
 import { drumHits, lineNotes } from '../js/engine/stem-notes.js';
 import { evenGains, measureTake } from '../js/engine/take-measure.js';
+import { createEmptyProject, normalizeProject } from '../js/project.js';
+import { beatShift, placeStems, slices } from '../js/engine/place.js';
 import { moreRhymes, otherWords, readDraft, rewriteLine, withHook, writeSong } from '../js/engine/workshop.js';
 import { buildStyle, styleById } from '../js/styles.js';
 
@@ -324,4 +326,35 @@ test('the model for each language comes from the owner, then the comparison, the
   assert.equal(chooseModel(all, 'he', { tested: { langs: { he: { best: 'qwen3.6:35b' } } } }).name, 'qwen3.6:35b');
   assert.equal(chooseModel(all, 'he', { tested: { langs: { he: { best: 'qwen3.6:35b' } } }, configured: { he: 'tiny:1b' } }).name, 'tiny:1b');
   assert.equal(chooseModel([], 'es'), null);
+});
+
+test('separated tracks land in the song with their name, colour and only the notes that can be trusted', () => {
+  const p = createEmptyProject();
+  const before = p.tracks.length;
+  const now = p.currentPattern;
+  const notes = Array.from({ length: 40 }, (_, i) => ({ step: i * 4, length: 3, pitch: 40 + (i % 5), velocity: 0.8 }));
+  const hits = Array.from({ length: 24 }, (_, i) => ({ step: i * 4, kind: i % 2 ? 'snare' : 'kick', velocity: 0.9 }));
+  const take = (id) => ({ id, name: id, seconds: 20 });
+  const r = placeStems(p, [
+    { stem: 'drums', take: take('a1'), info: { hits, sure: 0.9 } }, { stem: 'bass', take: take('a2'), info: { notes, sure: 0.8 } }, { stem: 'vocals', take: take('a3'), info: { notes, sure: 0.3 } },
+  ], { start: 32, shift: -0.1 });
+  assert.equal(r.tracks.length, 3);
+  assert.equal(r.notes.length, 3); // kick, snare and bass; the voice was not clear enough
+  assert.equal(p.tracks.length, before + 6);
+  assert.equal(p.currentPattern, now);
+  const bass = p.tracks.find((t) => t.name === 'Bajo en notas');
+  assert.ok(bass.mixer.mute && bass.color === '#7b8cff');
+  const clips = p.clips.filter((c) => c.track === bass.id);
+  assert.equal(Math.min(...clips.map((c) => c.start)), 32);
+  assert.equal(clips.reduce((s, c) => s + p.patterns[c.pattern].notes[bass.id].length, 0), 40);
+  assert.equal(p.clips.find((c) => c.track === r.tracks[0]).nudgeMs, 100);
+  assert.ok(normalizeProject(structuredClone(p)).tracks.length === p.tracks.length); // it survives saving
+});
+
+test('a take is moved less than half a beat to fall on the grid, and left alone without a clear pulse', () => {
+  assert.ok(Math.abs(beatShift({ firstBeat: 0.1, steady: 0.9 }, 120) - 0.1) < 1e-9);
+  assert.ok(Math.abs(beatShift({ firstBeat: 0.4, steady: 0.9 }, 120) + 0.1) < 1e-9);
+  assert.equal(beatShift({ firstBeat: 0.4, steady: 0.1 }, 120), 0);
+  assert.deepEqual(slices([{ step: 0 }, { step: 130, length: 200 }], 8).map((s) => [s.start, s.items.length, s.items[0].step]), [[0, 1, 0], [128, 1, 2]]);
+  assert.equal(slices([{ step: 130, length: 200 }], 8)[0].items[0].length, 126);
 });

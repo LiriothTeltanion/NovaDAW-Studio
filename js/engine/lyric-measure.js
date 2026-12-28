@@ -25,7 +25,7 @@ const FILLERS = {
 };
 // Words that cannot close a sentence: a line that ends there was cut in the middle.
 const OPEN_ENDS = {
-  es: new Set('el los las un una unos unas de del al en con por para sin y o u que se me te le nos les mi tu su mis tus sus como pero tan muy cuando donde'.split(' ')),
+  es: new Set('el la los las un una unos unas de del al en con por para sin y o u que se me te le nos les mi tu su mis tus sus como pero tan muy cuando donde'.split(' ')),
   en: new Set('a an the of to and or but as my your his her our their so if than very is are was were be been am with from into'.split(' ')),
   he: new Set('את של על עם אל כי או אם'.split(' ')),
 };

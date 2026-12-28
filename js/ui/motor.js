@@ -409,7 +409,7 @@ export function motorStage(app) {
     const discs = job.result.takes.map((x, i) => {
       const on = isOn(job.id, x.file) && !audio.paused;
       const b = button('', () => { ui.take = x.file; ui.cut = null; hear(job.id, x); }, { className: 'mt-take', pressed: x === t, label: `Toma ${i + 1}, nota ${x.measure.score}. ${on ? 'Pausar' : 'Escuchar'}`, key: `take:${x.file}` });
-      const plate = el('span', '', takeDisc({ shape: x.measure.shape, sections, seconds: x.measure.seconds, score: x.measure.score, hue: HUES[i % HUES.length], cut: x.measure.cut, holes: x.measure.holes }), icon(on ? 'panel' : 'play', 20));
+      const plate = el('span', '', takeDisc({ shape: x.measure.shape, sections, seconds: x.measure.seconds, score: x.measure.score, hue: HUES[i % HUES.length], cut: x.measure.cut, holes: x.measure.holes }), icon(on ? 'stop' : 'play', 22));
       plate.dataset.disc = `${job.id}/${x.file}`;
       b.style.setProperty('--mt', HUES[i % HUES.length]);
       if (on) b.dataset.on = '';
@@ -418,7 +418,7 @@ export function motorStage(app) {
     });
     const stems = splitOf(job, t);
     const notes = stems?.state === 'done' ? stems.result.stems : null;
-    const facts = [['Tempo', m.bpm ? `${comma(m.bpm)} BPM` : 'Sin pulso claro'], ['Tono', m.key.name.replace('m', ' menor').replace(/^([A-G]#?)$/, '$1 mayor')], ['Volumen', `${comma(m.lufs)} LUFS`], ['Cortes', m.holes.length ? plural(m.holes.length, 'silencio', 'silencios') : m.cut ? 'Acaba de golpe' : 'Ninguno']];
+    const facts = [['Tempo', m.bpm ? `${comma(m.bpm)} BPM` : 'Sin pulso claro'], ['Tono', `${keyLabel(m.key.key)} ${m.key.minor ? 'menor' : 'mayor'}`], ['Volumen', `${comma(m.lufs)} LUFS`], ['Cortes', m.holes.length ? plural(m.holes.length, 'silencio', 'silencios') : m.cut ? 'Acaba de golpe' : 'Ninguno']];
     const seek = el('input');
     Object.assign(seek, { type: 'range', min: 0, max: 1000, value: 0 });
     seek.dataset.seek = '';
@@ -436,7 +436,7 @@ export function motorStage(app) {
       el('header', '', el('h3', '', nameOf(job, t)), el('p', 'hint', [TASK[job.result.task] && (HOW_MADE[job.result.origin?.how] ?? TASK[job.result.task]), ago(job.ended), t.took && `tardó ${Math.round(t.took)} s`].filter(Boolean).join(' · '))),
       el('div', 'mt-player', button(isOn(job.id, t.file) && !audio.paused ? 'Pausa' : 'Escuchar', () => hear(job.id, t), { icon: isOn(job.id, t.file) && !audio.paused ? 'stop' : 'play', key: 'mt-play' }), seek, (() => { const c = el('span', 'mono', `0:00 / ${clock(m.seconds)}`); c.dataset.clock = ''; return c; })()),
       el('p', 'hint', job.result.takes.length > 1 ? 'Todas suenan igual de fuertes, y al cambiar de toma sigues en el mismo segundo.' : ''),
-      el('div', 'mt-facts', ...facts.map(([k, v]) => el('div', '', el('small', '', k), el('b', '', v)))),
+      el('div', 'mt-facts four', ...facts.map(([k, v]) => el('div', '', el('small', '', k), el('b', '', v)))),
       bars(m.parts, TAKE_PARTS),
       ui.cut && cutter(t, sections),
       ui.cut && el('div', 'row-wrap', button('Rehacer este tramo', () => again(job, t, 'tramo'), { className: 'btn accent', icon: 'spark', key: 'mt-cut-go', disabled: Boolean(ui.busy) }), button('Dejarlo', () => { ui.cut = null; draw(); }, { className: 'btn' })),
@@ -449,7 +449,7 @@ export function motorStage(app) {
       el('p', 'hint', `Semilla ${t.seed}. La nota mide si la toma está entera, afinada y a tempo; no si te gusta.`));
     detail.style.setProperty('--mt', HUES[index % HUES.length]);
     const past = sets().length > 1 && el('div', 'mt-chips', ...sets().slice(0, 10).map((j) => button(`${j.title} · ${ago(j.ended)}`, () => { Object.assign(ui, { set: j.id, take: null, cut: null }); draw(); }, { className: 'art-chip', pressed: j === job, key: `set:${j.id}` })));
-    return el('div', 'mt-room tomas', el('div', 'mt-gallery', ...open.filter((j) => j.kind === 'song').map((j) => waitCard(j)), past, el('div', 'mt-discs', ...discs)), detail);
+    return el('div', 'mt-room tomas', el('div', 'mt-gallery', ...open.filter((j) => j.kind === 'song').map((j) => waitCard(j)), past, el('div', `mt-discs n${discs.length}`, ...discs)), detail);
   }
 
   // ---------- the line ----------

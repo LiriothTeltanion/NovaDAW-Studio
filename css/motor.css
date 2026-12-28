@@ -54,6 +54,7 @@
 .mt-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
 .mt-facts > div { display: grid; gap: 1px; padding: 9px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised); }
 .mt-facts small, .mt-bars dt { color: var(--muted); font-size: .88em; }
+.mt-facts.four { grid-template-columns: repeat(2, 1fr); }
 .mt-facts b { font-weight: 650; font-variant-numeric: tabular-nums; }
 .mt-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px 18px; }
 .mt-bars > div { display: grid; grid-template-columns: minmax(0, 1fr) 62px 26px; align-items: center; gap: 8px; }
@@ -145,16 +146,21 @@
 
 /* ---------- takes ---------- */
 .mt-room.tomas:has(.mt-detail) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 480px); gap: 14px; }
-.mt-gallery { display: grid; align-content: start; gap: 14px; padding: 18px; overflow: auto; }
-.mt-discs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.mt-gallery { display: flex; flex-direction: column; gap: 14px; padding: 18px; overflow: auto; }
+.mt-discs { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: safe center; justify-items: center; gap: 12px; }
+.mt-discs.n1 { grid-template-columns: minmax(0, 1fr); }
+.mt-discs.n3 .mt-take:first-child { grid-column: 1 / -1; }
+.mt-take { width: min(100%, 330px); }
+.mt-take > span { width: 100%; }
 .mt-take { display: grid; justify-items: center; gap: 2px; padding: 14px 10px 12px; border: 1px solid transparent; border-radius: 20px; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .mt-take:hover { background: var(--raised); }
 .mt-take[aria-pressed="true"] { border-color: color-mix(in srgb, var(--mt) 60%, transparent); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--mt) 20%, transparent), var(--raised) 75%); }
 .mt-take > span { position: relative; display: grid; place-items: center; }
-.mt-take > span > .icon { position: absolute; bottom: 4px; right: 10px; box-sizing: content-box; padding: 8px; border-radius: 50%; background: var(--mt); color: #150e24; box-shadow: 0 6px 18px rgb(0 0 0 / .4); opacity: 0; transition: opacity .15s; }
+.mt-take > span > .icon { position: absolute; bottom: 6px; right: 14%; box-sizing: content-box; padding: 8px; border-radius: 50%; background: var(--mt); color: #150e24; box-shadow: 0 6px 18px rgb(0 0 0 / .4); opacity: 0; transition: opacity .15s; }
 .mt-take:is(:hover, :focus-visible, [aria-pressed="true"]) > span > .icon { opacity: 1; }
 .mt-take small { color: var(--muted); }
 .mt-disc { overflow: visible; max-width: 100%; }
+.mt-take .mt-disc { width: 100%; height: auto; max-height: 29vh; }
 .mt-disc .mt-plate { fill: #0c0820; stroke: rgb(255 255 255 / .14); }
 .mt-disc .mt-petals { filter: drop-shadow(0 0 7px rgb(255 255 255 / .1)); }
 .mt-disc .mt-spokes { fill: none; stroke-width: .9; opacity: .8; }

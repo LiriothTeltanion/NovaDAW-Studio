@@ -18,6 +18,7 @@ const STEMS = ['drums', 'bass', 'other', 'vocals'];
 const LANGS = ['es', 'en', 'he'];
 const TASKS = ['song', 'cover', 'repaint'];
 const FILE = /^(toma-\d{1,2}|drums|bass|other|vocals)$/;
+const RESERVE = 8; // GB that must stay free once a model is loaded: other programs of the computer live there
 const LISTEN = fileURLToPath(new URL('./engine-listen.mjs', import.meta.url));
 const WORKER = fileURLToPath(new URL('../engine/nova_music.py', import.meta.url));
 const isFile = (p) => stat(p).then((i) => i.isFile(), () => false);
@@ -179,9 +180,9 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     if (!best) return [{ missing: 'Ollama no tiene ningún modelo instalado.' }];
     const small = chooseModel(all, job.params.lang);
     const total = c.card && !c.text.offCard ? (await card())?.total ?? 0 : 0;
-    const way = (m, onCard) => (onCard ? cardWay(c, { vram: m.gb * 1100 + 900, memory: 4, model: m.name }) : { card: false, memory: Math.ceil(m.gb + 4), model: m.name, name: 'procesador' });
-    // A model bigger than the card: part of it there, the rest in memory.
-    const half = (m) => cardWay(c, { vram: Math.min(8000, total * 0.65), memory: Math.max(6, Math.ceil(m.gb - Math.min(8000, total * 0.65) / 1024 + 4)), model: m.name, shared: true, name: 'gráfica y procesador' });
+    const way = (m, onCard) => (onCard ? cardWay(c, { vram: m.gb * 1100 + 900, memory: 4, model: m.name }) : { card: false, memory: Math.ceil(m.gb + RESERVE), model: m.name, name: 'procesador' });
+    // A model bigger than the card: part of it there. Memory has to hold all of it, because that is how it is loaded.
+    const half = (m) => cardWay(c, { vram: Math.min(8000, total * 0.65), memory: Math.ceil(m.gb + RESERVE), model: m.name, shared: true, name: 'gráfica y procesador' });
     return [total && (best.gb * 1100 + 900 < total ? way(best, true) : half(best)), way(best, false), small.name !== best.name && way(small, false)].filter(Boolean);
   }
   async function withModel(job, tools, work) {
