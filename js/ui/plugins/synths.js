@@ -229,8 +229,8 @@ const DRAW = {
       const x = w / 2 + Math.cos(a) * d * w * 0.27;
       const z = h * 0.47 + Math.sin(a * 1.07) * d * h * 0.36;
       const beat = 0.5 + 0.5 * Math.sin(s.t * 1.7 + i * 1.3);
-      const r = h * (0.016 + y.blur * 0.085) * (0.7 + beat * 0.5 + s.level);
-      glow(g, x, z, r * 2, `hsl(${hue + (i % 9) * 9 - 30} 95% ${58 + y.color * 20}%)`, 0.3 + (1 - y.blur) * 0.4 + s.level * 0.3);
+      const r = h * (0.016 + y.blur * 0.085) * (0.7 + beat * 0.5 + s.level * 0.5);
+      glow(g, x, z, r * 2, `hsl(${hue + (i % 9) * 9 - 30} 95% ${58 + y.color * 20}%)`, 0.14 + (1 - y.blur) * 0.24 + s.level * 0.1);
       if (y.blur < 0.8) glow(g, x, z, 3.2, '#ffffff', (1 - y.blur) * (0.4 + beat * 0.6));
       glow(g, x, h * 0.93 + (h * 0.93 - z) * 0.06, r * 1.6, `hsl(${hue} 90% 60%)`, 0.05 + s.level * 0.08);
     }

@@ -11,7 +11,7 @@ add('cuBosque', 'guitar', 'Acero del bosque', 'blackgaze · cine · limpio · la
 add('cuDoce', 'guitar', 'Doce cuerdas', 'pop · blackgaze · brillante · ancho', 'Cuerdas dobladas que brillan solas. Rasguea acordes abiertos.',
   { cutoff: 9500, decay: 1.4, release: 0.5, velSens: 0.55, width: 0.8 }, { uni: 3, uniWide: 1, drift: 0.7, body: 0.35, velTone: 0.6, fx: { wide: 0.45, room: 0.22, roomType: 'placa', roomSize: 1.8, roomTone: 0.7 } });
 add('cuArpa', 'pluck', 'Arpa de agua', 'cine · ambient · suave · largo', 'Glisandos lentos en una sala de piedra.',
-  { cutoff: 4200, decay: 1.9, release: 1.6, velSens: 0.7, width: 0.8 }, { body: 0.25, velTone: 0.8, mods: [route('nota>pan', 0.5)], fx: { room: 0.45, roomType: 'catedral', roomSize: 4.2, roomTone: 0.55 } });
+  { cutoff: 2100, decay: 2, release: 1.6, velSens: 0.7, width: 0.8 }, { body: 0, velTone: 0.8, mods: [route('nota>pan', 0.5)], fx: { wide: 0.45, room: 0.55, roomType: 'catedral', roomSize: 4.2, roomTone: 0.55 } });
 add('cuKoto', 'pluck', 'Seda y puente', 'trap · cine · expresivo · limpio', 'Cuerda de seda que se dobla un instante al atacar. Va bien sobre un 808.',
   { cutoff: 7400, decay: 0.9, release: 0.35, velSens: 0.8, width: 0.3 }, { body: 0.4, velTone: 1, envA: 0.002, envD: 0.09, mods: [route('env>pitch', 0.12), route('presion>pitch', 0.35)], fx: { echo: 0.24, echoTime: '1/8.', echoTone: 0.5, room: 0.3, roomType: 'placa', roomSize: 2 } });
 add('cuPizzicato', 'pluck', 'Pellizco de orquesta', 'cine · pop · corto · suave', 'Toda la sección tirando de la cuerda a la vez.',
@@ -23,7 +23,7 @@ add('cuCassette', 'guitar', 'Cassette de verano', 'lo-fi · cálido · con movim
 add('cuBajoAcustico', 'bass', 'Contrabajo de club', 'lo-fi · pop · cálido · corto', 'Cuerda gorda con madera. Camina bien a negras.',
   { cutoff: 1100, decay: 0.8, release: 0.12, velSens: 0.8, width: 0, sub: 0.25 }, { solo: true, body: 1, velTone: 0.9, glide: 0.02, fx: { warm: 0.3, room: 0.1, roomType: 'sala', roomSize: 0.9, roomTone: 0.3 } });
 add('cuClave', 'keys', 'Clavecín de sombra', 'darksynth · cine · brillante · corto', 'Púas mecánicas, siempre a la misma fuerza. Barroco y siniestro.',
-  { cutoff: 13000, decay: 0.75, release: 0.08, velSens: 0.05, width: 0.35 }, { uni: 2, uniWide: 0.5, body: 0.15, fx: { warm: 0.2, room: 0.38, roomType: 'catedral', roomSize: 3.4, roomTone: 0.6 } });
+  { cutoff: 14000, decay: 0.45, release: 0.06, velSens: 0.05, width: 0.35 }, { uni: 3, uniWide: 0.5, body: 0, fx: { warm: 0.45, warmType: 'duro', warmTone: 0.85, room: 0.38, roomType: 'catedral', roomSize: 3.4, roomTone: 0.6 } });
 add('cuEspejismo', 'pad', 'Espejismo', 'ambient · blackgaze · ancho · largo', 'Cuerdas que nacen sin púa y se quedan suspendidas.',
   { cutoff: 3400, decay: 2, release: 2.4, velSens: 0.3, width: 1 }, { uni: 3, uniWide: 1, drift: 0.6, envA: 0.7, envD: 5, envS: 1, mods: [route('env>level', 0.95)], fx: { wide: 0.4, echo: 0.3, echoTime: '1/4.', echoBack: 0.55, room: 0.65, roomType: 'abismo', roomSize: 6.5 } });
 add('cuArpegioNeon', 'pluck', 'Cuerda eléctrica', 'synthwave · house · corto · brillante', 'Pellizco con cinta y eco: a medio camino entre cuerda y sinte.',

@@ -247,3 +247,8 @@
 .cabinet .fm-side .fm-env svg, .cabinet .fm-side .fm-env canvas { height: 17cqw; }
 .craft-tabs { padding: 10px 14px 0; }
 .spot.lit:is(:hover, .held) { box-shadow: 0 0 0 1.5px rgb(255 255 255 / .55), 0 0 18px rgb(255 255 255 / .25); }
+.plugin.cabinet .cab-view { background: radial-gradient(130% 140% at 50% 0, color-mix(in srgb, var(--c) 13%, rgb(9 9 16 / .92)), rgb(5 5 10 / .92) 78%); }
+.cabinet .hz-rows { gap: 3px; }
+.cabinet .hz-row { padding: 1px 10px 1px 4px; }
+.cabinet .hz-row input { height: 20px; }
+[data-plugin="valvula"].cabinet { --c: #ffb057 !important; }

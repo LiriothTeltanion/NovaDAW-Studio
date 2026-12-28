@@ -88,7 +88,7 @@ function blendCraft(a, b, x) {
     out.mods = [...rows.values()].filter((m) => Math.abs(m.amount) > 0.01).sort((p, q) => Math.abs(q.amount) - Math.abs(p.amount)).slice(0, MODS);
   }
   const fx = {};
-  for (const key of ['warm', 'warmTone', 'wide', 'wideRate', 'echo', 'echoBack', 'echoTone', 'echoWow', 'room', 'roomSize', 'roomTone']) fx[key] = lerp(readCraft(a, `craft.fx.${key}`), readCraft(b, `craft.fx.${key}`), x, craftSpec(`craft.fx.${key}`));
+  for (const key of ['warm', 'warmTone', 'wide', 'wideRate', 'echo', 'echoBack', 'echoTone', 'echoWow', 'room', 'roomSize', 'roomTone', 'out']) fx[key] = lerp(readCraft(a, `craft.fx.${key}`), readCraft(b, `craft.fx.${key}`), x, craftSpec(`craft.fx.${key}`));
   for (const [key, amount] of [['warmType', 'warm'], ['echoTime', 'echo'], ['roomType', 'room']]) {
     const from = readCraft(a, `craft.fx.${amount}`) * (1 - x) >= readCraft(b, `craft.fx.${amount}`) * x ? a : b; // the one that is heard more
     if (from.craft?.fx?.[key]) fx[key] = from.craft.fx[key];

@@ -26,7 +26,7 @@ add('clJuguete', 'pluck', 'Consola de ocho bits', 'house · pop · corto · limp
   { wave: 'square', wave2: 'square', osc2Semi: 12, osc2Fine: 0, oscMix: 0.3, detune: 0, width: 0, cutoff: 9000, envAmount: 0, attack: 0.003, decay: 0.16, sustain: 0.1, release: 0.05 },
   { velTone: 0.4, envA: 0.002, envD: 0.03, mods: [route('env>pitch', 0.5)], fx: { echo: 0.3, echoTime: '1/8', echoBack: 0.35, echoTone: 0.8 } });
 add('clCuerdasPlastico', 'pad', 'Cuerdas de plástico', 'synthwave · blackgaze · cálido · ancho', 'La máquina de cuerdas de los setenta con sus tres coros.',
-  { wave: 'sawtooth', wave2: 'sawtooth', osc2Semi: 12, osc2Fine: 5, oscMix: 0.4, detune: 9, width: 0.8, cutoff: 3000, envAmount: 0, attack: 0.28, decay: 0.5, sustain: 1, release: 0.9 },
+  { wave: 'sawtooth', wave2: 'square', osc2Semi: 12, osc2Fine: 7, oscMix: 0.7, detune: 12, width: 0.8, filterType: 'bandpass', cutoff: 2600, envAmount: 0, attack: 0.28, decay: 0.5, sustain: 1, release: 0.9 },
   { drift: 0.6, uni: 2, uniWide: 0.7, fx: { wide: 0.85, wideRate: 0.7, warm: 0.2, room: 0.3, roomType: 'placa', roomSize: 2.6 } });
 add('clBarrido', 'pad', 'Barrido polar', 'ambient · cine · con movimiento · largo', 'Fases que cruzan el estéreo muy despacio.',
   { wave: 'sawtooth', wave2: 'triangle', osc2Semi: -12, osc2Fine: 6, oscMix: 0.5, detune: 12, width: 1, cutoff: 1300, resonance: 5, envAmount: 0, attack: 0.9, decay: 0.8, sustain: 0.95, release: 2.2 },

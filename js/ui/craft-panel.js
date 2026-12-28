@@ -156,7 +156,7 @@ function effects(app, id) {
     pedal('warm', 'Calor', '#ff9a4d', 'Saturación con sobremuestreo.', h.pick(1, 'warmType', 'Tipo', WARMTHS, WARM_TEXT), h.dial(1, 'warmTone', 'Brillo', fmt.pct)),
     pedal('wide', 'Conjunto', '#5fd6ff', 'Copias desafinadas a los lados.', h.dial(1, 'wideRate', 'Velocidad', fmt.rate, { log: true })),
     pedal('echo', 'Eco de cinta', '#c78bff', 'Cada repetición pierde agudos y baila.', h.pick(1, 'echoTime', 'Tiempo', ECHO_TIMES, Object.fromEntries(ECHO_TIMES.map((x) => [x, x.endsWith('.') ? `${x.slice(0, -1)} con puntillo` : x]))), h.dial(1, 'echoBack', 'Repeticiones', fmt.pct), h.dial(1, 'echoTone', 'Brillo', fmt.pct), h.dial(1, 'echoWow', 'Baile', fmt.pct)),
-    pedal('room', 'Espacio', '#7ef0c8', 'Reverberación con primeras reflexiones.', h.pick(1, 'roomType', 'Lugar', ROOMS, ROOM_TEXT), h.dial(1, 'roomSize', 'Duración', fmt.sec, { log: true }), h.dial(1, 'roomTone', 'Brillo', fmt.pct)))];
+    pedal('room', 'Espacio', '#7ef0c8', 'Reverberación con primeras reflexiones.', h.pick(1, 'roomType', 'Lugar', ROOMS, ROOM_TEXT), h.dial(1, 'roomSize', 'Duración', fmt.sec, { log: true }), h.dial(1, 'roomTone', 'Brillo', fmt.pct))), group('Al final', [h.dial(1, 'out', 'Salida', fmt.db)])];
 }
 
 // ---------- engine ----------

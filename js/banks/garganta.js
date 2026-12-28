@@ -16,7 +16,7 @@ add('gaMonje', 'voz', 'Monje de sal', 'cine · oscuro · largo', 'Grave y cerrad
 add('gaRobot', 'voz', 'Autómata', 'house · synthwave · limpio · corto', 'Afinación perfecta, sin aire ni vibrato: la máquina que canta.',
   { ...MOUTH, vowel: 'e', formant: 1, vibDepth: 0, glide: 0, breath: 0, drift: 0, brightness: 0.85, attack: 0.008, release: 0.05 }, { uni: 2, uniWide: 0.4, fx: { wide: 0.5, warm: 0.2, echo: 0.2, echoTime: '1/8' } });
 add('gaPatinada', 'voz', 'Voz de azotea', 'trap · reggaetón · expresivo · limpio', 'Notas que resbalan con afinación marcada y doblaje a los lados.',
-  { ...MOUTH, vowel: 'a', formant: 1.04, vibDepth: 0.05, vibDelay: 0.5, glide: 130, breath: 0.12, drift: 0.04, brightness: 0.7, attack: 0.015, release: 0.12 }, { solo: true, uni: 2, uniWide: 0.7, fx: { warm: 0.22, echo: 0.3, echoTime: '1/4', echoTone: 0.45, room: 0.26, roomType: 'placa', roomSize: 2 } });
+  { ...MOUTH, vowel: 'e', formant: 0.96, vibDepth: 0.05, vibDelay: 0.5, glide: 130, breath: 0.12, drift: 0.04, brightness: 0.7, attack: 0.015, release: 0.12 }, { solo: true, uni: 2, uniWide: 0.7, fx: { warm: 0.22, echo: 0.3, echoTime: '1/4', echoTone: 0.45, room: 0.26, roomType: 'placa', roomSize: 2 } });
 add('gaGigante', 'voz', 'Gigante', 'darksynth · metalcore · oscuro · agresivo', 'Garganta enorme y rota. Dobla la voz principal una octava abajo.',
   { ...MOUTH, vowel: 'o', formant: 0.7, vibDepth: 0.03, glide: 70, breath: 0.32, drift: 0.6, brightness: 0.5, attack: 0.02, release: 0.2, drive: 0.4 }, { uni: 2, uniWide: 0.5, fx: { warm: 0.65, warmType: 'valvula', room: 0.24, roomType: 'abismo', roomSize: 2.4 } });
 add('gaDuende', 'voz', 'Duende', 'pop · house · brillante · corto', 'Voz pequeña y aguda para adornos y respuestas.',

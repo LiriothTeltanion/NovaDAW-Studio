@@ -26,8 +26,12 @@ const curves = {
 };
 const drawn = new Map();
 const WIDE = 4; // the curve covers ±4 so that loud chords do not hit its edge
+/** Each curve lets quiet sounds through at the level they had: warmth must not win just by being louder. */
 const curveOf = (type) => {
-  if (!drawn.has(type)) drawn.set(type, Float32Array.from({ length: 8193 }, (_, i) => curves[type](clamp((i / 4096 - 1) * WIDE, -WIDE, WIDE))));
+  if (!drawn.has(type)) {
+    const slope = (curves[type](1e-3) - curves[type](-1e-3)) / 2e-3;
+    drawn.set(type, Float32Array.from({ length: 8193 }, (_, i) => curves[type](clamp((i / 4096 - 1) * WIDE, -WIDE, WIDE)) / slope));
+  }
   return drawn.get(type);
 };
 const pushOf = (x) => 1 + 7 * x * x + x;
@@ -48,7 +52,7 @@ const warm = {
     set(m.bump.gain, fx.warmType === 'cinta' ? 2.5 * fx.warm : 0);
     set(m.air.gain, (fx.warmTone - 0.5) * 14 - (fx.warmType === 'cinta' ? 4 * fx.warm : 0));
   },
-  amount: (m, x) => [[m.push.gain, pushOf(x) / WIDE], [m.trim.gain, pushOf(x) ** -0.72]],
+  amount: (m, x) => [[m.push.gain, pushOf(x) / WIDE], [m.trim.gain, pushOf(x) ** -0.85]],
 };
 
 // ---------- ensemble ----------
@@ -212,9 +216,15 @@ const room = {
   amount: (m, x) => [[m.wet.gain, 0.85 * x]],
 };
 
-/** The four effects as strip modules, by the name of the setting that says how much of each there is. */
-export const CRAFT_MODULES = Object.fromEntries(Object.entries({ warm, wide, echo, room }).map(([id, fx]) => [id, {
-  needed: (t, at) => (t.synth?.craft?.fx?.[id] ?? 0) >= 0.005 || Boolean(at?.moved?.has(id)),
+const out = {
+  build: (ctx) => { const g = gain(ctx, 1); return { in: g, out: g }; },
+  set() {},
+  amount: (m, db) => [[m.out.gain, 10 ** (db / 20)]],
+};
+
+/** The effects as strip modules, by the name of the setting that says how much of each there is. */
+export const CRAFT_MODULES = Object.fromEntries(Object.entries({ warm, wide, echo, room, out }).map(([id, fx]) => [id, {
+  needed: (t, at) => Math.abs(t.synth?.craft?.fx?.[id] ?? 0) >= 0.005 || Boolean(at?.moved?.has(id)),
   build: fx.build,
   set(m, t, set, at) {
     const settings = craftFxOf(t.synth);

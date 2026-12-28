@@ -32,6 +32,7 @@ export const CRAFT_FX_SPEC = {
   wide: [0, 1, 0], wideRate: [0.05, 6, 0.5],
   echo: [0, 1, 0], echoBack: [0, 0.9, 0.35], echoTone: [0, 1, 0.45], echoWow: [0, 1, 0.25],
   room: [0, 1, 0], roomSize: [0.3, 8, 2], roomTone: [0, 1, 0.5],
+  out: [-18, 12, 0], // decibels at the very end: what evens out a sound that goes through an amplifier
 };
 export const CRAFT_FX_ENUMS = { warmType: WARMTHS, echoTime: ECHO_TIMES, roomType: ROOMS };
 const FX_DEFAULT = { echoTime: '1/8.' };
