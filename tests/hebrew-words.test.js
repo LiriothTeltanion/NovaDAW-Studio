@@ -43,3 +43,27 @@ test('a lyric that comes out with a made-up word is asked for again until its wo
   assert.ok(r.sections.flatMap((s) => s.lines).every((l) => !madeUp(l).length));
   assert.ok(r.sections[0].lines.includes('ועל הקיר נשאר סימן דק'));
 });
+
+test('the last reading corrects what a native would not say, and tells what each line means', async () => {
+  const wrong = 'הבית הזאת נראה עכשיו ריק';
+  const right = 'הבית הזה נראה עכשיו ריק';
+  const draft = ['קופסאות ענק עומדות בפינה', wrong, 'השמש נכנסת דרך החלון', 'ועל הקיר מישהו צייר טיק'];
+  let read = 0;
+  const answer = (broken) => async ({ prompt, format }) => {
+    if (!format) return `[Verso]\n${draft.join('\n')}`;
+    if (format.properties.hooks) return { title: 'הבית', story: 'הבית ריק', images: ['קופסה', 'חלון', 'קיר', 'סימן', 'מפתח'], hooks: Array(6).fill('הבית הזה נראה ריק') };
+    if (/אתה עורך לשון/.test(prompt)) {
+      read += 1;
+      if (broken) throw new Error('the model went away');
+      return { lines: [...prompt.matchAll(/^(\d)\. (.*)$/gm)].map(([, n, l]) => ({ n: Number(n), says: `significa ${n}`, problem: l === wrong ? 'זכר ונקבה' : '', better: l === wrong ? right : 'שורה אחרת לגמרי שלא צריך' })) };
+    }
+    return { lines: [] };
+  };
+  const o = { lang: 'he', theme: 'בית', sections: [{ label: 'Verso' }], care: 'rapido', random: () => 0.4 };
+  const [s] = (await writeSong({ ...o, ask: answer(false) })).sections;
+  assert.deepEqual(s.lines, [draft[0], right, draft[2], draft[3]], 'only the line with a problem changes');
+  assert.deepEqual(s.says, [1, 2, 3, 4].map((n) => `significa ${n}`));
+  assert.equal(read, 2, 'what changed is read once more');
+  const [t] = (await writeSong({ ...o, ask: answer(true) })).sections;
+  assert.deepEqual([t.lines[1], t.says], [wrong, null], 'without that reading the lyric is still delivered');
+});

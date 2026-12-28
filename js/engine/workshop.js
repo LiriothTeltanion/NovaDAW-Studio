@@ -67,6 +67,7 @@ const SAY = {
     hows: { otra: 'אמור את זה אחרת', concreto: 'יותר מוחשי: החלף את המופשט בחפץ, מקום או תנועה שאפשר לראות', intimo: 'יותר אינטימי: כאילו נלחש, בגוף שני, עם פרט שרק שניהם יודעים', corto: 'קצר יותר, בלי לאבד את הרעיון', largo: 'קצת ארוך יותר, עם פרט חדש', rima: 'שיתחרז טוב יותר עם השורות השכנות' },
     real: (line, bad) => `בשורה «${line}» ${bad.length > 1 ? `המילים ${bad.map((w) => `«${w}»`).join(', ')} לא קיימות` : `המילה «${bad[0]}» לא קיימת`} בעברית. כתוב 6 גרסאות של השורה הזאת, באותו אורך ועם אותו רעיון, רק במילים נפוצות שכל אחד מכיר.`,
     synonyms: (w, near) => `תן 14 מילים או ביטויים קצרים בעברית שיכולים להחליף את «${w}»${near ? ` בשורה «${near}»` : ''}. מהפשוט למפתיע.`,
+    proof: (song, list) => `אתה עורך לשון, ועברית היא שפת אמך. לפניך מילים לשיר, רגע לפני ההקלטה.\n\n${song}\n\nבדוק את השורות האלה אחת אחת:\n${list}\n\nלכל שורה:\n- n: מספר השורה.\n- says: מה השורה אומרת, מילה במילה, בספרדית (español).\n- problem: מה לא תקין, במילים ספורות: התאמה בין זכר לנקבה או בין יחיד לרבים, מילת יחס לא נכונה, פועל לא מתאים, או משפט שאף דובר עברית לא היה אומר. אם השורה תקינה וטבעית, השאר ריק.\n- better: אם יש בעיה, אותו רעיון במשפט שאנשים באמת אומרים, באותו אורך בערך ועם אותה מילה בסוף אם אפשר. אם אין בעיה, השאר ריק.\nאל תשנה שורה טובה רק כדי לשנות.`,
     rhymesWith: (w) => `תן 24 מילים נפוצות בעברית שמתחרזות עם «${w}», מנושאים שונים. רק מילים קיימות.`,
   },
 };
@@ -293,14 +294,56 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
     if (won) best = won; // even when its figures are a little lower: the others cannot be sung
   }
 
+  // 6. A last reading by somebody who corrects for a living: the figures cannot tell a wrong gender or a verb nobody uses there.
+  // What each line says travels along, for whoever sings a language without speaking it.
+  const says = new Map();
+  if (say.proof) try {
+    let toRead = parts.map((_, k) => k);
+    for (let r = 0; r < 3 && toRead.length; r++) {
+      const changed = new Set();
+      for (const k of toRead) {
+        tell('Corrigiendo como un nativo', parts[k].label);
+        const { lines } = best.all[k];
+        const raw = await ask({
+          prompt: say.proof(best.all.map((x) => x.lines.join('\n')).join('\n\n'), lines.map((l, i) => `${i + 1}. ${l}`).join('\n')), tokens: 160 + lines.length * 110, temperature: 0.2,
+          format: { type: 'object', required: ['lines'], properties: { lines: { type: 'array', minItems: lines.length, maxItems: lines.length, items: { type: 'object', required: ['n', 'says', 'problem', 'better'], properties: { n: { type: 'integer' }, says: { type: 'string', maxLength: 160 }, problem: { type: 'string', maxLength: 90 }, better: { type: 'string', maxLength: 90 } } } } } },
+        });
+        for (const x of raw.lines ?? []) {
+          const old = lines[x?.n - 1];
+          if (!old) continue;
+          says.set(old, clean(x.says, 160));
+          const text = clean(x.better);
+          if (r === 2 || !clean(x.problem) || !text) continue;
+          const next = corrected(best, old, text);
+          if (!next) continue;
+          best = next;
+          best.all.forEach((v, i) => { if (v.lines.some((l) => l === text)) changed.add(i); });
+        }
+      }
+      toRead = [...changed];
+    }
+  } catch (e) { if (e?.name === 'AbortError') throw e; } // without this reading the lyric is still whole
+  /** The song with one line said properly, or null when the change is not an improvement. */
+  function corrected(song, old, text) {
+    if (same(old, text) || wordsOf(text).length < 2 || !inLanguage(text, lang) || madeUp(text)?.length) return null;
+    if (Math.abs(hear(text, lang).syllables - hear(old, lang).syllables) > 3 || song.all.some((x) => x.lines.some((l) => same(l, text)))) return null;
+    const key = song.idea.hook;
+    const isHook = key && same(old, key);
+    if (key && ((isHook && hook) || (!isHook && carries(old, key) && !carries(text, key)))) return null; // the phrase somebody asked for is theirs
+    const all = song.all.map((x) => ({ lines: x.lines.map((l) => (same(l, old) ? text : l)), sense: x.sense && x.sense.map((v, i) => (same(x.lines[i], old) ? null : v)) }));
+    const now = judge(isHook ? { ...song.idea, hook: text } : song.idea, all);
+    return now.score >= song.score - 6 ? now : null; // a loose rhyme is a lower price than a sentence nobody says
+  }
+
   tell('Midiendo el conjunto');
   const others = drafts.filter((d) => d.idea === idea);
+  const told = best.idea;
   const out = plan.map((s, i) => {
     const k = from[i];
     const now = best.list[k];
-    return { label: s.label, kind: s.kind, chorus: s.chorus, targets: s.targets, scheme: s.scheme, lines: now.lines, sense: best.all[k].sense, measure: now.measure, others: others.map((d) => ({ lines: d.list[k].lines, score: d.list[k].measure.score })).filter((o, n, a) => o.lines.join() !== now.lines.join() && a.findIndex((x) => x.lines.join() === o.lines.join()) === n).slice(0, 3) };
+    return { label: s.label, kind: s.kind, chorus: s.chorus, targets: s.targets, scheme: s.scheme, lines: now.lines, says: says.size ? now.lines.map((l) => says.get(l) || null) : null, sense: best.all[k].sense, measure: now.measure, others: others.map((d) => ({ lines: d.list[k].lines, score: d.list[k].measure.score })).filter((o, n, a) => o.lines.join() !== now.lines.join() && a.findIndex((x) => x.lines.join() === o.lines.join()) === n).slice(0, 3) };
   });
-  return { lang, idea, ideas: ideas.filter((x) => x !== idea).map(({ title, hook: h, story, score }) => ({ title, hook: h, story, score })), sections: out, score: best.score };
+  return { lang, idea: told, ideas: ideas.filter((x) => x !== idea).map(({ title, hook: h, story, score }) => ({ title, hook: h, story, score })), sections: out, score: best.score };
 }
 
 /** The line that most needs work: { at, weight }, at -1 when all is well. The phrase of a chorus is left alone. */
