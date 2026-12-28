@@ -11,7 +11,7 @@ import { MEASURES, measureLyric, melodyPhrases } from '../engine/lyric-measure.j
 import { barAt, beatShift, onTheBeat, placeStems, STEM_LOOKS, trusted } from '../engine/place.js';
 import { LIMITS, sectionsOf, songOrder } from '../engine/song-plan.js';
 import { endingOf, loadEnglish, rhymes } from '../engine/sounds-of-words.js';
-import { TAKE_PARTS } from '../engine/take-measure.js';
+import { KEY_TIE, TAKE_PARTS } from '../engine/take-measure.js';
 import { sectionKey } from '../lyrics.js';
 import { makeTrack, STEPS_PER_BAR } from '../project.js';
 import { STYLES } from '../styles.js';
@@ -463,7 +463,7 @@ export function motorStage(app) {
     });
     const stems = splitOf(job, t);
     const notes = stems?.state === 'done' ? stems.result.stems : null;
-    const facts = [['Tempo', m.bpm ? `${comma(m.bpm)} BPM` : 'Sin pulso claro'], ['Tono', `${keyLabel(m.key.key)} ${m.key.minor ? 'menor' : 'mayor'}`], ['Volumen', `${comma(m.lufs)} LUFS`], ['Cortes', m.holes.length ? plural(m.holes.length, 'silencio', 'silencios') : m.cut ? 'Acaba de golpe' : 'Ninguno']];
+    const facts = [['Tempo', m.bpm ? `${comma(m.bpm)} BPM` : 'Sin pulso claro'], ['Tono', m.key.sure < KEY_TIE ? 'Sin tono claro' : `${keyLabel(m.key.key)} ${m.key.minor ? 'menor' : 'mayor'}`], ['Volumen', `${comma(m.lufs)} LUFS`], ['Cortes', m.holes.length ? plural(m.holes.length, 'silencio', 'silencios') : m.cut ? 'Acaba de golpe' : 'Ninguno']];
     const seek = el('input');
     Object.assign(seek, { type: 'range', min: 0, max: 1000, value: 0 });
     seek.dataset.seek = '';
@@ -486,6 +486,7 @@ export function motorStage(app) {
       ui.cut && cutter(t, sections),
       ui.cut && el('div', 'row-wrap', button('Rehacer este tramo', () => again(job, t, 'tramo'), { className: 'btn accent', icon: 'spark', key: 'mt-cut-go', disabled: Boolean(ui.busy) }), button('Dejarlo', () => { ui.cut = null; draw(); }, { className: 'btn' })),
       !ui.cut && act,
+      m.key.sure >= KEY_TIE && m.parts.key < 0.6 && el('p', 'mt-trial', 'Su tono no es el que pediste. Sola suena bien; junto a las pistas que ya tenías puede desafinar. Prueba otra toma o ponla en una canción vacía.'),
       ui.busy && el('p', 'hint', `${ui.busy}…`), ui.error && el('p', 'gen-error', ui.error),
       stems && ['waiting', 'running'].includes(stems.state) && waitCard(stems),
       stems?.state === 'error' && el('p', 'gen-error', stems.error),

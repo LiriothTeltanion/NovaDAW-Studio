@@ -150,6 +150,9 @@ export function findKeys(chroma) {
   }
   return out.sort((a, b) => b.fit - a.fit);
 }
+/** Below this distance between the first two keys, neither is worth naming: clear takes measured from .02 to .31. */
+export const KEY_TIE = 0.015;
+
 /** 1 the same key, .85 its relative (same notes), .5 a fifth away, 0 otherwise. */
 export function keyMatch(a, b) {
   if (!a || !b) return null;
@@ -157,6 +160,14 @@ export function keyMatch(a, b) {
   const home = (k) => (k.minor ? (k.key + 3) % 12 : k.key);
   const d = (home(a) - home(b) + 12) % 12;
   return d === 0 ? 0.85 : d === 5 || d === 7 ? 0.5 : 0;
+}
+
+/** How well the heard keys, best first, suit the one that was asked for. */
+export function keyPart(keys, wanted) {
+  // Two keys that tie say that no key was heard, not that it is the wrong one.
+  if (keys[0].fit - keys[1].fit < KEY_TIE) return Math.max(0.5, keyMatch(keys[0], wanted), 0.9 * keyMatch(keys[1], wanted));
+  // The runner-up counts too: neighbouring keys share almost every note.
+  return Math.max(keyMatch(keys[0], wanted), 0.9 * keyMatch(keys[1], wanted));
 }
 
 /**
@@ -201,8 +212,7 @@ export function measureTake(channels, sampleRate, asked = {}) {
   const drift = tempo && asked.bpm ? Math.abs(tempo.bpm - asked.bpm) / asked.bpm : null;
   const parts = {
     tempo: drift === null ? 0.7 : Math.max(0, 1 - Math.max(0, drift - 0.004) * 16) * (0.6 + 0.4 * tempo.steady),
-    // The runner-up counts too: neighbouring keys share almost every note.
-    key: wantedKey ? Math.max(keyMatch(keys[0], wantedKey), 0.9 * keyMatch(keys[1], wantedKey)) : 0.7,
+    key: wantedKey ? keyPart(keys, wantedKey) : 0.7,
     loudness: Math.max(0, 1 - Math.max(0, Math.abs(loud.lufs + 13) - 4) / 10),
     clean: Math.max(0, 1 - (clipped / seconds) / 6),
     whole: Math.max(0, 1 - holes.length * 0.35 - Math.max(0, start / 20 - 1.5) * 0.2 - (asked.seconds ? Math.min(0.6, Math.abs(seconds - asked.seconds) / asked.seconds) : 0)),

@@ -16,7 +16,7 @@ import { inLanguage, measureLyric, measureSong, melodyPhrases, wornIn } from '..
 import { songOrder } from '../js/engine/song-plan.js';
 import { endingOf, hear, loadEnglish, rhymes, stressOf } from '../js/engine/sounds-of-words.js';
 import { drumHits, lineNotes } from '../js/engine/stem-notes.js';
-import { evenGains, measureTake } from '../js/engine/take-measure.js';
+import { evenGains, KEY_TIE, keyPart, measureTake } from '../js/engine/take-measure.js';
 import { createEmptyProject, normalizeProject } from '../js/project.js';
 import { beatShift, placeStems, slices } from '../js/engine/place.js';
 import { compose } from '../js/composer.js';
@@ -452,4 +452,12 @@ test('the English pronunciation table and its licence are part of the repository
   try { listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'js/engine'], { cwd: root, encoding: 'utf8' }); } catch { return; } // a copy without Git
   if (!listed) return;
   for (const file of ['js/engine/english-sounds.txt', 'js/engine/LICENSE-cmudict.txt']) assert.ok(listed.includes(file), file);
+});
+
+test('a take without a clear key is not marked as out of key', () => {
+  const tie = [{ key: 5, minor: false, fit: 0.71 }, { key: 5, minor: true, fit: 0.71 - KEY_TIE / 2 }];
+  const clear = [{ key: 6, minor: false, fit: 0.71 }, { key: 6, minor: true, fit: 0.71 - KEY_TIE * 3 }];
+  assert.equal(keyPart(tie, { key: 0, minor: true }), 0.5);
+  assert.equal(keyPart(clear, { key: 0, minor: true }), 0);
+  assert.equal(keyPart(clear, { key: 6, minor: false }), 1);
 });

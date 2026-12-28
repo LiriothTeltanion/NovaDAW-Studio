@@ -8,7 +8,7 @@
 - Write three complete, editable songs from a feeling, with an explanation of how they differ. Tracks can follow the tuning of the tradition they come from.
 - Write a whole lyric with a local text model: ideas, several full drafts, a choice made by measured syllables, stresses, rhymes, worn phrases, repetition and how natural each sentence is, then repairs. Every line shows whether the model or the person wrote it and can be changed or asked for again. Hebrew lyrics are marked as a trial: the model misspells some words.
 - Create whole sung songs that follow the sections, tempo and key of the project with a local audio model, compare takes at the same loudness with their measures, vary, extend or redo a passage, separate a take into tracks and place them in the arrangement with editable notes where they are reliable.
-- Heavy jobs wait in a queue that survives a reload, respects the lock of the graphics card and says why it waits. `node scripts/setup-engine.mjs` reports what is missing with name, licence and size, installs only after a yes, checks fingerprints and can remove everything.
+- Heavy jobs wait in a queue that survives a reload, respects the lock of the graphics card and says why it waits. `node scripts/setup-engine.mjs` reports what is missing with name, licence and size, installs only after a yes, checks fingerprints and can remove everything. If another program takes the card half way through, the job says so.
 
 ### Instruments
 - Redraw the twelve synthesizers with their own materials and add 144 sounds, modulation cables, four effects per instrument, sound blending and guided invention. Earlier songs keep their sound.

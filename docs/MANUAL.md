@@ -2227,7 +2227,7 @@ Con un generador de música local en marcha, «Componer» crea un boceto a tu te
 
 > **Un truco.** Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.
 
-> **Error típico.** Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
+> **Error típico.** Cantar en hebreo y no escucharlo entero: aún se come versos. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
 
 <a id="motor-nova"></a>
 
@@ -2271,7 +2271,7 @@ De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta
 | Pasa | Qué hace la app |
 | --- | --- |
 | Falta el motor | La app muestra la orden que lo instala. Antes de descargar dice nombre, licencia y tamaño, y espera tu sí. Sin motor siguen el cuaderno de letras y el compositor de notas. |
-| La gráfica la usa otro programa | Tu pedido espera en «Turno» y empieza solo. Puedes cerrar la página. |
+| La gráfica la usa otro programa | Tu pedido espera en «Turno» y empieza solo. Puedes cerrar la página. Si el otro programa llega con tu trabajo a medias, la app te avisa de que irá más lento. |
 | Falta memoria | También espera. Cierra otro programa pesado o pestañas del navegador. |
 
 <a id="tarareo"></a>
