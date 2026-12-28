@@ -10,7 +10,7 @@ import { createQueue } from '../scripts/engine-queue.mjs';
 import { lockOwner, releaseLock, takeLock } from '../scripts/gpu-lock.mjs';
 import { readWav } from '../scripts/read-wav.mjs';
 import { encodeWav } from '../js/audio/wav.js';
-import { musicalContext, normalizeContext, provideContext } from '../js/engine/context.js';
+import { contextForWords, musicalContext, normalizeContext, provideContext } from '../js/engine/context.js';
 import { inLanguage, measureLyric, measureSong, melodyPhrases, wornIn } from '../js/engine/lyric-measure.js';
 import { songOrder } from '../js/engine/song-plan.js';
 import { endingOf, hear, loadEnglish, rhymes } from '../js/engine/sounds-of-words.js';
@@ -18,6 +18,8 @@ import { drumHits, lineNotes } from '../js/engine/stem-notes.js';
 import { evenGains, measureTake } from '../js/engine/take-measure.js';
 import { createEmptyProject, normalizeProject } from '../js/project.js';
 import { beatShift, placeStems, slices } from '../js/engine/place.js';
+import { compose } from '../js/composer.js';
+import { contextOfSong } from '../js/engine/atlas-context.js';
 import { learnScale, limits } from '../js/engine/sense-scale.js';
 import { moreRhymes, otherWords, readDraft, rewriteLine, withHook, writeSong } from '../js/engine/workshop.js';
 import { buildStyle, styleById } from '../js/styles.js';
@@ -372,4 +374,15 @@ test('each model gets its own limits, and none when it cannot tell sense from no
   assert.ok(measureLyric([line], { sense }).lines[0].faults.some((f) => f.id === 'sense'));
   assert.ok(!measureLyric([line], { sense, scale: r }).lines[0].faults.some((f) => f.id === 'sense'));
   assert.equal(await learnScale(async () => null, 'es'), null);
+});
+
+test('a song made from the atlas tells the engine its style, instruments, chords and shape', () => {
+  const made = compose({ style: 'tango' }, { seed: 4 });
+  const c = normalizeContext(contextOfSong(made.project ?? made));
+  assert.equal(c.style, 'Tango');
+  assert.ok(c.english.includes('bandoneon') && !/bpm|minor|major/i.test(c.english)); // tempo and key travel apart
+  assert.ok(c.harmony.includes('BPM') && c.harmony.includes('|') && c.form.includes('Intro'));
+  assert.ok(contextForWords(c).includes('Tango'));
+  const plain = contextOfSong(createEmptyProject());
+  assert.equal(plain.english, '');
 });

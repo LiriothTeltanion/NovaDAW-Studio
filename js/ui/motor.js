@@ -5,7 +5,8 @@ import { captionFor } from '../ai.js';
 import { encodeWav } from '../audio/wav.js';
 import { renderProject } from '../audio/sequencer.js';
 import { audioFile, audioUrl, cancel, forget, line, openJobs, order, readEngine, sendAudio, watch } from '../engine/client.js';
-import { contextForWords, hasContext, musicalContext } from '../engine/context.js';
+import { contextOfSong } from '../engine/atlas-context.js';
+import { contextForWords, hasContext, musicalContext, provideContext } from '../engine/context.js';
 import { MEASURES, measureLyric, melodyPhrases } from '../engine/lyric-measure.js';
 import { barAt, beatShift, onTheBeat, placeStems, STEM_LOOKS, trusted } from '../engine/place.js';
 import { LIMITS, sectionsOf, songOrder } from '../engine/song-plan.js';
@@ -47,6 +48,7 @@ export function motorStage(app) {
   const style = () => STYLES.find((s) => s.template === app.project.genre) ?? STYLES.find((s) => s.subId === app.project.subgenre) ?? STYLES[0];
   const lang = () => form.lang ?? app.project.lyricBook[0]?.lang ?? 'es';
   const track = () => app.project;
+  provideContext('atlas', () => contextOfSong(app.project));
 
   /** Run an order and show what went wrong in place, not in a log. */
   async function attempt(label, work) {
