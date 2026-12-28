@@ -518,7 +518,7 @@ export function motorStage(app) {
       ['Memoria', `${Math.round(Math.min(i.memory.free, i.memory.promise))} GB disponibles de ${Math.round(i.memory.total)}`],
       ['Música', { full: 'Generador completo', sketch: 'Lanzador antiguo', null: 'No instalado' }[i.music.kind]],
       ['Separador de pistas', i.stems ? 'Instalado' : 'No instalado'],
-      ...LANGS.map(([id, name]) => [`Letra en ${name}`, i.words[id] ? `${i.words[id].name}${i.test?.langs?.[id]?.best === i.words[id].name ? ', elegido por la prueba' : ''}` : 'Sin modelo']),
+      ...LANGS.map(([id, name]) => [`Letra en ${name}`, i.words[id] ? `${i.words[id].name}${i.test?.langs?.[id]?.best === i.words[id].name ? ', elegido en la comparación' : ''}` : 'Sin modelo']),
     ];
     return el('div', 'mt-room turno',
       el('div', 'mt-queue', el('h3', '', open.length ? `${plural(open.length, 'trabajo', 'trabajos')} en marcha o esperando` : 'Nada esperando'), el('p', 'hint', 'Solo se hace un trabajo pesado cada vez, con prioridad baja, para que lo que escuches o grabes no se corte. La cola sigue aunque cierres la página.'),
