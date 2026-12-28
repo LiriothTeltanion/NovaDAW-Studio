@@ -1,0 +1,106 @@
+/* The drawers beside the drum kit and the hall, built from what stands in the picture: leather, drumhead, chrome and wire
+   mesh for the drums; velvet, flamed maple and brass for the hall. */
+[data-plugin="bateria"] .kit-side { --knob: url("../art/plugins/knob-bateria.webp"); --hand: #14121f; }
+[data-plugin="sonoteca"] .kit-side { --knob: url("../art/plugins/knob-sala.webp"); --hand: #fff3d6; }
+.plugin .kit-side.plugin-lower { position: relative; isolation: isolate; box-shadow: inset 1px 0 rgb(255 255 255 / .12), inset 16px 0 26px rgb(0 0 0 / .55); }
+[data-plugin="bateria"] .kit-side.plugin-lower { background: radial-gradient(120% 60% at 50% 0, rgb(255 255 255 / .09), transparent 60%), linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / .42)), url("../art/plugins/side-cuero.webp") 0 0 / 236px !important; }
+[data-plugin="sonoteca"] .kit-side.plugin-lower { background: linear-gradient(rgb(0 0 0 / .1), rgb(0 0 0 / .5)), url("../art/plugins/side-terciopelo.webp") 0 0 / 420px !important; }
+[data-plugin="bateria"] :is(.kit-micbar, .kit-foot).plugin-lower { background: linear-gradient(rgb(0 0 0 / .06), rgb(0 0 0 / .5)), url("../art/plugins/side-cuero.webp") 0 0 / 236px !important; }
+/* A seam runs along the leather. */
+[data-plugin="bateria"] .kit-side::before { content: ""; position: absolute; inset: 7px; z-index: -1; border: 2px dashed rgb(226 196 160 / .34); border-radius: 15px; filter: drop-shadow(0 1px 0 #000); pointer-events: none; }
+.kit-side .kit-panel { margin: 0 14px 14px; padding: 12px 0 4px; gap: 11px; background: none; border: 0; border-radius: 0; backdrop-filter: none; scrollbar-width: none; }
+.kit-side .kit-panel::-webkit-scrollbar { display: none; }
+.kit-side[data-more] .kit-panel { mask-image: linear-gradient(#000 calc(100% - 74px), rgb(0 0 0 / .12)); }
+.kit-side .kit-tabs { padding: 15px 14px 0; gap: 6px; }
+
+/* Light that follows the sound, from the side of the stage. */
+.side-lamp, .side-gleam { position: absolute; inset: 0; pointer-events: none; opacity: .12; will-change: opacity; }
+.side-lamp { z-index: 0; mix-blend-mode: screen; background: radial-gradient(85% 60% at 0 34%, color-mix(in srgb, var(--c) 78%, transparent), transparent), radial-gradient(75% 34% at 100% 100%, color-mix(in srgb, var(--c) 52%, transparent), transparent); }
+.side-gleam { z-index: 4; mix-blend-mode: color-dodge; --glow: color-mix(in srgb, var(--c) 34%, #000); background: radial-gradient(80% 60% at 0 34%, var(--glow), #000); }
+.kit-side .kit-tabs, .kit-side .kit-panel { position: relative; z-index: 1; }
+
+/* More below: the panel fades instead of cutting a knob in half, and one press goes on. */
+.plugin .side-more { position: absolute; left: 50%; bottom: 12px; z-index: 5; translate: -50%; width: auto; min-height: 30px; padding: 0 14px 0 10px; border-radius: 16px; color: #fff; background: rgb(12 8 12 / .74); border: 1px solid rgb(255 255 255 / .34); backdrop-filter: blur(9px) saturate(1.4); box-shadow: 0 5px 16px rgb(0 0 0 / .6), inset 0 1px rgb(255 255 255 / .2); }
+.plugin .side-more[hidden] { display: none; }
+
+/* ---------- tabs ---------- */
+.plugin .kit-side .kit-tab { min-height: 38px; border-radius: 9px; border: 0; text-shadow: 0 1px 2px #000; }
+[data-plugin="bateria"] .kit-side .kit-tab { color: #ece9f2; background: linear-gradient(rgb(20 18 24 / .7), rgb(6 5 8 / .82)), url("../art/ui/material-aluminio.webp") center / 300px; box-shadow: inset 0 1px rgb(255 255 255 / .22), inset 0 0 0 1px rgb(255 255 255 / .1), 0 3px 7px rgb(0 0 0 / .6); }
+[data-plugin="bateria"] .kit-side .kit-tab[aria-selected="true"] { color: #17131a; text-shadow: 0 1px rgb(255 255 255 / .6); background: linear-gradient(#fbfcff, #c3c8d4 46%, #9aa0ae 52%, #dfe3ec); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7), inset 0 -3px var(--c), 0 0 16px color-mix(in srgb, var(--c) 45%, transparent), 0 3px 7px rgb(0 0 0 / .6); }
+[data-plugin="sonoteca"] .kit-side .kit-tab { color: #ffeecb; background: linear-gradient(rgb(30 10 4 / .55), rgb(20 6 2 / .74)), url("../art/plugins/side-arce.webp") center / 360px; box-shadow: inset 0 0 0 1px rgb(231 186 98 / .55), inset 0 1px 1px 1px rgb(255 235 180 / .22), 0 3px 7px rgb(0 0 0 / .6); }
+[data-plugin="sonoteca"] .kit-side .kit-tab[aria-selected="true"] { color: #2a1503; text-shadow: 0 1px rgb(255 246 214 / .6); background: linear-gradient(#ffeeb8, #dfb055 46%, #b98430 52%, #f0cd7e); box-shadow: inset 0 0 0 1px rgb(255 244 205 / .8), 0 0 16px rgb(255 196 92 / .4), 0 3px 7px rgb(0 0 0 / .6); }
+
+/* ---------- plates ---------- */
+.kit-side .kit-panel .group { position: relative; flex: none; margin: 0; padding: 9px 12px 11px; border: 0; border-radius: 12px; background: none; }
+.kit-side .kit-panel .group legend { float: left; width: 100%; padding: 0 4px 5px; font-size: .93em; font-weight: 700; letter-spacing: .01em; }
+.kit-side .kit-panel .group .controls { clear: both; align-items: start; gap: 8px 2px; }
+.kit-side .kit-panel .group .controls:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+.kit-side .kit-panel .group .controls:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); padding-inline: 14%; }
+.kit-side input[type="checkbox"] { accent-color: var(--c); }
+.kit-side .knob-label { font-size: .92em; }
+.plugin .kit-side .kit-panel .knob-dial { width: 60px; height: 60px; }
+.kit-side .knob-dial::before { inset: 13%; box-shadow: 0 6px 9px rgb(0 0 0 / .62), 0 1px 2px rgb(0 0 0 / .8); }
+.plugin .kit-side .knob-value { stroke-width: 2.7; filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 6px var(--c)); }
+.plugin .kit-side .knob-out { font-variant-numeric: tabular-nums; }
+
+/* Leather, padded, with its own seam */
+[data-plugin="bateria"] .kit-side .group { color: #f4eee9; background: linear-gradient(rgb(255 255 255 / .1), rgb(0 0 0 / .3)), url("../art/plugins/side-cuero.webp") 40px 80px / 150px; box-shadow: inset 0 1px rgb(255 255 255 / .2), inset 0 0 0 1px rgb(0 0 0 / .7), inset 0 -9px 18px rgb(0 0 0 / .5), 0 5px 12px rgb(0 0 0 / .6); outline: 1.5px dashed rgb(226 196 160 / .42); outline-offset: -6px; }
+/* A drumhead held by its hoop */
+[data-plugin="bateria"] .kit-side .group.on-head { padding: 5px 0 6px; border: 21px solid transparent; border-image: url("../art/plugins/side-aro.webp") 36 / 21px stretch; border-radius: 20px; outline: 0; color: #211a15; background: radial-gradient(75% 85% at 50% 52%, rgb(255 255 255 / .5), transparent 62%), radial-gradient(130% 130% at 50% 50%, transparent 55%, rgb(70 50 30 / .42)), url("../art/plugins/side-parche.webp") center / 520px; background-clip: border-box; box-shadow: 0 7px 16px rgb(0 0 0 / .7); }
+.on-head .knob-label, .on-head legend { color: #211a15; text-shadow: 0 1px rgb(255 255 255 / .65) !important; }
+.plugin .on-head .knob-label { color: #211a15; }
+.plugin .on-head .knob-out { color: #51433a; text-shadow: none; font-weight: 600; }
+.plugin .kit-side .on-head .knob-track { stroke: rgb(40 24 12 / .3); }
+.plugin .kit-side .on-head .knob-value { stroke: color-mix(in srgb, var(--c) 86%, #300); filter: none; }
+/* Brushed metal */
+[data-plugin="bateria"] .kit-side .group.on-metal { outline: 0; background: linear-gradient(100deg, rgb(255 255 255 / .16), transparent 32%, rgb(0 0 0 / .2)), linear-gradient(rgb(28 28 36 / .74), rgb(14 14 20 / .84)), url("../art/ui/material-aluminio.webp") center / 460px; box-shadow: inset 0 1px rgb(255 255 255 / .42), inset 0 0 0 1px rgb(255 255 255 / .13), inset 0 -1px rgb(0 0 0 / .8), 0 5px 12px rgb(0 0 0 / .6); }
+/* Wire mesh, with a plate for each microphone */
+[data-plugin="bateria"] .kit-side .group.on-mesh { padding: 7px 8px 9px; outline: 0; background: linear-gradient(110deg, rgb(255 255 255 / .16), transparent 40%, rgb(0 0 0 / .35)), url("../art/plugins/side-malla.webp") 0 0 / 200px; box-shadow: inset 0 0 0 2px #8f939f, inset 0 0 0 3px #15141a, inset 0 6px 16px rgb(0 0 0 / .6), 0 5px 12px rgb(0 0 0 / .6); }
+.kit-side .on-mesh legend { width: auto !important; margin: 0 0 6px 2px; padding: 1px 9px 2px !important; border-radius: 7px; background: rgb(8 7 10 / .82); }
+.kit-side .kit-panel .on-mesh .controls { display: flex; gap: 6px; }
+/* The name of the small knob is there for a screen reader; the pair already has one on top. */
+.kit-side .kit-panel .mic-pair { position: relative; flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: end; column-gap: 1px; padding: 6px 2px 7px; border-radius: 10px; background: linear-gradient(rgb(26 24 32 / .93), rgb(7 6 9 / .95)); box-shadow: inset 0 1px rgb(255 255 255 / .22), inset 0 0 0 1px rgb(255 255 255 / .1), 0 3px 8px #000; }
+.kit-side .mic-pair .knob { display: contents; }
+.kit-side .mic-pair .knob-label { grid-column: 1 / -1; grid-row: 1; justify-self: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86em; }
+.kit-side .mic-pair .knob-dial { grid-row: 2; }
+.kit-side .mic-pair .knob-out { grid-row: 3; justify-self: center; font-size: .82em; }
+.plugin .kit-side .kit-panel .mic-side .knob-dial { width: 40px; height: 40px; }
+.kit-side .mic-side .knob-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+
+/* Flamed maple in a brass frame */
+[data-plugin="sonoteca"] .kit-side .group, .wood-plate { color: #fff3da; border: 13px solid transparent; border-image: url("../art/plugins/side-laton.webp") 36 / 17px stretch; border-radius: 12px; padding: 5px 2px 6px; background: linear-gradient(105deg, rgb(255 236 190 / .22), transparent 36%, rgb(20 4 0 / .3)), linear-gradient(rgb(44 14 3 / .5), rgb(34 9 2 / .64)), url("../art/plugins/side-arce.webp") center / 470px; background-clip: border-box; box-shadow: 0 7px 16px rgb(0 0 0 / .65); }
+[data-plugin="sonoteca"] .kit-side :is(.knob-label, legend, h4) { color: #fff3da; text-shadow: 0 1px 2px rgb(20 4 0 / .95), 0 0 6px rgb(20 4 0 / .6); }
+[data-plugin="sonoteca"] .kit-side .knob-out { color: #ffdf9c; text-shadow: 0 1px 2px rgb(20 4 0 / .95); }
+[data-plugin="sonoteca"] .kit-side h4 { display: flex; align-items: center; gap: 9px; }
+[data-plugin="sonoteca"] .kit-side h4::after { content: ""; flex: 1; height: 3px; border-radius: 2px; background: linear-gradient(#ffeeb8, #c08a35 60%, #6a430f); box-shadow: 0 1px 3px #000; }
+[data-plugin="sonoteca"] .kit-side .hint { padding: 7px 11px; border-radius: 9px; color: #f7e6d6; background: rgb(22 4 8 / .66); }
+[data-plugin="sonoteca"] .kit-side .way { border: 0; box-shadow: 0 0 0 1.5px #b98a3e, 0 0 0 2.5px #2a1503, 0 5px 11px rgb(0 0 0 / .6); background: linear-gradient(rgb(40 13 4 / .42), rgb(28 8 2 / .66)), url("../art/plugins/side-arce.webp") center bottom / 300px; }
+[data-plugin="sonoteca"] .kit-side .way :is(b, small) { text-shadow: 0 1px 2px rgb(20 4 0 / .95); }
+[data-plugin="sonoteca"] .kit-side .way small { color: #ffe9c4; }
+[data-plugin="sonoteca"] .kit-side .way[aria-pressed="true"] { box-shadow: 0 0 0 2.5px #ffdf94, 0 0 0 3.5px #2a1503, 0 0 24px color-mix(in srgb, var(--c) 62%, transparent); }
+[data-plugin="sonoteca"] .kit-side .ways { padding: 3px; gap: 11px; }
+[data-plugin="sonoteca"] .kit-side .strength-box { border: 12px solid transparent; border-image: url("../art/plugins/side-laton.webp") 36 / 16px stretch; background: #0b0506; background-clip: border-box; border-radius: 12px; box-shadow: 0 7px 16px rgb(0 0 0 / .65); }
+[data-plugin="sonoteca"] .kit-side .strength { border: 0; border-radius: 4px; box-shadow: inset 0 3px 14px #000; background: radial-gradient(90% 120% at 50% 110%, color-mix(in srgb, var(--c) 26%, #0b0506), #0b0506); }
+[data-plugin="sonoteca"] .kit-side .strength-out { padding: 0 6px 2px; color: #ffe2a8; }
+[data-plugin="sonoteca"] .hall-bottom.plugin-lower { background: linear-gradient(rgb(255 230 180 / .16), transparent 9px), linear-gradient(rgb(40 12 3 / .46), rgb(18 4 1 / .74)), url("../art/plugins/side-arce.webp") 0 0 / 620px !important; }
+[data-plugin="sonoteca"] .hall-legend { text-shadow: 0 1px 2px rgb(20 4 0 / .95); }
+
+/* Pedals stand on a board of the same maple */
+[data-plugin="sonoteca"] .kit-side .pedals { flex: none; padding: 9px; gap: 11px; border: 13px solid transparent; border-image: url("../art/plugins/side-laton.webp") 36 / 17px stretch; border-radius: 12px; background: linear-gradient(rgb(20 6 1 / .6), rgb(20 6 1 / .72)), url("../art/plugins/side-arce.webp") center / 470px; background-clip: border-box; box-shadow: 0 7px 16px rgb(0 0 0 / .65); }
+
+.kit-side .pedals > .pedal { box-shadow: inset 0 0 0 200px rgb(0 0 0 / .13), inset 0 1px rgb(255 255 255 / .4), inset 0 -5px 9px rgb(0 0 0 / .5), 0 7px 14px rgb(0 0 0 / .7); }
+.kit-side .pedals > .pedal:not(.on) .pedal-knobs { opacity: .88; }
+
+/* Kits and grooves on the leather */
+[data-plugin="bateria"] .kit-side .kit-card { border: 0; box-shadow: 0 0 0 1px #6d717d, 0 0 0 2.5px #131217, inset 0 1px rgb(255 255 255 / .2), 0 5px 11px rgb(0 0 0 / .6); }
+[data-plugin="bateria"] .kit-side .kit-card[aria-pressed="true"] { box-shadow: 0 0 0 2px #f1f3f8, 0 0 0 3.5px #131217, 0 0 24px color-mix(in srgb, var(--k) 60%, transparent); }
+[data-plugin="bateria"] .kit-side .kit-grid { padding: 4px; gap: 13px; }
+[data-plugin="bateria"] .kit-side .piece-head, [data-plugin="bateria"] .kit-side .groove-now, [data-plugin="bateria"] .kit-side .kit-panel > .hint { padding: 9px 11px; border-radius: 12px; background: linear-gradient(rgb(30 27 34 / .86), rgb(12 10 14 / .9)); box-shadow: inset 0 1px rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 4px 10px rgb(0 0 0 / .5); }
+[data-plugin="bateria"] .kit-side .groove-list { padding: 8px; border-radius: 12px; background: rgb(7 5 8 / .72); box-shadow: inset 0 3px 12px #000, 0 1px rgb(255 255 255 / .14); }
+
+@container (max-width: 900px) {
+  .kit-side .kit-panel { mask-image: none !important; }
+  .plugin .side-more { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .plugin .side-more { background: #14101a; backdrop-filter: none; } }
+@media (forced-colors: active) { .side-lamp, .side-gleam { display: none; } }
