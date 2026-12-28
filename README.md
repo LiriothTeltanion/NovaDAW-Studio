@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/icon-192.png" width="78" alt="Nova DAW icon with a cyan, violet and pink waveform"></p>
 
-<h1 align="center">Nova DAW · Studio 0.6.0</h1>
+<h1 align="center">Nova DAW · Studio 0.6.1</h1>
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
 A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
@@ -28,6 +28,12 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Instrument presets and sound controls](docs/screens/sound.jpg)](docs/screens/sound.jpg) | [![Mixer channels and master level](docs/screens/mixer.jpg)](docs/screens/mixer.jpg) |
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
+
+### New in 0.6.1
+
+| Know which take sings your words | Play your plugins in live scenes |
+| --- | --- |
+| [![Four takes of a Hebrew song with their marks; one line that is hard to make out can be sung again](docs/screens/takes.jpg)](docs/screens/takes.jpg) | VST3 instruments and effects now sound when you launch a scene. Their audio is ready before you press and enters on the beat. |
 
 ### New in 0.6.0
 

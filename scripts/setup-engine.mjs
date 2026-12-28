@@ -1,6 +1,6 @@
 // Sets up the song engine on this computer, or says what is missing. Nothing is downloaded without a clear yes.
 //   node scripts/setup-engine.mjs                      what there is and what is missing
-//   node scripts/setup-engine.mjs --install letra      letra | musica | pistas, one or several, or «todo»
+//   node scripts/setup-engine.mjs --install letra      letra | musica | pistas | oido, one or several, or «todo»
 //   node scripts/setup-engine.mjs --check              read every downloaded file again and compare its fingerprint
 //   node scripts/setup-engine.mjs --remove             delete the kit folder and put the settings back
 //   --folder <path>  where it goes (data/motor-kit)    --yes  answer yes beforehand
@@ -48,6 +48,10 @@ acestep-5Hz-lm-1.7B/special_tokens_map.json|1824199|git:aa26266349a0f38be608e071
 acestep-5Hz-lm-1.7B/tokenizer.json|24321939|35af56c3f5cb3ea2cc578aa28a8937770981d504f183ac5c8c38baf4bbd4af4d
 acestep-5Hz-lm-1.7B/tokenizer_config.json|14072925|6cd70cdd89425971794f5235562edcc608b0629a6c4686ae51a8b8c8b8ba5e95
 acestep-5Hz-lm-1.7B/vocab.json|2776833|git:4783fe10ac3adce15ac8f358ef5462739852c569`.split('\n').map((l) => { const [name, bytes, hash] = l.split('|'); return { name, bytes: Number(bytes), hash, url: HF + name, to: `ace-step/checkpoints/${name}` }; });
+/** The model that listens: faster-whisper large-v3, as its makers publish it. */
+const HEAR = [['config.json', 2394, 'git:75336feae814999bae6ccccdecf177639ffc6f9d'], ['model.bin', 3087284237, '69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1'],
+  ['preprocessor_config.json', 340, 'git:931c77a740890c46365c7ae0c9d350ba3cca908f'], ['tokenizer.json', 2480617, 'git:3a5e2ba63acdcac9a19ba56cf9bd27f185bfff61'], ['vocabulary.json', 1068114, 'git:0adcd01e7c237205d593b707e66dd5d7bc785d2d'],
+].map(([name, bytes, hash]) => ({ name: `oído/${name}`, bytes, hash, url: `https://huggingface.co/Systran/faster-whisper-large-v3/resolve/edaa852ec7e145841d8ffdb056a99866b5f0a478/${name}`, to: `modelo-oido/${name}` }));
 const UV = { name: 'uv 0.14.0', bytes: 15809813, hash: '4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f', url: 'https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip', to: 'downloads/uv.zip' };
 const OLLAMA = { name: 'Ollama 0.40.26', bytes: 1812044673, hash: '29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891', url: 'https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip', to: 'downloads/ollama.zip' };
 
@@ -64,6 +68,10 @@ export const PARTS = {
   pistas: {
     name: 'Pistas', what: 'Separa una canción en batería, bajo, voz y resto. Con gráfica tarda segundos; sin ella, minutos.',
     items: [['Demucs 4.1.0 y su modelo', 'MIT', 0.1e9, 'about'], ['Python 3.12 y PyTorch', 'PSF y BSD', 5.5e9, 'about'], ['uv 0.14.0 (lo instala)', 'Apache 2.0 o MIT', UV.bytes]],
+  },
+  oido: {
+    name: 'Oído', what: 'Escucha cada toma cantada y dice cuánta letra se entiende y qué verso conviene repetir.',
+    items: [['faster-whisper large-v3 (modelo)', 'MIT', HEAR.reduce((s, f) => s + f.bytes, 0)], ['Python 3.12 y faster-whisper 1.2.1', 'PSF y MIT', 0.2e9, 'about'], ['Bibliotecas CUDA (solo con gráfica)', 'NVIDIA, de uso gratuito', 1.3e9, 'about'], ['uv 0.14.0 (lo instala)', 'Apache 2.0 o MIT', UV.bytes]],
   },
 };
 const size = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1).replace('.', ',')} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
@@ -156,6 +164,7 @@ export async function look(root = ROOT) {
     letra: Boolean(models?.length) || await exists(at(c.text?.ollama)),
     musica: await exists(at(c.music?.python)) && await exists(join(at(c.music?.project) ?? '', 'checkpoints', c.music?.model ?? 'acestep-v15-turbo')),
     pistas: await exists(at(c.stems?.demucs)) || await exists(at(c.stems?.python)),
+    oido: await exists(at(c.hear?.python)) && await exists(at(c.hear?.model)),
   };
 }
 
@@ -221,6 +230,14 @@ const INSTALL = {
     await run(python, ['-c', 'from demucs.pretrained import get_model; get_model("htdemucs")'], { env: { PYTHONPATH: site, TORCH_HOME: cache } });
     return { stems: { python, packages: site, cache, device: have.gpu ? 'cuda' : 'cpu' } };
   },
+  async oido({ kit, get, uv, say, have }) {
+    for (const f of HEAR) await get(f);
+    say('Instalando Python y faster-whisper');
+    const site = join(kit, 'oido-python');
+    const python = await uv.python();
+    await uv.run(['pip', 'install', '--python', python, '--target', site, 'faster-whisper==1.2.1', 'ctranslate2==4.8.5', ...(have.gpu ? ['nvidia-cublas-cu12==12.9.2.10', 'nvidia-cudnn-cu12==9.27.0.42'] : [])]);
+    return { hear: { python, packages: site, model: join(kit, 'modelo-oido'), device: have.gpu ? 'cuda' : 'cpu' } };
+  },
 };
 
 async function main(args) {
@@ -245,7 +262,7 @@ async function main(args) {
     const now = await readJson(file);
     if (now) {
       await saveConfig(ROOT, () => ({}));
-      for (const k of ['text', 'music', 'stems']) if (now[k] && Object.values(now[k]).some(inside)) { if (was.before?.[k]) now[k] = was.before[k]; else delete now[k]; }
+      for (const k of ['text', 'music', 'stems', 'hear']) if (now[k] && Object.values(now[k]).some(inside)) { if (was.before?.[k]) now[k] = was.before[k]; else delete now[k]; }
       await writeFile(file, `${JSON.stringify(now, null, 2)}\n`);
     }
     await rm(kit, { recursive: true, force: true });

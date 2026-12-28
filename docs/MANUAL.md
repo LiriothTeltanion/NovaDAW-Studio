@@ -2132,9 +2132,9 @@ Con el botón derecho eliges otro patrón o «Seguir con lo que suene», para qu
 
 Dentro de la mesa: las flechas te mueven, `Intro` lanza y del `1` al `9` lanzas una escena entera.
 
-### Lo que no hace
+### Tus VST en la mesa
 
-Las pistas con un instrumento VST callan aquí, porque su sonido se prepara de antemano. Suenan al pasar la interpretación al arreglo.
+También suenan. La app prepara sus celdas en cuanto abres las escenas; un engranaje junto al nombre de la pista te avisa mientras tanto. Si lanzas una que aún no está, entra al empezar su siguiente vuelta. Si el plugin falta en este PC, la pista calla y te dice cuál es.
 
 # Crear con ayuda
 
@@ -2227,7 +2227,7 @@ Con un generador de música local en marcha, «Componer» crea un boceto a tu te
 
 > **Un truco.** Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.
 
-> **Error típico.** Cantar en hebreo y no escucharlo entero: aún se come versos. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
+> **Error típico.** Cantar en hebreo y quedarse con la primera toma: unas salen mucho más claras que otras. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
 
 <a id="motor-nova"></a>
 
@@ -2247,14 +2247,15 @@ De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta
 
 > **Un truco.** La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.
 
-> **Error típico.** Dar por buena una letra en hebreo sin leerla. Está en pruebas: el modelo inventa o escribe mal algunas palabras.
+> **Error típico.** Dar por buena una letra en hebreo sin leerla. Está en pruebas: la app señala las palabras que no existen, pero una frase con palabras reales también puede no decir nada.
 
 ### Canción y tomas
 
 1. En «Canción» verás tus secciones, tu tempo y tu tono. Marca «Cantar mi letra».
 2. Pide dos o tres tomas y espera. Una canción de dos minutos y medio tarda varios minutos.
 3. En «Tomas» suenan todas al mismo volumen y, al cambiar, sigues en el mismo segundo.
-4. Puedes variar una toma, alargarla o rehacer solo un tramo.
+4. Mira «Letra» en las medidas: dice cuántas palabras se entienden al escucharla. Debajo salen los versos poco claros y «Cantar otra vez ese tramo» lo deja preparado.
+5. Puedes variar una toma, alargarla o rehacer solo un tramo.
 
 > **Un truco.** Los acordes exactos no se piden por escrito. Si quieres los tuyos, usa «Con mi canción como guía».
 

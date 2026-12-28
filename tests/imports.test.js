@@ -18,7 +18,7 @@ function missing(source) {
   return [...called].filter((name) => exported.has(name)
     && !new RegExp(`import[^;]*\\b${name}\\b[^;]*from`).test(source)
     && !new RegExp(`(?:function\\*?|const|let|var|class)\\s+${name}\\b`).test(source)
-    && !new RegExp(`^\\s*(?:async\\s+)?${name}\\([^()]*\\)\\s*\\{`, 'm').test(source)
+    && !new RegExp(`^\\s*(?:async\\s+|get\\s+)?${name}\\([^()]*\\)\\s*\\{`, 'm').test(source)
     && !new RegExp(`(?:[{,(\\[]\\s*|\\bas\\s+)${name}\\s*(?:[,})\\]=:]|\\([^()]*\\)\\s*\\{)`).test(source));
 }
 

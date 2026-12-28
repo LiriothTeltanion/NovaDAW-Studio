@@ -3,6 +3,7 @@
 import { craftFxOf } from '../craft.js';
 import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
+import { sway } from './sway.js';
 
 const ECHO_BEATS = { '1/16': 0.25, '1/8': 0.5, '1/8.': 0.75, '1/4': 1, '1/4.': 1.5, '1/2': 2 };
 
@@ -77,21 +78,18 @@ const wide = {
       const line = ctx.createDelay(0.06);
       line.delayTime.value = 0.011 + n * 0.0035;
       for (const [ratio, depth] of [[1, 0.0021], [7.3, 0.00028]]) {
-        const lfo = ctx.createOscillator();
-        lfo.setPeriodicWave(third(ctx, n));
-        lfo.ratio = ratio;
-        lfo.connect(gain(ctx, depth)).connect(line.delayTime);
-        lfo.start();
-        lfos.push(lfo);
+        const reach = gain(ctx, depth);
+        reach.connect(line.delayTime);
+        lfos.push({ ratio, ...sway(ctx, reach, { wave: third(ctx, n), turn: n / 3 }) });
       }
       const p = ctx.createStereoPanner();
       p.pan.value = side;
       input.connect(line).connect(p).connect(wet);
     });
     wet.connect(out);
-    return { in: input, out, dry, wet, lfos, dispose: () => lfos.forEach((l) => l.stop()) };
+    return { in: input, out, dry, wet, sways: lfos, dispose: () => lfos.forEach((l) => l.stop()) };
   },
-  set(m, fx, set) { for (const l of m.lfos) set(l.frequency, fx.wideRate * l.ratio); },
+  set(m, fx, set) { for (const l of m.sways) l.pace(fx.wideRate * l.ratio, set); },
   amount: (m, x) => [[m.dry.gain, 1 - 0.4 * x], [m.wet.gain, 0.62 * x]],
 };
 
@@ -104,12 +102,8 @@ const echo = {
     const wet = gain(ctx, 0);
     input.connect(out);
     const lfos = [[0.55, 0.0011], [5.7, 0.00012]].map(([rate, depth]) => {
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = rate;
       const g = gain(ctx, depth);
-      lfo.connect(g);
-      lfo.start();
-      return { lfo, g, depth };
+      return { lfo: sway(ctx, g, { rate }), g, depth };
     });
     // Two heads that answer each other, left and right.
     // The browser visits the connections of one input in any order, and where it enters a loop decides whether an
@@ -140,7 +134,7 @@ const echo = {
     heads[0].back.connect(heads[1].line);
     heads[1].back.connect(heads[0].line);
     wet.connect(out);
-    return { in: input, out, wet, heads, lfos, dispose: () => lfos.forEach((l) => l.lfo.stop()) };
+    return { in: input, out, wet, heads, lfos, sways: lfos.map((l) => l.lfo), dispose: () => lfos.forEach((l) => l.lfo.stop()) };
   },
   set(m, fx, set, { bpm = 120 } = {}) {
     const seconds = clamp((ECHO_BEATS[fx.echoTime] * 60) / bpm, 0.02, 3.9);

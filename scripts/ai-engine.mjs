@@ -9,6 +9,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { evenGains } from '../js/engine/take-measure.js';
 import { learnScale } from '../js/engine/sense-scale.js';
+import { withWords, wordsHeard } from '../js/engine/words-heard.js';
 import { moreRhymes, otherWords, rewriteLine, writeSong } from '../js/engine/workshop.js';
 import { deviceProbe, readCard, readMemory } from './engine-device.mjs';
 import { createQueue } from './engine-queue.mjs';
@@ -21,6 +22,7 @@ const TASKS = ['song', 'cover', 'repaint'];
 const FILE = /^(toma-\d{1,2}|drums|bass|other|vocals)$/;
 const RESERVE = 8; // GB that must stay free once a model is loaded: other programs of the computer live there
 const LISTEN = fileURLToPath(new URL('./engine-listen.mjs', import.meta.url));
+const HEAR = fileURLToPath(new URL('../engine/nova_hear.py', import.meta.url));
 const WORKER = fileURLToPath(new URL('../engine/nova_music.py', import.meta.url));
 const isFile = (p) => stat(p).then((i) => i.isFile(), () => false);
 const isDir = (p) => stat(p).then((i) => i.isDirectory(), () => false);
@@ -80,10 +82,11 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     let c = {};
     try { c = JSON.parse(await readFile(join(root, 'nova-engines.json'), 'utf8')); } catch { /* not set up */ }
     const at = (p) => (p ? (isAbsolute(p) ? p : resolve(root, p)) : null);
-    const m = c.music ?? {}, s = c.stems ?? {};
+    const m = c.music ?? {}, s = c.stems ?? {}, h = c.hear ?? {};
     return {
-      music: { launcher: at(m.launcher), output: at(m.output), shell: m.shell ?? 'pwsh', python: at(m.python), packages: at(m.packages), worker: at(m.worker) ?? WORKER, project: at(m.project), model: text(m.model, 60) || 'acestep-v15-turbo', planner: m.planner === false ? null : text(m.planner, 60) || 'acestep-5Hz-lm-1.7B', vram: num(m.vram, 1000, 48000, 8000), memory: num(m.memory, 2, 128, 14) },
+      music: { launcher: at(m.launcher), output: at(m.output), shell: m.shell ?? 'pwsh', python: at(m.python), packages: at(m.packages), worker: at(m.worker) ?? WORKER, project: at(m.project), model: text(m.model, 60) || 'acestep-v15-turbo', planner: m.planner === false ? null : text(m.planner, 60) || 'acestep-5Hz-lm-1.7B', vram: num(m.vram, 1000, 48000, 8000), memory: num(m.memory, 2, 128, 16) },
       stems: { demucs: at(s.demucs), python: at(s.python), packages: at(s.packages), cache: at(s.cache), device: s.device ?? 'cpu' },
+      hear: { python: at(h.python), packages: at(h.packages), worker: at(h.worker) ?? HEAR, model: at(h.model), device: h.device === 'cpu' ? 'cpu' : 'cuda' },
       text: { ollama: at(c.text?.ollama), models: at(c.text?.models), model: c.text?.model ?? null, offCard: c.text?.device === 'cpu', threads: whole(c.text?.threads, 1, 32, politeThreads()) },
       lock: at(process.env.NOVA_GPU_LOCK || c.gpuLock || s.gpuLock) ?? join(home, 'tarjeta.lock'),
       ownLock: !(process.env.NOVA_GPU_LOCK || c.gpuLock || s.gpuLock),
@@ -116,6 +119,21 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     return tools.command(process.execPath, [LISTEN, file]);
   }
 
+  const canHear = async (c) => Boolean(c.hear.python && c.hear.model && await isFile(c.hear.python) && await isDir(c.hear.model));
+  /** How much of the lyric can be made out in each take. A song without this measure is still a song: it never fails for it. */
+  async function heardIn(c, files, song, tools) {
+    if (song.instrumental || !await canHear(c)) return null;
+    try {
+      const order = join(tools.dir, 'escuchar.json');
+      await writeFile(order, JSON.stringify({ model: c.hear.model, device: c.hear.device, threads: c.threads, language: song.language === 'unknown' ? null : song.language, files }));
+      const heard = await tools.command(c.hear.python, [c.hear.worker, order], c.hear.packages ? { env: { PYTHONPATH: c.hear.packages } } : {});
+      return heard.map((words) => wordsHeard(song.lyrics, words));
+    } catch (e) {
+      if (tools.signal?.aborted) throw e;
+      return null;
+    }
+  }
+
   const kinds = {
     song: {
       async ways() {
@@ -132,7 +150,8 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
         const files = takes.map((t) => join(tools.dir, `${t.file}.wav`));
         const measures = await listen(tools, { kind: 'takes', files, asked: p.asked });
         const gains = evenGains(measures);
-        const list = takes.map((t, i) => ({ ...t, measure: measures[i], gain: gains[i] })).sort((a, b) => b.measure.score - a.measure.score);
+        const heard = await heardIn(c, files, p.song, tools);
+        const list = takes.map((t, i) => ({ ...t, measure: withWords(measures[i], heard?.[i]), gain: gains[i] })).sort((a, b) => b.measure.score - a.measure.score);
         return { takes: list, task: p.task, song: p.song, origin: p.origin ?? null };
       },
     },
@@ -325,7 +344,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
       if (url.pathname === '/__ai/status') {
         const music = await musicKind(c);
         const running = (await queue.list()).find((j) => j.state === 'running');
-        return json(res, 200, { music: Boolean(music), full: music === 'full', stems: Boolean(c.stems.demucs && await isFile(c.stems.demucs)), busy: running?.kind ?? null, engine: 1 });
+        return json(res, 200, { music: Boolean(music), full: music === 'full', stems: await isFile(c.stems.demucs ?? c.stems.python ?? ''), hear: await canHear(c), busy: running?.kind ?? null, engine: 1 });
       }
       if (url.pathname === '/__ai/engine') {
         const [gpu, memory, all, test] = await Promise.all([card(), readMemory(), models(), tested()]);

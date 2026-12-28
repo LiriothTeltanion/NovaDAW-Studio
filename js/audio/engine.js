@@ -12,6 +12,7 @@ import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
 import { CRAFT_MODULES } from './craft-fx.js';
 import { driveCurve } from './instruments.js';
+import { sway } from './sway.js';
 import { macroOf, MACRO_PARAMS, onTrack } from '../macros.js';
 import { isMixerParam, parseTarget } from '../project.js';
 import { groupById, groupsOf, heardLevel, usesComp } from '../groups.js';
@@ -187,19 +188,18 @@ const MODULES = {
       const wet = ctx.createGain();
       const delay = ctx.createDelay(0.05);
       delay.delayTime.value = 0.018;
-      const lfo = ctx.createOscillator();
       const depth = ctx.createGain();
       depth.gain.value = 0.004;
-      lfo.connect(depth).connect(delay.delayTime);
-      lfo.start();
+      depth.connect(delay.delayTime);
+      const lfo = sway(ctx, depth);
       input.connect(dry).connect(out);
       input.connect(delay).connect(wet).connect(out);
-      return { in: input, out, dry, wet, lfo, dispose: () => lfo.stop() };
+      return { in: input, out, dry, wet, lfo, sways: [lfo], dispose: () => lfo.stop() };
     },
     set(m, t, set) {
       set(m.dry.gain, 1 - t.fx.chorus * 0.5);
       set(m.wet.gain, t.fx.chorus * 0.8);
-      set(m.lfo.frequency, t.fx.chorusRate);
+      m.lfo.pace(t.fx.chorusRate, set);
     },
   },
   ...CRAFT_MODULES,
@@ -439,7 +439,9 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
     let from = s.input;
     s.head = null;
     for (const id of active) {
+      const fresh = !s.modules[id];
       const m = (s.modules[id] ??= MODULES[id].build(ctx));
+      if (fresh && songClock) late.push(m);
       s.head ??= m.in;
       from.connect(m.in);
       from = m.out;
@@ -457,6 +459,7 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
     const at = stage(p, x, group);
     wire(s, x, at);
     for (const [id, m] of Object.entries(s.modules)) MODULES[id].set(m, x, set, at);
+    for (const m of late.splice(0)) placeSways(m);
     set(s.pan.pan, x.mixer.pan);
     // Whoever was holding this strip down may have changed: let it come back up.
     const source = x.mixer.duck > 0 ? x.mixer.duckFrom : null;
@@ -556,6 +559,19 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
     if (param === 'delay') to(s.delay.gain, value * groupLevel(current, t));
   }
 
+  // Chorus and echo waves follow the song: where it was at a moment of the audio clock. Modules that arrive later join it.
+  let songClock = null;
+  const late = [];
+  function placeSways(m) {
+    const at = Math.max(ctx.currentTime, songClock.at);
+    for (const w of m.sways ?? []) w.place(at, songClock.seconds + at - songClock.at);
+  }
+  /** From the audio time `at`, the song is `seconds` after its start. */
+  function clock(at, seconds) {
+    songClock = { at, seconds };
+    for (const s of strips.values()) for (const m of Object.values(s.modules)) placeSways(m);
+  }
+
   /** Sidechain: dip a track's level right after a kick at `time` (the 808 makes room for the kick). */
   function duck(trackId, amount, time) {
     const g = strip(trackId).modules.duck?.node.gain;
@@ -617,16 +633,16 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
   }
 
   /** The same for one track at a moment that is still to come: what is scheduled afterwards is not touched. */
-  function cutTrack(id, at) {
+  function cutTrack(id, at, fade = 0.006) {
     const s = strips.get(id);
     if (!s || s.group) return;
     const old = s.input;
-    old.gain.setTargetAtTime(0, at, 0.006);
-    setTimeout(() => old.disconnect(), Math.max(0, at - ctx.currentTime) * 1000 + 120);
+    old.gain.setTargetAtTime(0, at, fade);
+    setTimeout(() => old.disconnect(), Math.max(0, at - ctx.currentTime) * 1000 + Math.max(120, fade * 8000));
     s.input = ctx.createGain();
     if (s.head) s.input.connect(s.head);
   }
 
   apply(project, true);
-  return { input: (id) => strip(id).input, cutTrack, meter: (id) => strips.get(id)?.meter ?? null, apply, automate, driven, release, duck, duckTo, cut, watch, reduction, analyser: master?.analyser, limiter: master?.limiter, click, bus };
+  return { input: (id) => strip(id).input, cutTrack, meter: (id) => strips.get(id)?.meter ?? null, clock, apply, automate, driven, release, duck, duckTo, cut, watch, reduction, analyser: master?.analyser, limiter: master?.limiter, click, bus };
 }

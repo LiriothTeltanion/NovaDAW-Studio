@@ -1,4 +1,5 @@
 // Judges a lyric with numbers taken from the words themselves. The language model that wrote it is never asked for its opinion.
+import { madeUp } from './hebrew-words.js';
 import { hear, rhymes, wordsOf } from './sounds-of-words.js';
 import { notesOf, STEPS_PER_BAR } from '../project.js';
 import { sectionKey } from '../lyrics.js';
@@ -176,6 +177,8 @@ export function measureLyric(lines, { lang = 'es', targets = null, phrases = [],
     const copied = copiedFrom(h.text, written, lang);
     if (copied) faults.push({ id: 'own', text: 'Repite algo que ya tienes escrito' });
     if (!inLanguage(h.text, lang)) faults.push({ id: 'language', text: 'No está en el idioma pedido' });
+    const invented = lang === 'he' ? madeUp(h.text) ?? [] : [];
+    if (invented.length) faults.push({ id: 'spelling', text: `«${invented[0]}» no existe en hebreo o está mal escrita` });
     const content = contentOf(h.text, lang);
     const vague = content.filter((w) => VAGUE_SETS[lang]?.has(w)).length;
     const fit = phrases.length ? stressFit(h.stress, phrases[i % phrases.length].strong) : null;
@@ -207,7 +210,7 @@ export function measureLyric(lines, { lang = 'es', targets = null, phrases = [],
   // One thing done badly pulls the whole down: a perfect rhyme does not make up for a borrowed phrase.
   score *= 0.6 + 0.4 * Math.min(...Object.values(parts).map((v) => Math.min(1, v * 1.4)));
   // What nobody forgives: a word rhymed with itself, a sentence cut in half, a sentence that says nothing.
-  score *= 0.85 ** rows.filter((r) => r.faults.some((f) => ['self', 'broken', 'sense'].includes(f.id))).length;
+  score *= 0.85 ** rows.filter((r) => r.faults.some((f) => ['self', 'broken', 'sense', 'spelling'].includes(f.id))).length;
   const foreign = rows.filter((r) => r.faults.some((f) => f.id === 'language')).length / rows.length;
   score *= 1 - 0.8 * foreign;
   return { score: Math.round(score * 100), parts, lines: rows, sure: rows.every((r) => r.sure) };

@@ -1,0 +1,12 @@
+hebrew-words.txt is adapted from the Hebrew word list of wordfreq 3.1.1, by Robyn Speer
+(https://github.com/rspeer/wordfreq, https://doi.org/10.5281/zenodo.7199437).
+
+Licence: Creative Commons Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/).
+This adapted file is shared under that same licence.
+
+Changes: only words used at least once in about 25 million are kept, without their frequencies, and words that are another
+word of the list with prefixes are left out. scripts/build-hebrew.py does it.
+
+wordfreq takes its Hebrew data from Wikipedia (https://www.wikipedia.org), OPUS OpenSubtitles 2018
+(http://opus.nlpl.eu/OpenSubtitles.php, from http://www.opensubtitles.org), ParaCrawl (https://paracrawl.eu), Google Books
+Ngrams (http://books.google.com/ngrams) and other public text.

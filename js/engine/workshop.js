@@ -2,6 +2,7 @@
 // versions of each step; the measures in lyric-measure.js choose. The model never grades itself.
 import { contextForWords, normalizeContext } from './context.js';
 import { inLanguage, measureLyric, measureSong, thread, wornIn, copiedFrom, MEASURES } from './lyric-measure.js';
+import { loadHebrew, madeUp } from './hebrew-words.js';
 import { endingOf, hear, loadEnglish, rhymes, wordsOf } from './sounds-of-words.js';
 import { rhymesFor, sectionKey } from '../lyrics.js';
 
@@ -64,10 +65,13 @@ const SAY = {
     fix: (l, why) => `צריך לכתוב מחדש את השורה: «${l}». הסיבה: ${why}.`,
     fit: (n, end) => `כתוב 6 גרסאות שונות, ${n} הברות כל אחת${end ? `, שמסתיימות במילה שמתחרזת עם «${end}»` : ''}, שמתאימות לטקסט הזה:`,
     hows: { otra: 'אמור את זה אחרת', concreto: 'יותר מוחשי: החלף את המופשט בחפץ, מקום או תנועה שאפשר לראות', intimo: 'יותר אינטימי: כאילו נלחש, בגוף שני, עם פרט שרק שניהם יודעים', corto: 'קצר יותר, בלי לאבד את הרעיון', largo: 'קצת ארוך יותר, עם פרט חדש', rima: 'שיתחרז טוב יותר עם השורות השכנות' },
+    real: (line, bad) => `בשורה «${line}» ${bad.length > 1 ? `המילים ${bad.map((w) => `«${w}»`).join(', ')} לא קיימות` : `המילה «${bad[0]}» לא קיימת`} בעברית. כתוב 6 גרסאות של השורה הזאת, באותו אורך ועם אותו רעיון, רק במילים נפוצות שכל אחד מכיר.`,
     synonyms: (w, near) => `תן 14 מילים או ביטויים קצרים בעברית שיכולים להחליף את «${w}»${near ? ` בשורה «${near}»` : ''}. מהפשוט למפתיע.`,
     rhymesWith: (w) => `תן 24 מילים נפוצות בעברית שמתחרזות עם «${w}», מנושאים שונים. רק מילים קיימות.`,
   },
 };
+/** What each language needs to be judged: how English sounds, which Hebrew words exist. */
+const ready = async (lang) => { if (lang === 'en') await loadEnglish(); if (lang === 'he') await loadHebrew(); };
 const strings = (n, max = 90) => ({ type: 'array', minItems: n, maxItems: n, items: { type: 'string', maxLength: max } });
 const clean = (v, n = 90) => String(v ?? '').replace(/[<>*_#"“”]/g, '').replace(/^\s*(?:[-–•]|\d+[.)])\s*/, '').replace(/\s*\(\d+[^)]*\)\s*$/, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -156,7 +160,7 @@ export function withHook(lines, hook) {
  */
 export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '', mood = '', view = '', sections, syllables = 8, melodies = {}, written = [], context = null, care = 'cuidado', random = Math.random, hook = '' }) {
   const say = SAY[lang];
-  if (lang === 'en') await loadEnglish();
+  await ready(lang);
   const plan = planSections(sections, { syllables, melodies });
   const quick = care === 'rapido';
   // ideas asked for, ideas written out, drafts of each, drafts read word by word, repairs
@@ -267,6 +271,28 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
     if (won) { best = won; given.delete(`${at.k}:${at.i}`); }
   }
 
+  // 5. A word that does not exist is worse than a loose rhyme: its line is asked for again until every word is real.
+  if (say.real) for (let r = 0; r < 8; r++) {
+    const at = best.all.flatMap(({ lines }, k) => lines.map((l, i) => ({ k, i, l, bad: madeUp(l) ?? [] }))).find((x) => x.bad.length && !given.has(`real:${x.l}:2`));
+    if (!at) break;
+    given.add(`real:${at.l}:${given.has(`real:${at.l}:1`) ? 2 : 1}`);
+    tell('Revisando las palabras', at.l);
+    const { lines } = best.all[at.k];
+    const raw = await ask({ prompt: `${say.who}\n\n${lines.join('\n')}\n\n${say.real(at.l, at.bad)}`, format: { type: 'object', required: ['lines'], properties: { lines: strings(6) } }, tokens: 260, temperature: 0.6 + 0.1 * (r % 4) });
+    const real = [...new Set((raw.lines ?? []).map((l) => clean(l)))].filter((l) => wordsOf(l).length > 1 && inLanguage(l, lang) && !madeUp(l)?.length && !lines.some((x) => same(x, l)));
+    let won = null;
+    for (const text of real.slice(0, 4)) {
+      const all = [];
+      for (const x of best.all) {
+        const next = x.lines.map((l) => (same(l, at.l) ? text : l));
+        all.push({ lines: next, sense: x.sense && await Promise.all(x.sense.map((v, i) => (next[i] === x.lines[i] ? v : sense(next, i)))) });
+      }
+      const now = judge(idea, all);
+      if (!won || now.score > won.score) won = now;
+    }
+    if (won) best = won; // even when its figures are a little lower: the others cannot be sung
+  }
+
   tell('Midiendo el conjunto');
   const others = drafts.filter((d) => d.idea === idea);
   const out = plan.map((s, i) => {
@@ -279,7 +305,7 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
 
 /** The line that most needs work: { at, weight }, at -1 when all is well. The phrase of a chorus is left alone. */
 export function worstLine(measure, hook = null, skip = () => false) {
-  const weight = { language: 6, sense: 5, self: 5, broken: 5, own: 4, fresh: 3, rhyme: 3, syllables: 2, stress: 1 };
+  const weight = { language: 6, spelling: 6, sense: 5, self: 5, broken: 5, own: 4, fresh: 3, rhyme: 3, syllables: 2, stress: 1 };
   let worst = { at: -1, weight: 0 };
   measure.lines.forEach((l, i) => {
     if ((hook && carries(l.text, hook)) || skip(i)) return;
@@ -326,7 +352,7 @@ async function versions({ ask, lang, lines, at, how, why, syllables, end, story 
 
 /** Other ways to say one line: «otra», «concreto», «intimo», «corto», «largo», «rima». Best figures first. */
 export async function rewriteLine({ ask, lang = 'es', lines, at, how = 'otra', targets = null, phrases = [], chorus = false, written = [] }) {
-  if (lang === 'en') await loadEnglish();
+  await ready(lang);
   const now = hear(lines[at], lang);
   const size = Math.max(3, (phrases[at % (phrases.length || 1)]?.notes ?? now.syllables) + ({ corto: -2, largo: 2 }[how] ?? 0));
   const measured = { lang, targets: lines.map((l, i) => (i === at ? size : hear(l, lang).syllables)), phrases: ['corto', 'largo'].includes(how) ? [] : phrases, chorus, written };
@@ -341,7 +367,7 @@ export async function rewriteLine({ ask, lang = 'es', lines, at, how = 'otra', t
 
 /** Rhymes: the app's own list plus the model's proposals, each one checked by its sound before it is shown. */
 export async function moreRhymes({ ask, word, lang = 'es', written = [] }) {
-  if (lang === 'en') await loadEnglish();
+  await ready(lang);
   const goal = endingOf(word, lang);
   if (!goal) return [];
   const mine = rhymesFor(word, lang, 40).map((x) => x.word);
