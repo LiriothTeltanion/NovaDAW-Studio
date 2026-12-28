@@ -130,6 +130,10 @@ def main(path):
     status = dit.initialize_service(project_root=str(root), config_path=model, device="cuda", offload_to_cpu=True)
     if isinstance(status, tuple) and len(status) > 1 and status[1] is False:
         return fail("load", status[0])
+    # Its reader of words comes in half precision and waits in memory at twice that size for nothing.
+    if getattr(dit, "text_encoder", None) is not None:
+        dit.text_encoder.to(dit.dtype)
+        gc.collect()
     loaded = round(time.time() - started, 1)
 
     first = 0.5 if planned else 0.08
