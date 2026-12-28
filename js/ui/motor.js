@@ -24,6 +24,7 @@ import { bars, core, HUES, ghostTakes, takeDisc, verseArt } from './motor-art.js
 const LANGS = [['es', 'Español'], ['en', 'English'], ['he', 'עברית']];
 const ROOMS = [['letra', 'Letra', 'lyrics'], ['cancion', 'Canción', 'wave'], ['tomas', 'Tomas', 'star'], ['turno', 'Turno', 'clock']];
 const HOWS = [['otra', 'De otra manera'], ['concreto', 'Más concreto'], ['intimo', 'Más íntimo'], ['corto', 'Más corto'], ['largo', 'Más largo'], ['rima', 'Que rime mejor']];
+const HEBREW_SUNG = 'Cantar en hebreo está en pruebas. En nuestra toma se entendió un 70 % de la letra y faltaron versos: escúchala entera antes de usarla.';
 const HEBREW = 'El hebreo está en pruebas. El modelo inventa o escribe mal algunas palabras y la nota no lo detecta: lee cada verso antes de usarlo.';
 // What happens next while a job waits, by the reason it gives.
 const AFTER = {
@@ -357,6 +358,7 @@ export function motorStage(app) {
           song.mode === 'cover' && slider({ label: 'Parecido con tu canción', min: 0.2, max: 1, step: 0.05, value: song.strength, format: (v) => `${Math.round(v * 100)} %`, key: 'mt-str', onInput: (v) => { song.strength = v; save(); } }),
           sung ? checkbox({ label: 'Cantar mi letra', checked: song.sing, key: 'mt-sing2', onChange: (v) => { song.sing = v; save(); draw(); } }) : el('p', 'hint', 'Aún no hay letra en el cuaderno, así que será instrumental.'),
           sung && song.sing && select({ label: 'Voz', key: 'mt-voice', options: VOICES, value: song.voice, onChange: (v) => { song.voice = v; save(); } }),
+          !o.instrumental && o.language === 'he' && el('p', 'mt-trial', HEBREW_SUNG),
           el('div', 'mt-field', el('span', 'row', 'Tomas para comparar'), segmented([1, 2, 3, 4].map((n) => [n, String(n)]), song.takes, (v) => { song.takes = v; save(); draw(); }, 'Tomas'))),
         el('div', 'mt-plan',
           el('div', 'mt-facts', ...[['Duración', clock(o.seconds)], ['Tempo', `${track().bpm} BPM`], ['Tono', keyLabel(track().key) + (o.minor ? ' menor' : ' mayor')], ['Voz', o.instrumental ? 'Instrumental' : LANGS.find((l) => l[0] === o.language)?.[1] ?? '']].map(([k, v]) => el('div', '', el('small', '', k), el('b', '', v)))),

@@ -186,9 +186,9 @@ export function measureTake(channels, sampleRate, asked = {}) {
   const quiet = top * 0.006;
   const start = level.findIndex((v) => v > quiet);
   const stop = level.findLastIndex((v) => v > quiet);
-  const holes = [];
+  const holes = []; // a breath in the last three seconds is how a song ends, not a hole
   for (let i = Math.max(0, start), from = -1; i <= stop; i++) {
-    if (level[i] <= quiet) { if (from < 0) from = i; } else if (from >= 0) { if (i - from >= 24) holes.push({ at: from / 20, seconds: (i - from) / 20 }); from = -1; }
+    if (level[i] <= quiet) { if (from < 0) from = i; } else if (from >= 0) { if (i - from >= 24 && from < level.length - 60) holes.push({ at: from / 20, seconds: (i - from) / 20 }); from = -1; }
   }
   const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
   const body = mean(level.slice(Math.max(0, stop - 80), Math.max(1, stop - 10)));
