@@ -5,7 +5,7 @@
 ### Improved
 - Play VST3 instruments and effects in live scenes. Their audio is computed when the scenes open and enters at the start of a turn.
 - Listen to every sung take and measure how much of its lyric can be made out. The clearest take goes first, and the least clear line can be sung again. The optional listener is `node scripts/setup-engine.mjs --install oido`.
-- Check that every Hebrew word of a written lyric exists, against a list of 300,000 forms, and ask again for the lines that fail. In four test lyrics, 64 lines, made-up words went from three to none.
+- Check that every Hebrew word of a written lyric exists, against a list of 109,000 forms, and ask again for the lines that fail. In four test lyrics, 64 lines, made-up words went from three to none.
 - Load one model at a time when a song is created: every take is planned first, then sung. A song of two and a half minutes went from about 22 GB of memory to about 15.
 
 ### Fixed
