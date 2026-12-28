@@ -239,8 +239,8 @@ export async function coverDialog(app) {
       return [b, c, made];
     });
     row.append(...list.map(([b]) => b));
-    setTimeout(async () => { for (const [b, c, made] of list) { if (!b.isConnected || jobs.signal.aborted) return; await paintInto(c, made, 150, 150).catch(() => {}); } }, 120);
-    return el('section', '', el('h3', '', `Formas de «${nameOf(s.now)}»`), row);
+    setTimeout(async () => { for (const [b, c, made] of list) { if (!b.isConnected || jobs.signal.aborted) return; if (await paintInto(c, made, 150, 150).catch(() => null)) b.dataset.ready = '1'; } }, 120);
+    return el('section', 'cover-ways', el('h3', '', `Formas de «${nameOf(s.now)}»`), row);
   }
   const panels = {
     idea() {
@@ -388,7 +388,9 @@ export async function coverDialog(app) {
       const f = s.now.frame;
       const move = (k) => (v) => change((x) => { x.frame[k] = v; }, { soft: true, redrawAll: k === 'zoom' && (v === 1) !== (s.now.frame.zoom === 1) });
       const near = f.zoom > 1;
-      const usePhoto = (id, extra = {}) => { change((x) => { x.photo = { id, look: x.photo?.look ?? 'natural', ...extra }; x.family = 'photo'; }); };
+      // The drawing waits as it was, with its letters; a cover opened again with its photo goes back to the first idea.
+      const undress = () => { const back = s.drawing ?? s.options[0]; change((x) => { delete x.mix; delete x.take; const { family, mix, take, seed, lettering, grain, vignette } = structuredClone(back); Object.assign(x, { family, seed, grain, vignette, ...(mix && { mix }), ...(take && { take }), ...(!s.locks.lettering && { lettering }) }); }); };
+      const usePhoto = (id, extra = {}) => { if (s.now.family !== 'photo') s.drawing = structuredClone(s.now); change((x) => { x.photo = { id, look: x.photo?.look ?? 'natural', ...extra }; x.family = 'photo'; }); };
       const pick = filePicker(s.now.photo ? 'Cambiar la foto' : 'Poner una foto mía', async ([file]) => {
         try {
           const { blob, small } = await readPhoto(file);
@@ -407,7 +409,7 @@ export async function coverDialog(app) {
         el('h3', '', 'Acabado'), el('div', 'cover-sliders',
           slider({ label: 'Grano', min: 0, max: 1, step: 0.01, value: s.now.grain, format: fmt.pct, key: 'cv-grain', onInput: (v) => change((x) => { x.grain = v; }, { soft: true, redrawAll: false }) }),
           slider({ label: 'Bordes oscuros', min: 0, max: 1, step: 0.01, value: s.now.vignette, format: fmt.pct, key: 'cv-vignette', onInput: (v) => change((x) => { x.vignette = v; }, { soft: true, redrawAll: false }) })),
-        el('h3', '', 'Tu foto'), el('div', 'row-wrap', pick, s.now.photo && button(s.now.family === 'photo' ? 'Volver al dibujo' : 'Usar la foto', () => change((x) => { x.family = x.family !== 'photo' ? 'photo' : x.mix ? 'mix' : s.options.find((o) => !o.mix)?.family ?? FAMILIES[0].id; }), { className: 'btn', key: 'cv-photo-off' })),
+        el('h3', '', 'Tu foto'), el('div', 'row-wrap', pick, s.now.photo && button(s.now.family === 'photo' ? 'Volver al dibujo' : 'Usar la foto', () => (s.now.family === 'photo' ? undress() : usePhoto(s.now.photo.id, s.now.photo)), { className: 'btn', key: 'cv-photo-off' })),
         s.now.family === 'photo' && segmented(Object.entries(LOOKS), s.now.photo.look, (v) => change((x) => { x.photo.look = v; }), 'Aspecto de la foto'),
         imageModel(app, () => s.now, { onImage: (id) => usePhoto(id, { made: true, look: 'natural' }), say, signal: jobs.signal }),
         el('h3', '', 'La canción'), el('p', 'muted', s.now.traits.heard ? 'La forma sale de la mezcla, medida sobre el sonido.' : 'La forma sale de las notas y los volúmenes de tu canción.'),
