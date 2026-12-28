@@ -18,6 +18,7 @@ import { normalizeComp } from './takes.js';
 import { normalizeMods } from './modulators.js';
 import { normalizePocket } from './pocket.js';
 import { normalizeSession } from './session.js';
+import { normalizeFix } from './tune.js';
 import { normalizeWarp } from './warp.js';
 import { normalizeEffects, normalizeRef } from './vst/model.js';
 
@@ -494,6 +495,8 @@ function normalizeRegion(c) {
   const warp = normalizeWarp(c.warp);
   if (comp) r.comp = comp;
   if (warp) r.warp = warp;
+  const fix = normalizeFix(c.fix, takes);
+  if (fix) r.fix = fix;
   if (Number.isInteger(c.ring) && c.ring > 0) r.ring = c.ring; // see bounce.js
   return r;
 }

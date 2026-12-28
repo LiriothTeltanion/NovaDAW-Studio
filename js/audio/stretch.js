@@ -74,11 +74,16 @@ export function findOnsets(channels, sampleRate) {
   return out;
 }
 
-/** Change the length of the audio by `ratio` (2 = twice as long), keeping its pitch. */
-export function stretchTime(channels, sampleRate, ratio) {
+/**
+ * Change the length of the audio by `ratio` (2 = twice as long), keeping its pitch.
+ * `map` ({ out, back }, in seconds of the source) moves things inside it before the ratio: see `timeMap`.
+ */
+export function stretchTime(channels, sampleRate, ratio, map = null) {
   const length = channels[0].length;
   const total = Math.round(length * ratio);
-  if (Math.abs(ratio - 1) < 1e-5) return channels.map((c) => c.slice());
+  if (Math.abs(ratio - 1) < 1e-5 && !map) return channels.map((c) => c.slice());
+  const place = (x) => Math.round((map ? map.out(x / sampleRate) * sampleRate : x) * ratio);
+  const source = (y) => map.back(y / ratio / sampleRate) * sampleRate;
   const S = (s) => Math.round(s * sampleRate);
   const overlap = S(OVERLAP);
   const chunk = S(CHUNK);
@@ -158,8 +163,8 @@ export function stretchTime(channels, sampleRate, ratio) {
     const a = marks[i];
     const b = marks[i + 1];
     const last = i + 2 === marks.length;
-    const outA = i ? Math.round(a * ratio) - before : 0;
-    const outB = last ? total : Math.round(b * ratio) - before;
+    const outA = i ? place(a) - before : 0;
+    const outB = last ? total : place(b) - before;
     if (i) {
       if (outA > at) { copy(src, at, outA - at); at = outA; }
       blend(src, a - before, at, before);
@@ -175,6 +180,11 @@ export function stretchTime(channels, sampleRate, ratio) {
     const fromOut = at;
     const fromSrc = src;
     const slope = (b - before - fromSrc) / Math.max(1, outB - fromOut);
+    // With marks inside the piece the way is not straight: follow it, and arrive at the same place.
+    const bend = map ? (y) => {
+      const u = (y - fromOut) / Math.max(1, outB - fromOut);
+      return source(y) + (fromSrc - source(fromOut)) * (1 - u) + (b - before - source(outB)) * u;
+    } : null;
     while (at < outB) {
       if (outB - at < overlap + before) { // no room for a splice: run up to the next attack
         copy(src, at, outB - at);
@@ -182,7 +192,7 @@ export function stretchTime(channels, sampleRate, ratio) {
         at = outB;
         break;
       }
-      const ideal = Math.round(fromSrc + (at - fromOut) * slope);
+      const ideal = Math.round(bend ? bend(at) : fromSrc + (at - fromOut) * slope);
       const next = Math.abs(ideal - src) < 2 ? src : match(src, ideal, last ? 0 : Math.max(0, a), last ? length : Math.max(a, b - overlap - before));
       blend(src, next, at, overlap);
       at += overlap;
@@ -236,10 +246,10 @@ export function resample(channels, speed) {
 }
 
 /** Change length and pitch independently. The result lasts exactly `ratio` times the source. */
-export function warpAudio(channels, sampleRate, ratio, semis = 0) {
+export function warpAudio(channels, sampleRate, ratio, semis = 0, map = null) {
   const speed = 2 ** (semis / 12);
   const total = Math.round(channels[0].length * ratio);
-  const done = resample(stretchTime(channels, sampleRate, ratio * speed), speed);
+  const done = resample(stretchTime(channels, sampleRate, ratio * speed, map), speed);
   return done.map((c) => {
     if (c.length === total) return c;
     const out = new Float32Array(total);

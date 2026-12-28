@@ -37,14 +37,17 @@ const channelsOf = (b) => Array.from({ length: b.numberOfChannels }, (_, c) => b
 /** Tempo of a take: { bpm, sure }, or null when it has no clear pulse. */
 export const tempoOf = (buffer) => ask({ op: 'tempo', channels: channelsOf(buffer), sampleRate: buffer.sampleRate });
 
+/** Notes sung in a take and where its sounds start: { frames, notes, starts }, in seconds. */
+export const voiceOf = (buffer) => ask({ op: 'voice', channels: channelsOf(buffer), sampleRate: buffer.sampleRate });
+
 const pending = new Map(); // key → promise
 const failed = new Set();
-function make(key, { take, ratio, semis }, buffers) {
+function make(key, { take, ratio, semis, work = null }, buffers) {
   if (buffers.has(key)) return Promise.resolve();
   if (pending.has(key)) return pending.get(key);
   const source = buffers.get(take);
   if (!source) return Promise.resolve();
-  const job = ask({ op: 'warp', channels: channelsOf(source), sampleRate: source.sampleRate, ratio, semis }).then((channels) => {
+  const job = ask({ op: 'warp', channels: channelsOf(source), sampleRate: source.sampleRate, ratio, semis, work }).then((channels) => {
     const out = new AudioBuffer({ length: Math.max(1, channels[0].length), numberOfChannels: channels.length, sampleRate: source.sampleRate });
     channels.forEach((c, i) => out.copyToChannel(c, i));
     buffers.set(key, out);
