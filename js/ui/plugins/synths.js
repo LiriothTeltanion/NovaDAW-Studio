@@ -9,7 +9,8 @@ import { MORE, turnMacro } from '../../macros.js';
 import { clamp } from '../../util.js';
 import { edit, el, fmt, knob, redraw } from '../controls.js';
 import { bringSamples, sampleById, useSample } from '../samples.js';
-import { CABINET, cabinet } from './cabinet.js';
+import { cabinet } from './cabinet.js';
+import { CABINET } from './cabinet-plan.js';
 import { chordKeys } from './chord-keys.js';
 import { finishing } from './finish.js';
 import { envelope } from './parts.js';
@@ -309,6 +310,9 @@ const ZONE = {
 /** Controls drawn in the illustration that really turn: centre, radius in widths, and the control they move. */
 const SPOTS = {
   neon: [[0.101, 0.912, 0.042, 'Calor'], [0.899, 0.912, 0.042, 'Espacio']],
+  // The rim of the speaker and the two lenses keep still: only their light moves.
+  grave: [[0.26, 0.493, 0.205, 'Calor', true]],
+  prisma: [[0.072, 0.29, 0.052, 'Eco', true], [0.062, 0.925, 0.06, 'Espacio', true]],
 };
 /** Where the light of the sound burns in each picture. */
 /** Where the keyboard drawn in the picture becomes seven chords. */
@@ -358,6 +362,20 @@ const AROUND = {
     });
     g.globalCompositeOperation = 'source-over';
   },
+  // The lamps blink at the pace of the two slow oscillators and the meter of the sound; the jacks catch their light.
+  clasico(g, w, h, s, y) {
+    const { lfo2Rate = 0.5 } = y.craft ?? {};
+    const beat = (rate, k) => 0.5 + 0.5 * Math.sin(s.t * TAU * rate + k);
+    g.globalCompositeOperation = 'lighter';
+    [0.4355, 0.5, 0.5635].forEach((x, i) => {
+      const up = i === 0 ? beat(y.lfoRate ?? 1, 0) : i === 1 ? beat(lfo2Rate, 1) : s.hit;
+      const low = clamp(s.level * 3 - i, 0, 1, 0);
+      glow(g, x * w, h * 0.056, w * 0.03, '#ffa63d', up * 0.95);
+      glow(g, x * w, h * 0.902, w * 0.03, '#ffa63d', low);
+      glow(g, x * w, h * 0.902, w * 0.09, '#ff8420', low * 0.4);
+    });
+    g.globalCompositeOperation = 'source-over';
+  },
   // The cone of the speaker really moves, and light runs along its ring.
   grave(g, w, h, s, y, c, art) {
     const [cx, cy, r] = [w * 0.26, h * 0.493, w * 0.171];
@@ -388,7 +406,7 @@ const AROUND = {
 const GRID = { madera: [13, (i) => 60 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21][i]], cuerda: [6, (i) => [40, 45, 50, 55, 59, 64][i]] };
 
 /** A handle over something drawn in the picture. */
-function spot(ctx, [x, y, r, name]) {
+function spot(ctx, [x, y, r, name, fixed = false]) {
   const macro = MORE.find((m) => m[0] === name) ?? MACROS[ctx.track().synth.engine ?? 'subtractive'].find((m) => m[0] === name);
   const node = el('div', 'spot');
   Object.assign(node.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${r * 200}%` });
@@ -417,12 +435,12 @@ function spot(ctx, [x, y, r, name]) {
     move(d);
     edit.finishSoon();
   });
-  return { node, macro, say, x, y, r };
+  return { node, macro, say, x, y, r, fixed };
 }
 /** Turns a round piece of the picture to where its control is, with a rim of light as long as its value. */
-function turnSpot(g, w, h, { x, y, r }, art, value, color, s) {
+function turnSpot(g, w, h, { x, y, r, fixed }, art, value, color, s) {
   const [cx, cy, d] = [x * w, y * h, r * w];
-  if (art.complete && art.naturalWidth) {
+  if (!fixed && art.complete && art.naturalWidth) {
     g.save();
     g.translate(cx, cy);
     g.beginPath();
@@ -433,7 +451,7 @@ function turnSpot(g, w, h, { x, y, r }, art, value, color, s) {
     g.restore();
   }
   g.lineCap = 'round';
-  for (const [wide, alpha] of [[d * 0.34, 0.16], [d * 0.12, 0.95]]) {
+  for (const [wide, alpha] of fixed ? [[w * 0.024, 0.16], [w * 0.007, 0.95]] : [[d * 0.34, 0.16], [d * 0.12, 0.95]]) {
     g.beginPath();
     g.arc(cx, cy, d * 1.1, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.max(0.002, value)));
     g.strokeStyle = color;

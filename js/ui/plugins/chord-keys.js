@@ -1,13 +1,6 @@
 // Seven keys with the chords of the song's own key, laid over the keyboard drawn in a picture: a whole chord with one finger.
-import { chordClasses, chordLabel, keyChords } from '../../chords.js';
+import { chordLabel, chordNotes, keyChords } from '../../chords.js';
 import { el, redraw } from '../controls.js';
-
-/** Notes of a chord close together, between F#3 and F4, with its root below. */
-export function chordNotes(chord, low = 54) {
-  const near = (pc) => low + ((((pc - low) % 12) + 12) % 12);
-  const upper = chordClasses(chord).map(near).sort((a, b) => a - b);
-  return [near(chord.root) - 12, ...upper];
-}
 
 export function chordKeys(ctx, [left, top, width, height]) {
   const { app, track } = ctx;
