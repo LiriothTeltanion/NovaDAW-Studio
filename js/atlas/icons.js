@@ -1,6 +1,6 @@
 // Which picture of the studio a track takes when it plays an instrument of the atlas. The closest family, never a brand.
 const BY_ART = {
-  acoustic: 'lute lute-long gourdstring lute-round lute-tri lute-zither guitar guitar-big banjo lute-skin zither dulcimer monochord tubezither musicalbow harp lyre harpstring harp-arched',
+  acoustic: 'lute lute-long gourdstring lute-round lute-tri lute-zither guitar guitar-big banjo lute-skin zither zither-wing dulcimer monochord tubezither musicalbow harp lyre harpstring harp-arched',
   ukulele: 'guitar-small', guitar: 'eguitar lapsteel', strings: 'violin cello fiddle keyfiddle hurdy spikefiddle horsefiddle saw',
   keys: 'keyboard', piano: 'piano', organ: 'organ mouthorgan', accordion: 'accordion harmonica',
   flute: 'flute pipe notchflute panpipe flute-oblique ringflute ocarina reed reed2 shawm bagpipe pipes3', trumpet: 'sax trumpet trombone horn tuba hornwood longhorn hornset conch didge',
