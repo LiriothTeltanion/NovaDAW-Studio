@@ -64,13 +64,43 @@ export const RECORD = [
     sections: [
       { t: 'La ficha del clip', pic: 'clip-audio', table: { head: ['Mando', 'Para qué'], rows: [
         ['Ganancia', 'Igualar una toma baja con las demás.'], ['Adelantar o atrasar', 'Mover milésimas de segundo.'], ['Recorte al inicio', 'Quitar el silencio del principio.'], ['Fundido de entrada y de salida', 'Evitar clics.'], ['Al revés', 'Efecto de aspiración antes de una frase.'],
-        ['Seguir el tempo de la canción', 'Estira el audio sin cambiar su nota.'], ['Tono (misma velocidad)', 'Sube o baja la nota sin cambiar la duración.'], ['Afinación (cambia la velocidad)', 'Como un disco más rápido o más lento.'],
+        ['Afinar y encajar', 'Corregir la voz nota a nota. Mira [[afinar|Afinar y encajar la voz]].'], ['Seguir el tempo de la canción', 'Estira el audio sin cambiar su nota.'], ['Tono (misma velocidad)', 'Sube o baja la nota sin cambiar la duración.'], ['Afinación (cambia la velocidad)', 'Como un disco más rápido o más lento.'],
       ] }, go: 'ficha' },
       { t: 'Encajar un bucle de otro tempo', steps: [
         'Elige el clip y busca «Tempo y tono» en la ficha.',
         'Pulsa «Detectar». Si sale el doble o la mitad, corrige con «÷2» o «×2».',
         'Marca «Seguir el tempo de la canción».',
       ], tip: 'Entre 80 y 120 % del tempo original casi no se nota. Más allá, busca otro bucle o úsalo como efecto.', oops: 'Subir una voz cinco semitonos y esperar que siga siendo tú. Hasta dos semitonos suele pasar.' },
+    ],
+  },
+  {
+    id: 'afinar', part: 'grabar', title: 'Afinar y encajar la voz', icon: 'mic', words: 'autotune pitch correction vocal tuning melodia notas desafinado warp quantize cuantizar audio armonia coros segunda voz harmony',
+    what: 'Tu voz dibujada nota a nota: cada una se puede llevar a su tecla, y cada sílaba, a su sitio en el compás. La grabación original no cambia.',
+    when: 'Cuando la toma tiene la emoción que querías, pero un par de notas se van. Antes de repetirla veinte veces, prueba aquí.',
+    sections: [
+      { t: 'Arreglar un par de notas', pic: 'afinar', steps: [
+        'Haz clic derecho sobre la grabación y elige «Afinar y encajar la voz».',
+        'Mira las notas naranjas: caen entre dos teclas o fuera de la tonalidad. La línea blanca es lo que cantaste.',
+        'Arrastra una arriba o abajo. Con `Mayús` pulsado se mueve libre, sin saltar de tecla en tecla.',
+        'Pulsa «Oír» y cambia entre «Antes» y «Ahora».',
+      ], tip: 'Arregla solo lo que te moleste al oírlo, no lo que veas torcido. Un poco de temblor es lo que hace que suene a ti.', go: 'afinar' },
+      { t: 'Toda la voz de una vez', steps: [
+        'Comprueba arriba que la tonalidad es la de tu canción.',
+        'Pon «Cuánto afina» cerca del 70 %.',
+        'Pulsa «Afinar todo» y repasa las que hayan ido a la tecla equivocada.',
+      ], tip: '«Cuánto afina» y «Quitar temblor» al 100 % dan el efecto robot del pop y del trap.', oops: 'Afinar todo con la tonalidad mal puesta: cada nota va a la tecla que no es. Cámbiala primero en [[tempo-tono|Tempo y tonalidad]].' },
+      { t: 'Encajar las sílabas en el compás', steps: [
+        'En la banda de arriba, cada triángulo es el comienzo de un sonido.',
+        'Arrastra uno: se convierte en un rombo y se pega a las líneas del compás.',
+        'Doble clic pone o quita una marca. Lo que hay entre dos marcas se estira o se encoge.',
+        'Para hacerlo todo, elige la rejilla y pulsa «Encajar todo». Con «Cuánto encaja» a la mitad queda más natural.',
+      ], p: 'Sirve también para una guitarra o una batería grabada: ahí no busques notas, usa solo la banda.' },
+      { t: 'Una segunda voz sin volver a cantar', pic: 'segunda-voz', steps: [
+        'Afina antes la voz principal.',
+        'Pulsa «Tercera arriba», «Tercera abajo», «Quinta arriba» u «Octava abajo».',
+        'Aparece una pista nueva, más suave y a un lado. Ajusta su volumen en el mezclador.',
+      ], tip: 'Ponla solo en el estribillo. Si está siempre, deja de ser especial.', oops: 'Esperar milagros con mucho eco o con música de fondo en la grabación. La app necesita oír una sola voz, seca.' },
+      { t: 'Con el teclado', table: { head: ['Tecla', 'Qué hace'], rows: [['Izquierda y derecha', 'Pasar de nota en nota'], ['Arriba y abajo', 'Moverla medio tono'], ['Mayús + arriba o abajo', 'Moverla 10 cents'], ['Supr', 'Dejarla como se cantó'], ['Espacio', 'Oír'], ['+ y −', 'Acercar y alejar']] } },
     ],
   },
   {
@@ -248,6 +278,22 @@ export const BRING = [
     ],
   },
   {
+    id: 'traer-pistas', part: 'traer', title: 'Traer pistas de otra canción', icon: 'route', words: 'merge import tracks colaborar compartir amigo juntar canciones session data unir remoto',
+    what: 'Coge las pistas que quieras de otra canción tuya, o del archivo que alguien te devuelve, y ponlas en la que tienes abierta.',
+    when: 'Para usar aquel bajo de la semana pasada, o para trabajar con otra persona a distancia.',
+    sections: [
+      { t: 'Hacer una canción entre dos', steps: [
+        'En **Archivo** guarda la canción como archivo `.novadaw` y mándasela.',
+        'La otra persona lo abre en su Nova DAW, graba encima y te devuelve el suyo.',
+        'Tú abres **Archivo**, «Traer pistas de otra canción», y eliges ese archivo.',
+        'Las grabaciones ya vienen marcadas. Quita o añade las que quieras.',
+        'Pulsa «Oír la canción», cambia a «Con lo nuevo» y, si te gusta, «Traer».',
+      ], tip: 'Tus pistas no se tocan. `Ctrl + Z` quita lo que has traído.', go: 'traerPistas' },
+      { t: 'Reutilizar algo tuyo', pic: 'traer-pistas', p: 'La misma ventana enseña tus otras canciones guardadas. Vienen las notas, el sonido, los clips, las curvas y el movimiento de cada pista. Si la tonalidad es otra, puede pasarlas a la tuya. Las grabaciones se estiran hasta tu tempo.',
+        oops: 'Traer una pista con un VST que este ordenador no tiene: no sonará. Pide que te la manden congelada como audio.' },
+    ],
+  },
+  {
     id: 'bounce', part: 'traer', title: 'Pasar una pista a audio', icon: 'voice', words: 'bounce freeze congelar render resample convertir consolidar',
     what: 'Convierte una pista de notas en una grabación, para cortarla, darle la vuelta o ahorrar trabajo al ordenador.',
     when: 'Cuando la canción se ahoga, o cuando quieres tratar un sinte como si fuera un sample.',
@@ -390,12 +436,12 @@ export const FINISH = [
     ],
   },
   {
-    id: 'exportar', part: 'terminar', title: 'Exportar', icon: 'share', words: 'export render wav stems pistas dawproject midi bounce compartir cubase enviar',
+    id: 'exportar', part: 'terminar', title: 'Exportar', icon: 'share', words: 'export render wav flac mp3 m4a aac whatsapp ligero stems pistas dawproject midi bounce compartir cubase enviar',
     what: 'Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como proyecto para otro programa.',
     when: 'Para escucharla en el coche, subirla o seguir en otro estudio.',
     sections: [
       { t: 'Qué elegir', pic: 'exportar', table: { head: ['Quiero…', 'Elijo'], rows: [
-        ['Escucharla o publicarla', '«Mezcla final». WAV con su medida de volumen y un consejo.'], ['Mandarla a quien la mezcle', '«Una pista por archivo». Todas empiezan en el mismo punto y sin el máster.'], ['Seguir en Cubase u otro DAW', '«DAWproject». Lleva notas, clips y audio.'], ['Seguir en FL Studio', 'El paquete para FL Studio.'], ['Solo las notas', '«Solo MIDI».'], ['La letra', 'El archivo de texto de la letra.'],
+        ['Escucharla o publicarla', '«Mezcla final», en WAV. Trae su medida de volumen y un consejo.'], ['Mandarla por WhatsApp', '«Mezcla final», en Ligero. Pesa siete veces menos.'], ['Guardarla sin perder nada', '«Mezcla final», en FLAC. Suena idéntica al WAV y ocupa cerca de la mitad.'], ['Mandarla a quien la mezcle', '«Una pista por archivo». Todas empiezan en el mismo punto y sin el máster.'], ['Seguir en Cubase u otro DAW', '«DAWproject». Lleva notas, clips y audio.'], ['Seguir en FL Studio', 'El paquete para FL Studio.'], ['Solo las notas', '«Solo MIDI».'], ['La letra', 'El archivo de texto de la letra.'],
       ] }, go: 'exportar' },
       { t: 'Antes de pulsar', list: ['Elige qué sale: la canción entera, el bucle o el patrón.', 'Para trabajar, 24 bits. Para entregar donde te lo pidan, 16.', 'Revisa que no haya pistas calladas por error, ni la voz guía sonando.'], tip: 'Escucha el archivo entero, sin mirar la pantalla, antes de mandarlo. Siempre aparece algo.', oops: 'Exportar en modo Patrón y obtener ocho segundos. Mira qué rango está elegido.' },
       { t: 'Abrirlo en Cubase', steps: ['Crea en Cubase un proyecto vacío con el mismo tempo.', 'Menú Archivo, Importar, DAWproject.', 'Elige el archivo exportado.'] },

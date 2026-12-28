@@ -57,7 +57,7 @@ test('stored corrections are checked, and a song without them does not change', 
 test('notes go to the key, all the way or part of it', () => {
   const notes = [{ a: 0, b: 1, midi: 60.4 }, { a: 1, b: 2, midi: 61.2 }];
   assert.deepEqual(tuneToKey(notes, { key: 0, mode: 'ionian' }).map((n) => n.by), [-0.4, 0.8]);
-  assert.deepEqual(tuneToKey(notes, { key: 0, mode: 'ionian', much: 0.5 }).map((n) => n.by), [-0.2, 0.4]);
+  assert.deepEqual(tuneToKey(notes, { key: 0, mode: 'ionian', much: 0.5 }).map((n) => n.by), [-0.2, 0.9], 'a wrong note lands on the right one, a little off as it was sung');
   assert.equal(snapNear(63.4, 0, 'ionian'), 64);
 });
 

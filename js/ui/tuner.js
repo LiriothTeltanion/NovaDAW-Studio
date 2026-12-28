@@ -451,7 +451,7 @@ export function tunerDialog(app, clipId) {
         el('p', 'muted', busy ? 'Busco las notas y los ataques de la grabación.' : notes.length ? 'Arrastra una nota arriba o abajo para cambiarla. Las naranjas quedan fuera de la tonalidad o entre dos teclas.' : 'Funciona con una sola voz o un instrumento que toque nota a nota. En acordes y baterías puedes encajar los golpes al compás.'));
     side_.replaceChildren(one,
       el('section', 'tuner-card', el('h3', '', 'Toda la voz'),
-        slider({ label: 'Cuánto afina', key: 'tuner-much', min: 0.1, max: 1, step: 0.05, value: much, format: fmt.pct, onInput: (v) => { much = v; }, title: 'Al 100 % queda clavada. Cerca del 70 % suena a persona.' }),
+        slider({ label: 'Cuánto afina', key: 'tuner-much', min: 0.1, max: 1, step: 0.05, value: much, format: fmt.pct, onInput: (v) => { much = v; }, title: 'Todas van a su tecla. Al 100 % quedan clavadas; con menos conservan parte de su desviación y suenan a persona.' }),
         slider({ label: 'Quitar temblor', key: 'tuner-allflat', min: 0, max: 1, step: 0.05, value: flat, format: fmt.pct, onInput: (v) => { flat = v; }, title: 'Al 100 % suena a robot, que también es un efecto.' }),
         checkbox({ label: `Solo notas de ${keyLabel(p.key)} ${MODES[p.mode].name.toLowerCase().replace(/ \(.*/, '')}`, checked: scale, key: 'tuner-scale', onChange: (v) => { scale = v; } }),
         button('Afinar todo', tuneAll, { className: 'btn accent', icon: 'spark', key: 'tuner-go', disabled: busy || !notes.length })),

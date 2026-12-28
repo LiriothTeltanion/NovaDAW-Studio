@@ -82,11 +82,11 @@ export function notesOver(found, kept) {
 /** Only what was touched is stored; two halves of a cut note stay cut. */
 export const toKeep = (notes) => notes.filter((n) => n.by || n.flat || n.cut).map(({ a, b, midi, by, flat }) => ({ a, b, midi, by, flat }));
 
-/** Bring the notes to the nearest one of the key. `much` 0…1: how much of the way. */
+/** Every note goes to the nearest one of the key and keeps `1 - much` of how far it was from being exact. */
 export function tuneToKey(notes, { key, mode, much = 1, flat = 0, scale = true }) {
   return notes.map((n) => {
     const goal = scale ? snapNear(n.midi, key, mode) : Math.round(n.midi);
-    return { ...n, by: cent((goal - n.midi) * much), flat };
+    return { ...n, by: cent(goal - n.midi + (n.midi - Math.round(n.midi)) * (1 - much)), flat };
   });
 }
 /** The note of the scale closest to a pitch that falls between keys. */

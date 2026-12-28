@@ -261,6 +261,20 @@ export const WRITE = [
     ],
   },
   {
+    id: 'pulso', part: 'escribir', title: 'Pulso: que cada pista respire', icon: 'metronome', words: 'groove pool swing pocket track delay shuffle humanize feel atraso adelanto laid back',
+    what: 'Cada pista puede llevar su propio balanceo y caer un pelín antes o después que las demás. Son milésimas, y es lo que separa una máquina de una banda.',
+    when: 'Cuando el ritmo es correcto pero no te mueve.',
+    sections: [
+      { t: 'Darle pulso', pic: 'pulso', steps: [
+        'Pulsa `Mayús + P`. Cada punto es un golpe de esa pista sobre la rejilla.',
+        'Prueba una de las sensaciones de arriba y escúchala en bucle.',
+        'Para afinar una sola, mueve su «Swing» y su «Atraso».',
+        'La flecha de cada fila la devuelve a la canción.',
+      ], tip: 'Atrasa la caja 8 o 10 ms y deja el bombo quieto. El ritmo se recuesta y no sabes por qué te gusta más.', oops: 'Mover todas las pistas lo mismo. Si todas van tarde, ninguna va tarde.', go: 'pulso' },
+      { t: 'Qué sensación elegir', table: { head: ['Sensación', 'Para qué'], rows: [['Charles que respira', 'Casi todo: el charles se mece y el bombo sigue recto.'], ['Caja perezosa', 'Rock y baladas: la caja se apoya.'], ['Todo hacia atrás', 'Lo-fi, neo soul, rap lento.'], ['Empuje', 'Punk, metal, house: tira hacia delante.']] } },
+    ],
+  },
+  {
     id: 'automatizacion', part: 'escribir', title: 'Automatización: mandos que se mueven solos', icon: 'curve', words: 'automation clip envelope curva lfo filtro subida volumen read write',
     what: 'Una línea que mueve un mando mientras suena la música: el volumen que sube, el filtro que se abre, la reverb que crece.',
     when: 'Para subidas, finales, y para que un sonido largo no sea siempre igual.',
@@ -279,6 +293,11 @@ export const WRITE = [
         'Doble clic en un punto para escribir su valor exacto o cambiar la forma del tramo: recta, suave o escalón.',
         'Con el pincel (`B`) dibujas la línea a mano alzada.',
       ], go: 'curvas' },
+      { t: 'Retocar una curva entera', steps: [
+        'Pulsa los tres puntos de la curva y elige «Retocar entera».',
+        '«Subir o bajar» la mueve sin cambiar su forma. «Recorrido» la aplana o la exagera. «Adelantar o atrasar» la mueve en el tiempo.',
+        'Elige si vale para toda la canción o solo para el bucle.',
+      ], tip: 'Es la forma rápida de decir «todo ese volumen, 2 dB más abajo» sin volver a dibujarlo.' },
       { t: 'Grabar tus movimientos', steps: [
         'Pulsa «Grabar mandos» o `Mayús + C`.',
         'Reproduce y mueve faders y mandos en pantalla o en tu teclado.',
