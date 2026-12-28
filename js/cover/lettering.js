@@ -20,7 +20,19 @@ export const FACES = {
   mano: { name: 'A mano', file: 'amatic', range: '700', weight: 700, track: 0.02, lead: 0.94, small: 'mano', scale: 1.25 },
   pixel: { name: 'De puntos', file: 'handjet', range: '100 900', weight: 700, track: 0.02, lead: 0.92, small: 'pixel', scale: 1.15 },
   gastada: { name: 'Gastada', file: 'distressed', range: '400', weight: 400, track: -0.01, lead: 1.0, small: 'recta', caps: true },
+  gotica: { name: 'Gótica', file: 'gotica', range: '700', weight: 700, track: 0, lead: 0.94, small: 'libro', hebrew: 'rashi', scale: 1.15 },
+  tubos: { name: 'De tubos', file: 'monoton', range: '400', weight: 400, track: 0.01, lead: 1.1, small: 'fina', hebrew: 'heebo', caps: true },
+  gala: { name: 'De gala', file: 'abril', range: '400', weight: 400, track: -0.01, lead: 1.0, small: 'libro', hebrew: 'frank' },
+  maquina: { name: 'De máquina', file: 'spacemono', range: '700', weight: 700, track: -0.05, lead: 1.02, small: 'maquina', hebrew: 'miriam' },
+  galeria: { name: 'De galería', file: 'syne', range: '800', weight: 800, track: -0.02, lead: 0.98, small: 'recta', hebrew: 'secular' },
+  cartel: { name: 'De cartel', file: 'secular', range: '400', weight: 400, track: -0.01, lead: 1.0, small: 'recta' },
+  pincel: { name: 'De pincel', file: 'gveret', range: '400', weight: 400, track: 0, lead: 0.92, small: 'recta', scale: 1.15 },
+  solitreo: { name: 'Solitreo', file: 'solitreo', range: '400', weight: 400, track: 0, lead: 1.0, small: 'libro' },
+  rota: { name: 'Con ruido', file: 'glitch', range: '400', weight: 400, track: 0, lead: 1.0, small: 'maquina', caps: true },
 };
+/** Files that carry only one of the two alphabets; a companion covers the other. */
+const LATIN = new Set(['unbounded', 'gotica', 'monoton', 'abril', 'spacemono', 'syne']);
+const COMPANION = new Set(['miriam', 'rashi']);
 export const PLACES = { abajo: 'Abajo', arriba: 'Arriba', centro: 'En el centro', gigante: 'A todo el ancho', esquinas: 'En las esquinas', sin: 'Sin letra' };
 export const FINISHES = { limpio: 'Limpio', neon: 'Neón', sombra: 'Doble tinta', contorno: 'Contorno', gastado: 'Desgastado' };
 export const ALIGNS = { inicio: 'Al principio', centro: 'Centrado', fin: 'Al final' };
@@ -28,7 +40,7 @@ export const ALIGNS = { inicio: 'Al principio', centro: 'Centrado', fin: 'Al fin
 const loaded = new Map();
 const css = (id) => `"Cover ${FACES[id].file}"${FACES[id].hebrew ? `, "Cover ${FACES[id].hebrew}"` : ''}, "Cover heebo", sans-serif`;
 function load(file, range) {
-  if (!loaded.has(file)) loaded.set(file, Promise.all([['latin', undefined], ['hebrew', HEBREW]].filter(([set]) => file !== 'unbounded' || set === 'latin').map(async ([set, unicodeRange]) => {
+  if (!loaded.has(file)) loaded.set(file, Promise.all([['latin', undefined], ['hebrew', HEBREW]].filter(([set]) => (set === 'latin' ? !COMPANION.has(file) : !LATIN.has(file))).map(async ([set, unicodeRange]) => {
     const face = new FontFace(`Cover ${file}`, `url("${asset(`art/type/${file}-${set}.woff2`)}") format("woff2")`, { weight: range, ...(unicodeRange && { unicodeRange }) });
     document.fonts.add(await face.load());
   })).catch(() => { loaded.delete(file); }));
@@ -37,7 +49,7 @@ function load(file, range) {
 /** Every typeface a cover needs. A missing file leaves the system one in its place. */
 export function loadFaces(ids) {
   const files = new Set(['heebo', ...ids.flatMap((id) => [id, FACES[id].small]).flatMap((id) => [FACES[id].file, FACES[id].hebrew]).filter(Boolean)]);
-  return Promise.all([...files].map((file) => load(file, Object.values(FACES).find((f) => f.file === file).range)));
+  return Promise.all([...files].map((file) => load(file, Object.values(FACES).find((f) => f.file === file)?.range ?? '100 900')));
 }
 
 export const isRtl = (text) => { const m = text.match(/[A-Za-z\u00c0-\u024f\u0400-\u04ff]|[\u0590-\u07ff\ufb1d-\ufdff]/); return m ? m[0] >= '\u0590' && !/[\u0400-\u04ff]/.test(m[0]) : false; };

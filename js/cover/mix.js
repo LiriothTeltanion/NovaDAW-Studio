@@ -34,20 +34,20 @@ export function normalizeMix(raw) {
 
 /** style of music → [prints, wear, frames, light, grounds, typefaces]. Earlier options are likelier. */
 const WEAR = {
-  metal: ['grabado linograbado puntillismo relieve cortes trama', 'rozado polvo fotocopia ninguna', 'sin arcos fino doble', 'foco plana halo', 'oscuro oscuro claro', 'gastada romana gruesa cursiva libro'],
-  rock: ['linograbado trama plano sobreimpreso grabado cortes relieve', 'pliegues rozado fotocopia polvo', 'sin grueso fino', 'plana lateral foco', 'claro oscuro color', 'gruesa bloque estrecha gastada recta'],
-  synthwave: ['neon linea relieve plano eco pixel', 'barrido polvo ninguna', 'sin redondo fino esquinas', 'halo fuga plana', 'oscuro oscuro color', 'ancha fina pixel recta'],
-  pop: ['plano eco papel relieve sobreimpreso trama', 'ninguna tramado lienzo', 'sin redondo grueso', 'plana alto lateral', 'color claro color', 'redonda gruesa ancha recta'],
-  hiphop: ['plano linograbado cortes relieve trama eco', 'pliegues rozado ninguna', 'sin grueso doble', 'plana foco persiana', 'color oscuro claro', 'gruesa estrecha bloque ancha'],
-  latin: ['plano papel linograbado eco sobreimpreso mosaico', 'tramado pliegues ninguna', 'sin grueso arcos', 'plana alto persiana', 'color claro color', 'bloque redonda gruesa estrecha'],
-  reggae: ['linograbado plano eco sobreimpreso', 'tramado rozado pliegues', 'sin grueso doble', 'alto plana', 'color claro', 'bloque gruesa redonda'],
-  house: ['plano eco mosaico trama sobreimpreso', 'ninguna tramado', 'sin redondo fino', 'plana fuga', 'color claro oscuro', 'recta ancha gruesa fina'],
-  techno: ['linea trama pixel cortes plano puntillismo', 'ninguna fotocopia barrido', 'sin esquinas fino', 'plana foco', 'oscuro claro oscuro', 'pixel recta fina ancha'],
-  dnb: ['cortes pixel linea linograbado trama', 'fotocopia barrido polvo', 'sin esquinas', 'plana foco fuga', 'oscuro color claro', 'ancha pixel estrecha gruesa'],
-  soul: ['sobreimpreso trama plano papel grabado', 'rozado tramado pliegues', 'sin grueso fino', 'lateral plana alto', 'claro color oscuro', 'bloque libro cursiva recta'],
-  mundo: ['linograbado grabado mosaico papel plano', 'lienzo pliegues rozado', 'sin arcos doble sello', 'alto plana lateral', 'claro color oscuro', 'libro romana cursiva mano'],
-  ambient: ['desenfocado puntillismo linea relieve papel grabado', 'lienzo polvo ninguna', 'sin fino grueso', 'halo fuga alto', 'claro oscuro oscuro', 'fina romana cursiva libro'],
-  orquesta: ['grabado puntillismo relieve linograbado linea', 'lienzo rozado ninguna', 'fino sin doble arcos', 'lateral foco halo', 'oscuro claro', 'romana libro cursiva'],
+  metal: ['grabado linograbado puntillismo relieve cortes trama', 'rozado polvo fotocopia ninguna', 'sin arcos fino doble', 'foco plana halo', 'oscuro oscuro claro', 'gastada gotica romana gruesa gala'],
+  rock: ['linograbado trama plano sobreimpreso grabado cortes relieve', 'pliegues rozado fotocopia polvo', 'sin grueso fino', 'plana lateral foco', 'claro oscuro color', 'gruesa bloque estrecha gastada cartel maquina'],
+  synthwave: ['neon linea relieve plano eco pixel', 'barrido polvo ninguna', 'sin redondo fino esquinas', 'halo fuga plana', 'oscuro oscuro color', 'tubos ancha fina galeria pixel'],
+  pop: ['plano eco papel relieve sobreimpreso trama', 'ninguna tramado lienzo', 'sin redondo grueso', 'plana alto lateral', 'color claro color', 'redonda gruesa galeria pincel ancha'],
+  hiphop: ['plano linograbado cortes relieve trama eco', 'pliegues rozado ninguna', 'sin grueso doble', 'plana foco persiana', 'color oscuro claro', 'gruesa estrecha gotica cartel galeria'],
+  latin: ['plano papel linograbado eco sobreimpreso mosaico', 'tramado pliegues ninguna', 'sin grueso arcos', 'plana alto persiana', 'color claro color', 'bloque pincel gruesa estrecha gala'],
+  reggae: ['linograbado plano eco sobreimpreso', 'tramado rozado pliegues', 'sin grueso doble', 'alto plana', 'color claro', 'bloque cartel gruesa redonda pincel'],
+  house: ['plano eco mosaico trama sobreimpreso', 'ninguna tramado', 'sin redondo fino', 'plana fuga', 'color claro oscuro', 'recta galeria gruesa ancha fina'],
+  techno: ['linea trama pixel cortes plano puntillismo', 'ninguna fotocopia barrido', 'sin esquinas fino', 'plana foco', 'oscuro claro oscuro', 'maquina rota recta pixel fina'],
+  dnb: ['cortes pixel linea linograbado trama', 'fotocopia barrido polvo', 'sin esquinas', 'plana foco fuga', 'oscuro color claro', 'rota ancha estrecha maquina pixel'],
+  soul: ['sobreimpreso trama plano papel grabado', 'rozado tramado pliegues', 'sin grueso fino', 'lateral plana alto', 'claro color oscuro', 'gala bloque pincel cursiva recta'],
+  mundo: ['linograbado grabado mosaico papel plano', 'lienzo pliegues rozado', 'sin arcos doble sello', 'alto plana lateral', 'claro color oscuro', 'solitreo libro romana mano cartel'],
+  ambient: ['desenfocado puntillismo linea relieve papel grabado', 'lienzo polvo ninguna', 'sin fino grueso', 'halo fuga alto', 'claro oscuro oscuro', 'fina romana cursiva maquina libro'],
+  orquesta: ['grabado puntillismo relieve linograbado linea', 'lienzo rozado ninguna', 'fino sin doble arcos', 'lateral foco halo', 'oscuro claro', 'romana gala libro cursiva'],
 };
 const wearOf = (family) => (WEAR[family] ?? WEAR.pop).map((s) => s.split(' '));
 
@@ -172,7 +172,7 @@ export function dressFor(traits, mix, { seed = 1, avoid = [], bias = {} } = {}) 
   const lightOf = (x) => x.colors.reduce((s, c) => s + toOklch(rgbOf(c))[0], 0) / 5;
   const palette = pick(r, PALETTES, (x) => (tooClose(mix, x.id) ? 0 : 1) * (1 / (good.indexOf(x.id) / 5 + 1)) * (1 + tints.reduce((s, t, i) => s + (x.tags.includes(t) ? 2.4 / (i + 1) : 0), 0)) * 0.12 ** avoid.filter((a) => a.palette === x.id).length * Math.exp((bias.light ?? 0) * (lightOf(x) - 0.55) * 9)).id;
   const places = LAYOUTS[mix.layout][2].place.split(' ');
-  return { palette, face: first(r, faces, (x) => 0.35 ** avoid.filter((a) => a.face === x).length), place: first(r, places, (x) => 0.6 ** avoid.filter((a) => a.place === x).length), hue: Math.round((r() - 0.5) * 24), size: pick(r, [1, 0.8, 0.62, 0.5], (_, i) => [3, 3, 2.4, 1.4][i]), align: ['romana', 'libro', 'cursiva', 'fina'].includes(faces[0]) ? 'auto' : first(r, ['auto', 'centro', 'fin'], (x) => (x === 'fin' ? 0.5 : 1)) };
+  return { palette, face: first(r, faces, (x) => 0.35 ** avoid.filter((a) => a.face === x).length), place: first(r, places, (x) => 0.6 ** avoid.filter((a) => a.place === x).length), hue: Math.round((r() - 0.5) * 24), size: pick(r, [1, 0.8, 0.62, 0.5], (_, i) => [3, 3, 2.4, 1.4][i]), align: first(r, ['auto', 'centro', 'fin'], (x) => (x === 'fin' ? 0.5 : 1)) };
 }
 
 /** Changes some layers of a mix and chooses again only those that no longer get along with them. */

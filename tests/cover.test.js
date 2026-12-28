@@ -102,7 +102,7 @@ test('every palette can be read, also after turning its hue', () => {
 
 test('every typeface travels with the app', () => {
   for (const f of Object.values(FACES)) for (const file of [f.file, f.hebrew].filter(Boolean)) {
-    assert.ok(existsSync(`art/type/${file}-latin.woff2`), file);
+    assert.ok(existsSync(`art/type/${file}-latin.woff2`) || file !== f.file, file);
     assert.ok(existsSync(`art/type/${file}-hebrew.woff2`) || f.hebrew, file);
   }
   assert.match(readFileSync('art/type/OFL.txt', 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);

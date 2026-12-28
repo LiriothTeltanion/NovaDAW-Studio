@@ -24,6 +24,28 @@ Suez One (suez-*.woff2)
   Copyright 2016 Michal Sahar. All rights reserved.
 Unbounded (unbounded-*.woff2)
   Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+Abril Fatface (abril-*.woff2)
+  Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"
+Gveret Levin (gveret-*.woff2)
+  Copyright 2024 The Gveret Levin Project Authors (https://github.com/AlefAlefAlef/gveret-levin)
+Miriam Libre (miriam-*.woff2)
+  Copyright 2023 The Miriam Libre Project Authors (https://github.com/simoncozens/Miriam-Libre/)
+Monoton (monoton-*.woff2)
+  Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), with Reserved Font Names "Monoton"
+Noto Rashi Hebrew (rashi-*.woff2)
+  Copyright 2022 The Noto Project Authors (https://github.com/notofonts/hebrew)
+Rubik Glitch (glitch-*.woff2)
+  Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Secular One (secular-*.woff2)
+  Copyright 2016 The Secular One Project Authors (https://github.com/googlefonts/secular)
+Solitreo (solitreo-*.woff2)
+  Copyright 2021 The Solitreo Project Authors (https://github.com/ladinoprojects/solitreo)
+Space Mono (spacemono-*.woff2)
+  Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+Syne (syne-*.woff2)
+  Copyright 2017 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)
+UnifrakturCook (gotica-*.woff2)
+  Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturCook. Copyright (c) 2009, Peter Wiegel.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
