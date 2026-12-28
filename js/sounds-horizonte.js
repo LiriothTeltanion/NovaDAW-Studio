@@ -106,7 +106,7 @@ export function horizonteSounds(presets) {
       layer('opGolpeAnillo', { level: 0.7, octave: -1 }), layer('opChatarra', { level: 0.75, octave: -1, delay: 0.05 }), layer('opTambor', { level: 0.6, octave: -1 }), layer('nieblaAire', { level: 0.5 }, { attack: 0.05 }),
     ], [move('filter', 'random', 1, 0.3)], { drive: 0.35, decay: 1.8, sustain: 0.3, release: 2.2 }),
     hzTrueno: sound('hits', 'Trueno lejano', [
-      layer('opTambor', { level: 0.9, octave: -1 }), layer('nieblaAbismo', { level: 0.95 }, { attack: 0.03 }), layer('graveDembow', { level: 0.4 }), layer('opMareaAlta', { level: 0.6 }),
+      layer('opTambor', { level: 0.9, octave: -1 }), layer('nieblaAbismo', { level: 0.95 }, { attack: 0.03 }), layer('graveDembow', { level: 0.4 }, { voices: 3 }), layer('nieblaAire', { level: 0.5, octave: -1, cut: -1.5 }, { attack: 0.08, release: 2.6 }),
     ], [move('level', 'random', 3, 0.7)], { cutoff: 4200, drive: 0.5, decay: 2, sustain: 0.35, release: 3 }),
     hzCampanazo: sound('hits', 'Campanazo final', [
       layer('opTemplo', { level: 0.9, octave: -1 }), layer('maderaCampana', { level: 0.7 }), layer('opLatido', { level: 0.35, octave: -1 }), layer('nieblaCoro', { level: 0.5, delay: 0.1 }),

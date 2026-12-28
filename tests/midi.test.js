@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createControl } from '../js/control.js';
-import { SYNTH_PRESETS } from '../js/genres.js';
+import { SYNTH_PRESETS, setTrackPreset } from '../js/genres.js';
 import { assign, fromUnit, isDawPort, LEARNABLE, parse, resolve, sameDevice, takeover, toUnit, translate } from '../js/midimap.js';
 import { drumTracks, trackOf } from '../js/project.js';
 import { createFromTemplate } from '../js/templates.js';
@@ -205,4 +205,26 @@ test('hot-plug: new keyboards join, a lost one lets go of its notes, a chosen on
   assert.equal(app.ui.midi.input, 'k');
   control.select('all');
   assert.equal(control.state().ports.filter((p) => p.active).length, 3);
+});
+
+test('wheel and pressure move what a sound of the second engine says; other sounds keep the old vibrato', async () => {
+  const { app, calls, plug, control } = desk();
+  await control.enable();
+  const keys = plug('k', KEYS);
+  const t = app.project.tracks.find((x) => x.type === 'synth' && x.kind !== 'voice');
+  app.sel.track = t.id;
+  const now = () => trackOf(app.project, t.id).synth.craft;
+  setTrackPreset(t, 'neAutopista');
+  keys.send(0xb0, 1, 127);
+  assert.equal(now().wheel, 1);
+  keys.send(0xd0, 64);
+  assert.ok(Math.abs(now().press - 64 / 127) < 0.01);
+  keys.send(0xd0, 0);
+  assert.equal(now().press ?? 0, 0);
+  setTrackPreset(t, 'squareLead');
+  calls.length = 0;
+  keys.send(0xb0, 1, 127);
+  assert.equal(now(), undefined);
+  assert.ok(calls.some(([name]) => name === 'bend'), 'the usual vibrato');
+  keys.send(0xb0, 1, 0);
 });
