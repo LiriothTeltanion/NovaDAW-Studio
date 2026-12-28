@@ -1,6 +1,6 @@
 // The cover studio: proposals made from the open song, what to keep and what to change, and the files that come out.
 import { renderProject } from '../audio/sequencer.js';
-import { FAMILIES, familyById } from '../cover/families.js';
+import { FAMILIES, familyById, takesOf } from '../cover/families.js';
 import { ALIGNS, FACES, FINISHES, loadFaces, PLACES } from '../cover/lettering.js';
 import { loopOf, mover, recordLoop, videoFormat } from '../cover/motion.js';
 import { coverFile, SIZES } from '../cover/output.js';
@@ -13,6 +13,7 @@ import { SYMBOL_IDS, SYMBOLS } from '../cover/symbols.js';
 import { songTraits, withMix } from '../cover/traits.js';
 import { songSteps } from '../project.js';
 import { keyLabel, MODES } from '../theory.js';
+import { listSongs } from '../store.js';
 import { slug } from '../util.js';
 import { button, dialog, el, fmt, iconButton, redraw, segmented, select, slider } from './controls.js';
 import { download, filePicker, megabytes } from './files.js';
@@ -67,7 +68,19 @@ async function readPhoto(file) {
   return { blob: await new Promise((done) => c.toBlob(done, 'image/jpeg', 0.94)), small };
 }
 
-export function coverDialog(app) {
+/** Covers of the other saved songs, the newest first, so that this one does not look like them. */
+async function lastCovers(id) {
+  const songs = await Promise.race([listSongs(), new Promise((done) => setTimeout(done, 500, []))]).catch(() => []);
+  return songs.filter((x) => x.id !== id && x.cover).slice(0, 6).map((x) => normalizeCover(x.cover)).filter(Boolean);
+}
+
+let opening = false;
+export async function coverDialog(app) {
+  // Two quick presses open one studio.
+  if (opening) return;
+  opening = true;
+  const recent = await lastCovers(app.project.id);
+  opening = false;
   const p = app.project;
   const kept = drafts.get(p.id);
   const artist = p.cover?.artist ?? app.ui.coverArtist ?? '';
@@ -77,8 +90,8 @@ export function coverDialog(app) {
     tab: 'idea', frame: 'square', guides: false, moving: false, busy: null, info: null, note: '',
   };
   const series = () => app.ui.coverSeries ?? null;
-  const ideas = () => propose(s.traits, { count: 9, bias: s.bias, series: series(), seed: s.round, title: s.now?.title ?? p.name, artist: s.now?.artist ?? artist, keep: s.now, locks: s.locks });
-  s.options = propose(s.traits, { count: 9, bias: s.bias, series: series(), seed: s.round, title: p.cover?.title ?? p.name, artist });
+  const ideas = () => propose(s.traits, { count: 9, recent, bias: s.bias, series: series(), seed: s.round, title: s.now?.title ?? p.name, artist: s.now?.artist ?? artist, keep: s.now, locks: s.locks });
+  s.options = propose(s.traits, { count: 9, recent, bias: s.bias, series: series(), seed: s.round, title: p.cover?.title ?? p.name, artist });
   s.now = kept?.now ?? (p.cover && normalizeCover(p.cover)) ?? s.options[0];
 
   const stage = el('canvas', 'cover-canvas');
@@ -205,6 +218,30 @@ export function coverDialog(app) {
 
   // ---------- the right side ----------
 
+  /** The other ways of building the composition in use. */
+  function forms() {
+    const n = s.now.mix || s.now.family === 'photo' ? 1 : takesOf(s.now.family);
+    if (n < 2) return el('div', '');
+    const row = el('div', 'cover-forms');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', `Formas de ${nameOf(s.now)}`);
+    const list = Array.from({ length: n }, (_, take) => {
+      const made = coverOf(s.now.traits, { family: s.now.family, palette: s.now.palette, seed: s.now.seed, take, title: s.now.title, artist: s.now.artist });
+      Object.assign(made, { hue: s.now.hue, vivid: s.now.vivid, colors: s.now.colors, ...(s.locks.lettering && { lettering: { ...s.now.lettering } }) });
+      const c = el('canvas', '');
+      c.width = c.height = 8;
+      const b = el('button', 'cover-option', c);
+      b.type = 'button';
+      b.dataset.key = `cv-form-${take}`;
+      b.setAttribute('aria-label', `Forma ${take + 1} de ${n}`);
+      b.setAttribute('aria-pressed', String((s.now.take ?? 0) === take));
+      b.addEventListener('click', () => change((x) => { delete x.take; Object.assign(x, take && { take }, { lettering: { ...made.lettering } }); }));
+      return [b, c, made];
+    });
+    row.append(...list.map(([b]) => b));
+    setTimeout(async () => { for (const [b, c, made] of list) { if (!b.isConnected || jobs.signal.aborted) return; await paintInto(c, made, 150, 150).catch(() => {}); } }, 120);
+    return el('section', '', el('h3', '', `Formas de «${nameOf(s.now)}»`), row);
+  }
   const panels = {
     idea() {
       const list = FAMILIES.map((f) => {
@@ -214,11 +251,11 @@ export function coverDialog(app) {
         b.type = 'button';
         b.dataset.key = `cv-fam-${f.id}`;
         b.setAttribute('aria-pressed', String(s.now.family === f.id));
-        b.addEventListener('click', () => change((x) => { const n = coverOf(x.traits, { family: f.id, palette: x.palette, seed: x.seed }); x.family = f.id; delete x.mix; x.grain = n.grain; if (!s.locks.lettering) x.lettering = n.lettering; }));
+        b.addEventListener('click', () => change((x) => { const n = coverOf(x.traits, { family: f.id, palette: x.palette, seed: x.seed }); x.family = f.id; delete x.mix; delete x.take; x.grain = n.grain; if (!s.locks.lettering) x.lettering = n.lettering; }));
         return [b, c, f];
       });
       setTimeout(async () => { for (const [b, c, f] of list) { if (!b.isConnected || jobs.signal.aborted) return; const n = coverOf(s.now.traits, { family: f.id, palette: s.now.palette, seed: s.now.seed }); Object.assign(n, { hue: s.now.hue, vivid: s.now.vivid, colors: s.now.colors }); await paintInto(c, n, 116, 116, null, false).catch(() => {}); } }, 350);
-      return [el('p', 'muted', 'Cada composición dibuja la forma de tu canción: su energía, su ritmo, su melodía o sus instrumentos.'), el('div', 'cover-families', ...list.map(([b]) => b))];
+      return [forms(), el('p', 'muted', 'Cada composición dibuja la forma de tu canción: su energía, su ritmo, su melodía o sus instrumentos.'), el('div', 'cover-families', ...list.map(([b]) => b))];
     },
     layers() {
       const now = s.now.mix;

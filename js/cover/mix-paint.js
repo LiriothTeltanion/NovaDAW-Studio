@@ -24,7 +24,7 @@ const outline = (g, id, width, color) => {
 };
 /** The drawing on a sheet of its own, `px` pixels per side, with room around it. */
 export const PAD = 14;
-function plate(id, px, inks, only) {
+export function plate(id, px, inks, only) {
   const c = canvasOf(px, px);
   const g = c.getContext('2d');
   const q = px / (100 + PAD * 2);

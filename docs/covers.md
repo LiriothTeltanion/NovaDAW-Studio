@@ -45,6 +45,10 @@ The title can stand straight, bend, be cut, echo, climb, stand on its side or go
 
 `js/cover/mp4.js` writes the MP4. Where the browser has WebCodecs, every frame is coded one by one, so the loop has no lost frames and its end meets its beginning; the sound track starts after the 1024 samples that the AAC coder puts first. Other browsers record the canvas in real time.
 
+## Repetition
+
+One proposal in three is a composition of the house; the rest are layered. Compositions change places with their neighbours from song to song, and those of the last six saved songs wait. The five that people recognise at once (seal, chrome, loom, cuttings, portrait) can be built in four to six ways (`take`, in `js/cover/families-takes.js`; 0 is the first one and is not written in the file). A test walks every style and fails when a composition reaches 4 % of the proposals.
+
 ## An image model on this computer
 
 Optional. The local server reads `nova-engines.json` (ignored by Git):

@@ -33,7 +33,7 @@ export async function prepare(recipe) {
   const need = familyById(recipe.family).art ?? [];
   const [scene, figure, photo] = await Promise.all([
     need.includes('scene') ? image(asset(`art/fondos/${recipe.traits.scene ?? 'indie'}.webp`)) : null,
-    need.includes('figure') ? figureOf(recipe.traits, (path) => image(asset(path))) : null,
+    need.includes('figure') ? figureOf(recipe.traits, (path) => image(asset(path)), recipe.take ? recipe.seed : 0) : null,
     need.includes('photo') && recipe.photo ? photoOf(recipe.photo.id) : null,
     loadFaces([recipe.lettering.face]),
   ]);
@@ -51,7 +51,7 @@ export function layersOf(recipe, art, w, h, text = true) {
   const stamps = [];
   const s = {
     ...letters, stamps, mix: recipe.mix, words: recipe.title,
-    W, H, k: k * zoom, c, rgb: c.map(rgbOf), t: recipe.traits, r: rngFrom(recipe.seed), n: noiseFrom(recipe.seed), art, look: recipe.photo?.look ?? 'natural',
+    W, H, k: k * zoom, c, rgb: c.map(rgbOf), t: recipe.traits, r: rngFrom(recipe.seed), n: noiseFrom(recipe.seed), art, look: recipe.photo?.look ?? 'natural', take: recipe.take ?? 0, seed: recipe.seed,
     /** Where title and artist will be, or null. */
     text: text && zoom === 1 ? textBox(W, H, recipe) : null,
     /** Points worked out one by one: fewer in a small preview, more in the final picture. */
@@ -70,7 +70,8 @@ export function layersOf(recipe, art, w, h, text = true) {
       } });
     },
   };
-  familyById(recipe.family).draw(s);
+  const f = familyById(recipe.family);
+  (f.takes?.[(recipe.take ?? 0) - 1]?.draw ?? f.draw)(s);
   return { list, W, H, k, colors: c, stamps };
 }
 

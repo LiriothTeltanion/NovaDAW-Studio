@@ -233,8 +233,10 @@ export function settle(traits, mix, changes, { seed = 1, title = '', bias = {} }
   const mine = new Set(Object.keys(changes));
   const rules = LAYOUTS[next.layout][2];
   const loose = Object.keys(LAYERS).filter((k) => !mine.has(k) && (!agrees({ ...next, [k]: undefined }, k, next[k]) || (k === 'scene' && rules.scenes && !has(rules.scenes, next.scene)) || (k === 'ground' && rules.dark && next.ground !== 'oscuro') || (k === 'symbols' && mine.has('sense'))));
-  if (mine.has('style') && next.style === 'neon' && !mine.has('ground')) next.ground = 'oscuro';
-  const keep = Object.fromEntries(Object.entries(next).filter(([k]) => !loose.includes(k) || (k === 'ground' && rules.dark)));
+  // Neon only glows in the dark: the ground follows it, it is not drawn again.
+  const night = mine.has('style') && next.style === 'neon' && !mine.has('ground');
+  if (night) next.ground = 'oscuro';
+  const keep = Object.fromEntries(Object.entries(next).filter(([k]) => !loose.includes(k) || (k === 'ground' && (rules.dark || night))));
   if (rules.dark && !mine.has('ground')) keep.ground = 'oscuro';
   const made = mixFor(traits, { sense: next.sense, seed, title, bias, keep });
   // A composition with more drawings than before gets some company.

@@ -3,13 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { encodeWav } from '../js/audio/wav.js';
-import { FAMILIES, familiesFor } from '../js/cover/families.js';
+import { FAMILIES, familiesFor, takesOf } from '../js/cover/families.js';
 import { FACES, isRtl, PLACES, splitLines } from '../js/cover/lettering.js';
 import { LAYOUT_IDS, LAYOUTS } from '../js/cover/layouts.js';
 import { agrees, settle, tooClose, whyOf } from '../js/cover/mix.js';
 import { SCENES } from '../js/cover/mix-paint.js';
 import { contrast, inksOf, luminance, PALETTES, rgbOf, tuned } from '../js/cover/palette.js';
-import { coverOf, mixedCover, normalizeCover, propose, vary } from '../js/cover/recipe.js';
+import { coverOf, mixedCover, normalizeCover, propose, recipeOf, vary } from '../js/cover/recipe.js';
 import { writeMp4 } from '../js/cover/mp4.js';
 import { SYMBOLS } from '../js/cover/symbols.js';
 import { THEMES, themesOf } from '../js/cover/themes.js';
@@ -34,6 +34,34 @@ test('every ready-made style gives a complete reading and proposals of its own',
   assert.ok(FAMILIES.length >= 12);
 });
 
+test('no recipe rules: the songs of one person do not repeat a composition, and none is seen too often', () => {
+  const seen = new Map();
+  let all = 0;
+  for (const [k, s] of STYLES.entries()) {
+    const recent = [];
+    for (let i = 0; i < 6; i++) {
+      const t = songTraits(buildStyle(s, { seed: i + 1 }));
+      const nine = propose(t, { count: 9, title: `${s.name} ${k}`, recent });
+      assert.ok(nine.every((x) => !recent.slice(0, 4).some((y) => recipeOf(y) === recipeOf(x))), s.name);
+      recent.unshift(nine[(i * 4) % 9]);
+      for (const x of nine) { seen.set(recipeOf(x), (seen.get(recipeOf(x)) ?? 0) + 1); all++; }
+    }
+  }
+  const [id, most] = [...seen].sort((a, b) => b[1] - a[1])[0];
+  assert.ok(most / all < 0.04, `${id}: ${((most / all) * 100).toFixed(1)} %`);
+  assert.ok(seen.size > 60);
+});
+
+test('a composition built another way keeps its number and its letters, and an unknown way is the first one', () => {
+  for (const f of FAMILIES) for (let take = 0; take < takesOf(f.id); take++) {
+    const x = coverOf(traits, { family: f.id, palette: 'brasa', seed: 3, take });
+    assert.equal(x.take ?? 0, take, f.id);
+    assert.deepEqual(normalizeCover(JSON.parse(JSON.stringify(x))), x);
+  }
+  assert.ok(!('take' in normalizeCover({ ...coverOf(traits, { family: 'eclipse', palette: 'brasa' }), take: 9 })));
+  for (const id of ['sigil', 'chrome', 'loom', 'collage', 'portrait']) assert.ok(takesOf(id) >= 4, id);
+});
+
 test('an empty song can have a cover too', () => {
   const t = songTraits(createEmptyProject());
   assert.ok(t.energy.every((v) => v === 0));
@@ -46,7 +74,9 @@ test('a cover survives being saved, and a song without one keeps the same file',
   const p = normalizeProject(JSON.parse(JSON.stringify({ ...demo, cover })));
   assert.deepEqual(p.cover, cover);
   assert.ok(!('cover' in normalizeProject(JSON.parse(JSON.stringify(demo)))));
-  assert.ok(JSON.stringify(cover).length < 4000);
+  // What the words name travels with the cover (some 200 characters), or the sentence would forget why it was drawn.
+  assert.ok(cover.traits.told.things.length > 0);
+  assert.ok(JSON.stringify(cover).length < 4200);
 });
 
 test('a damaged cover is repaired or left out, never trusted', () => {
@@ -222,7 +252,8 @@ test('a layered cover survives being saved, and unknown layers fall back', () =>
 test('proposals bring one literal, one metaphor and one abstract, and locks are kept', () => {
   const nine = propose(traits, { count: 9, title: 'Marea alta' });
   assert.deepEqual(nine.filter((x) => x.mix).slice(0, 3).map((x) => x.mix.sense), ['literal', 'metafora', 'abstracta']);
-  assert.equal(new Set(nine.filter((x) => !x.mix).map((x) => x.family)).size, 4);
+  assert.equal(new Set(nine.filter((x) => !x.mix).map((x) => x.family)).size, 3);
+  assert.equal(new Set(nine.map(recipeOf)).size, 9);
   const keep = nine[0];
   for (const x of propose(traits, { count: 6, seed: 4, keep, locks: { symbols: true, print: true } })) {
     assert.deepEqual(x.mix.symbols, keep.mix.symbols);

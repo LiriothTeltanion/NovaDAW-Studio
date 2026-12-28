@@ -1,5 +1,7 @@
 // Compositions of materials: iron, chrome, cut paper, ink, thread, gold, glass, print and collage.
 import { blurred, calm, canvasOf, curve, field, glow, sweep, lerp, level, mixHex, paper, ramp, rgba, roomFor, shade, smooth, TAU, tones } from './paint.js';
+import { halftone, label, sheet, torn } from './cut.js';
+import { IRON, LEADERS, METAL, PAPERS, rug } from './families-takes.js';
 import { luminance, rgbOf } from './palette.js';
 
 // ---------- 7. sigil ----------
@@ -328,7 +330,7 @@ function loom(s) {
   const { W, H } = s;
   const [deep, dark, mid, hot, light] = s.c;
   const inks = [deep, dark, mid, hot, light, mixHex(hot, light, 0.4), mixHex(mid, hot, 0.5)];
-  const stitch = 10;
+  const stitch = [10, 8, 10, 11, 13][s.take] ?? 10;
   const cols = Math.ceil(W / stitch);
   const rows = Math.ceil(H / stitch);
   const grid = Array.from({ length: rows }, () => new Uint8Array(cols));
@@ -343,7 +345,8 @@ function loom(s) {
     (c, r, h) => { const x = Math.abs((c % 24) - 12); const v = Math.abs(r - (h - 1) / 2); return x + v < h * 0.62 && (x + v) % 4 < 2 ? 1 : x === 0 || v < 0.6 ? 2 : 0; },
     (c, r, h) => (Math.floor(c / 3) + Math.floor(r / 3)) % 2 ? 1 : 0,
   ];
-  while (y < rows) {
+  if (s.take) rug(s, grid, { cols, rows, inks, motifs });
+  while (!s.take && y < rows) {
     const e = level(s.t.energy, y / rows);
     const wide = band % 2 === 0;
     const h = wide ? Math.round(9 + e * 12) | 1 : 1 + Math.floor(s.r() * 3);
@@ -498,41 +501,6 @@ function glass(s) {
 
 // ---------- 15. collage ----------
 
-function torn(s, x, y, w, h, rough = 9, seed = 0) {
-  const pts = [];
-  const side = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const t = i / n; const k = s.n.fbm(seed + (x0 + (x1 - x0) * t) / 40, seed + (y0 + (y1 - y0) * t) / 40, 4) * rough * 2.6; const [dx, dy] = [y1 - y0, x0 - x1]; const l = Math.hypot(dx, dy); pts.push([x0 + (x1 - x0) * t + (dx / l) * k, y0 + (y1 - y0) * t + (dy / l) * k]); } };
-  side(x, y, x + w, y, 60); side(x + w, y, x + w, y + h, 60); side(x + w, y + h, x, y + h, 60); side(x, y + h, x, y, 60);
-  return pts;
-}
-function sheet(g, k, pts, color, shadow = 1) {
-  const path = () => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); };
-  g.save(); g.shadowColor = `rgba(0,0,0,${0.42 * shadow})`; g.shadowBlur = 24 * k; g.shadowOffsetY = 9 * k; g.shadowOffsetX = 4 * k; g.fillStyle = color; path(); g.fill(); g.restore();
-  return path;
-}
-/** A picture printed as dots of one ink. */
-function halftone(g, tone, x, y, w, h, { ink, cell = 7, angle = 0.4, gain = 1, invert = false, fitTo = 0.5 }) {
-  const ratio = tone.ratio;
-  const cover = Math.max(w, h * ratio);
-  const [iw, ih] = [cover, cover / ratio];
-  const [ox, oy] = [(iw - w) * fitTo, (ih - h) * 0.5];
-  g.fillStyle = ink;
-  const [c, sn] = [Math.cos(angle), Math.sin(angle)];
-  const n = Math.ceil(Math.hypot(w, h) / cell / 2) + 1;
-  g.beginPath();
-  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-    const px = w / 2 + (i * c - j * sn) * cell;
-    const py = h / 2 + (i * sn + j * c) * cell;
-    if (px < -cell || py < -cell || px > w + cell || py > h + cell) continue;
-    const [u, v] = [(px + ox) / iw, (py + oy) / ih];
-    if (u < 0 || v < 0 || u > 1 || v > 1) continue;
-    let d = tone.at(u, v);
-    if (!invert) d = 1 - d;
-    d *= tone.alpha(u, v) * gain;
-    const r = Math.sqrt(Math.max(0, d)) * cell * 0.72;
-    if (r > 0.35) { g.moveTo(x + px + r, y + py); g.arc(x + px, y + py, r, 0, TAU); }
-  }
-  g.fill();
-}
 function collage(s) {
   const { W, H } = s;
   const [deep, dark, mid, hot, light] = s.c;
@@ -593,16 +561,6 @@ function collage(s) {
   label(s, light, tilt * 0.3);
 }
 
-/** Torn strip of paper glued under the letters, as if the title had been cut from another page. */
-function label(s, color, tilt = 0) {
-  if (!s.text) return;
-  const { x, y, w, h } = s.text;
-  s.layer({ z: 0.5 }, (g, k) => {
-    g.translate(x + w / 2, y + h / 2); g.rotate(tilt); g.translate(-x - w / 2, -y - h / 2);
-    const path = sheet(g, k, torn(s, x - 34, y - 28, w + 68, h + 56, 5, 71), color);
-    g.save(); path(); g.clip(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.7; g.drawImage(paper(s.W, s.H, s.n, '#808080', 2, 700), 0, 0, s.W, s.H); g.restore();
-  });
-}
 
 // ---------- 16. portrait of an instrument ----------
 
@@ -679,15 +637,15 @@ function print(s) {
 }
 
 export const MATTER = [
-  { id: 'sigil', name: 'Sello de hierro', desc: 'Un emblema forjado: cada púa es un compás.', fits: 'metal rock techno', mood: 'fuego noche', draw: sigil, place: 'abajo', face: 'romana', finish: 'gastado' },
-  { id: 'chrome', name: 'Cromo líquido', desc: 'Una gota de metal con el contorno de la canción.', fits: 'hiphop dnb pop techno', mood: 'ciudad noche', draw: chrome, place: 'abajo', face: 'ancha' },
+  { id: 'sigil', name: 'Sello de hierro', desc: 'Un emblema forjado: cada púa es un compás.', fits: 'metal rock techno', mood: 'fuego noche', draw: sigil, place: 'abajo', face: 'romana', finish: 'gastado', takes: [{ draw: IRON[0] }, { draw: IRON[1], face: 'gotica' }, { draw: IRON[2], place: 'arriba', face: 'estrecha' }] },
+  { id: 'chrome', name: 'Cromo líquido', desc: 'Una gota de metal con el contorno de la canción.', fits: 'hiphop dnb pop techno', mood: 'ciudad noche', draw: chrome, place: 'abajo', face: 'ancha', takes: [{ draw: METAL[0], place: 'arriba' }, { draw: METAL[1], place: 'abajo' }, { draw: METAL[2], face: 'redonda' }, { draw: METAL[3] }, { draw: METAL[4], place: 'arriba', face: 'fina' }] },
   { id: 'papercut', name: 'Papel recortado', desc: 'Cartulinas superpuestas, una por sección.', fits: 'pop latin soul reggae', mood: 'amor mar sol', draw: papercut, place: 'centro', face: 'redonda' },
   { id: 'botanical', name: 'Botánica', desc: 'Un tallo por instrumento y una hoja por nota, como una estampa.', fits: 'mundo soul rock pop ambient', mood: 'bosque amor', acoustic: true, draw: botanical, place: 'abajo', face: 'libro' },
   { id: 'matrix', name: 'Retícula', desc: 'La canción leída como una caja de ritmos: dieciséis pasos por fila.', fits: 'techno house dnb', mood: '', draw: matrix, place: 'abajo', face: 'recta', grain: 0.3 },
-  { id: 'loom', name: 'Telar', desc: 'Una franja tejida por instrumento, con los golpes como dibujo.', fits: 'mundo latin reggae', mood: 'bosque sol', acoustic: true, draw: loom, place: 'centro', face: 'libro' },
+  { id: 'loom', name: 'Telar', desc: 'Una franja tejida por instrumento, con los golpes como dibujo.', fits: 'mundo latin reggae', mood: 'bosque sol', acoustic: true, draw: loom, place: 'centro', face: 'libro', takes: [{ place: 'abajo', face: 'bloque' }, { place: 'centro', face: 'redonda' }, { place: 'arriba', face: 'gruesa' }, { place: 'abajo', face: 'cursiva' }] },
   { id: 'orbits', name: 'Órbitas', desc: 'La partitura vista desde arriba: cada instrumento brilla en su órbita mientras toca.', fits: 'orquesta ambient soul', mood: 'noche', draw: orbits, place: 'abajo', face: 'romana' },
   { id: 'glass', name: 'Vidrio acanalado', desc: 'Luces de color tras un cristal, con la onda de la canción grabada.', fits: 'soul house pop ambient', mood: 'amor', draw: glass, place: 'abajo', face: 'recta', grain: 0.45 },
-  { id: 'collage', name: 'Recortes', desc: 'Papel roto, cinta y una foto impresa del estilo y de tu instrumento principal.', fits: 'rock hiphop soul mundo', mood: 'ciudad amor', art: ['scene', 'figure'], draw: collage, place: 'arriba', face: 'estrecha', grain: 0.5 },
-  { id: 'portrait', name: 'Retrato', desc: 'El instrumento que manda en la canción, con la música saliendo de él.', fits: 'soul rock orquesta mundo', mood: '', acoustic: true, art: ['figure'], draw: portrait, place: 'abajo', face: 'romana' },
+  { id: 'collage', name: 'Recortes', desc: 'Papel roto, cinta y una foto impresa del estilo y de tu instrumento principal.', fits: 'rock hiphop soul mundo', mood: 'ciudad amor', art: ['scene', 'figure'], draw: collage, place: 'arriba', face: 'estrecha', grain: 0.5, takes: [{ draw: PAPERS[0], place: 'abajo', face: 'gruesa' }, { draw: PAPERS[1], place: 'abajo', face: 'recta' }, { draw: PAPERS[2], place: 'arriba', face: 'mano' }, { draw: PAPERS[3], place: 'abajo', face: 'maquina' }] },
+  { id: 'portrait', name: 'Retrato', desc: 'El instrumento que manda en la canción, con la música saliendo de él.', fits: 'soul rock orquesta mundo', mood: '', acoustic: true, art: ['figure'], draw: portrait, place: 'abajo', face: 'romana', takes: [{ draw: LEADERS[0], face: 'gruesa' }, { draw: LEADERS[1], face: 'ancha' }, { draw: LEADERS[2], place: 'arriba', face: 'recta' }] },
   { id: 'print', name: 'Cartel de taller', desc: 'El paisaje de tu estilo impreso a tres tintas, un poco descolocadas.', fits: 'latin rock reggae hiphop pop', mood: 'ciudad sol mar', art: ['scene'], draw: print, place: 'arriba', face: 'estrecha', grain: 0.5 },
 ];

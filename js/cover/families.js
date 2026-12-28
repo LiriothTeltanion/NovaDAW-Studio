@@ -46,6 +46,8 @@ function photo(s) {
 
 export const PHOTO = { id: 'photo', name: 'Tu foto', desc: 'Una imagen tuya, al natural o con las tintas de la carátula.', fits: '', mood: '', art: ['photo'], draw: photo, place: 'abajo', face: 'recta', grain: 0.3 };
 export const FAMILIES = [...NIGHT, ...MATTER].map((f) => ({ grain: 0.35, finish: 'limpio', ...f, fits: f.fits.split(' '), mood: f.mood.split(' ').filter(Boolean) }));
+/** How many ways a composition has of being built; the first is always 0. */
+export const takesOf = (id) => 1 + (familyById(id).takes?.length ?? 0);
 export const familyById = (id) => (id === 'photo' ? PHOTO : id === 'mix' ? MIX : FAMILIES.find((f) => f.id === id) ?? FAMILIES[0]);
 
 /** Compositions ordered by how well they suit a song, the best one first. */
