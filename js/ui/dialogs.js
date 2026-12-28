@@ -117,6 +117,7 @@ export function exportDialog(app) {
       el('div', 'row-wrap',
         segmented([hasSong && ['song', `Canción (${clock(songSeconds(p))})`], hasSong && ['loop', 'Solo el bucle'], ['pattern', `Patrón ${p.currentPattern}`]].filter(Boolean), state.range, (v) => { state.range = v; draw(); }, 'Qué exportar'),
         el('span', 'spacer'), button('Convertir audio suelto', () => { d.close(); app.run.convert(); }, { className: 'btn small', icon: 'wave', key: 'exp:convert' })),
+      el('h3', 'export-group', 'Para escuchar y compartir'),
       (() => {
         const chosen = MIX_FORMATS.find(([id]) => id === app.ui.exportFormat) ?? MIX_FORMATS[0];
         const row = card('wave', 'Mezcla final', chosen[2] + (p.cover ? ' Lleva dentro la carátula, el título y el artista.' : ''), `Exportar ${chosen[0] === 'light' ? 'ligero' : chosen[1]}`, mix);
@@ -131,9 +132,11 @@ export function exportDialog(app) {
         row.classList.add('has-formats');
         return row;
       })(),
+      el('h3', 'export-group', 'Para seguir en otro programa'),
       card('route', 'Abrir en Cubase, Studio One o Bitwig', 'Un archivo DAWproject con el tempo, las secciones, cada pista en su sitio y sus notas en una pista silenciada.', 'Crear proyecto', dawproject, state.range !== 'song'),
       card('share', 'Seguir en FL Studio o a mano', 'Pistas, MIDI con marcadores, mezcla de referencia, letra y una guía de importación.', 'Crear paquete', pack, state.range !== 'song'),
-      card('grid', 'Abrir en REAPER', 'Un zip con el proyecto .rpp: cada pista en su sitio, sus notas en una pista silenciada y las secciones como regiones.', 'Crear proyecto', reaper, state.range !== 'song'),
+      card('route', 'Abrir en REAPER', 'Un zip con el proyecto .rpp: cada pista en su sitio, sus notas en una pista silenciada y las secciones como regiones.', 'Crear proyecto', reaper, state.range !== 'song'),
+      el('h3', 'export-group', 'Notas y letra'),
       (() => {
         const row = card('keys', 'Solo MIDI', `Notas, tempo, tonalidad, marcadores y letra.${p.tracks.some((t) => t.tuning) ? ' La afinación de cada pista viaja con la rueda de tono.' : ''}`, 'Exportar MIDI', () => { download(projectToMidi(p, songSteps(p)), `${fileBase(p)}.mid`, 'audio/midi'); text.textContent = 'MIDI guardado en tu carpeta de descargas.'; }, !hasSong);
         row.children[1].append(button('Un MIDI por pista', () => quick(() => { const r = exportMidiTracks(p); download(r.blob, `${fileBase(p)}-midi.zip`); return `${r.count} archivos MIDI en un zip, en tu carpeta de descargas.`; }), { className: 'btn small', disabled: state.busy || !hasSong, key: 'exp:midi-tracks' }));

@@ -39,7 +39,7 @@
 .lane-chance i.on:not(.set) { opacity: .5; }
 [data-theme="papel"] .force i.on { --c2: color-mix(in oklab, var(--c), black 22%); background: linear-gradient(0deg, var(--c2) calc(var(--v) * 100%), transparent 0); }
 [data-theme="papel"] .force.both i.on { background: linear-gradient(0deg, transparent calc(var(--lo) * 100% - 1.5px), var(--c2) 0 calc(var(--hi) * 100% + 1.5px), transparent 0); }
-.force.lane-empty { display: grid; place-items: center; cursor: default; color: var(--muted); }
+.force.lane-empty { display: block; padding: 0 12px; line-height: 58px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; color: var(--muted); }
 
 /* ---------- MIDI import ---------- */
 

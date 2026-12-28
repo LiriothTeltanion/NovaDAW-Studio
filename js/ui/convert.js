@@ -68,10 +68,10 @@ export function convertDialog(app, first = []) {
       el('p', 'muted', `Lee ${FORMAT_LIST}. Nada sale de este equipo.`),
       el('div', 'row-wrap', filePicker('Elegir archivos', add, { accept: AUDIO_ACCEPT, multiple: true, className: 'btn', key: 'cv-files' }), state.files.length > 1 && !state.busy && button('Vaciar', () => { state.files = []; draw(); }, { className: 'btn small' })),
       list,
-      el('div', 'export-row has-formats', el('div', '', el('h3', '', 'Convertir en'), el('p', 'muted', chosen[2]),
+      el('div', 'convert-to', el('div', 'has-formats', el('h3', '', 'Convertir en'), el('p', 'muted', chosen[2]),
         segmented(FORMATS.map(([id, name]) => [id, name]), state.format, (v) => { state.format = v; draw(); body.querySelector(`[data-key="seg:Formato de salida:${v}"]`)?.focus(); }, 'Formato de salida'),
         soundChoices(app, state.format, draw, 'cv')),
-      button(state.busy ? 'Convirtiendo…' : 'Convertir', go, { className: 'btn accent', icon: 'share', disabled: state.busy || !state.files.length, key: 'cv-go' })),
+      button(state.busy ? 'Convirtiendo…' : 'Convertir', go, { className: 'btn accent big', icon: 'share', disabled: state.busy || !state.files.length, key: 'cv-go' })),
       state.busy ? bar : '', status);
   }
   body.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });

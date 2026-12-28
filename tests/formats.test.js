@@ -6,6 +6,7 @@ import { depthsFor, encodeAiff, FORMATS } from '../js/audio/formats.js';
 import { encodeMp3 } from '../js/audio/mp3.js';
 import { BOOKS, QUADS } from '../js/audio/mp3-tables.js';
 import { encodeWav, encodeWavFloat } from '../js/audio/wav.js';
+import { decodeAdpcm, decodeLossless, losslessTrack } from '../js/audio/packed.js';
 import { tagAudio } from '../js/cover/tags.js';
 
 const RATE = 44100;
@@ -68,7 +69,6 @@ test('loops tell their tempo, their note and their marks', () => {
 test('what cannot be read says what it is and what to do', () => {
   assert.match(whyNot(bytesOf([0x30, 0x26, 0xb2, 0x75], Array(40).fill(0))), /WMA/);
   assert.match(whyNot(bytesOf('wvpk', Array(40).fill(0))), /FLAC/);
-  assert.match(whyNot(bytesOf(be(4, 24), 'ftypM4A ', Array(40).fill(0), 'alac')), /Apple Lossless/);
   assert.match(whyNot(bytesOf(be(4, 24), 'ftypM4P ', Array(40).fill(0), 'drms')), /protegido/);
   assert.match(whyNot(bytesOf('MThd', Array(40).fill(0))), /MIDI/);
   assert.match(whyNot(bytesOf(Array(64).fill(7))), /WAV, AIFF, FLAC/);
@@ -143,4 +143,27 @@ test('an MP3 is a chain of whole frames that never ask for bits that were not se
 test('an MP3 of nothing is still an MP3, and odd rates say so', async () => {
   assert.ok(walk(await encodeMp3([new Float32Array(3000)], 48000, { kbps: 192 })).length > 2);
   await assert.rejects(encodeMp3([new Float32Array(100)], 22050), /44,1/);
+});
+
+// 1500 samples of two waves, packed as Apple Lossless; the formula below made them.
+const LOSSLESS = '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';
+test('Apple Lossless comes back sample by sample', () => {
+  const { rate, channels: [l, r] } = decodeLossless(losslessTrack(Uint8Array.from(atob(LOSSLESS), (c) => c.charCodeAt(0))));
+  assert.equal(rate, 44100);
+  assert.equal(l.length, 1500);
+  for (let i = 0; i < 1500; i++) {
+    assert.ok(Math.abs(l[i] * 32768 - (9000 * Math.sin(i / 9) + 3000 * Math.sin(i / 2.3))) <= 0.51, `left ${i}`);
+    assert.ok(Math.abs(r[i] * 32768 - 7000 * Math.sin(i / 11)) <= 0.51, `right ${i}`);
+  }
+  assert.equal(losslessTrack(bytesOf(be(4, 8), 'ftyp', be(8, 0))), null);
+});
+
+test('the ADPCM of old loops: steps grow and shrink as the standard says', () => {
+  const view = (b) => new DataView(Uint8Array.from(b).buffer);
+  // IMA: starts at 100, then +7 of step 7 (bits 4+2+1+step/8), and silence.
+  const ima = decodeAdpcm(view([...le(2, 100), 0, 0, 0x07, 0, 0, 0]), 0, 8, { code: 17, channels: 1, block: 8 })[0];
+  assert.deepEqual(Array.from(ima.slice(0, 3), (v) => Math.round(v * 32768)), [100, 111, 113]);
+  // Microsoft: plan 0 repeats the last sample; a nibble of 1 adds one step of 16.
+  const ms = decodeAdpcm(view([0, ...le(2, 16), ...le(2, 200), ...le(2, 100), 0x10]), 0, 8, { code: 2, channels: 1, block: 8 })[0];
+  assert.deepEqual(Array.from(ms, (v) => Math.round(v * 32768)), [100, 200, 216, 216]);
 });

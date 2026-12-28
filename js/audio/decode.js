@@ -1,11 +1,12 @@
 // Any sound file into the app. The browser reads the common ones; the studio formats it does not know are unpacked here.
+import { decodeAdpcm, decodeLossless, losslessTrack } from './packed.js';
 import { encodeWavFloat } from './wav.js';
 
 /** What file dialogs offer: every sound, plus the names some systems do not recognise as such. Videos bring their sound. */
 export const AUDIO_ACCEPT = 'audio/*,video/mp4,video/quicktime,video/webm,.wav,.wave,.bwf,.rf64,.w64,.mp3,.flac,.ogg,.oga,.opus,.m4a,.m4b,.aac,.mp4,.mov,.webm,.weba,.mka,.mkv,.aif,.aiff,.aifc,.caf,.au,.snd';
 const NAMES = new RegExp(`(${AUDIO_ACCEPT.split(',').filter((x) => x.startsWith('.')).map((x) => `\\${x}`).join('|')})$`, 'i');
 export const isSoundFile = (f) => /^audio\/(?!midi|x-midi|mid)/.test(f.type) || NAMES.test(f.name);
-export const FORMAT_LIST = 'WAV, AIFF, FLAC, MP3, M4A, AAC, OGG, Opus, CAF, W64, AU y el sonido de un vídeo MP4, MOV o WebM';
+export const FORMAT_LIST = 'WAV, AIFF, FLAC, Apple Lossless, MP3, M4A, AAC, OGG, Opus, CAF, W64, AU y el sonido de un vídeo MP4, MOV o WebM';
 
 const text = (v, at, n = 4) => { let s = ''; for (let i = 0; i < n && at + i < v.byteLength; i++) s += String.fromCharCode(v.getUint8(at + i)); return s; };
 const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -96,6 +97,7 @@ function waveForm(v, at, size) {
   let code = v.getUint16(at, true);
   if (code === 0xfffe && size >= 40) code = v.getUint16(at + 24, true);
   const bits = v.getUint16(at + 14, true);
+  if (code === 2 || code === 17) return { code, channels: v.getUint16(at + 2, true), rate: v.getUint32(at + 4, true), block: v.getUint16(at + 12, true) };
   const kind = { 1: bits <= 8 ? 'uint' : 'int', 3: 'float', 6: 'alaw', 7: 'ulaw' }[code];
   if (!kind) throw new Error('Este WAV va comprimido de una forma que la app no conoce.');
   return { kind, bits, little: true, channels: v.getUint16(at + 2, true), rate: v.getUint32(at + 4, true), stride: v.getUint16(at + 12, true) };
@@ -115,7 +117,7 @@ function longWave(v) {
     if (id === 'fmt ') form = waveForm(v, from, size);
     if (id === 'data') {
       if (size === 0xffffffff && real !== null) size = real;
-      if (form) return { rate: form.rate, channels: samples(v, from, size, form) };
+      if (form) return { rate: form.rate, channels: form.code ? decodeAdpcm(v, from, size, form) : samples(v, from, size, form) };
     }
     at = from + size;
     at += sony ? (8 - (at % 8)) % 8 : size & 1;
@@ -148,7 +150,6 @@ export function whyNot(bytes) {
   if (head === 'DSD ' || head === 'FRM8') return 'Es DSD. Conviértelo a WAV de 24 bits.';
   if (head === 'MThd') return 'Es un MIDI: trae notas, no sonido. Tráelo desde «Traer un archivo MIDI».';
   if (/drms|drmi/.test(start)) return 'Está protegido por la tienda donde se compró y no se puede abrir fuera de su aplicación.';
-  if (/ftyp/.test(start.slice(0, 12)) && /alac/.test(start)) return 'Es Apple Lossless, que este navegador no lee. Conviértelo a AIFF, WAV o FLAC: no pierde nada.';
   return `La app lee ${FORMAT_LIST}.`;
 }
 
@@ -199,10 +200,11 @@ export async function decodeSound(ctx, file) {
   const ready = own ? encodeWavFloat(own.channels.slice(0, 2), Math.round(own.rate)) : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   let audio;
   try { audio = await ctx.decodeAudioData(ready); } catch {
-    // Some WAV files have numbers the browser does not expect.
+    // Some WAV files have numbers the browser does not expect, and some M4A carry Apple Lossless.
     try {
-      if (text(viewOf(bytes), 0) !== 'RIFF') throw new Error('unknown');
-      const raw = longWave(viewOf(bytes));
+      const apple = losslessTrack(bytes);
+      if (!apple && text(viewOf(bytes), 0) !== 'RIFF') throw new Error('unknown');
+      const raw = apple ? decodeLossless(apple) : longWave(viewOf(bytes));
       audio = await ctx.decodeAudioData(encodeWavFloat(raw.channels.slice(0, 2), raw.rate));
     } catch { throw new Error(whyNot(bytes)); }
   }
