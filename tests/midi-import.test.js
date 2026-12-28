@@ -46,8 +46,6 @@ test('the sustain pedal holds notes, and hanging notes end with the track', () =
 
 test('bad files say what is wrong instead of breaking', () => {
   assert.throws(() => parseMidi(new Uint8Array([1, 2, 3])), /no es un MIDI/);
-  assert.throws(() => parseMidi(file([END], { format: 2 })), /tipo 2/);
-  assert.throws(() => parseMidi(file([END], { division: 0xe728 })), /fotogramas/);
   const good = file([[...on(0, 60), ...off(24, 60), ...on(0, 62), ...off(24, 62), ...END]]);
   for (let cut = 14; cut < good.length; cut++) assert.ok(parseMidi(good.subarray(0, cut)), `cut at ${cut}`);
   assert.equal(parseMidi(good.subarray(0, 30)).damaged, true);

@@ -130,27 +130,54 @@ function readText(bytes) {
 export function parseMidi(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (at) => (at + 4 <= bytes.length ? String.fromCharCode(...bytes.subarray(at, at + 4)) : '');
-  let at = tag(0) === 'RIFF' ? 20 : 0; // some files wrap the MIDI data in a RIFF container
+  let at = 0;
+  if (tag(0) === 'RIFF') {
+    // Some files wrap the MIDI data in a RIFF container, among other boxes.
+    at = 12;
+    while (tag(at) && tag(at) !== 'data') { const size = view.getUint32(at + 4, true); at += 8 + size + (size & 1); }
+    at += 8;
+  }
   if (tag(at) !== 'MThd' || at + 14 > bytes.length) throw new Error('Ese archivo no es un MIDI o está dañado.');
   const division = view.getUint16(at + 12);
-  if (view.getUint16(at + 8) === 2) throw new Error('Es un MIDI de tipo 2, con canciones sueltas dentro. Guárdalo como tipo 0 o 1 y vuelve a probar.');
-  if (division & 0x8000 || !division) throw new Error('Este MIDI mide el tiempo en fotogramas de vídeo, sin compases. Expórtalo con pulsos por negra.');
-  const toStep = (tick) => (tick * 4) / division;
-  const out = { name: '', tempos: [], meters: [], markers: [], key: null, end: 0, damaged: false, tracks: [] };
+  const loose = view.getUint16(at + 8) === 2; // separate pieces: one after another
+  if (!division) throw new Error('Ese archivo no es un MIDI o está dañado.');
+  // Time in video frames: there are no beats, so it is laid at 120 BPM, two beats per second.
+  const frames = 256 - (division >> 8);
+  const toStep = division & 0x8000 ? (tick) => (tick * 8) / ((frames === 29 ? 29.97 : frames) * (division & 255 || 1)) : (tick) => (tick * 4) / division;
+  const out = { name: '', tempos: [], meters: [], markers: [], key: null, end: 0, damaged: false, tracks: [], words: [] };
   at += 8 + view.getUint32(at + 4);
   let first = true;
   while (at + 8 <= bytes.length) {
     const size = view.getUint32(at + 4);
     if (tag(at) === 'MTrk') {
       if (at + 8 + size > bytes.length) out.damaged = true;
-      readTrack(bytes, at + 8, Math.min(bytes.length, at + 8 + size), toStep, out, first);
+      const from = loose && !first ? Math.ceil(out.end / 16 - 0.01) * 16 : 0;
+      readTrack(bytes, at + 8, Math.min(bytes.length, at + 8 + size), (tick) => from + toStep(tick), out, first);
       first = false;
     }
     at += 8 + size;
   }
   if (first) out.damaged = true;
   for (const list of [out.tempos, out.meters, out.markers]) list.sort((a, b) => a.step - b.step);
+  singAlong(out);
   return out;
+}
+
+/** Karaoke files keep their words in a track without notes: give each syllable to the melody that moves with it. */
+function singAlong(out) {
+  const { words } = out;
+  delete out.words;
+  if (words.length < 4 || out.tracks.some((t) => t.notes.some((n) => n.syl))) return;
+  const near = (list, step) => { let [a, b] = [0, list.length - 1]; while (a < b) { const m = (a + b) >> 1; if (list[m].step < step - 0.26) a = m + 1; else b = m; } return Math.abs((list[a]?.step ?? 1e9) - step) <= 0.26 ? list[a] : null; };
+  let best = null;
+  for (const t of out.tracks) {
+    if (t.channel === 9) continue;
+    const hits = words.filter((w) => near(t.notes, w.step)).length;
+    // Of two that match, the one with fewer notes besides the words.
+    const score = hits / words.length - 0.2 * Math.min(1, Math.abs(t.notes.length - words.length) / words.length);
+    if (hits > words.length * 0.6 && (!best || score > best.score)) best = { t, score };
+  }
+  if (best) for (const w of words) { const n = near(best.t.notes, w.step); if (n && !n.syl) n.syl = w.text; }
 }
 
 /** One track chunk. A track that uses several channels comes out as one part per channel. */
@@ -203,6 +230,12 @@ function readTrack(bytes, from, to, toStep, out, first) {
       if (type === 0x2f) break;
       if (type === 0x03 && !name) name = readText(data);
       if (type === 0x05 && data.length) words.set(tick, readText(data).replace(/[-_\s]+$/, ''));
+      if ((type === 0x01 || type === 0x05) && data.length) {
+        const said = readText(data);
+        // «@T» is the title in a karaoke file; the other «@» lines are about the file.
+        if (said.startsWith('@T')) out.name ||= said.slice(2).trim();
+        else if (!said.startsWith('@')) { const syl = said.replace(/^[\\/]+/, '').replace(/[-_\s]+$/, ''); if (syl && syl.length < 24) out.words.push({ step, text: syl }); }
+      }
       if (type === 0x06 && data.length) out.markers.push({ step, text: readText(data) });
       if (type === 0x51 && data.length === 3) {
         const micros = (data[0] << 16) | (data[1] << 8) | data[2];

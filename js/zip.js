@@ -59,6 +59,57 @@ export function makeZip(files, date = new Date()) {
   return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
 }
 
+/** Undo a compression the browser knows, with a limit so that a trick file cannot fill the memory. */
+async function inflate(bytes, kind, most) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(kind)).getReader();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > most) { reader.cancel(); throw new Error('El archivo ocupa demasiado al descomprimirlo.'); }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+export const gunzip = (bytes, most = 768 * 1048576) => inflate(bytes, 'gzip', most);
+
+/** Look inside a ZIP made by any program: name → function that unpacks that file when it is needed. */
+export async function unzip(bytes, most = 768 * 1048576) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const damaged = () => new Error('El archivo está dañado o incompleto.');
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw damaged();
+  const files = new Map();
+  let at = view.getUint32(end + 16, true);
+  try {
+    for (let i = view.getUint16(end + 10, true); i > 0; i--) {
+      if (view.getUint32(at, true) !== 0x02014b50) throw damaged();
+      const method = view.getUint16(at + 10, true);
+      const packed = view.getUint32(at + 20, true);
+      const size = view.getUint32(at + 24, true);
+      const nameLength = view.getUint16(at + 28, true);
+      const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength)).replaceAll('\\', '/');
+      const local = view.getUint32(at + 42, true);
+      if (!name.endsWith('/')) files.set(name, async () => {
+        const from = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+        const data = bytes.subarray(from, from + packed);
+        if (data.length !== packed || size > most) throw damaged();
+        if (method === 0) return data;
+        if (method !== 8) throw new Error('El archivo va comprimido de una forma que la app no conoce.');
+        return inflate(data, 'deflate-raw', most);
+      });
+      at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    }
+  } catch (error) { throw error instanceof RangeError ? damaged() : error; }
+  return files;
+}
+
 /** Read a stored ZIP. Checks every size and checksum, so a damaged file is reported instead of half opened. */
 export function readZip(buffer) {
   const bytes = new Uint8Array(buffer);

@@ -9,8 +9,8 @@ import { WORKSPACES } from '../workspaces.js';
 const MENUS = [
   ['Archivo', [
     ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Ideas para una canción', 'pencil', 'ideas'], ['Canción de demostración', 'play', 'demo'], '-',
-    ['Abrir proyecto de FL Studio o Cubase', 'folder', 'importProject'], ['Traer un archivo MIDI', 'keys', 'importMidi'], ['Traer pistas de otra canción', 'route', 'merge'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
-    ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Carátula de la canción', 'image', 'cover'], ['Sonoridad en cada plataforma', 'wave', 'loudness'], ['Exportar audio, MIDI o pistas', 'share', 'export'],
+    ['Abrir proyecto de otro programa', 'folder', 'importProject'], ['Traer un MIDI o un karaoke', 'keys', 'importMidi'], ['Traer pistas de otra canción', 'route', 'merge'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
+    ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Carátula de la canción', 'image', 'cover'], ['Sonoridad en cada plataforma', 'wave', 'loudness'], ['Exportar audio, MIDI o pistas', 'share', 'export'], ['Convertir audio', 'wave', 'convert'],
   ]],
   ['Editar', [
     ['Deshacer', 'undo', 'undo'], ['Rehacer', 'redo', 'redo'], ['Historial', 'clock', 'history'], '-', ['Copiar clips', 'copy', 'copy'], ['Cortar clips', 'scissors', 'cut'], ['Pegar', 'plus', 'paste'], ['Duplicar', 'copy', 'duplicate'], ['Borrar', 'trash', 'remove'], '-',
