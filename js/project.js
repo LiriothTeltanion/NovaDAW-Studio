@@ -8,7 +8,8 @@ import { normalizeChords } from './chords.js';
 import { normalizeCurves } from './curves.js';
 import { ENGINE_ENUMS, ENGINE_SPEC, engineDefaults } from './engines.js';
 import { GRAIN_SPEC, LAYER_ENGINES, normalizeHz } from './horizonte.js';
-import { macroOf, macroValue, MACRO_PARAMS } from './macros.js';
+import { normalizeCraft } from './craft.js';
+import { macroOf, macroValue, MACRO_PARAMS, offered } from './macros.js';
 import { normalizeFm } from './operador.js';
 import { normalizeDetail } from './stepdetail.js';
 import { normalizeFx, normalizeRouting } from './groups.js';
@@ -231,11 +232,13 @@ export const AUTO_DEFS = {
   m2: { label: 'Mando 2', min: 0, max: 1 },
   m3: { label: 'Mando 3', min: 0, max: 1 },
   m4: { label: 'Mando 4', min: 0, max: 1 },
+  // The same on every instrument: what they move is in macros.js.
+  ...Object.fromEntries(['Calor', 'Conjunto', 'Eco', 'Espacio', 'Rueda', 'Presión', 'Vida'].map((label, i) => [`m${i + 5}`, { label, min: 0, max: 1 }])),
 };
 export const MIXER_AUTO = ['volume', 'pan', 'reverb', 'delay', 'fxFreq'];
 const SYNTH_AUTO = ['cutoff', 'resonance', 'envAmount', 'oscMix', 'lfoDepth', 'drive'];
 const VOICE_AUTO = ['formant', 'vibDepth', 'breath'];
-const autoParamsOf = (t) => (t.synth?.engine === 'vocal' ? VOICE_AUTO : t.synth?.engine === 'vst' ? [] : [...MACRO_PARAMS.filter((m) => macroOf(t, m)), ...SYNTH_AUTO]);
+const autoParamsOf = (t) => (t.synth?.engine === 'vst' ? [] : [...MACRO_PARAMS.filter((m) => macroOf(t, m)), ...(t.synth?.engine === 'vocal' ? VOICE_AUTO : SYNTH_AUTO)]);
 const MASTER_AUTO = ['volume', 'delayFeedback'];
 
 // ---------- helpers ----------
@@ -364,7 +367,7 @@ export function autoName(p, targetId) {
 export function automationTargets(p) {
   const list = MASTER_AUTO.map((param) => ({ id: `master.${param}`, label: `Máster · ${AUTO_DEFS[param].label}` }));
   for (const t of p.tracks) {
-    const params = t.type === 'synth' ? [...autoParamsOf(t), ...MIXER_AUTO] : MIXER_AUTO;
+    const params = t.type === 'synth' ? [...autoParamsOf(t).filter((x) => !macroOf(t, x) || offered(t, macroOf(t, x))), ...MIXER_AUTO] : MIXER_AUTO;
     for (const param of params) list.push({ id: `${t.id}.${param}`, label: `${t.name} · ${autoName(p, `${t.id}.${param}`)}` });
   }
   return list;
@@ -744,6 +747,8 @@ function normalizeTrack(src, kind) {
       Object.assign(t.synth, pick(VOICE_SPEC, s), { engine: 'vocal', vowel: VOWELS.includes(s.vowel) ? s.vowel : 'a' });
       if (!src.synth) Object.assign(t.synth, VOICE_SYNTH);
     }
+    const craft = normalizeCraft(s.craft);
+    if (craft) t.synth.craft = craft;
   }
   return t;
 }

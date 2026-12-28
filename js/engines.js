@@ -42,9 +42,9 @@ export const SYNTHS = {
   pliegue: { name: 'Pliegue', art: 'pliegue', color: '#48e5c2', first: 'pliegueVocal', desc: 'Tablas de onda que se transforman mientras suena la nota.' },
   madera: { name: 'Madera', art: 'madera', color: '#ffb35c', first: 'maderaMarimba', desc: 'Láminas, pailas, kalimba y campanas por modelado físico.' },
   valvula: { name: 'Válvula', art: 'valvula', color: '#ff7ab8', first: 'guitarHigh', engine: 'guitar', desc: 'Guitarra eléctrica con palm mute y amplificador.' },
-  cuerda: { name: 'Cuerda', art: 'valvula', color: '#e8a37a', first: 'steel', engine: 'pluck', desc: 'Guitarras acústicas de acero y nailon, cuerda a cuerda.' },
+  cuerda: { name: 'Cuerda', art: 'cuerda', color: '#e8a37a', first: 'steel', engine: 'pluck', desc: 'Guitarras acústicas de acero y nailon, cuerda a cuerda.' },
   niebla: { name: 'Niebla', art: 'niebla', color: '#c79bff', first: 'nieblaCoro', desc: 'Nubes de armónicos: coros, cuerdas de cine y atmósferas sin fin.' },
-  clasico: { name: 'Clásico', art: null, color: '#7b8cff', first: 'squareLead', engine: 'subtractive', desc: 'Dos osciladores, subgrave, ruido y filtro. El de siempre.' },
+  clasico: { name: 'Clásico', art: 'clasico', color: '#7b8cff', first: 'squareLead', engine: 'subtractive', desc: 'Dos osciladores, subgrave, ruido y filtro. El de siempre.' },
   garganta: { name: 'Garganta', art: 'garganta', color: '#7dffa8', first: null, engine: 'vocal', desc: 'La voz guía que canta tus sílabas.' },
   muestra: { name: 'Tu sonido', art: null, color: '#a8c4d9', first: null, engine: 'sampler', desc: 'Cualquier audio tuyo convertido en instrumento.' },
 };

@@ -13,7 +13,9 @@ import { envelopeGraph } from '../envelope.js';
 import { LAYER_COLORS, light, orbitAt, ball } from '../faces-fm.js';
 import { horizontePanel, layerName } from '../horizonte.js';
 import { operadorPanel, pickAlgorithm } from '../operador.js';
-import { wideKeys } from './parts.js';
+import { cabinet } from './cabinet.js';
+import { finishing } from './finish.js';
+import { relief } from './relief.js';
 import { registerPlugin, stage } from './window.js';
 
 const TAU = Math.PI * 2;
@@ -35,20 +37,24 @@ function frame(id, ctx, { draw, label, hint, over, side, editor }) {
   const screen = stage('plugin-screen', (g, w, h, st) => { if (track()?.synth) draw(g, w, h, st, track().synth, picture.complete && picture.naturalWidth ? picture : null); }, label);
   const macros = el('div', 'plugin-controls');
   const own = el('div', 'fm-side');
-  const more = el('div', 'plugin-more');
-  const extra = el('details', 'plugin-extra', el('summary', '', 'Editor completo y efectos'), more);
-  extra.addEventListener('toggle', () => ctx.redraw());
-  ctx.body.append(el('div', 'plugin-front', el('div', 'plugin-view', picture, screen.canvas, over), el('div', 'plugin-lower plugin-side', macros, own)),
-    el('div', 'plugin-lower plugin-bottom', el('p', 'plugin-hint', hint), el('div', 'plugin-keys', wideKeys(ctx, { low: track().kind === 'bass' ? 24 : 36 })), extra));
+  const bottom = finishing(ctx, { low: track().kind === 'bass' ? 24 : 36, hint, title: 'Editor completo y efectos', editor: (t) => [el('div', `editor editor-${id}`, ...editor(app, t.id))] });
+  const depth = relief(picture, { lamp: [0.5, id === 'operador' ? 0.497 : 0.4], depth: 0 });
+  const pane = el('div', 'plugin-view', picture, depth?.canvas, screen.canvas, over);
+  pane.addEventListener('pointermove', (e) => { const r = pane.getBoundingClientRect(); depth?.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+  pane.addEventListener('pointerleave', () => depth?.point(null));
+  const panel = el('div', 'plugin-lower plugin-side', macros, own);
+  const front = cabinet(id, ctx, panel, macros, own, Boolean(depth));
+  ctx.body.append(el('div', 'plugin-front', pane, panel), bottom.node);
   return {
     canvas: screen.canvas,
-    frame: screen.frame,
+    frame: (st, still) => { depth?.frame(st, SYNTHS[id].color, still); screen.frame(st); front?.frame(st, still); },
+    close: () => depth?.close(),
     render() {
       const t = track();
       const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => turnMacro(y, m, x)) });
-      redraw(macros, MACROS[id].map(macro), app.panels.dock.sound.actions(t));
+      redraw(macros, front.seat(MACROS[id].map(macro), app.panels.dock.sound.actions(t)));
       redraw(own, ...side(t));
-      if (extra.open) redraw(more, el('div', `editor editor-${id}`, ...editor(app, t.id)), el('div', 'groups', ...app.panels.dock.sound.details(t)));
+      bottom.render();
     },
   };
 }
@@ -436,7 +442,7 @@ function buildOperador(ctx) {
     fmOf().mat.forEach((row, a) => row.forEach((v, b) => { if (v > 0) beads.push(bead(a, b)); }));
     return [...GLASS.map((_, i) => glass(i)), core(), ...beads];
   });
-  return { frame: view.frame, render() { controls(); view.render(); } };
+  return { frame: view.frame, close: view.close, render() { controls(); view.render(); } };
 }
 
 // ---------- Horizonte ----------
@@ -664,9 +670,9 @@ function buildHorizonte(ctx) {
     }))],
   });
   const controls = overlay(over, () => [...point(), ...PLANETS.map((_, i) => planet(i))]);
-  return { frame: view.frame, render() { controls(); view.render(); } };
+  return { frame: view.frame, close: view.close, render() { controls(); view.render(); } };
 }
 
-const size = { width: 1180, height: 760 };
+const size = { width: 1180, height: 850 };
 registerPlugin('operador', { title: SYNTHS.operador.name, color: SYNTHS.operador.color, ...size, build: buildOperador });
 registerPlugin('horizonte', { title: SYNTHS.horizonte.name, color: SYNTHS.horizonte.color, ...size, build: buildHorizonte });

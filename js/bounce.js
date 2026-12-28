@@ -20,8 +20,16 @@ export function bounceProblem(p, id, range = null) {
   return heard ? null : range ? 'La pista no tiene clips en ese tramo.' : 'La pista no tiene clips en el arreglo.';
 }
 
-/** Song that contains only what has to be rendered, with the track heard whatever its buttons say. */
-export function bounceSong(p, id, { effects = true } = {}) {
+/** Inserts that come before the effects a sound carries inside: without them, those effects cannot be printed in their place. */
+const BEFORE = ['filterType', 'filterFreq', 'filterQ', 'drive', 'amp', 'crush', 'chorus', 'chorusRate'];
+const inserts = (fx) => Object.fromEntries(BEFORE.map((k) => [k, fx[k]]));
+const carriesEffects = (t) => Boolean(t.synth?.craft?.fx);
+
+/**
+ * Song that contains only what has to be rendered, with the track heard whatever its buttons say.
+ * `dry`: exactly the sound, for whoever puts every insert of the track after it.
+ */
+export function bounceSong(p, id, { effects = true, dry = false } = {}) {
   const q = structuredClone(p);
   // Print the channel before its group. The audio replacement goes back
   // through that bus alongside its peers so compression is only applied once.
@@ -33,7 +41,7 @@ export function bounceSong(p, id, { effects = true } = {}) {
   if (!effects) {
     const plain = makeTrack({ kind: 'audio' });
     t.mixer = { ...plain.mixer, volume: 1 };
-    t.fx = plain.fx;
+    t.fx = carriesEffects(t) && !dry ? { ...plain.fx, ...inserts(t.fx) } : plain.fx;
     delete t.vstfx;
     q.curves = (q.curves ?? []).filter((l) => l.target.split('.')[0] !== id || !MIXER_AUTO.includes(l.target.split('.')[1]));
     for (const pattern of Object.values(q.patterns)) pattern.automation = pattern.automation.filter((l) => l.target.split('.')[0] !== id || !MIXER_AUTO.includes(l.target.split('.')[1]));
@@ -62,7 +70,7 @@ export function placeBounce(p, id, take, { range = null, effects = true } = {}) 
   if (effects) t.mixer.volume = 1;
   else {
     t.mixer = { ...structuredClone(src.mixer) };
-    t.fx = structuredClone(src.fx);
+    t.fx = { ...structuredClone(src.fx), ...(carriesEffects(src) && inserts(t.fx)) };
     if (src.vstfx) t.vstfx = structuredClone(src.vstfx);
   }
   t.group = src.group ?? null;

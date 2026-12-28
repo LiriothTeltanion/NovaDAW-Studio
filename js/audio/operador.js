@@ -60,6 +60,7 @@ export function operador(v) {
   // The voice handle treats every source alike: something with a detune that can be stopped.
   v.track(Object.assign(node, { detune: node.parameters.get('detune'), stop: (at) => { phase.setValueAtTime(2, at); note.over = at + 0.1; } }));
   v.onRelease = (at) => phase.setValueAtTime(1, at);
+  v.shapes?.push({ param: node.parameters.get('index'), scale: 1 });
   v.moves.fmIndex = (x, at, glide) => node.parameters.get('index').setTargetAtTime(x / Math.max(0.01, s.fmIndex), at, glide);
   node.connect(mix);
 }

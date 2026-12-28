@@ -1,6 +1,6 @@
 // Genre and subgenre templates, synth presets and the pattern generator.
 import { LIBRARY_PRESETS } from './library/presets.js';
-import { bookFromText, cloneProject, createEmptyProject, defaultSynth, emptyPattern, ensureTrack, layoutSong, lyricText, makeTrack, MAX_STEPS, normalizeLayerSound, normalizeProject, STEPS_PER_BAR } from './project.js';
+import { bookFromText, cloneProject, createEmptyProject, defaultSynth, defaultVoiceSynth, emptyPattern, ensureTrack, layoutSong, lyricText, makeTrack, MAX_STEPS, normalizeLayerSound, normalizeProject, STEPS_PER_BAR } from './project.js';
 import { normalizeHz } from './horizonte.js';
 import { dropDetail } from './stepdetail.js';
 import { degreePitch, MODES, triad } from './theory.js';
@@ -9,6 +9,7 @@ import { assignLyrics, lyricCounts, sectionKey } from './lyrics.js';
 import { engineDefaults } from './engines.js';
 import { CLASSIC_CATS, NOVA_PRESETS } from './sounds.js';
 import { NOVA_LEVELS } from './sound-levels.js';
+import { BANKS, VOICES } from './banks/index.js';
 import { stylePart } from './parts.js';
 import { FAMILY_ORDER, MORE_VARIANTS, NEW_FAMILIES } from './variants.js';
 import { VARIANT_LEVELS } from './variant-levels.js';
@@ -51,12 +52,15 @@ for (const [id, preset] of Object.entries(NOVA_PRESETS)) {
   SYNTH_PRESETS[id] = { ...preset, synth };
 }
 
-Object.assign(SYNTH_PRESETS, LIBRARY_PRESETS);
+for (const { synth } of Object.values(BANKS)) if (synth.hz) synth.hz = normalizeHz(synth.hz, normalizeLayerSound);
+Object.assign(SYNTH_PRESETS, BANKS, LIBRARY_PRESETS);
+/** Factory sound with this id, voices included. */
+export const presetOf = (id) => SYNTH_PRESETS[id] ?? VOICES[id] ?? null;
 
 /** Put a preset on a track: its sound and, when the sound depends on it, its effects. */
 export function setTrackPreset(t, presetId) {
-  const preset = SYNTH_PRESETS[presetId];
-  if (!preset) return;
+  const preset = presetOf(presetId);
+  if (!preset || (preset.synth.engine === 'vocal') !== (t.kind === 'voice')) return;
   t.synth = applyPreset(t.synth, presetId);
   t.fx.amp = preset.fx?.amp ?? 0;
   t.preset = presetId;
@@ -82,7 +86,8 @@ export function createBlankProject() {
 const DRUM_MODEL_BY_GENRE = { metal: 'metal', trap: 'trap', hiphop: 'trap', synthwave: 'retro80', house: 'club', techno: 'club', dnb: 'club', rock: 'rock', reggae: 'acoustic', latin: 'urbano' };
 
 export function applyPreset(synth, presetId) {
-  const preset = SYNTH_PRESETS[presetId];
+  const preset = presetOf(presetId);
+  if (preset?.synth.engine === 'vocal') return { ...defaultVoiceSynth(), ...structuredClone(preset.synth), octave: synth?.octave ?? 0 };
   return preset ? { ...defaultSynth(), ...engineDefaults(preset.synth.engine), ...structuredClone(preset.synth), octave: synth?.octave ?? 0 } : synth;
 }
 

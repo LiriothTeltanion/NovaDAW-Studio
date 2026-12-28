@@ -52,7 +52,7 @@ test('every factory sound has a family and appears once in the lists', () => {
   for (const [id, p] of Object.entries(SYNTH_PRESETS)) assert.ok(CATS[p.cat] ?? FAMILIES[p.cat], `${id}: ${p.cat}`);
   const listed = soundOptions({}, 'x').flatMap((o) => (Array.isArray(o) ? [] : o.options.map(([id]) => id)));
   assert.deepEqual([...listed].sort(), Object.keys(SYNTH_PRESETS).sort());
-  assert.equal(Object.keys(SYNTHS).flatMap((id) => soundsOf(id).flatMap(([, x]) => x)).length, listed.length);
+  assert.equal(Object.keys(SYNTHS).filter((id) => id !== 'garganta').flatMap((id) => soundsOf(id).flatMap(([, x]) => x)).length, listed.length);
   for (const m of DRUM_MODELS) assert.ok(KIT_NAMES[m], m);
   for (const e of Object.values(ENGINE_ENUMS)) for (const [k, values] of Object.entries(e)) for (const v of values) assert.ok(ENUM_NAMES[k][v], v);
 });
