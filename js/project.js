@@ -16,6 +16,7 @@ import { normalizeReference } from './reference.js';
 import { normalizeFrozen } from './frozen.js';
 import { normalizeComp } from './takes.js';
 import { normalizeMods } from './modulators.js';
+import { normalizePocket } from './pocket.js';
 import { normalizeSession } from './session.js';
 import { normalizeWarp } from './warp.js';
 import { normalizeEffects, normalizeRef } from './vst/model.js';
@@ -667,6 +668,11 @@ export function normalizeProject(input) {
     const t = src?.mods && p.tracks.find((x) => x.id === src.id);
     const mods = t && normalizeMods(src.mods, t, p.tracks);
     if (mods) t.mods = mods;
+  }
+  for (const src of raw.tracks) {
+    const t = src?.pocket && p.tracks.find((x) => x.id === src.id);
+    const pocket = t && normalizePocket(src.pocket);
+    if (pocket) t.pocket = pocket;
   }
   p.reference = normalizeReference(raw.reference);
   for (const src of raw.tracks) {

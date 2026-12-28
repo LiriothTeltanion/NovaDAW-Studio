@@ -87,6 +87,7 @@ export function topbar(app, root) {
         app.commit('Marcar tempo', (x) => { x.bpm = value; });
       }, { className: 'btn', icon: 'metronome', title: 'Pulsa cuatro veces o más al ritmo de la canción' }),
       slider({ label: 'Swing', min: 0, max: 0.5, step: 0.01, value: p.swing, format: fmt.pct, onInput: (v) => app.live((x) => { x.swing = v; }), title: 'Retrasa las semicorcheas pares para que el ritmo balancee' }),
+      button('Pulso de cada pista', () => app.run.pocket(), { className: 'btn', icon: 'faders', key: 'open-pocket', title: 'Swing propio y adelanto o retraso de cada pista' }),
     ], { className: 'menu-form' });
   }
 

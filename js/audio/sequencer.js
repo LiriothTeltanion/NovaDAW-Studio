@@ -1,6 +1,7 @@
 // Scheduling: pattern loop, timeline, automation lanes, audio regions, metronome and count-in.
 // The same scheduleStep serves the live transport and the offline renderer, and every event seeds
 // its own randomness, so what plays live is what gets exported.
+import { pocketShift } from '../pocket.js';
 import { baseValue, denorm, isSynthAutoParam, parseTarget, patternSteps, songSteps, STEPS_PER_BAR } from '../project.js';
 import { curveWrites } from '../curves.js';
 import { macroOf, macroValue, movesInside, onTrack, withMacros } from '../macros.js';
@@ -208,7 +209,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     if (t.type === 'drum') {
       const shift = detailOf(pattern, t.id, local)?.shift ?? 0;
       // An early hit was already scheduled together with the step before it.
-      if (shift >= 0 || fresh) playStep(ctx, graph, p, { t, index, plays, pattern, local, step, time: time + Math.max(0, shift) * sps, sps, only, buffers, mode });
+      if (shift >= 0 || fresh) playStep(ctx, graph, p, { t, index, plays, pattern, local, step, time: time + pocketShift(p, t, step, sps) + Math.max(0, shift) * sps, sps, only, buffers, mode });
       continue;
     }
     const notes = plays && pattern.notes[t.id];
@@ -222,7 +223,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
       if (frozen(t, step + Math.floor(into))) return;
       seedAudio(seedFor(index, step, i));
       const length = Math.min(starts ? n.length : n.step + n.length - local, left - Math.max(0, into));
-      const at = time + Math.max(0, into) * sps;
+      const at = time + pocketShift(p, t, step, sps) + Math.max(0, into) * sps;
       const voice = playSynthNote(ctx, synth, n.pitch, at, Math.max(0.05, length * gate) * sps, n.velocity, graph.input(t.id), n.syl, buffers, n.x);
       if (synth.moving?.length) hold(graph, t.id, voice, synth, at);
     });
@@ -239,7 +240,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     const at = time + sps + swingOffset(next, p.swing, sps) - swingOffset(step, p.swing, sps);
     for (const { track: t, pattern, local } of spansAt(p, mode, next)) {
       const shift = t?.type === 'drum' ? detailOf(pattern, t.id, local)?.shift ?? 0 : 0;
-      if (shift < 0) playStep(ctx, graph, p, { t, index: p.tracks.indexOf(t), plays: !only || only.has(t.id), pattern, local, step: next, time: at + shift * sps, sps, only, buffers, mode });
+      if (shift < 0) playStep(ctx, graph, p, { t, index: p.tracks.indexOf(t), plays: !only || only.has(t.id), pattern, local, step: next, time: at + pocketShift(p, t, next, sps) + shift * sps, sps, only, buffers, mode });
     }
   }
 
@@ -251,7 +252,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     const owner = p.tracks.find((t) => t.id === c.track);
     if (frozen(owner, c.start) || (owner && pluginTurns(p, owner, mode))) continue;
     // Regions follow the grid, not the swing: a voice take must not be pushed late.
-    const voice = playRegion(ctx, p, c, buffers, time - swingOffset(step, p.swing, sps), sps, graph.input(c.track), (step - c.start) * sps);
+    const voice = playRegion(ctx, p, c, buffers, time - swingOffset(step, p.swing, sps) + (owner?.pocket?.late ?? 0), sps, graph.input(c.track), (step - c.start) * sps);
     if (voice) onRegion?.(voice);
   }
 }

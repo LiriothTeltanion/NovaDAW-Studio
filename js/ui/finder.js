@@ -52,6 +52,7 @@ export const PLACES = [
     ['Azar, tiempo, tono y lugar de cada golpe', 'Canales › flecha de la pista', 'probabilidad detalle swing repeticion', onDrum('channels'), (r) => r.querySelector('.steps, .step')],
     ['Acordes de la canción', 'Franja «Acordes» del arreglo', 'progresion armonia', (a) => a.setUi({ chordLane: true }), 'chord-add'],
     ['Armonizar una melodía', 'Franja «Acordes» › estrella', 'segunda voz acompañar', (a) => melodyDialog(a)],
+    ['Swing y retraso de una pista', 'Pista › Pulso de cada pista', 'groove pocket shuffle track delay humanizar adelantar atrasar', (app) => app.run.pocket()],
     ['Tempo, pulso y swing', 'Arriba, «BPM»', 'velocidad bpm tap', null, 'tempo'],
     ['Tonalidad y escala', 'Arriba, junto al tempo', 'clave modo menor mayor', null, 'key'],
     ['Letra, sílabas y rimas', 'Letra', 'escribir verso coro cantar', tab('lyrics'), 'tab:lyrics'],

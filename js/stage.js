@@ -2,7 +2,7 @@
 // the song. The picture is in ui/scenes.js.
 import { pluginTurns } from './vst/playback.js';
 import { usesPlugin } from './vst/model.js';
-import { cellOf, makeScene, MAX_SCENES, Performance, placeTake, sceneFromLive, scenesFromSong } from './session.js';
+import { cellOf, makeScene, MAX_SCENES, Performance, placeTake, sceneFromLive, sameCell, scenesFromSong } from './session.js';
 import { songSteps } from './project.js';
 
 export function createStage(app, { ready }) {
@@ -110,8 +110,10 @@ export function createStage(app, { ready }) {
 
     // ---------- scenes of the song ----------
     build() {
-      const made = scenesFromSong(app.project);
-      if (!made.length) return app.status('Todavía no hay nada que lanzar: escribe un patrón en Canales o empieza con una plantilla.', 'warn');
+      const all = scenesFromSong(app.project);
+      if (!all.length) return app.status('Todavía no hay nada que lanzar: escribe un patrón en Canales o empieza con una plantilla.', 'warn');
+      const made = all.filter((x) => !scenes().some((s) => sameCell(s.cells, x.cells)));
+      if (!made.length) return app.status('Todas las partes de tu canción ya tienen su escena.', 'good');
       app.commit('Montar escenas', (p) => { p.session = { quant: p.session?.quant ?? 16, scenes: [...(p.session?.scenes ?? []), ...made].slice(0, MAX_SCENES) }; });
       app.status(`${made.length} ${made.length === 1 ? 'escena montada' : 'escenas montadas'}. Pulsa una para que suene.`, 'good');
     },

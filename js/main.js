@@ -41,6 +41,7 @@ import { historyDialog } from './ui/history.js';
 import { chainsDialog } from './ui/chains.js';
 import { loudnessDialog } from './ui/loudness.js';
 import { movementDialog } from './ui/movement.js';
+import { pocketDialog } from './ui/pocket.js';
 import { createStage } from './stage.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
@@ -732,7 +733,7 @@ const run = {
   inspector: () => setUi({ inspector: !ui.inspector }),
   explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
-  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
+  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), pocket: () => pocketDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.

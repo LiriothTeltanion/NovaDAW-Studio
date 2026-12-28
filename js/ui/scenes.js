@@ -102,7 +102,7 @@ export function scenesPanel(app) {
     const live = app.stage.performing;
     const state = live?.next?.id === scene.id ? 'queued' : live?.scene?.id === scene.id ? 'playing' : 'ready';
     const go = button('', () => { at = { row: -1, col }; app.stage.launchScene(scene.id); }, { className: `scene-go ${state}`, key: `scene:${scene.id}`, label: `Lanzar «${scene.name}»${state === 'playing' ? ', sonando' : state === 'queued' ? ', espera su turno' : ''}`, title: col < 9 ? `Lanzar la escena (tecla ${col + 1} aquí dentro)` : 'Lanzar la escena' });
-    go.append(el('span', 'scene-lamp', icon('play', 14)), el('span', 'scene-text', el('strong', '', scene.name), el('small', '', bars(scene.bars), scene.after === 'stay' ? null : icon({ next: 'right', any: 'spark', first: 'start', stop: 'stop' }[scene.after], 11))), el('i', 'scene-run'));
+    go.append(el('span', 'scene-lamp', icon('play', 14)), el('span', 'scene-text', el('strong', '', scene.name), el('small', '', `${scene.bars} c.`, scene.after === 'stay' ? null : icon({ next: 'right', any: 'spark', first: 'start', stop: 'stop' }[scene.after], 11))), el('i', 'scene-run'));
     go.tabIndex = at.row === -1 && col === at.col ? 0 : -1;
     Object.assign(go.dataset, { row: -1, col });
     if (state === 'playing') go.dataset.scene = scene.id;

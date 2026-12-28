@@ -63,8 +63,9 @@ export function historyDialog(app) {
     thread.dataset.scroll = 'history';
     const from = thread.isConnected ? 0 : d.node.querySelector('.history-thread')?.scrollTop ?? 0;
     d.fill(el('div', 'history-body',
-      el('section', '', el('h3', '', icon('clock', 17), 'Pasos'), thread),
-      el('section', '', detail(),
+      el('section', 'history-list', el('h3', '', icon('clock', 17), 'Pasos'), thread),
+      el('section', 'history-seen', detail()),
+      el('section', 'history-others',
         history.paths.length ? el('h3', 'history-paths-title', icon('route', 17), 'Caminos que dejaste') : null,
         history.paths.length ? el('p', 'muted', 'Deshiciste algo y seguiste por otro lado. Lo de entonces sigue aquí mientras no cierres la app.') : null,
         el('div', 'history-paths', ...history.paths.map((x, i) => {

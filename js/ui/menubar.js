@@ -17,7 +17,7 @@ const MENUS = [
   ]],
   ['Pista', [
     ['Añadir una pista', 'plus', 'addTrack'], ['Silenciar la elegida', 'wave', 'muteTrack'], ['Solo de la elegida', 'star', 'soloTrack'], '-',
-    ['Abrir su instrumento', 'keys', 'instrument'], ['Cambiar su sonido', 'gear', 'dock4'], ['Movimiento', 'route', 'movement'], ['Cadenas de efectos', 'spark', 'chains'], ['Mezclas guardadas', 'faders', 'mixes'], ['Mezclador', 'faders', 'dock3'], ['Grabar en ella', 'mic', 'dock7'],
+    ['Abrir su instrumento', 'keys', 'instrument'], ['Cambiar su sonido', 'gear', 'dock4'], ['Movimiento', 'route', 'movement'], ['Pulso de cada pista', 'metronome', 'pocket'], ['Cadenas de efectos', 'spark', 'chains'], ['Mezclas guardadas', 'faders', 'mixes'], ['Mezclador', 'faders', 'dock3'], ['Grabar en ella', 'mic', 'dock7'],
   ]],
   ['Sonidos', [
     ['Explorador: instrumentos y samples', 'search', 'explorer'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], ['Mis VST instalados', 'keys', 'vst'], '-',

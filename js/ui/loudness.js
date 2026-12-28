@@ -161,7 +161,6 @@ export function loudnessDialog(app) {
     g.fillStyle = muted;
     for (const v of [-24, -18, -12, -6]) {
       g.beginPath(); g.moveTo(0, y(v)); g.lineTo(w, y(v)); g.stroke();
-      g.fillText(num(v).replace(',0', ''), 5, y(v) - 3);
     }
     const line = new Path2D();
     const every = Math.max(1, Math.floor(flow.curve.length / w));
@@ -184,6 +183,12 @@ export function loudnessDialog(app) {
     g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(0, y(service().target)); g.lineTo(w, y(service().target)); g.stroke();
     g.setLineDash([]);
+    // The scale goes last, with a halo, so that the curve never eats its numbers.
+    g.strokeStyle = cssVar('--surface') || '#111';
+    g.fillStyle = muted;
+    g.lineWidth = 3;
+    for (const v of [-24, -18, -12, -6]) { const text = num(v).replace(',0', ''); g.strokeText(text, 5, y(v) - 3); g.fillText(text, 5, y(v) - 3); }
+    g.lineWidth = 2;
     g.beginPath(); g.arc(x(flow.topAt), y(flow.top), 5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = accent; g.stroke();
     return canvas;
   }
