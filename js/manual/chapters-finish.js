@@ -206,7 +206,7 @@ export const CREATE = [
     what: 'De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta en varias tomas y las pasa a pistas del arreglo. Está en «Generar», botón «Abrir el motor».',
     when: 'Cuando tienes algo que contar y quieres oír hacia dónde puede ir. La última palabra siempre es tuya.',
     sections: [
-      { t: 'Letra', steps: ['Cuenta de qué va con cosas concretas: qué pasa, dónde y qué se ve. «Volver a casa» da frases hechas; «la panadería es un banco y hay que sacar número» da una canción.', 'Elige idioma y secciones, y pulsa «Escribir la letra».', 'Cada verso dice si es de la máquina o tuyo. Escribe encima para cambiarlo.', 'El dado de cada verso pide otras maneras de decirlo. También hay rimas comprobadas por su sonido.', '«Usar en mi canción» lo añade a tu cuaderno sin borrar nada.'], tip: 'La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.', oops: 'Dar por buena una letra en hebreo sin leerla. Está en pruebas: la app señala las palabras que no existen, pero una frase con palabras reales también puede no decir nada.' },
+      { t: 'Letra', steps: ['Cuenta de qué va con cosas concretas: qué pasa, dónde y qué se ve. «Volver a casa» da frases hechas; «la panadería es un banco y hay que sacar número» da una canción.', 'Elige idioma y secciones, y pulsa «Escribir la letra».', 'Cada verso dice si es de la máquina o tuyo. Escribe encima para cambiarlo.', 'En hebreo, debajo de cada verso pone en español lo que dice.', 'El dado de cada verso pide otras maneras de decirlo. También hay rimas comprobadas por su sonido.', '«Usar en mi canción» lo añade a tu cuaderno sin borrar nada.'], tip: 'La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.', oops: 'Dar por buena una letra en hebreo sin leerla. Está en pruebas: la app señala las palabras que no existen, pero una frase con palabras reales también puede no decir nada.' },
       { t: 'Canción y tomas', steps: ['En «Canción» verás tus secciones, tu tempo y tu tono. Marca «Cantar mi letra».', 'Pide dos o tres tomas y espera. Una canción de dos minutos y medio tarda varios minutos.', 'En «Tomas» suenan todas al mismo volumen y, al cambiar, sigues en el mismo segundo.', 'Mira «Letra» en las medidas: dice cuántas palabras se entienden al escucharla. Debajo salen los versos poco claros y «Cantar otra vez ese tramo» lo deja preparado.', 'Puedes variar una toma, alargarla o rehacer solo un tramo.'], tip: 'Los acordes exactos no se piden por escrito. Si quieres los tuyos, usa «Con mi canción como guía».', oops: 'Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
       { t: 'A pistas', steps: ['En una toma, pulsa «Separar en pistas».', '«Pasar todo al arreglo» pone batería, bajo, voz y el resto, cada una con su nombre y color.', 'Lo que se pudo leer como notas llega también en pistas en silencio, para que lo toquen tus instrumentos.'] },
       { t: 'Si algo no arranca', table: { head: ['Pasa', 'Qué hace la app'], rows: [['Falta el motor', 'La app muestra la orden que lo instala. Antes de descargar dice nombre, licencia y tamaño, y espera tu sí. Sin motor siguen el cuaderno de letras y el compositor de notas.'], ['La gráfica la usa otro programa', 'Tu pedido espera en «Turno» y empieza solo. Puedes cerrar la página. Si el otro programa llega con tu trabajo a medias, la app te avisa de que irá más lento.'], ['Falta memoria', 'También espera. Cierra otro programa pesado o pestañas del navegador.']] } },
@@ -236,7 +236,13 @@ export const CREATE = [
         'Elige «Una melodía» o «Un ritmo» con la boca: «pum» para el bombo, «ka» para la caja, «ts» para el charles. Puedes hacer los dos.',
         'Pulsa el botón redondo, tararea y púlsalo otra vez al terminar.',
         'También vale «Elegir un archivo» con una voz sola, de hasta noventa segundos, o una toma de la canción.',
-      ], go: 'humSong' },
+      ], p: 'Mientras cantas ves la nota que oye. «Con cuenta» marca el tempo y las notas caen en su sitio casi siempre; ponte auriculares. Con «Libre» la app lo busca sola y a veces oye el doble o la mitad.', go: 'humSong' },
+      { t: 'Que aprenda tu boca', steps: [
+        'Elige «Un ritmo» y pulsa «Enséñame tus sonidos».',
+        'Haz tu bombo unas cuantas veces, y luego tu caja, tu charles y los que uses.',
+        'Desde ese momento distingue tus golpes por cómo suenan en ti. Se queda guardado en este navegador.',
+        'Si alguno sale cambiado, arrástralo a otra fila. Los que suenan igual cambian con él.',
+      ], tip: 'Deja un poco de aire entre golpe y golpe.' },
       { t: '2 · Tu melodía', pic: 'tararear-notas', steps: [
         'Mira el tempo. Si va al doble o a la mitad, pulsa **½** o **×2**, o marca el ritmo con «Marcar».',
         'Revisa el tono. Todo lo demás cuelga de ahí.',
@@ -247,6 +253,7 @@ export const CREATE = [
         'Elige una familia y un instrumento. La app dice en qué notas suena mejor.',
         'Decide cuánto sigue a tu voz: el tiempo, la fuerza, el vibrato y los deslizamientos.',
         'Si queda muy grave o muy agudo, pulsa «Mejor registro».',
+        'Elige cómo tocarlo: nota a nota o en acordes. «Guardar la mía» recuerda tus ajustes con el nombre que quieras.',
       ] },
       { t: '4 · La banda', pic: 'tararear-banda', steps: [
         'Elige uno de los doce estilos.',
@@ -261,17 +268,20 @@ export const CREATE = [
 
 export const BRING = [
   {
-    id: 'fl-cubase', part: 'traer', title: 'Abrir proyectos de FL Studio y Cubase', icon: 'folder', words: 'flp cpr import fruity loops steinberg abrir proyecto migrar convertir',
-    what: 'Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, patrones, arreglo, automatización y audio que encuentre.',
+    id: 'fl-cubase', part: 'traer', title: 'Abrir proyectos de otros programas', icon: 'folder', words: 'flp cpr als rpp ableton live reaper bitwig studio one dawproject musicxml logic pro tools import fruity loops steinberg abrir proyecto migrar convertir',
+    what: 'Lee proyectos de FL Studio, Cubase, Ableton Live y REAPER, archivos DAWproject y partituras. Los convierte en una canción de aquí: notas, arreglo, nombres, colores y el audio que encuentre.',
     when: 'Para seguir una idea antigua o trabajar con alguien que usa otro programa.',
     sections: [
       { t: 'Abrir uno', pic: 'abrir-proyecto', steps: [
-        'Menú **Archivo**, «Abrir proyecto de FL Studio o Cubase», o suelta el archivo en la ventana.',
+        'Menú **Archivo**, «Abrir un proyecto de otro programa», o suelta el archivo en cualquier parte de la ventana. También vale un `.zip` con el proyecto y sus audios.',
         'Mira la tabla: a la izquierda, con qué sonaba cada pista; a la derecha, con qué va a sonar aquí. Cambia lo que quieras.',
         'Si avisa de que el archivo oculta el tempo, escríbelo tú.',
         'Si faltan audios, pulsa «Elegir archivos» o «Buscar en una carpeta».',
         'Lee el informe, que dice qué entra, qué cambia y qué falta, y pulsa «Abrir la canción».',
       ], tip: 'Guarda el informe. Es la lista perfecta de lo que tienes que repasar.', go: 'importar' },
+      { t: 'Qué archivo de cada programa', table: { head: ['Programa', 'Archivo'], rows: [
+        ['FL Studio', '`.flp`'], ['Cubase', '`.cpr`, o DAWproject'], ['Ableton Live', '`.als`'], ['REAPER', '`.rpp`'], ['Bitwig y Studio One', 'DAWproject: se guarda desde su menú de exportar.'], ['MuseScore, Sibelius, Dorico, Guitar Pro', 'MusicXML: `.musicxml`, `.xml` o `.mxl`'], ['Logic, Pro Tools, GarageBand', 'Sus proyectos solo los abren ellos. Exporta MIDI y las pistas de audio; si sueltas uno aquí, la app te dice cómo.'],
+      ] } },
       { t: 'Lo que no pasa', list: [
         'El sonido de los plugins: se sustituyen por el instrumento de aquí más parecido.',
         'Los efectos del mezclador del otro programa.',
@@ -282,12 +292,12 @@ export const BRING = [
     ],
   },
   {
-    id: 'midi-archivo', part: 'traer', title: 'Traer un archivo MIDI', icon: 'keys', words: 'mid smf import midi partitura karaoke',
+    id: 'midi-archivo', part: 'traer', title: 'Traer un archivo MIDI', icon: 'keys', words: 'mid kar rmi smf import midi partitura karaoke letra',
     what: 'Un archivo `.mid` lleva notas, no sonido. Aquí se convierte en pistas con instrumentos de verdad.',
     when: 'Para estudiar una canción, partir de una progresión o recibir una parte de otro músico.',
     sections: [
       { t: 'Traerlo', pic: 'traer-midi', steps: [
-        'Menú **Archivo**, «Traer un archivo MIDI», o suéltalo sobre el arreglo.',
+        'Menú **Archivo**, «Traer un archivo MIDI», o suéltalo en la ventana. Los de karaoke traen también su letra.',
         'Elige si va en una «Canción nueva» o si se añade a esta, y desde qué compás.',
         'Marca las pistas que quieras y el instrumento de cada una.',
         'Decide si usas su tempo y si sus marcadores se vuelven secciones.',
@@ -453,14 +463,15 @@ export const FINISH = [
     ],
   },
   {
-    id: 'exportar', part: 'terminar', title: 'Exportar', icon: 'share', words: 'export render wav flac mp3 m4a aac whatsapp ligero stems pistas dawproject midi bounce compartir cubase enviar',
-    what: 'Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como proyecto para otro programa.',
+    id: 'exportar', part: 'terminar', title: 'Exportar', icon: 'share', words: 'export render wav flac aiff mp3 m4a aac whatsapp ligero stems pistas dawproject reaper rpp partitura musicxml musescore midi bounce compartir cubase enviar',
+    what: 'Saca tu canción de la app: como audio, por pistas separadas, como MIDI, como partitura o como proyecto para otro programa.',
     when: 'Para escucharla en el coche, subirla o seguir en otro estudio.',
     sections: [
       { t: 'Qué elegir', pic: 'exportar', table: { head: ['Quiero…', 'Elijo'], rows: [
-        ['Escucharla o publicarla', '«Mezcla final», en WAV. Trae su medida de volumen y un consejo.'], ['Mandarla por WhatsApp', '«Mezcla final», en Ligero. Pesa siete veces menos.'], ['Guardarla sin perder nada', '«Mezcla final», en FLAC. Suena idéntica al WAV y ocupa cerca de la mitad.'], ['Mandarla a quien la mezcle', '«Una pista por archivo». Todas empiezan en el mismo punto y sin el máster.'], ['Seguir en Cubase u otro DAW', '«DAWproject». Lleva notas, clips y audio.'], ['Seguir en FL Studio', 'El paquete para FL Studio.'], ['Solo las notas', '«Solo MIDI».'], ['La letra', 'El archivo de texto de la letra.'],
+        ['Escucharla o publicarla', '«Mezcla final», en WAV. Trae su medida de volumen y un consejo.'], ['Que suene en cualquier aparato', '«Mezcla final», en MP3. A 320 kbps cuesta distinguirlo del original.'], ['Mandarla por WhatsApp', '«Mezcla final», en Ligero. Pesa siete veces menos.'], ['Guardarla sin perder nada', '«Mezcla final», en FLAC. Suena idéntica al WAV y ocupa cerca de la mitad.'], ['Mandarla a quien la mezcle', '«Una pista por archivo». Todas empiezan en el mismo punto y sin el máster.'], ['Seguir en Cubase u otro DAW', '«DAWproject». Lleva notas, clips y audio.'], ['Seguir en FL Studio', 'El paquete para FL Studio.'], ['Seguir en REAPER', '«Abrir en REAPER». Descomprime el zip y abre el `.rpp`.'], ['Solo las notas', '«Solo MIDI», entero o «Un MIDI por pista».'], ['Leerla o repartirla a músicos', '«Partitura». Se abre en MuseScore, Sibelius, Dorico o Guitar Pro.'], ['La letra', 'El archivo de texto de la letra.'],
       ] }, go: 'exportar' },
       { t: 'Antes de pulsar', list: ['Elige qué sale: la canción entera, el bucle o el patrón.', 'Para trabajar, 24 bits. Para entregar donde te lo pidan, 16.', 'Revisa que no haya pistas calladas por error, ni la voz guía sonando.'], tip: 'Escucha el archivo entero, sin mirar la pantalla, antes de mandarlo. Siempre aparece algo.', oops: 'Exportar en modo Patrón y obtener ocho segundos. Mira qué rango está elegido.' },
+      { t: 'Convertir audio suelto', steps: ['En «Exportar», pulsa «Convertir audio suelto». También está en el menú **Archivo**.', 'Elige uno o varios archivos: música, notas de voz o el sonido de un vídeo.', 'Elige el formato, el tamaño y la frecuencia, y pulsa «Convertir».'], p: 'Todo pasa en tu equipo. Al MP3 no le vuelve lo que ya perdió: si tienes el WAV, parte de él.' },
       { t: 'Abrirlo en Cubase', steps: ['Crea en Cubase un proyecto vacío con el mismo tempo.', 'Menú Archivo, Importar, DAWproject.', 'Elige el archivo exportado.'] },
     ],
   },

@@ -85,12 +85,14 @@ export async function exportDawProject(p, { buffers, onProgress, version }) {
 
 /** A folder for REAPER, in a zip: the project and every track as audio next to it. */
 export async function exportReaper(p, { buffers, onProgress }) {
-  const stems = await renderStems(p, { mode: 'song', buffers, onProgress: (x) => onProgress(x * 0.95) });
-  const files = stems.map((s, i) => ({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.wav`, seconds: s.buffer.duration }));
-  return { stems: stems.length, blob: makeZip([
-    { name: `${slug(p.name)}.rpp`, data: reaperProject(p, files) },
-    ...files.map((f, i) => ({ name: `audio/${f.name}`, data: encodeWav(channelsOf(stems[i].buffer), stems[i].buffer.sampleRate, { bitDepth: 24, normalize: false }) })),
-  ]) };
+  const stems = await renderStems(p, { mode: 'song', buffers, onProgress: (x) => onProgress(x * 0.7) });
+  const files = [];
+  // FLAC: REAPER plays it as it is, nothing is lost and it takes a fraction of the space.
+  for (const [i, s] of stems.entries()) {
+    const { bytes } = await encodeSound(channelsOf(s.buffer), s.buffer.sampleRate, { format: 'flac', bits: 24, normalize: false, onProgress: (x) => onProgress(0.7 + (0.28 * (i + x)) / stems.length) });
+    files.push({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.flac`, seconds: s.buffer.duration, bytes });
+  }
+  return { stems: stems.length, blob: makeZip([{ name: `${slug(p.name)}.rpp`, data: reaperProject(p, files) }, ...files.map((f) => ({ name: `audio/${f.name}`, data: f.bytes }))]) };
 }
 
 /** One MIDI file for each track, in a zip. */

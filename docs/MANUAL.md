@@ -11,7 +11,7 @@ Para quien toca, canta o tararea y nunca ha usado un estudio en el ordenador. Es
 - **Sonidos e instrumentos.** [El panel Sonido](#sonido) · [Ventanas de instrumento](#ventanas) · [Neón: acordes enormes](#neon) · [Grave: bajos que se sienten](#grave) · [Prisma: cristal y metal](#prisma) · [Pliegue: ondas que cambian de forma](#pliegue) · [Madera: láminas y campanas](#madera) · [Válvula: guitarra con amplificador](#valvula) · [Cuerda: guitarra punteada](#cuerda) · [Niebla: colchones y atmósferas](#niebla) · [Clásico: el sintetizador de siempre](#clasico) · [Garganta: una voz que canta tu letra](#garganta) · [Tu sonido: un instrumento hecho con tu audio](#muestra) · [Sonoteca: músicos grabados](#sonoteca) · [Operador: seis ondas que se empujan](#operador) · [Horizonte: cuatro capas en órbita](#horizonte) · [Sonidos de batería](#baterias) · [La batería completa](#ventana-bateria) · [El explorador](#explorador) · [Samples: tus propios sonidos](#samples) · [Traer librerías propias](#librerias) · [Tus VST instalados](#vst)
 - **Grabar y tocar.** [Grabar voz, guitarra o lo que quieras](#grabar) · [Grabar en vueltas y combinar tomas](#tomas) · [Latencia y auriculares](#latencia) · [Ajustar una grabación](#clip-audio) · [Afinar y encajar la voz](#afinar) · [Teclado o instrumento MIDI](#teclado-midi) · [Escenas: tocar la canción por partes](#escenas)
 - **Crear con ayuda.** [Generar: que la app proponga](#generar) · [Orquesta y banda grabada](#orquesta) · [Letra y audio con generadores de tu equipo](#ia-local) · [Motor Nova: letra, canción cantada y pistas](#motor-nova) · [Pasar un tarareo a notas](#tarareo) · [De un tarareo a una canción](#tarareo-cancion)
-- **Traer y convertir.** [Abrir proyectos de FL Studio y Cubase](#fl-cubase) · [Traer un archivo MIDI](#midi-archivo) · [Traer pistas de otra canción](#traer-pistas) · [Pasar una pista a audio](#bounce)
+- **Traer y convertir.** [Abrir proyectos de otros programas](#fl-cubase) · [Traer un archivo MIDI](#midi-archivo) · [Traer pistas de otra canción](#traer-pistas) · [Pasar una pista a audio](#bounce)
 - **Mezclar y terminar.** [El mezclador](#mezclador) · [Ecualizar y comprimir una pista](#ecualizador) · [Cadenas de efectos y mezclas guardadas](#cadenas) · [Hueco al bombo (sidechain)](#hueco) · [Grupos: tratar varias pistas como una](#grupos) · [El máster y el volumen final](#master) · [Sonoridad: cómo sonará en cada plataforma](#sonoridad) · [Exportar](#exportar) · [Versiones: volver a ayer](#versiones) · [Historial: cada paso y los caminos que dejaste](#historial) · [Atajos de teclado](#atajos) · [Hacerlo tuyo](#personalizar) · [Terminar la canción](#terminar) · [Cuando algo no va](#problemas)
 - [Recetas](#recetas) (29)
 - [Glosario](#glosario) (248 palabras)
@@ -2252,8 +2252,9 @@ De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta
 1. Cuenta de qué va con cosas concretas: qué pasa, dónde y qué se ve. «Volver a casa» da frases hechas; «la panadería es un banco y hay que sacar número» da una canción.
 2. Elige idioma y secciones, y pulsa «Escribir la letra».
 3. Cada verso dice si es de la máquina o tuyo. Escribe encima para cambiarlo.
-4. El dado de cada verso pide otras maneras de decirlo. También hay rimas comprobadas por su sonido.
-5. «Usar en mi canción» lo añade a tu cuaderno sin borrar nada.
+4. En hebreo, debajo de cada verso pone en español lo que dice.
+5. El dado de cada verso pide otras maneras de decirlo. También hay rimas comprobadas por su sonido.
+6. «Usar en mi canción» lo añade a tu cuaderno sin borrar nada.
 
 > **Un truco.** La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.
 
@@ -2321,6 +2322,8 @@ Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone ac
 
 ### 1 · Tu voz
 
+Mientras cantas ves la nota que oye. «Con cuenta» marca el tempo y las notas caen en su sitio casi siempre; ponte auriculares. Con «Libre» la app lo busca sola y a veces oye el doble o la mitad.
+
 ![El primer paso de Tararear y crear música.](../art/manual/tararear.webp)
 
 *En la imagen: Los cuatro pasos · Pulsa y tararea · Melodía o ritmo · Con cuenta o sin ella · Traer un archivo.*
@@ -2331,6 +2334,15 @@ Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone ac
 4. También vale «Elegir un archivo» con una voz sola, de hasta noventa segundos, o una toma de la canción.
 
 *En la app: botón «Llévame allí: Tararear y crear música».*
+
+### Que aprenda tu boca
+
+1. Elige «Un ritmo» y pulsa «Enséñame tus sonidos».
+2. Haz tu bombo unas cuantas veces, y luego tu caja, tu charles y los que uses.
+3. Desde ese momento distingue tus golpes por cómo suenan en ti. Se queda guardado en este navegador.
+4. Si alguno sale cambiado, arrástralo a otra fila. Los que suenan igual cambian con él.
+
+> **Un truco.** Deja un poco de aire entre golpe y golpe.
 
 ### 2 · Tu melodía
 
@@ -2348,6 +2360,7 @@ Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone ac
 1. Elige una familia y un instrumento. La app dice en qué notas suena mejor.
 2. Decide cuánto sigue a tu voz: el tiempo, la fuerza, el vibrato y los deslizamientos.
 3. Si queda muy grave o muy agudo, pulsa «Mejor registro».
+4. Elige cómo tocarlo: nota a nota o en acordes. «Guardar la mía» recuerda tus ajustes con el nombre que quieras.
 
 ### 4 · La banda
 
@@ -2371,9 +2384,9 @@ Proyectos de otros programas, MIDI y audio.
 
 <a id="fl-cubase"></a>
 
-## 59. Abrir proyectos de FL Studio y Cubase
+## 59. Abrir proyectos de otros programas
 
-Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, patrones, arreglo, automatización y audio que encuentre.
+Lee proyectos de FL Studio, Cubase, Ableton Live y REAPER, archivos DAWproject y partituras. Los convierte en una canción de aquí: notas, arreglo, nombres, colores y el audio que encuentre.
 
 **Cuándo usarlo.** Para seguir una idea antigua o trabajar con alguien que usa otro programa.
 
@@ -2383,7 +2396,7 @@ Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, pa
 
 *En la imagen: Con qué va a sonar · El informe · Abrir la canción.*
 
-1. Menú **Archivo**, «Abrir proyecto de FL Studio o Cubase», o suelta el archivo en la ventana.
+1. Menú **Archivo**, «Abrir un proyecto de otro programa», o suelta el archivo en cualquier parte de la ventana. También vale un `.zip` con el proyecto y sus audios.
 2. Mira la tabla: a la izquierda, con qué sonaba cada pista; a la derecha, con qué va a sonar aquí. Cambia lo que quieras.
 3. Si avisa de que el archivo oculta el tempo, escríbelo tú.
 4. Si faltan audios, pulsa «Elegir archivos» o «Buscar en una carpeta».
@@ -2392,6 +2405,18 @@ Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, pa
 > **Un truco.** Guarda el informe. Es la lista perfecta de lo que tienes que repasar.
 
 *En la app: botón «Llévame allí: Abrir un proyecto».*
+
+### Qué archivo de cada programa
+
+| Programa | Archivo |
+| --- | --- |
+| FL Studio | `.flp` |
+| Cubase | `.cpr`, o DAWproject |
+| Ableton Live | `.als` |
+| REAPER | `.rpp` |
+| Bitwig y Studio One | DAWproject: se guarda desde su menú de exportar. |
+| MuseScore, Sibelius, Dorico, Guitar Pro | MusicXML: `.musicxml`, `.xml` o `.mxl` |
+| Logic, Pro Tools, GarageBand | Sus proyectos solo los abren ellos. Exporta MIDI y las pistas de audio; si sueltas uno aquí, la app te dice cómo. |
 
 ### Lo que no pasa
 
@@ -2417,7 +2442,7 @@ Un archivo `.mid` lleva notas, no sonido. Aquí se convierte en pistas con instr
 
 *En la imagen: Canción nueva o esta · Las pistas.*
 
-1. Menú **Archivo**, «Traer un archivo MIDI», o suéltalo sobre el arreglo.
+1. Menú **Archivo**, «Traer un archivo MIDI», o suéltalo en la ventana. Los de karaoke traen también su letra.
 2. Elige si va en una «Canción nueva» o si se añade a esta, y desde qué compás.
 3. Marca las pistas que quieras y el instrumento de cada una.
 4. Decide si usas su tempo y si sus marcadores se vuelven secciones.
@@ -2761,7 +2786,7 @@ Spotify publica las suyas. Las de Apple Music y Tidal vienen de una guía de mas
 
 ## 70. Exportar
 
-Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como proyecto para otro programa.
+Saca tu canción de la app: como audio, por pistas separadas, como MIDI, como partitura o como proyecto para otro programa.
 
 **Cuándo usarlo.** Para escucharla en el coche, subirla o seguir en otro estudio.
 
@@ -2774,12 +2799,15 @@ Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como p
 | Quiero… | Elijo |
 | --- | --- |
 | Escucharla o publicarla | «Mezcla final», en WAV. Trae su medida de volumen y un consejo. |
+| Que suene en cualquier aparato | «Mezcla final», en MP3. A 320 kbps cuesta distinguirlo del original. |
 | Mandarla por WhatsApp | «Mezcla final», en Ligero. Pesa siete veces menos. |
 | Guardarla sin perder nada | «Mezcla final», en FLAC. Suena idéntica al WAV y ocupa cerca de la mitad. |
 | Mandarla a quien la mezcle | «Una pista por archivo». Todas empiezan en el mismo punto y sin el máster. |
 | Seguir en Cubase u otro DAW | «DAWproject». Lleva notas, clips y audio. |
 | Seguir en FL Studio | El paquete para FL Studio. |
-| Solo las notas | «Solo MIDI». |
+| Seguir en REAPER | «Abrir en REAPER». Descomprime el zip y abre el `.rpp`. |
+| Solo las notas | «Solo MIDI», entero o «Un MIDI por pista». |
+| Leerla o repartirla a músicos | «Partitura». Se abre en MuseScore, Sibelius, Dorico o Guitar Pro. |
 | La letra | El archivo de texto de la letra. |
 
 *En la app: botón «Llévame allí: Exportar».*
@@ -2793,6 +2821,14 @@ Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como p
 > **Un truco.** Escucha el archivo entero, sin mirar la pantalla, antes de mandarlo. Siempre aparece algo.
 
 > **Error típico.** Exportar en modo Patrón y obtener ocho segundos. Mira qué rango está elegido.
+
+### Convertir audio suelto
+
+Todo pasa en tu equipo. Al MP3 no le vuelve lo que ya perdió: si tienes el WAV, parte de él.
+
+1. En «Exportar», pulsa «Convertir audio suelto». También está en el menú **Archivo**.
+2. Elige uno o varios archivos: música, notas de voz o el sonido de un vídeo.
+3. Elige el formato, el tamaño y la frecuencia, y pulsa «Convertir».
 
 ### Abrirlo en Cubase
 
@@ -4748,7 +4784,7 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 
 <a id="daw"></a>
 
-**DAW.** Un programa para componer, grabar y mezclar. Estás dentro de uno. *Aquí:* Se puede ir y venir de otros con [Abrir proyectos de FL Studio y Cubase](#fl-cubase) y [Exportar](#exportar). Va con [DAWproject](#dawproject), [Plugin](#plugin).
+**DAW.** Un programa para componer, grabar y mezclar. Estás dentro de uno. *Aquí:* Se puede ir y venir de otros con [Abrir proyectos de otros programas](#fl-cubase) y [Exportar](#exportar). Va con [DAWproject](#dawproject), [Plugin](#plugin).
 
 <a id="dawproject"></a>
 

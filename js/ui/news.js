@@ -3,9 +3,20 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.6.1';
+export const VERSION = '0.7.0';
 
 const NEWS = [
+  { version: '0.7.0', date: '28 de diciembre de 2026', title: 'Entra todo, sale todo', scene: 'epica', items: [
+    ['wave', 'Casi cualquier audio, en los dos sentidos', 'Abre WAV, AIFF, FLAC, Apple Lossless, MP3, M4A, OGG, Opus, CAF y hasta el sonido de un vídeo. Exporta también en MP3 y AIFF, con la calidad que elijas.', 'export'],
+    ['folder', 'Proyectos de más programas', 'Ableton Live, REAPER, Bitwig y Studio One se suman a FL Studio y Cubase. Y partituras de MuseScore, Sibelius o Guitar Pro. Suelta el archivo en cualquier parte.', 'importProject'],
+    ['share', 'Sigue donde quieras', 'Un proyecto para REAPER, una partitura con acordes y letra, o un MIDI por pista. La afinación de cada pista viaja dentro.', 'export'],
+    ['mic', 'Mandas más en tu tarareo', 'Mira tu nota mientras cantas, usa la cuenta para clavar el tempo y enséñale tus sonidos: tu «pum» será tu bombo. Luego elige cómo lo toca cada instrumento, también los sintes.', 'humSong'],
+    ['keyboard', 'Tu teclado, sea cual sea', 'La app lee su nombre al conectarlo. Reparte sus mandos girándolos uno a uno, y recuerda cada instrumento por separado.', 'dock8'],
+    ['heart', 'Hecha a ti', 'Di qué tocas, qué géneros te gustan y en qué idioma escribes. La app ordena sus propuestas a partir de ahí, y no sale de tu equipo.', 'settings'],
+    ['spark', 'Convertir audio', 'Pasa archivos sueltos de un formato a otro, varios a la vez.', 'convert'],
+    ['lyrics', 'Letras en hebreo con lectura final', 'El modelo relee cada verso como un corrector y debajo pone en español lo que dice. Sigue en pruebas.', 'motor'],
+    ['keys', 'Tus VST también se afinan', 'La afinación que eliges para una pista llega ahora a sus plugins.', 'vst'],
+  ] },
   { version: '0.6.1', date: '28 de diciembre de 2026', title: 'Tus VST en directo y letras que se entienden', scene: 'epica', items: [
     ['play', 'Tus VST suenan en las escenas', 'La app prepara sus celdas al abrir la mesa y entran a compás. Si una aún no está lista, espera a su siguiente vuelta.', 'dock10'],
     ['wave', 'Lo que oyes es lo que exportas', 'El coro y el eco de cinta empezaban en un punto distinto cada vez que dabas a tocar. Ahora siguen la canción. Y la reverberación ya no cambia de una exportación a otra después de un silencio.', null],
