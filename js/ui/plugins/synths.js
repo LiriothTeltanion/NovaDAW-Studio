@@ -310,13 +310,17 @@ const ZONE = {
 /** Controls drawn in the illustration that really turn: centre, radius in widths, and the control they move. */
 const SPOTS = {
   neon: [[0.101, 0.912, 0.042, 'Calor'], [0.899, 0.912, 0.042, 'Espacio']],
-  // The rim of the speaker and the two lenses keep still: only their light moves.
+  // The rim of the speaker and the two lenses keep still: only their light moves. With a colour, the thing itself lights up.
   grave: [[0.26, 0.493, 0.205, 'Calor', true]],
   prisma: [[0.072, 0.29, 0.052, 'Eco', true], [0.062, 0.925, 0.06, 'Espacio', true]],
+  pliegue: [[0.048, 0.25, 0.045, 'Conjunto', '#5dffc0'], [0.945, 0.64, 0.045, 'Espacio', '#5dffc0']],
+  madera: [[0.062, 0.818, 0.05, 'Calor'], [0.101, 0.935, 0.05, 'Espacio']],
+  valvula: [[0.196, 0.28, 0.052, 'Calor', '#ff9a3a'], [0.4, 0.28, 0.052, 'Conjunto', '#ff9a3a'], [0.604, 0.28, 0.052, 'Eco', '#ff9a3a'], [0.804, 0.28, 0.052, 'Espacio', '#ff9a3a']],
+  niebla: [[0.09, 0.86, 0.06, 'Eco', '#ffb45e'], [0.91, 0.86, 0.06, 'Espacio', '#ffb45e']],
 };
-/** Where the light of the sound burns in each picture. */
 /** Where the keyboard drawn in the picture becomes seven chords. */
 const CHORDS = { neon: [0.2575, 0.868, 0.489, 0.13] };
+/** Where the light of the sound burns in each picture. */
 const LAMP = { neon: [0.5, 0.5], grave: [0.26, 0.49], prisma: [0.38, 0.44], pliegue: [0.5, 0.48], madera: [0.5, 0.45], valvula: [0.5, 0.33], cuerda: [0.716, 0.479], niebla: [0.5, 0.45], clasico: [0.5, 0.5], garganta: [0.513, 0.509], muestra: [0.5, 0.48] };
 const AROUND = {
   // The rings of the throat breathe with the voice.
@@ -408,7 +412,7 @@ const GRID = { madera: [13, (i) => 60 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 1
 /** A handle over something drawn in the picture. */
 function spot(ctx, [x, y, r, name, fixed = false]) {
   const macro = MORE.find((m) => m[0] === name) ?? MACROS[ctx.track().synth.engine ?? 'subtractive'].find((m) => m[0] === name);
-  const node = el('div', 'spot');
+  const node = el('div', `spot${typeof fixed === 'string' ? ' lit' : ''}`);
   Object.assign(node.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${r * 200}%` });
   Object.assign(node, { tabIndex: 0, title: `${name}: arrastra arriba o abajo.` });
   for (const [k, v] of [['role', 'slider'], ['aria-label', name], ['aria-valuemin', '0'], ['aria-valuemax', '100']]) node.setAttribute(k, v);
@@ -440,6 +444,14 @@ function spot(ctx, [x, y, r, name, fixed = false]) {
 /** Turns a round piece of the picture to where its control is, with a rim of light as long as its value. */
 function turnSpot(g, w, h, { x, y, r, fixed }, art, value, color, s) {
   const [cx, cy, d] = [x * w, y * h, r * w];
+  if (typeof fixed === 'string') {
+    g.globalCompositeOperation = 'lighter';
+    glow(g, cx, cy, d * 1.7, fixed, value * (0.5 + s.level * 0.35));
+    glow(g, cx, cy, d * 0.7, '#fff6de', value * (0.35 + s.level * 0.4));
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    return;
+  }
   if (!fixed && art.complete && art.naturalWidth) {
     g.save();
     g.translate(cx, cy);

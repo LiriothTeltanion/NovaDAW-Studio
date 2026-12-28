@@ -246,3 +246,4 @@
 .cabinet .fm-side .fm-say { margin: 0; font-size: clamp(10.5px, 3.1cqw, 15px); }
 .cabinet .fm-side .fm-env svg, .cabinet .fm-side .fm-env canvas { height: 17cqw; }
 .craft-tabs { padding: 10px 14px 0; }
+.spot.lit:is(:hover, .held) { box-shadow: 0 0 0 1.5px rgb(255 255 255 / .55), 0 0 18px rgb(255 255 255 / .25); }
