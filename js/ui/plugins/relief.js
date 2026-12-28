@@ -32,7 +32,7 @@ void main() {
     vec3 c = i == 0 ? vec3(1., .96, .9) : mix(tint, vec3(1.), .25);
     float fall = 1. / (1. + far * far * 5.);
     float wet = pow(max(dot(n, normalize(l + vec3(0., 0., 1.))), 0.), 42.);
-    color += c * power * fall * (base * max(dot(n, l), 0.) * 1.5 + wet * (.1 + dot(base, LUMA) * .7));
+    color += c * power * fall * (base * max(dot(n, l), 0.) * 1.5 + wet * dot(base, LUMA));
   }
   vec2 edge = uv * (1. - uv);
   color *= mix(.72, 1., smoothstep(0., .09, edge.x * edge.y * 1.8));

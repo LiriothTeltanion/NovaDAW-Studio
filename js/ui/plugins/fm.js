@@ -673,6 +673,6 @@ function buildHorizonte(ctx) {
   return { frame: view.frame, close: view.close, render() { controls(); view.render(); } };
 }
 
-const size = { width: 1180, height: 838 };
+const size = { width: 1180, height: 850 };
 registerPlugin('operador', { title: SYNTHS.operador.name, color: SYNTHS.operador.color, ...size, build: buildOperador });
 registerPlugin('horizonte', { title: SYNTHS.horizonte.name, color: SYNTHS.horizonte.color, ...size, build: buildHorizonte });

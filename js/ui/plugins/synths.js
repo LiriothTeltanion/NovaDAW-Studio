@@ -595,4 +595,4 @@ function build(id, ctx) {
   } };
 }
 
-for (const id of Object.keys(DRAW)) registerPlugin(id, { title: SYNTHS[id].name, color: SYNTHS[id].color, width: 1180, height: 838, build: (ctx) => build(id, ctx) });
+for (const id of Object.keys(DRAW)) registerPlugin(id, { title: SYNTHS[id].name, color: SYNTHS[id].color, width: 1180, height: 850, build: (ctx) => build(id, ctx) });

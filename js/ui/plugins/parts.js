@@ -68,7 +68,7 @@ const relog = (x, [a, b]) => a * (b / a) ** clamp(x, 0, 1, 0);
 
 /** Attack, decay, sustain and release as a line with handles. `uses` says which of them the engine has. */
 export function envelope(ctx, uses, look = null) {
-  const foot = look === 'garganta' ? 40 : look ? 28 : 12; // room for the figures
+  const foot = look === 'garganta' ? 46 : look ? 38 : 12; // room for the figures
   const has = ['attack', 'decay', 'sustain', 'release'].filter((k) => uses.has(k));
   if (has.length < 2) return null;
   const spec = (k) => SYNTH_SPEC[k];
@@ -92,7 +92,9 @@ export function envelope(ctx, uses, look = null) {
   }, 'Volumen en el tiempo. Arrastra los puntos.');
   const { canvas } = pic;
   const out = el('output', 'envelope-out');
-  const say = () => { const y = ctx.track().synth; out.textContent = has.map((k) => `${{ attack: 'Ataque', decay: 'Caída', sustain: 'Sostenido', release: 'Final' }[k]} ${k === 'sustain' ? fmt.pct(y[k]) : fmt.sec(y[k])}`).join(' · '); };
+  // One column per stage, name over figure: long values never run into each other.
+  const NAME = { attack: 'Ataque', decay: 'Caída', sustain: 'Sostenido', release: 'Final' };
+  const say = () => { const y = ctx.track().synth; out.replaceChildren(...has.map((k) => el('span', '', el('small', '', NAME[k]), ' ', el('b', '', k === 'sustain' ? fmt.pct(y[k]) : fmt.sec(y[k]))))); };
   canvas.addEventListener('pointerdown', (e) => {
     const r = canvas.getBoundingClientRect();
     const [w, h] = [r.width, r.height];
