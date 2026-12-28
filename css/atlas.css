@@ -340,7 +340,7 @@
   .att > .btn { width: 40px; height: 40px; }
   .att-track { height: 46px; }
   .att-pin { width: 8px; height: 8px; margin: -4px; }
-  .att-years .minor { display: none; }
+  .att-years .minor, .att-years span:nth-child(3) { display: none; }
   .at-side { grid-template-rows: auto auto minmax(0, 1fr); }
   .at-find { order: 0; }
   .at-filters { position: absolute; right: 0; top: 0; }

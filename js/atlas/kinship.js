@@ -30,10 +30,10 @@ const western = (style) => WEST.has(regionOf(style.place)) || modern(style);
 const LOANS = {
   mesopotamia: { mayor: ['aprox', 'Cómo sonaban las afinaciones de las tablillas se sigue discutiendo: esta escala es una de las lecturas posibles.'], frigia: ['aprox', 'Cómo sonaban las afinaciones de las tablillas se sigue discutiendo: esta escala es una de las lecturas posibles.'] },
   andalusi: {
-    maqsum: ['aprox', 'La app no tiene los ritmos propios de la nuba (bsit, btayhi, darch, quddam). Usa el maqsum, que es egipcio.'],
-    wahda: ['aprox', 'La app no tiene los ritmos propios de la nuba (bsit, btayhi, darch, quddam). Usa la wahda, que es de Oriente Próximo.'],
-    dorica: ['aprox', 'Los modos de la nuba se llaman tubu’ y la app no los tiene. El dórico es un pariente cercano, no el mismo.'],
-    mixolidia: ['aprox', 'Los modos de la nuba se llaman tubu’ y la app no los tiene. El mixolidio es un pariente cercano, no el mismo.'],
+    maqsum: ['aprox', 'La app no tiene los ritmos propios de la nuba (bsit, btayhi, darch, quddam) y toma prestados los de Egipto y Oriente Próximo.'],
+    wahda: ['aprox', 'La app no tiene los ritmos propios de la nuba (bsit, btayhi, darch, quddam) y toma prestados los de Egipto y Oriente Próximo.'],
+    dorica: ['aprox', 'Los modos de la nuba se llaman tubu’ y la app no los tiene. El dórico y el mixolidio son parientes cercanos, no los mismos.'],
+    mixolidia: ['aprox', 'Los modos de la nuba se llaman tubu’ y la app no los tiene. El dórico y el mixolidio son parientes cercanos, no los mismos.'],
     hijaz: ['aprox', 'El hijaz de la app sigue la afinación oriental; el del Magreb se entona de otra manera.'],
     rabab: ['aprox', 'El rabel magrebí es otro instrumento: la app solo tiene el rabab de Oriente Próximo.'],
     ud: ['herencia', 'El ud se toca en todo el mundo árabe, también en estas orquestas.'],
@@ -62,8 +62,8 @@ const LOANS = {
   mariachi: { vals: ['herencia', 'El mariachi hizo suyos los valses europeos.'], polca: ['herencia', 'El mariachi hizo suyas las polcas europeas.'] },
   ragtime: { polca: ['aprox', 'La mano izquierda del ragtime alterna bajo y acorde, como una marcha. La polca es lo más parecido que tiene la app.'] },
   country: { polca: ['aprox', 'El country alterna bajo y acorde con un paso muy parecido al de la polca.'], lapsteel: ['herencia', 'La guitarra tumbada vino de Hawái y se quedó en el country.'] },
-  progresivo: { kopanitsa: ['aprox', 'El rock progresivo juega con compases de once. La app los toma de una danza búlgara.'], ruchenitsa: ['aprox', 'El rock progresivo juega con compases de siete. La app los toma de una danza búlgara.'] },
-  israeliv: { maqsum: ['mezcla', 'El pop israelí mezcla a propósito los ritmos árabes con la canción occidental.'], malfuf: ['mezcla', 'El pop israelí mezcla a propósito los ritmos árabes con la canción occidental.'], hijaz: ['mezcla', 'El hijaz llegó con las familias judías de los países árabes.'], frigiadominante: ['herencia', 'Es la escala de la música judía de Europa del este.'], buzuki: ['mezcla', 'El buzuki llegó de Grecia y se hizo muy popular en Israel.'], ud: ['mezcla', 'El ud llegó con las familias judías de los países árabes.'] },
+  progresivo: { kopanitsa: ['aprox', 'El rock progresivo juega con compases de siete y de once. La app los toma de danzas búlgaras.'], ruchenitsa: ['aprox', 'El rock progresivo juega con compases de siete y de once. La app los toma de danzas búlgaras.'] },
+  israeliv: { maqsum: ['mezcla', 'La música mizrají mezcla a propósito ritmos árabes y canción occidental.'], malfuf: ['mezcla', 'La música mizrají mezcla a propósito ritmos árabes y canción occidental.'], hijaz: ['mezcla', 'El hijaz y el ud llegaron con las familias judías de los países árabes.'], frigiadominante: ['herencia', 'Es la escala de la música judía de Europa del este.'], buzuki: ['mezcla', 'El buzuki llegó de Grecia y se hizo muy popular en Israel.'], ud: ['mezcla', 'El hijaz y el ud llegaron con las familias judías de los países árabes.'] },
   rebetiko: { hijaz: ['herencia', 'El rebético trajo de Asia Menor sus modos; el hiyaz es el más conocido.'] },
 };
 
