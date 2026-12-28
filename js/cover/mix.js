@@ -7,7 +7,9 @@ import { LAYOUT_IDS, LAYOUTS } from './layouts.js';
 import { FRAMES, LIGHT_BLEND, LIGHTS, SCENES, STYLES, TEXTURES } from './mix-paint.js';
 import { mixHex, TAU } from './paint.js';
 import { contrast, luminance, PALETTES, palettesFor, rgbOf, toOklch } from './palette.js';
-import { SYMBOL_IDS, SYMBOLS } from './symbols.js';
+import { named } from './names.js';
+import { MATERIALS } from './solid.js';
+import { symbolGroups, SYMBOLS } from './symbols.js';
 import { FEELINGS, THEMES, themesFor } from './themes.js';
 
 export const GROUNDS = { oscuro: 'Fondo oscuro', claro: 'Fondo claro', color: 'Fondo de color' };
@@ -49,12 +51,21 @@ const WEAR = {
   ambient: ['desenfocado puntillismo linea relieve papel grabado', 'lienzo polvo ninguna', 'sin fino grueso', 'halo fuga alto', 'claro oscuro oscuro', 'fina romana cursiva maquina libro'],
   orquesta: ['grabado puntillismo relieve linograbado linea', 'lienzo rozado ninguna', 'fino sin doble arcos', 'lateral foco halo', 'oscuro claro', 'romana gala libro cursiva'],
 };
+/** style of music → what its drawings are made of in a deep place, and how often it goes to one (0–1). */
+const BUILT = {
+  metal: ['piedra contraluz cromo', 0.6], rock: ['volumen contraluz piedra', 0.5], synthwave: ['cromo contraluz cristal volumen', 0.68], pop: ['volumen cristal cromo', 0.45], hiphop: ['cromo volumen piedra', 0.42], latin: ['volumen piedra contraluz', 0.42], reggae: ['volumen contraluz piedra', 0.4],
+  house: ['cristal cromo volumen', 0.4], techno: ['cromo piedra cristal', 0.45], dnb: ['cromo contraluz cristal', 0.45], soul: ['volumen piedra contraluz', 0.5], mundo: ['piedra volumen contraluz', 0.5], ambient: ['cristal contraluz piedra volumen', 0.7], orquesta: ['piedra volumen contraluz', 0.62],
+};
 const wearOf = (family) => (WEAR[family] ?? WEAR.pop).map((s) => s.split(' '));
 
 /** theme → places that show it. */
 const PLACE = { noche: 'estrellas ciudad', luna: 'estrellas', estrellas: 'estrellas', sol: 'dunas llanura', amanecer: 'sierra mar nubes', atardecer: 'dunas mar', lluvia: 'manchas degradado', tormenta: 'nubes mar', niebla: 'bosque manchas sierra', frio: 'sierra', verano: 'mar', mar: 'mar', rio: 'mar', fuego: 'dunas rayos', montana: 'sierra', desierto: 'dunas', bosque: 'bosque', flor: 'papeltapiz puntos', ciudad: 'ciudad', casa: 'papeltapiz ajedrez', puerta: 'ajedrez', camino: 'dunas llanura', tren: 'llanura', sueno: 'nubes estrellas', espacio: 'estrellas', libertad: 'nubes', fiesta: 'rayos puntos', maquina: 'liso', secreto: 'ajedrez', infancia: 'nubes puntos' };
 /** theme → colours it asks for (tags of the ramps). */
 const TINT = { noche: 'noche', luna: 'noche', estrellas: 'noche', sueno: 'noche', espacio: 'noche', sol: 'sol', verano: 'sol', amanecer: 'sol', atardecer: 'sol', desierto: 'sol', camino: 'sol', lluvia: 'lluvia', tormenta: 'lluvia', niebla: 'lluvia', frio: 'lluvia', mar: 'mar', rio: 'mar', fuego: 'fuego', rabia: 'fuego', montana: 'bosque', bosque: 'bosque', flor: 'amor', amor: 'amor', beso: 'amor', desamor: 'amor', ciudad: 'ciudad', maquina: 'ciudad' };
+/** Compositions that break a drawing up: beautiful, but nobody could name what the title names. */
+const BROKEN = 'gigante diminuto caleidoscopio interferencia relievelineas tunel muro vidriera diagonal suizo cunas cuartoscirculo';
+/** Things that people know in one colour. */
+const HUED = Object.fromEntries(Object.entries({ sol: 'limon naranja girasol trigo arena dunas sol abeja leon corona moneda', fuego: 'llama cerilla volcan dragon vela farol', mar: 'ola barco barcopapel ballena pez delfin medusa ancla faro tortuga', bosque: 'hoja arbol pino cactus raices semilla sandia oso ciervo', amor: 'rosa corazon cereza labios corazonroto manzana granada tulipan', noche: 'luna lunallena fases estrella constelacion polilla buho' }).flatMap(([tag, list]) => list.split(' ').map((id) => [id, tag])));
 const STRANGE = { layout: 'caleidoscopio fueradelugar mundodentro coloso dentro interferencia relievelineas flotando tunel carta', style: 'cortes sobreimpreso eco desenfocado pixel mosaico puntillismo', shape: 'corte onda eco escalera lado tejido' };
 const CLEAN = { layout: 'silencio diminuto suizo sombra minimo medalla cartelera columna', style: 'plano linea linograbado relieve', shape: 'recto' };
 /** Never together: [layer, options, other layer, options]. */
@@ -67,6 +78,7 @@ const CLASH = [
   ['ground', 'claro color', 'scene', 'estrellas'], ['ground', 'claro color', 'layout', 'halo teatro constelado coloso'],
   ['frame', 'grueso sello redondo', 'layout', 'cuartoscirculo baldosas muro cartelera mitades diagonal franjas'], ['frame', 'arcos doble fino esquinas', 'layout', 'postal gigante plano estampado columna cartelera arcano'],
   // A title goes behind a drawing only where there is one, alone and large.
+  ['shape', 'eco', 'layout', 'estampado nido lamina'], ['shape', 'tejido lado eco', 'layout', Object.keys(LAYOUTS).filter((id) => LAYOUTS[id][2].deep).join(' ')],
   ['shape', 'tejido', 'layout', 'gigante diminuto horizonte medalla arcada reticula baldosas estampado gemelos caleidoscopio reflejo diagonal mitades cuartos cartelera columna postal carta arcano halo pulsos tunel sistema totem recorte plano lamina suizo cunas cuartoscirculo relievelineas sombra teatro fueradelugar flotando coloso constelado dentro mundodentro muro zocalo partitura vidriera deslumbre minimo desfile creciente interferencia nido'],
   ['shape', 'lado', 'layout', 'estampado carta gemelos mitades columna muro relievelineas vidriera medalla arcano'], ['shape', 'eco', 'layout', 'mitades cuartos baldosas muro vidriera nido'],
   ['texture', 'barrido', 'layout', 'relievelineas estampado'], ['light', 'persiana foco', 'layout', 'teatro halo relievelineas'],
@@ -96,18 +108,14 @@ const first = (r, list, extra = () => 1) => pick(r, list, (x, i) => (1 / (i + 1.
 /** What the song is about: found in its words, or what its style usually sings about. */
 export const topicsOf = (traits) => (traits.themes?.length ? traits.themes.filter(([id]) => THEMES[id]) : []).concat(traits.themes?.length ? [] : themesFor(traits.family).map((id, i) => [id, 3 - i]));
 
-/** Drawings named in the title itself: «La ballena» wants a whale. */
-function named(title) {
-  const words = title.toLocaleLowerCase('es').normalize('NFC').match(/\p{L}{4,}/gu) ?? [];
-  return SYMBOL_IDS.filter((id) => { const n = SYMBOLS[id][0].toLocaleLowerCase('es').split(' ')[0]; return n.length > 3 && words.some((w) => w === n || w === `${n}s` || w === `${n}es`); });
-}
-
 /** Drawings for a song in one sense, the best first and without repeats. */
 const BOXY = new Set('carta puerta ventana libro espejo cubo maleta cama telefono television radio cassette vinilo billete cuadro reja jaula tren persiana'.split(' '));
 export function symbolsFor(traits, sense, r, title = '') {
   const kind = { literal: 'literal', metafora: 'metaphor', abstracta: 'abstract' }[sense];
   const topics = topicsOf(traits);
-  const out = sense === 'literal' ? named(title) : [];
+  // What the title names goes first when the cover says things as they are, and half of the times when it tells them sideways.
+  const said = named(title).map(([id]) => id);
+  const out = sense === 'literal' || (sense === 'metafora' && said.length && r() < 0.5) ? said : [];
   const lead = pick(r, topics, (x) => x[1] ** 1.6);
   const order = [lead, ...topics.filter((x) => x !== lead)];
   const shuffled = (list) => list.map((x, i) => [x, r() + i * 0.18]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
@@ -115,7 +123,7 @@ export function symbolsFor(traits, sense, r, title = '') {
   // Company for the compositions that use several drawings.
   for (const [id] of order) out.push(...shuffled([...THEMES[id].literal, ...THEMES[id].metaphor]));
   for (const id of themesFor(traits.family)) out.push(...THEMES[id].literal);
-  return { theme: lead[0], list: [...new Set(out)].filter((id) => SYMBOLS[id]) };
+  return { theme: lead[0], said: said.length > 0 && out[0] === said[0], list: [...new Set(out)].filter((id) => SYMBOLS[id]) };
 }
 
 /**
@@ -140,11 +148,24 @@ function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, av
   const has1 = (layer) => mix[layer] !== undefined;
   // Ground first: hour of the words, mode of the song and habits of the style.
   if (!has1('ground')) mix.ground = first(r, [...new Set(grounds)], (x) => (x === 'oscuro' ? 1 + (traits.mood.dark - 45) / 40 + (theme.hour === 'noche' ? 1.4 : 0) - light * 1.6 : 1 + (theme.hour === 'dia' || theme.weather === 'sol' ? 1 : 0) + (theme.hour === 'noche' ? -0.5 : 0) + light * 1.6) * fresh('ground', x, 0.65));
-  if (!has1('layout')) mix.layout = pick(r, LAYOUT_IDS, (id) => {
+  const subject = mix.symbols?.[0] ?? drawn.list[0];
+  const around = new Set([...symbolGroups(subject), ...topicsOf(traits).map(([id]) => id)]);
+  const at = (id) => { const { own = '', kin = '' } = LAYOUTS[id][2]; if (has(own, subject)) return 40; const n = Math.min(3, kin.split(' ').filter((x) => around.has(x)).length);
+    // Told as it is, a boat needs water and a cat does not stand on a planet; the studio is good for anything.
+    if (sense === 'literal' && id !== 'plato') { const home = symbolGroups(subject).includes('mar'); if (!n || (home && !['marea', 'abismo', 'sobrenubes'].includes(id)) || (id === 'abismo' && !home && symbolGroups(subject).includes('animal'))) return 0; }
+    return id === 'plato' ? 0.9 : 0.25 + 1.3 * n; };
+  const depth = r() < BUILT[traits.family]?.[1] - strange * 0.15;
+  const weigh = (id) => {
     const rules = LAYOUTS[id][2];
     if (!rules.sense.includes(LETTER[sense]) || !agrees(mix, 'layout', id) || (rules.scenes && mix.scene && !has(rules.scenes, mix.scene))) return 0;
-    return (has(rules.likes, traits.family) ? 1 : 0.16) * fresh('layout', id, 0) * lean('layout', id) * (rules.dark && mix.ground !== 'oscuro' ? 0 : 1);
-  });
+    if (sense === 'literal' && has(BROKEN, id)) return 0;
+    return (has(rules.likes, traits.family) ? 1 : 0.16) * fresh('layout', id, rules.deep ? 0.12 : 0) * lean('layout', id) * (rules.dark && mix.ground !== 'oscuro' ? 0 : 1) * (rules.deep ? at(id) : 1);
+  };
+  if (!has1('layout')) {
+    // Half of the covers are places with depth and half are printed sheets; within each, what fits the song.
+    const some = LAYOUT_IDS.filter((id) => !!LAYOUTS[id][2].deep === depth && weigh(id) > 0);
+    mix.layout = pick(r, some.length ? some : LAYOUT_IDS, weigh);
+  }
   const rules = LAYOUTS[mix.layout][2];
   if (!has1('scene')) {
     const allowed = rules.scenes ? rules.scenes.split(' ') : ['liso'];
@@ -152,19 +173,23 @@ function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, av
     mix.scene = pick(r, allowed, (x) => (agrees(mix, 'scene', x) ? 1 : 0) * (wanted.includes(x) ? 5 - wanted.indexOf(x) * 0.6 : 0.7) * fresh('scene', x, 0.5));
   }
   if (!has1('style')) {
-    const all = rules.style && r() < 0.6 ? [rules.style] : Object.keys(STYLES);
-    mix.style = pick(r, all, (x) => { const at = styles.indexOf(x); return (agrees(mix, 'style', x) || all.length === 1 ? 1 : 0) * (at < 0 ? 0.05 : 1 / (at + 1.6)) * fresh('style', x, 0.3) * lean('style', x); });
+    const made = rules.deep ? BUILT[traits.family]?.[0].split(' ') ?? MATERIALS : styles;
+    const all = rules.deep ? made : rules.style && r() < 0.6 ? [rules.style] : Object.keys(STYLES);
+    mix.style = pick(r, all, (x) => { const at = made.indexOf(x); return (agrees(mix, 'style', x) || all.length === 1 ? 1 : 0) * (at < 0 ? 0.05 : 1 / (at + 1.6)) * fresh('style', x, 0.3) * lean('style', x) * (drawn.said && has('cortes desenfocado pixel mosaico', x) ? (has('cristalroto raices arana hilo constelacion satelite bicicleta espejo jaula', subject) ? 0 : 0.3) : 1); });
   }
-  if (!has1('texture')) mix.texture = first(r, textures, (x) => (agrees(mix, 'texture', x) ? 1 : 0) * fresh('texture', x, 0.5));
-  if (!has1('light')) mix.light = first(r, lights, (x) => (agrees(mix, 'light', x) ? 1 : 0) * fresh('light', x, 0.6));
-  if (!has1('frame')) mix.frame = first(r, frames, (x) => (agrees(mix, 'frame', x) ? 1 : 0) * fresh('frame', x, 0.5));
+  // A place already has its light and its air: little wear, no second lamp.
+  const quiet = (x, plain) => (rules.deep && x !== plain ? 0.07 : 1);
+  if (!has1('texture')) mix.texture = first(r, rules.deep ? ['ninguna', 'polvo', 'rozado'] : textures, (x) => (agrees(mix, 'texture', x) ? quiet(x, 'ninguna') : 0) * fresh('texture', x, 0.5));
+  if (!has1('light')) mix.light = first(r, rules.deep ? ['plana', 'fuga'] : lights, (x) => (agrees(mix, 'light', x) ? quiet(x, 'plana') : 0) * fresh('light', x, 0.6));
+  if (!has1('frame')) mix.frame = first(r, rules.deep ? ['sin', ...frames.filter((x) => x !== 'sin')] : frames, (x) => (agrees(mix, 'frame', x) ? quiet(x, 'sin') * (rules.deep && x !== 'sin' ? 2 : 1) : 0) * fresh('frame', x, 0.5));
   if (!has1('shape')) mix.shape = first(r, Object.keys(SHAPES), (x) => (agrees(mix, 'shape', x) ? 1 : 0) * (x === 'recto' ? 2.2 : 0.5) * fresh('shape', x, 0.6) * lean('shape', x));
   if (!has1('symbols')) {
     const used = new Set(avoid.map((m) => m.symbols[0]));
-    let list = [...drawn.list].sort((a, b) => used.has(a) - used.has(b));
+    // What the title names stays in front even if another cover already shows it.
+    let list = drawn.said ? [...drawn.list] : [...drawn.list].sort((a, b) => used.has(a) - used.has(b));
     // A shape that works as a window needs an outline people can name.
     if (['dentro', 'mundodentro'].includes(mix.layout)) list = [...list.filter((x) => !BOXY.has(x)), ...list.filter((x) => BOXY.has(x))];
-    mix.symbols = list.slice(0, Math.max(3, rules.n ?? 1));
+    mix.symbols = list.slice(0, Math.max(drawn.said ? 2 : 3, rules.n ?? 1));
   }
   return normalizeMix(mix);
 }
@@ -173,12 +198,13 @@ function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, av
 export function dressFor(traits, mix, { seed = 1, avoid = [], bias = {} } = {}) {
   const r = rngFrom(seed * 7717 + 3);
   const faces = wearOf(traits.family)[5];
-  const tints = topicsOf(traits).map(([id]) => TINT[id]).filter(Boolean);
+  const own = HUED[mix.symbols[0]];
+  const tints = [...topicsOf(traits).map(([id]) => TINT[id])].filter(Boolean);
   const good = palettesFor(traits).map((x) => x.id);
   const lightOf = (x) => x.colors.reduce((s, c) => s + toOklch(rgbOf(c))[0], 0) / 5;
-  const palette = pick(r, PALETTES, (x) => (tooClose(mix, x.id) ? 0 : 1) * (1 / (good.indexOf(x.id) / 5 + 1)) * (1 + tints.reduce((s, t, i) => s + (x.tags.includes(t) ? 2.4 / (i + 1) : 0), 0)) * 0.12 ** avoid.filter((a) => a.palette === x.id).length * Math.exp((bias.light ?? 0) * (lightOf(x) - 0.55) * 9)).id;
+  const palette = pick(r, PALETTES, (x) => (tooClose(mix, x.id) ? 0 : 1) * (1 / (good.indexOf(x.id) / 5 + 1)) * (1 + tints.reduce((s, t, i) => s + (x.tags.includes(t) ? 2.4 / (i + 1) : 0), own && x.tags.includes(own) ? 9 : 0)) * (own && !x.tags.includes(own) ? 0.35 : 1) * 0.12 ** avoid.filter((a) => a.palette === x.id).length * Math.exp((bias.light ?? 0) * (lightOf(x) - 0.55) * 9)).id;
   const places = LAYOUTS[mix.layout][2].place.split(' ');
-  return { palette, face: first(r, faces, (x) => 0.35 ** avoid.filter((a) => a.face === x).length), place: first(r, places, (x) => 0.6 ** avoid.filter((a) => a.place === x).length), hue: Math.round((r() - 0.5) * 24), size: pick(r, [1, 0.8, 0.62, 0.5], (_, i) => [3, 3, 2.4, 1.4][i]), align: first(r, ['auto', 'centro', 'fin'], (x) => (x === 'fin' ? 0.5 : 1)) };
+  return { palette, face: first(r, faces, (x) => 0.35 ** avoid.filter((a) => a.face === x).length), place: first(r, places, (x) => 0.6 ** avoid.filter((a) => a.place === x).length), hue: Math.round((r() - 0.5) * 24), size: LAYOUTS[mix.layout][2].big ? 1 : pick(r, [1, 0.8, 0.62, 0.5], (_, i) => [3, 3, 2.4, 1.4][i]), align: first(r, ['auto', 'centro', 'fin'], (x) => (x === 'fin' ? 0.5 : 1)) };
 }
 
 /** Changes some layers of a mix and chooses again only those that no longer get along with them. */
@@ -211,6 +237,7 @@ export function rolesOf([deep, dark, mid, hot, light], ground, flip = false) {
     ? { b: reads(flip ? [dark, mid, deep] : [deep, dark], bg), d: mixHex(deep, '#000000', 0.35), l: bg === hot ? light : mixHex(light, hot, 0.18), a: reads(ground === 'color' ? [light, mid] : [hot, mid], bg, 1.5) }
     : { b: reads(flip ? [hot, light] : [light, hot], bg), d: mixHex(dark, mid, 0.35), l: flip ? light : mixHex(hot, light, 0.35), a: flip ? light : hot };
   if (inks.b === inks.d) inks.d = mid;
+  if (inks.a === inks.l) inks.a = inks.b === mid ? dark : mid;
   const panel = [hot, light, mid, deep].filter((c) => c !== bg).sort((a, b) => Math.min(4, ratio(b, bg)) - Math.min(4, ratio(a, bg)))[flip ? 1 : 0];
   const panelInk = reads([deep, light, '#ffffff'], panel);
   return {
@@ -267,11 +294,13 @@ export const MIX = { id: 'mix', name: 'A capas', desc: 'Una imagen compuesta a p
 
 const listed = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} y ${list.at(-1)}`);
 /** One sentence that tells why the cover came out like this. */
-export function whyOf(traits, mix) {
+export function whyOf(traits, mix, title = '') {
   const topics = topicsOf(traits).slice(0, 2);
-  const about = traits.themes?.length ? `Habla de ${listed(topics.map(([id]) => THEMES[id].name.replace(/^el /, 'EL ')))}`.replace('de EL ', 'del ').replace('EL ', 'el ') : 'La canción aún no tiene palabras que leer, así que parte de su estilo';
+  const words = named(title);
+  const about = !traits.themes?.length && words.length ? `El título habla de «${words[0][1]}»` : traits.themes?.length ? `Habla de ${listed(topics.map(([id]) => THEMES[id].name.replace(/^el /, 'EL ')))}`.replace('de EL ', 'del ').replace('EL ', 'el ') : 'La canción aún no tiene palabras que leer, así que parte de su estilo';
   const speed = traits.bpm < 85 ? 'va despacio' : traits.bpm > 135 ? 'corre' : 'camina a buen paso';
   const symbol = SYMBOLS[mix.symbols[0]][0].toLocaleLowerCase('es');
-  const how = { literal: `la muestra tal cual, con «${symbol}»`, metafora: `la cuenta de lado, con «${symbol}»`, abstracta: 'la deja en formas y ritmo' }[mix.sense];
-  return `${about}, ${speed} (${traits.bpm} pulsos) y suena en ${keyLabel(traits.key)} ${traits.minor ? 'menor' : 'mayor'}: ${how}, con la idea «${LAYOUTS[mix.layout][1].toLocaleLowerCase('es')}» y un aire de ${FEELINGS[THEMES[topics[0][0]].feeling]}.`;
+  const word = words.find(([id]) => id === mix.symbols[0])?.[1];
+  const how = mix.sense === 'abstracta' ? 'la deja en formas y ritmo' : word ? `dibuja «${symbol}» porque el título dice «${word}»` : mix.sense === 'literal' ? `la muestra con «${symbol}»` : `la cuenta de lado, con «${symbol}»`;
+  return `${about}, ${speed} (${traits.bpm} pulsos) y suena en ${keyLabel(traits.key)} ${traits.minor ? 'menor' : 'mayor'}. ${how[0].toLocaleUpperCase('es')}${how.slice(1)}, con la idea «${LAYOUTS[mix.layout][1].toLocaleLowerCase('es')}» y un aire de ${FEELINGS[THEMES[topics[0][0]].feeling]}.`;
 }

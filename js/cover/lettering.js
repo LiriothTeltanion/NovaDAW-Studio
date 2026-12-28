@@ -1,7 +1,8 @@
 // Title and artist over a cover: free typefaces, balanced lines, right-to-left scripts and contrast that is measured, not guessed.
 import { asset } from '../assets.js';
 import { clamp } from '../util.js';
-import { blurred, canvasOf, mixHex, noiseFrom, smooth, field } from './paint.js';
+import { LAYOUTS } from './layouts.js';
+import { blurred, canvasOf, field, mixHex, noiseFrom, rgba, smooth, sweep, TAU } from './paint.js';
 import { contrast, luminance, rgbOf } from './palette.js';
 
 const HEBREW = 'U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F';
@@ -233,7 +234,6 @@ const boxOf = (g, l) => {
 /** Where the pen starts so that the space after the last letter does not push the line to one side. */
 const shiftOf = (l, rtl) => { const s = l.track > 0 && l.align !== 'left' ? (l.track * l.size) / (l.align === 'center' ? 2 : 1) : 0; return rtl ? -s : s; };
 /** The edge of a line of letters, with the pen as it is. */
-function outline(g, l, rtl) { pen(g, l.face, l.size, l.track); g.textAlign = l.align; g.strokeText(l.text, l.x + shiftOf(l, rtl), l.y); }
 
 /** Contrast of an ink against the pixels it covers: the value that nine out of ten of them beat. */
 function measured(art, box, W, H, inkLum) {
@@ -352,25 +352,16 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
   if (ink === 'auto') ink = [[light, 1.15], ['#ffffff', 1], [deep, 1.1], ['#0b0a10', 0.95]].map(([c, love]) => [c, worst(c) * love]).sort((a, b) => b[1] - a[1])[0][0];
   let ratio = worst(ink);
   let shaded = 0;
-  if (ratio < ENOUGH && recipe.mix) {
-    // A layered cover is made of flat shapes: its words get a printed label with clean edges instead of a soft shadow.
-    const [ground, on] = [[deep, light], [light, deep], [deep, '#ffffff'], ['#ffffff', '#0b0a10']].filter(([a, b]) => contrast(luminance(rgbOf(a)), luminance(rgbOf(b))) >= 7).sort((a, b) => worst(a[0]) - worst(b[0]))[0] ?? ['#ffffff', '#0b0a10'];
-    const apart = L.place === 'esquinas' && lines.length > 1;
-    const groups = apart ? [boxes.filter((_, i) => lines[i].kind === 'title'), boxes.filter((_, i) => lines[i].kind === 'artist')] : [boxes];
-    g.fillStyle = g.strokeStyle = ground;
-    // Three ways of printing it, so that a set of covers does not wear the same patch.
-    const kind = apart || lines[0].turn !== undefined || ['arco', 'onda', 'tejido'].includes(recipe.mix.shape) ? 'etiqueta' : ['etiqueta', 'banda', 'pegatina', 'pegatina'][recipe.seed % 4];
-    const edge = kind === 'banda' && ['abajo', 'arriba'].includes(L.place) && ['sin', undefined].includes(recipe.mix.frame);
-    if (kind === 'pegatina') {
-      g.lineJoin = g.lineCap = 'round';
-      for (const l of lines) { g.lineWidth = Math.max(26, l.size * 0.34); outline(g, l, rtl); }
-    } else if (edge) {
-      const [y0, y1] = [Math.min(...boxes.map((b) => b[1])) - 40, Math.max(...boxes.map((b) => b[1] + b[3])) + 40];
+  const place = recipe.mix && LAYOUTS[recipe.mix.layout][2].deep;
+  let rim = null;
+  if (ratio < ENOUGH && recipe.mix && !place) {
+    // A printed sheet: the words keep a margin of clean ink around their own outline, or stand on a band that belongs to the page.
+    const [ground, on] = [[deep, light], [light, deep], [deep, '#ffffff'], ['#ffffff', '#0b0a10']].filter(([x, y]) => contrast(luminance(rgbOf(x)), luminance(rgbOf(y))) >= 7).sort((x, y) => worst(x[0]) - worst(y[0]))[0] ?? ['#ffffff', '#0b0a10'];
+    if (recipe.seed % 3 === 0 && ['abajo', 'arriba'].includes(L.place) && recipe.mix.frame === 'sin') {
+      g.fillStyle = ground;
+      const [y0, y1] = [Math.min(...boxes.map((x) => x[1])) - 40, Math.max(...boxes.map((x) => x[1] + x[3])) + 40];
       if (L.place === 'abajo') g.fillRect(0, y0, W, H - y0); else g.fillRect(0, 0, W, y1);
-    } else for (const list of groups.filter((x) => x.length)) {
-      const [x, y] = [Math.min(...list.map((b) => b[0])) - 30, Math.min(...list.map((b) => b[1])) - 28];
-      g.fillRect(x, y, Math.max(...list.map((b) => b[0] + b[2])) + 30 - x, Math.max(...list.map((b) => b[1] + b[3])) + 30 - y);
-    }
+    } else rim = ground;
     ink = L.ink === 'auto' || contrast(luminance(rgbOf(L.ink)), luminance(rgbOf(ground))) < ENOUGH ? on : L.ink;
     ratio = contrast(luminance(rgbOf(ink)), luminance(rgbOf(ground)));
     shaded = 1;
@@ -381,8 +372,13 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
     const c = cloud.getContext('2d');
     const q = cloud.width / W;
     c.fillStyle = veil;
-    for (const b of boxes) c.fillRect((b[0] - 34) * q, (b[1] - 26) * q, (b[2] + 68) * q, (b[3] + 52) * q);
-    const soft = blurred(cloud, 14);
+    const [y0, y1] = [Math.min(...boxes.map((x) => x[1])), Math.max(...boxes.map((x) => x[1] + x[3]))];
+    const low = L.place === 'abajo';
+    const edge = place && (low || L.place === 'arriba');
+    // In a place with depth the light itself goes down towards the letters, all across the picture.
+    if (edge) { const [from, to] = low ? [y0 - 190, y0 + 10] : [y1 + 190, y1 - 10]; const fall = [0, 0.25, 0.5, 0.75, 1].map((x) => [x, rgba(veil, x * x * (3 - 2 * x))]); c.fillStyle = sweep(c, [0, from * q, 0, to * q], fall); c.fillRect(0, 0, cloud.width, cloud.height); }
+    else for (const b of boxes) c.fillRect((b[0] - 34) * q, (b[1] - 26) * q, (b[2] + 68) * q, (b[3] + 52) * q);
+    const soft = edge ? cloud : blurred(cloud, 14);
     for (let a = 0.3; a <= 1.01 && ratio < ENOUGH; a += 0.1) {
       sg.globalAlpha = 1; sg.drawImage(art, 0, 0, small.width, small.height);
       sg.globalAlpha = a; sg.drawImage(soft, 0, 0, small.width, small.height);
@@ -390,9 +386,13 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
       ratio = worst(ink);
       shaded = a;
     }
+    g.save();
+    // A mount around the picture stays clean.
+    const mount = { grueso: 44, redondo: 32, sello: 46 }[recipe.mix?.frame];
+    if (mount) { g.beginPath(); g.roundRect(mount, mount, W - mount * 2, H - mount * 2, recipe.mix.frame === 'redondo' ? 60 : 0); g.clip(); }
     g.globalAlpha = shaded; g.drawImage(soft, 0, 0, W, H);
     if (shaded > 0.75) g.drawImage(soft, 0, 0, W, H);
-    g.globalAlpha = 1;
+    g.restore();
   }
   // Letters on their own sheet, so that wear and outlines never touch the picture.
   const sheet = canvasOf(W * k, H * k);
@@ -403,7 +403,7 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
   const write = (c, l, how = 'fillText', dx = 0, dy = 0) => { pen(c, l.face, l.size, l.track); c.textAlign = l.align; const shift = l.track > 0 && l.align !== 'left' ? (l.track * l.size) / (l.align === 'center' ? 2 : 1) : 0; if (l.turn !== undefined) { c.save(); c.translate(0, l.turn); c.rotate(-Math.PI / 2); } c[how](l.text, l.x + (rtl ? -shift : shift) + dx, l.y + dy); if (l.turn !== undefined) c.restore(); };
   const letter = (c, l) => {
     const big = l.kind === 'title';
-    if (big && L.finish === 'neon') {
+    if (big && L.finish === 'neon' && !rim) {
       c.save();
       c.shadowColor = hot; c.fillStyle = ink;
       for (const b of [46, 18]) { c.shadowBlur = b * k; write(c, l); }
@@ -415,7 +415,7 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
   };
   let shape = recipe.mix?.shape ?? 'recto';
   // A cut makes small words hard to read, and echoes would leave the label behind.
-  if ((shape === 'corte' && lines[0].size < 84) || (shape === 'eco' && shaded)) shape = 'recto';
+  if ((shape === 'corte' && (lines[0].size < 84 || ['gala', 'cursiva', 'fina', 'romana', 'mano', 'pincel', 'solitreo'].includes(L.face))) || (shape === 'eco' && shaded)) shape = 'recto';
   const titles = lines.filter((l) => l.kind === 'title');
   if (['recto', 'lado', 'tejido'].includes(shape) || !titles.length) for (const l of lines) letter(t, l);
   else {
@@ -426,6 +426,14 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
     const n = noiseFrom(recipe.seed + 91);
     t.globalCompositeOperation = 'destination-out';
     t.drawImage(field(W, H, 900, (x, y, o) => { o[3] = 225 * smooth(0.2, 0.36, n.fbm(x / 26, y / 26, 4) + n.noise(x / 3.4, y / 3.4) * 0.2); }), 0, 0, W, H);
+  }
+  if (rim) {
+    const halo = canvasOf(sheet.width, sheet.height);
+    const c = halo.getContext('2d');
+    const reach = Math.max(12, Math.min(26, lines[0].size * 0.15)) * k;
+    for (const far of [1, 0.55]) for (let i = 0; i < 24; i++) c.drawImage(sheet, Math.cos((i / 24) * TAU) * reach * far, Math.sin((i / 24) * TAU) * reach * far);
+    c.globalCompositeOperation = 'source-in'; c.fillStyle = rim; c.fillRect(0, 0, halo.width, halo.height);
+    g.drawImage(halo, 0, 0, W, H);
   }
   g.drawImage(sheet, 0, 0, W, H);
   g.restore();

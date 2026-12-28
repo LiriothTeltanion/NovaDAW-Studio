@@ -1,5 +1,6 @@
 // The materials of the layered engine: ways to print a drawing, places to put it, light, wear and frames.
 import { blurred, canvasOf, curve, glow, level, lerp, mixHex, rgba, sweep, TAU } from './paint.js';
+import { MATERIALS, modelled } from './solid.js';
 import { SYMBOLS } from './symbols.js';
 
 // ---------- the drawing, printed in many ways ----------
@@ -22,7 +23,7 @@ const outline = (g, id, width, color) => {
   for (const p of partsOf(id)) { g.lineWidth = width * 2 + (p.width ?? 0); g.stroke(p.path); }
 };
 /** The drawing on a sheet of its own, `px` pixels per side, with room around it. */
-const PAD = 14;
+export const PAD = 14;
 function plate(id, px, inks, only) {
   const c = canvasOf(px, px);
   const g = c.getContext('2d');
@@ -223,7 +224,9 @@ export const STYLES = {
     g.drawImage(blurred(c, c.width / 34), -PAD, -PAD, 100 + PAD * 2, 100 + PAD * 2);
     g.globalAlpha = 0.5; g.drawImage(blurred(c, c.width / 90), -PAD + 1.6, -PAD, 100 + PAD * 2, 100 + PAD * 2); g.globalAlpha = 1;
   }],
+  ...Object.fromEntries([['volumen', 'Con volumen'], ['piedra', 'Tallado en piedra'], ['cromo', 'Metal pulido'], ['contraluz', 'A contraluz'], ['cristal', 'De cristal']].map(([id0, name]) => [id0, [name, '', (g, id, o) => g.drawImage(modelled((px, tones) => plate(id, px, tones), o.px, { material: id0, inks: o.inks, colors: o.colors, sun: o.sun, noise: o.n }), -PAD, -PAD, 100 + PAD * 2, 100 + PAD * 2)]])),
 };
+export const isSolid = (style) => MATERIALS.includes(style);
 
 /** Paint a drawing at (x, y), `size` units tall. */
 export function stamp(g, id, e, { x, y, size, rot = 0, flip = false, style = e.mix.style, inks = e.inks, ground = e.ground, alpha = 1 } = {}) {
@@ -233,7 +236,7 @@ export function stamp(g, id, e, { x, y, size, rot = 0, flip = false, style = e.m
   const scale = (size / 100) * e.k;
   // Solid drawings are remembered, so that a title can go behind them.
   if (alpha > 0.9) e.stamps?.push({ id, at: g.getTransform(), size });
-  STYLES[style][2](g, id, { inks, ground, light: e.light, r: e.r, k: scale, px: Math.round(Math.max(90, Math.min(1800, (100 + PAD * 2) * scale))), phase: e.phase });
+  STYLES[style][2](g, id, { inks, ground, light: e.light, r: e.r, k: scale, px: Math.round(Math.max(90, Math.min(1800, (100 + PAD * 2) * scale))), phase: e.phase, n: e.n, colors: e.c, sun: e.sun });
   g.restore();
 }
 /** The solid shape of a drawing as a mask on its own sheet of W × H units. */
@@ -260,6 +263,21 @@ export function topOf(id) {
     tops.set(id, y * 2);
   }
   return tops.get(id);
+}
+const feet = new Map();
+/** Where the ink of a drawing ends: 100 is the foot of its square. */
+export function footOf(id) {
+  if (!feet.has(id)) {
+    const g = canvasOf(50, 50).getContext('2d', { willReadFrequently: true });
+    g.scale(0.5, 0.5);
+    inked(g, id, { b: '#000', d: '#000', l: '#000', a: '#000' });
+    const d = g.getImageData(0, 0, 50, 50).data;
+    let y = 49;
+    const any = () => { for (let x = 0; x < 50; x++) if (d[(y * 50 + x) * 4 + 3] > 100) return true; return false; };
+    while (y > 0 && !any()) y--;
+    feet.set(id, (y + 1) * 2);
+  }
+  return feet.get(id);
 }
 /** The solid shape of the biggest remembered drawing, on a sheet of w × h pixels; null when there is none. */
 export function shapeOf(stamps, w, h) {

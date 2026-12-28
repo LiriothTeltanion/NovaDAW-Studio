@@ -60,21 +60,26 @@ export const THEME_IDS = Object.keys(THEMES);
 const HE = /[\u05d0-\u05ea]/;
 const LETTER = '[\\p{L}\\p{M}]';
 const finals = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
-const patterns = Object.fromEntries(THEME_IDS.map((id) => [id, new RegExp(THEMES[id].words.map((w) => {
+/** Pattern that finds words by their stems, in any of the three languages. «_» stands for a space. */
+export const finder = (words) => new RegExp(words.map((x) => {
+  const w = x.replaceAll('_', '\\s+');
   const whole = w.endsWith('$');
   const body = whole ? w.slice(0, -1) : w;
   // Hebrew glues short words to the front, and changes the last letter when an ending follows.
   if (HE.test(body)) return `(?<!${LETTER})[והבלכמש]{0,2}${whole || !finals[body.at(-1)] ? body : `${body.slice(0, -1)}(?:${body.at(-1)}|${finals[body.at(-1)]})`}${whole ? `(?!${LETTER})` : ''}`;
   return `(?<!${LETTER})${body}${whole ? `(?!${LETTER})` : ''}`;
-}).join('|'), 'giu')]));
+}).join('|'), 'giu');
+const patterns = Object.fromEntries(THEME_IDS.map((id) => [id, finder(THEMES[id].words)]));
 
 /** Themes of a song, the strongest first: [[id, weight]]. The title counts four times. */
 export function themesOf(title, words = '') {
   const count = (text, re) => (text.normalize('NFC').match(re) ?? []).length;
+  // An hourglass is not a beach.
+  const told = title.normalize('NFC').replace(/(reloj(?:es)?) de arena|hourglass|שעון חול/giu, (_, es) => es ?? 'clock');
   const found = [];
   for (const id of THEME_IDS) {
     const lyric = count(words, patterns[id]);
-    const n = count(title, patterns[id]) * 4 + Math.min(6, lyric) + Math.max(0, lyric - 6) * 0.2;
+    const n = count(told, patterns[id]) * 4 + Math.min(6, lyric) + Math.max(0, lyric - 6) * 0.2;
     if (n) found.push([id, Math.round(n * 10) / 10]);
   }
   return found.sort((a, b) => b[1] - a[1]).slice(0, 5);

@@ -177,7 +177,7 @@ export function coverDialog(app) {
   function drawFacts() {
     const t = s.now.traits;
     const loud = [...t.sections].sort((a, b) => b.energy - a.energy)[0];
-    facts.replaceChildren(el('span', '', s.now.mix ? whyOf(t, s.now.mix) : `Sale de tu canción: ${keyLabel(t.key)} ${{ aeolian: 'menor', ionian: 'mayor' }[t.mode] ?? MODES[t.mode].name.split(' ')[0].toLowerCase()}, ${t.bpm} BPM${loud ? `, con la fuerza en «${loud.label}»` : ''}${t.motif ? `, y habla de ${{ noche: 'la noche', mar: 'el mar', fuego: 'el fuego', ciudad: 'la ciudad', bosque: 'el bosque', lluvia: 'la lluvia', sol: 'el sol', amor: 'el amor' }[t.motif]}` : ''}.`),
+    facts.replaceChildren(el('span', '', s.now.mix ? whyOf(t, s.now.mix, s.now.title) : `Sale de tu canción: ${keyLabel(t.key)} ${{ aeolian: 'menor', ionian: 'mayor' }[t.mode] ?? MODES[t.mode].name.split(' ')[0].toLowerCase()}, ${t.bpm} BPM${loud ? `, con la fuerza en «${loud.label}»` : ''}${t.motif ? `, y habla de ${{ noche: 'la noche', mar: 'el mar', fuego: 'el fuego', ciudad: 'la ciudad', bosque: 'el bosque', lluvia: 'la lluvia', sol: 'el sol', amor: 'el amor' }[t.motif]}` : ''}.`),
       s.info?.ratio ? el('span', `cover-ratio ${s.info.ratio >= 4.5 ? 'good' : 'warn'}`, `Contraste ${s.info.ratio.toFixed(1).replace('.', ',')}:1${s.info.ratio < 4.5 ? ', cuesta leerla' : s.info.shaded ? (s.now.mix ? ', sobre una etiqueta' : ', con un velo suave detrás') : ''}`) : '');
   }
   let leaning = 0;
