@@ -304,3 +304,19 @@
 .merge-lane i { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background: linear-gradient(color-mix(in srgb, var(--c), white 25%), var(--c)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
 .merge-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-top: 4px; }
 @media (max-width: 560px) { .merge-from { grid-template-columns: 1fr auto; } .merge-from .minimap { grid-column: 1 / -1; } .merge-track { grid-template-columns: 26px 30px 1fr; } .merge-lane { grid-column: 1 / -1; height: 18px; } }
+
+/* ---------- tuning a voice ---------- */
+.dialog.tuner { width: min(1240px, 96vw); max-width: none; }
+.dialog-body > .tuner-body { display: grid; gap: 11px; }
+.tuner-head, .tuner-foot { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+.tuner-key { padding: 4px 11px; border: 1px solid var(--edge); border-radius: 99px; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.tuner-main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; align-items: start; }
+.tuner-board { width: 100%; height: min(58vh, 540px); border: 1px solid var(--edge); border-radius: 14px; background: #0b0e18; touch-action: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 14px 34px rgb(0 0 0 / .28); }
+.tuner-board:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.tuner-side { display: grid; gap: 9px; max-height: min(58vh, 540px); overflow: auto; }
+.tuner-card { display: grid; gap: 8px; padding: 11px 12px; border: 1px solid var(--edge); border-radius: 13px; background: linear-gradient(150deg, var(--raised-2), var(--raised)); }
+.tuner-card h3, .tuner-card p { margin: 0; }
+.tuner-card.one h3 { font-size: 21px; font-variant-numeric: tabular-nums; }
+.tuner-card .segmented { width: fit-content; }
+.tuner-voices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 860px) { .tuner-main { display: contents; } .tuner-head { order: 0; } .tuner-board { order: 1; height: 46vh; } .tuner-foot { order: 2; } .tuner-side { order: 3; max-height: none; } }

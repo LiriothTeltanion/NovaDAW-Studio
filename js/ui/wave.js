@@ -1,5 +1,6 @@
 // Waveform of an audio region: its trim, pitch, direction, tempo and chosen takes.
 import { piecesOf } from '../takes.js';
+import { timeMap, workOf } from '../tune.js';
 import { ratioOf } from '../warp.js';
 
 const PER = 512;
@@ -21,7 +22,8 @@ export function wavePath(p, c, buffers) {
   const pieces = piecesOf(c).map((x) => {
     const buffer = buffers.get(x.take);
     const rate = (buffer?.sampleRate ?? 48000) / PER;
-    return { to: x.to, peaks: buffer ? peaksOf(buffer) : [], perStep: (15 / p.bpm) * speed * rate, from: (c.trimMs / 1000) * rate };
+    const marks = workOf(c, x.take)?.marks;
+    return { bend: buffer && marks?.length ? timeMap(marks, buffer.duration) : null, rate, to: x.to, peaks: buffer ? peaksOf(buffer) : [], perStep: (15 / p.bpm) * speed * rate, from: (c.trimMs / 1000) * rate };
   });
   const n = Math.min(900, Math.max(24, Math.round(c.length * 3)));
   const top = [];
@@ -29,9 +31,10 @@ export function wavePath(p, c, buffers) {
   for (let i = 0; i < n; i++) {
     const at = (i / n) * c.length;
     while (k < pieces.length - 1 && at >= pieces[k].to) k++;
-    const { peaks, perStep, from } = pieces[k];
-    const a = from + at * perStep;
-    const b = Math.max(a + 1, from + ((i + 1) / n) * c.length * perStep);
+    const { peaks, perStep, from, bend, rate } = pieces[k];
+    const read = bend ? (v) => bend.back(v / rate) * rate : (v) => v;
+    const a = read(from + at * perStep);
+    const b = Math.max(a + 1, read(from + ((i + 1) / n) * c.length * perStep));
     let m = 0;
     for (let j = a | 0; j < b; j++) m = Math.max(m, peaks[c.reverse ? peaks.length - 1 - j : j] ?? 0);
     top.push(Math.min(11, m * c.gain * 12));

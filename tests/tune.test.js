@@ -79,3 +79,9 @@ test('nothing asked, nothing changed; silence and noise pass through', () => {
   const y = tuneVoice([noise], SR, [{ a: 0, b: 1, midi: 60, by: 3, flat: 1 }])[0];
   assert.ok(y.every((v) => Number.isFinite(v) && Math.abs(v) < 1));
 });
+
+test('a vowel whose second harmonic is the loudest is not read an octave up', () => {
+  const x = new Float32Array(SR);
+  for (let i = 0; i < SR; i++) { const w = (2 * Math.PI * 261.6 * i) / SR; x[i] = 0.12 * Math.sin(w) + 0.5 * Math.sin(2 * w + 1) + 0.1 * Math.sin(3 * w); }
+  assert.ok(Math.abs(middle(x, 0.2, 0.8).mid - 60) < 0.1, String(middle(x, 0.2, 0.8).mid));
+});

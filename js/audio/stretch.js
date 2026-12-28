@@ -193,11 +193,14 @@ export function stretchTime(channels, sampleRate, ratio, map = null) {
         break;
       }
       const ideal = Math.round(bend ? bend(at) : fromSrc + (at - fromOut) * slope);
-      const next = Math.abs(ideal - src) < 2 ? src : match(src, ideal, last ? 0 : Math.max(0, a), last ? length : Math.max(a, b - overlap - before));
+      // The copy must stop before the next attack, or it would be heard twice.
+      let run = Math.min(chunk - overlap, outB - at - overlap);
+      if (outB - at - overlap - run < overlap + before) run = outB - at - overlap;
+      const reach = overlap + run + (at + overlap + run < outB ? overlap : 0) + before; // with what the next splice will read
+      const next = Math.abs(ideal - src) < 2 && (last || src + reach <= b) ? src : match(src, ideal, last ? 0 : Math.max(0, a), last ? length : Math.max(a, b - reach));
       blend(src, next, at, overlap);
       at += overlap;
       src = next + overlap;
-      const run = Math.min(chunk - overlap, outB - at);
       copy(src, at, run);
       at += run;
       src += run;

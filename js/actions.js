@@ -43,6 +43,7 @@ export const ACTIONS = [
   ['inspector', 'Mostrar u ocultar el inspector', 'I', 'Paneles'],
   ['explorer', 'Mostrar u ocultar el explorador de sonidos', 'Shift+B', 'Paneles'],
   ['movement', 'Movimiento: mandos que se mueven solos', 'Shift+V', 'Pistas'],
+  ['tuner', 'Afinar y encajar la voz elegida', '', 'Pistas'],
   ['pocket', 'Pulso de cada pista: swing y adelanto', 'Shift+P', 'Pistas'],
   ['chains', 'Cadenas de efectos: probar, guardar y repetir', 'Shift+F', 'Pistas'],
   ['mixes', 'Llevar la mezcla de una canción a otra', '', 'Pistas'],

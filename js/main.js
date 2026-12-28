@@ -43,6 +43,7 @@ import { loudnessDialog } from './ui/loudness.js';
 import { mergeDialog } from './ui/merge.js';
 import { movementDialog } from './ui/movement.js';
 import { pocketDialog } from './ui/pocket.js';
+import { tunerDialog } from './ui/tuner.js';
 import { createStage } from './stage.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
@@ -739,6 +740,7 @@ const run = {
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.
   demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
+  tuner: () => { const c = project.clips.find((x) => x.takes && sel.clips.has(x.id)) ?? project.clips.find((x) => x.takes && x.track === sel.track) ?? project.clips.find((x) => x.takes); if (c) tunerDialog(app, c.id); else status('Graba o importa antes una voz.', 'warn'); },
   importMidi: () => pickMidi(app), merge: () => mergeDialog(app),
   vst: () => vstGallery(app),
   drums: () => {

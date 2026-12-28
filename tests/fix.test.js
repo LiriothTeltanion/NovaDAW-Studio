@@ -1,7 +1,7 @@
 // Corrections of a take as data: what is valid, where time goes and which notes are chosen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stretchTime, warpAudio } from '../js/audio/stretch.js';
+import { findOnsets, stretchTime, warpAudio } from '../js/audio/stretch.js';
 import { normalizeProject } from '../js/project.js';
 import { createFromTemplate } from '../js/templates.js';
 import { marksToGrid, normalizeFix, notesOver, snapNear, tidyMarks, timeMap, toKeep, tuneToKey, workKey, workOf } from '../js/tune.js';
@@ -72,4 +72,21 @@ test('starts go to the lines of the song', () => {
   assert.deepEqual(marksToGrid([0.27, 0.51, 1.1], { grid: 0.25, first: 0, seconds: 3 }), [{ at: 0.27, to: 0.25 }, { at: 0.51, to: 0.5 }, { at: 1.1, to: 1 }]);
   assert.deepEqual(marksToGrid([0.27], { grid: 0.25, first: 0, much: 0.5, seconds: 3 }), [{ at: 0.27, to: 0.26 }]);
   assert.equal(tidyMarks([{ at: 1, to: 1 }, { at: 1.01, to: 1.5 }]).length, 1);
+});
+
+test('slowing a voice down does not announce the next syllable before its time', () => {
+  let seed = 5;
+  const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const x = new Float32Array(SR * 4);
+  for (let k = 0; k < 8; k++) {
+    const at = Math.round((0.1 + k * 0.45) * SR);
+    const n = SR * 0.4;
+    for (let i = 0; i < n; i++) x[at + i] += Math.min(1, i / 500, (n - i) / 3000) * Math.exp(-i / (SR * 0.5)) * 0.5 * Math.sin((2 * Math.PI * (180 + 30 * (k % 3)) * i) / SR) + (i < 1200 ? noise() * 0.25 * (1 - i / 1200) : 0);
+  }
+  const was = findOnsets([x], SR);
+  for (const ratio of [1.1, 1.25]) {
+    const now = findOnsets(stretchTime([x], SR, ratio), SR);
+    assert.equal(now.length, was.length);
+    now.forEach((v, i) => assert.ok(Math.abs(v - was[i] * ratio) < 0.004 * SR, `${ratio}: ${Math.round(((v - was[i] * ratio) / SR) * 1000)} ms`));
+  }
 });
