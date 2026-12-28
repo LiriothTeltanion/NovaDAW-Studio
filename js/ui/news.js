@@ -3,9 +3,22 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.5.2';
+export const VERSION = '0.6.0';
 
 const NEWS = [
+  { version: '0.6.0', date: '28 de diciembre de 2026', title: 'Toda la música cabe aquí', scene: 'epica', items: [
+    ['image', 'Tu canción con carátula', 'Dibujada a partir de su título, su letra, su ritmo y su tono. Cambia o bloquea cada capa, ponla en movimiento y expórtala para las tiendas.', 'cover'],
+    ['route', 'Atlas de la música', '275 instrumentos, 100 estilos y 109 ritmos del mundo sobre un mapa vivo. Escúchalos y llévalos a tu canción. Si un ritmo no está contrastado, te lo dice.', 'atlas'],
+    ['spark', 'Componer desde una emoción', 'Di qué quieres sentir y la app te escribe tres canciones enteras y editables, y te cuenta en qué se distingue cada una.', 'atlasCompose'],
+    ['keys', 'Doce sintes renovados', 'Cada uno con su propio material y 12 sonidos nuevos, 144 en total. Une mandos con cables, mezcla dos sonidos o inventa otro.', 'instrument'],
+    ['mic', 'Afina y encaja tu voz', 'Nota a nota, sin tocar la grabación original. También crea una segunda voz de la misma toma. Está en el menú de cada grabación.', 'tuner'],
+    ['play', 'Escenas en directo', 'Lanza partes de tu canción al compás y grábalas en el arreglo.', 'dock10'],
+    ['curve', 'Movimiento', 'Cualquier mando se mueve solo, a ritmo, también en las notas largas que ya suenan.', 'movement'],
+    ['wave', 'Sonoridad y formatos', 'Mira cómo sonará en cada plataforma y exporta en WAV, FLAC o un archivo ligero para mandar por mensaje, con tu carátula dentro.', 'loudness'],
+    ['share', 'Trae pistas de otra canción', 'De las tuyas o del archivo que te devuelva otra persona. Las escuchas antes de aceptarlas.', 'merge'],
+    ['grid', 'Batería y sala con más vida', 'Golpes con capas propias, sala comprimida y cuatro baterías nuevas. En la sala, las notas se ligan y las secciones crecen.', 'drums'],
+    ['gear', 'Dos arreglos que se oyen', 'Al alargar una grabación, los golpes ya no suenan dobles. Y Neón y Pliegue ya no salen a veces en mono al exportar.', null],
+  ] },
   { version: '0.5.2', date: '28 de diciembre de 2026', title: 'Todo se mueve', scene: 'epica', items: [
     ['curve', 'Mueve cualquier mando con la música', 'Los 44 mandos grandes de los sintes se dibujan y se graban como curvas. La app te dice cuáles cambian dentro de la nota.', 'dock6'],
     ['spark', 'Congelar pista', 'En el menú «···» de cada pista. Suena igual, deja de gastar procesador y se descongela sin perder nada.', null],

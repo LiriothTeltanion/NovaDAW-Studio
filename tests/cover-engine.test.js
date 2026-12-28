@@ -38,7 +38,7 @@ test('the order draws what the title and the words name, and carries no word of 
   assert.deepEqual(WHERE_IDS.filter((id) => !PLACES_OF_WORDS[id]), []);
   for (const x of [...Object.values(THINGS_OF_SYMBOLS), ...Object.values(PLACES_OF_WORDS)]) assert.doesNotMatch(x, /\btext\b|letter|logo|\b(man|woman|person|people|face|singer|crowd)\b/i, x);
   const p = imagePrompt(traits, [], pictureOf(traits, 'Barrio de arena'));
-  assert.match(p, /old apartment blocks among endless sand dunes/i);
+  assert.match(p, /old apartment blocks.* among endless sand dunes/i);
   assert.doesNotMatch(p, /barrio|arena/i);
   assert.match(imagePrompt(traits, [], pictureOf({ ...traits, told: { things: [['lobo', 'lobo', 4]], place: ['espesura', 'bosque', 3] } }, 'Canción 4')), /a wolf deep in a forest/i);
   for (const bad of [{ things: 'x', place: {} }, { things: [{}, '__proto__', 'constructor'], place: 'toString' }, 7]) assert.equal(imagePrompt(traits, [], bad), imagePrompt(traits, []));

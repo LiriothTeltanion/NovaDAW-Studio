@@ -8,6 +8,7 @@ import { depthOf, walk } from '../../seat.js';
 import { clamp, isBlackKey } from '../../util.js';
 import { button, edit, el, fmt, group, redraw } from '../controls.js';
 import { mixerKnob, specKnob } from '../params.js';
+import { drawer } from './drawer.js';
 import { figure, figureOf } from './figures.js';
 import { wideKeys } from './parts.js';
 import { dust, glow, light, makeCanvas, photoStage, still, TAU } from './scene.js';
@@ -288,18 +289,15 @@ function build(ctx) {
 
   const title = el('div', 'hall-title');
   const actions = el('div', 'hall-actions');
-  const tabs = el('div', 'kit-tabs');
-  tabs.setAttribute('role', 'tablist');
-  tabs.setAttribute('aria-label', 'Paneles del instrumento');
-  const panel = el('div', 'kit-panel');
-  panel.setAttribute('role', 'tabpanel');
+  const box = drawer(app, 'Paneles del instrumento');
+  const { tabs, panel } = box;
   const foots = el('div', 'hall-keys');
   const legend = el('div', 'hall-legend');
   const bottom = el('div', 'plugin-lower hall-bottom', legend, foots);
   const curve = strengthCurve(ctx, () => view.layers);
   ctx.body.append(el('div', 'hall-front',
     el('div', 'hall-stage', canvas, title, grip, readout, actions),
-    el('div', 'kit-side plugin-lower', tabs, panel)), bottom);
+    box.side), bottom);
   let board = null; // neck
 
   /** Notes that were really recorded for this way of playing, and the keys each one answers for. */
@@ -432,6 +430,7 @@ function build(ctx) {
     render,
     frame(state) {
       shot.frame(state);
+      box.glow(state.level);
       follow();
       board?.frame(state);
       if (view.tab === 'tocar') curve.frame(state);

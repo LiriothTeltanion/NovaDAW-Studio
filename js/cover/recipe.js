@@ -26,7 +26,7 @@ export function normalizeCover(raw) {
   const f = raw.family === 'photo' || mix ? familyById(raw.family) : FAMILIES.find((x) => x.id === raw.family) ?? FAMILIES[0];
   const take = Math.round(clamp(raw.take, 0, (f.takes?.length ?? 0), 0));
   const L = raw.lettering ?? {};
-  const photo = /^[\w-]{1,64}$/.test(raw.photo?.id ?? '') ? { id: raw.photo.id, look: oneOf(raw.photo.look, LOOKS, 'natural'), ...(raw.photo.made === true && { made: true }) } : null;
+  const photo = /^[\w-]{1,64}$/.test(raw.photo?.id ?? '') ? { id: raw.photo.id, look: oneOf(raw.photo.look, LOOKS, 'natural'), ...(raw.photo.made === true && { made: true }), ...(raw.photo.clear === true && { clear: true }) } : null;
   return {
     v: 1, family: f.id === 'photo' && !photo ? FAMILIES[0].id : f.id, seed: seedOf(raw.seed),
     palette: PALETTES.some((x) => x.id === raw.palette) ? raw.palette : PALETTES[0].id,

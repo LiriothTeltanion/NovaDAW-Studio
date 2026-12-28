@@ -71,7 +71,7 @@
 .chips.flat { gap: 10px; color: color-mix(in srgb, var(--c) 55%, #fff); font-size: .88em; }
 .make-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .way-pair { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; }
-.way { display: grid; place-items: center; min-height: 36px; }
+.way-pair .way { display: grid; place-items: center; min-height: 36px; }
 .way-line { height: 2px; background: linear-gradient(90deg, transparent, var(--c), transparent); }
 .mix-pair { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; gap: 14px; align-items: center; }
 .mix-pair .sound-cover { width: 72px; height: 72px; }
