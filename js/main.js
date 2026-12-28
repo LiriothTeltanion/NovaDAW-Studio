@@ -751,7 +751,7 @@ const run = {
     else status('Esta canción no tiene batería. Añade una pista de bombo o caja y vuelve a abrirla.', 'warn');
   },
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
-  humSong: () => humSongDialog(app),
+  humSong: () => humSongDialog(app), motor: () => app.openMotor?.(),
   atlas: (open) => atlasDialog(app, open?.kind ? { open } : {}), atlasCompose: () => atlasDialog(app, { tab: 'componer' }), atlasCards: () => atlasDialog(app, { tab: 'cartas' }),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);

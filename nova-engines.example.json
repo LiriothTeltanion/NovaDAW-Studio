@@ -2,11 +2,20 @@
   "music": {
     "launcher": "./engines/Generate-NovaMusic.ps1",
     "output": "./data/generated",
-    "shell": "pwsh"
+    "shell": "pwsh",
+    "python": "./data/motor-kit/python/python.exe",
+    "packages": "./data/motor-kit/musica-python",
+    "project": "./data/motor-kit/ace-step"
   },
   "stems": {
     "demucs": "./engines/demucs",
     "device": "cpu",
     "gpuLock": ""
-  }
+  },
+  "text": {
+    "model": "",
+    "threads": 4
+  },
+  "threads": 4,
+  "gpuLock": ""
 }

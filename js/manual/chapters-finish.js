@@ -192,7 +192,18 @@ export const CREATE = [
     when: 'Para desatascarte. Son borradores: lo que cuenta es lo que cambies después.',
     sections: [
       { t: 'Letra', steps: ['Necesitas Ollama con un modelo instalado. Si no responde, el botón «Escribir» queda apagado.', 'Elige sección, idioma, número de versos y su longitud.', 'En «De qué va» escribe una imagen concreta, mejor que un tema.', 'Pulsa «Escribir». Si te sirve, se añade debajo de lo que ya tenías: no borra nada.'], go: 'ia' },
-      { t: 'Audio', p: 'Con un generador de música local en marcha, «Componer» crea un boceto a tu tempo, «Poner en la canción» lo coloca y «Separar en pistas» lo parte en voz, batería, bajo y resto.', tip: 'Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.', oops: 'Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
+      { t: 'Audio', p: 'Con un generador de música local en marcha, «Componer» crea un boceto a tu tempo, «Poner en la canción» lo coloca y «Separar en pistas» lo parte en voz, batería, bajo y resto.', tip: 'Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.', oops: 'Cantar en hebreo y no escucharlo entero: aún se come versos. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
+    ],
+  },
+  {
+    id: 'motor-nova', part: 'crear', title: 'Motor Nova: letra, canción cantada y pistas', icon: 'spark', words: 'motor nova ia ai cancion completa letra cantada tomas stems pistas cola turno grafica instalar',
+    what: 'De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta en varias tomas y las pasa a pistas del arreglo. Está en «Generar», botón «Abrir el motor».',
+    when: 'Cuando tienes algo que contar y quieres oír hacia dónde puede ir. La última palabra siempre es tuya.',
+    sections: [
+      { t: 'Letra', steps: ['Cuenta de qué va con cosas concretas: qué pasa, dónde y qué se ve. «Volver a casa» da frases hechas; «la panadería es un banco y hay que sacar número» da una canción.', 'Elige idioma y secciones, y pulsa «Escribir la letra».', 'Cada verso dice si es de la máquina o tuyo. Escribe encima para cambiarlo.', 'El dado de cada verso pide otras maneras de decirlo. También hay rimas comprobadas por su sonido.', '«Usar en mi canción» lo añade a tu cuaderno sin borrar nada.'], tip: 'La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.', oops: 'Dar por buena una letra en hebreo sin leerla. Está en pruebas: el modelo inventa o escribe mal algunas palabras.' },
+      { t: 'Canción y tomas', steps: ['En «Canción» verás tus secciones, tu tempo y tu tono. Marca «Cantar mi letra».', 'Pide dos o tres tomas y espera. Una canción de dos minutos y medio tarda varios minutos.', 'En «Tomas» suenan todas al mismo volumen y, al cambiar, sigues en el mismo segundo.', 'Puedes variar una toma, alargarla o rehacer solo un tramo.'], tip: 'Los acordes exactos no se piden por escrito. Si quieres los tuyos, usa «Con mi canción como guía».', oops: 'Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
+      { t: 'A pistas', steps: ['En una toma, pulsa «Separar en pistas».', '«Pasar todo al arreglo» pone batería, bajo, voz y el resto, cada una con su nombre y color.', 'Lo que se pudo leer como notas llega también en pistas en silencio, para que lo toquen tus instrumentos.'] },
+      { t: 'Si algo no arranca', table: { head: ['Pasa', 'Qué hace la app'], rows: [['Falta el motor', 'La app muestra la orden que lo instala. Antes de descargar dice nombre, licencia y tamaño, y espera tu sí. Sin motor siguen el cuaderno de letras y el compositor de notas.'], ['La gráfica la usa otro programa', 'Tu pedido espera en «Turno» y empieza solo. Puedes cerrar la página. Si el otro programa llega con tu trabajo a medias, la app te avisa de que irá más lento.'], ['Falta memoria', 'También espera. Cierra otro programa pesado o pestañas del navegador.']] } },
     ],
   },
   {

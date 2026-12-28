@@ -20,3 +20,31 @@ export async function withDeviceLock({ device = 'cpu', gpuLock }, work) {
     if (await readFile(lock, 'utf8').catch(() => null) === token) await unlink(lock);
   }
 }
+
+/** Try to take the card now. Returns the token that proves ownership, or null when somebody else has it. */
+export async function takeLock(lock, label = 'nova-daw') {
+  // The owner's process number goes first: other tools on the same machine read it from there.
+  const token = `${process.pid} ${label} ${new Date().toISOString()} ${randomUUID()}`;
+  try {
+    await writeFile(lock, token, { flag: 'wx' });
+    return token;
+  } catch (error) {
+    if (error.code === 'EEXIST') return null;
+    throw error;
+  }
+}
+
+/** Give the card back. A lock that no longer carries our token belongs to another job and stays. */
+export async function releaseLock(lock, token) {
+  if (!token || await readFile(lock, 'utf8').catch(() => null) !== token) return false;
+  await unlink(lock);
+  return true;
+}
+
+/** Who holds the card: a short label to show, or null when it is free. */
+export async function lockOwner(lock) {
+  const text = await readFile(lock, 'utf8').catch((e) => (e.code === 'ENOENT' ? null : ''));
+  if (text === null) return null;
+  const word = text.trim().split(/\s+/).find((w) => /^[a-z][\w.-]{2,40}$/i.test(w));
+  return { label: word ?? 'otro programa', text };
+}
