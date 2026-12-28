@@ -28,6 +28,7 @@ export function generatePanel(app) {
   const sound = { caption: null, bars: 8, sing: false, job: null, seconds: 0, error: '', takes: null, seed: 0, playing: false };
 
   const stage = motorStage(app);
+  app.openMotor = (room) => stage.open(room);
   let before = 0;
   watch(({ finished }) => { // the card only counts; the stage tells the rest
     const n = openJobs().length;

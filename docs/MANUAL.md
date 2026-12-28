@@ -10,7 +10,7 @@ Para quien toca, canta o tararea y nunca ha usado un estudio en el ordenador. Es
 - **Escribir música.** [La barra de menú](#menu) · [Reproducir, bucle y metrónomo](#transporte) · [Tempo, swing y tonalidad](#tempo-tono) · [El arreglo: tu canción de izquierda a derecha](#arreglo) · [Mover, copiar y cortar clips](#clips) · [Patrones: escribir una vez, usar muchas](#patrones) · [Secciones: intro, verso, coro…](#secciones) · [El carril de acordes](#acordes) · [Canales: el ritmo por pasos](#canales) · [Piano roll: dibujar notas](#piano-roll) · [Carácter por nota](#caracter) · [Retocar: ajustar, arpegiar, rasguear](#retocar) · [Letra, sílabas y rimas](#letra) · [Pulso: que cada pista respire](#pulso) · [Automatización: mandos que se mueven solos](#automatizacion) · [Movimiento: que algo respire a ritmo](#movimiento)
 - **Sonidos e instrumentos.** [El panel Sonido](#sonido) · [Ventanas de instrumento](#ventanas) · [Neón: acordes enormes](#neon) · [Grave: bajos que se sienten](#grave) · [Prisma: cristal y metal](#prisma) · [Pliegue: ondas que cambian de forma](#pliegue) · [Madera: láminas y campanas](#madera) · [Válvula: guitarra con amplificador](#valvula) · [Cuerda: guitarra punteada](#cuerda) · [Niebla: colchones y atmósferas](#niebla) · [Clásico: el sintetizador de siempre](#clasico) · [Garganta: una voz que canta tu letra](#garganta) · [Tu sonido: un instrumento hecho con tu audio](#muestra) · [Sonoteca: músicos grabados](#sonoteca) · [Operador: seis ondas que se empujan](#operador) · [Horizonte: cuatro capas en órbita](#horizonte) · [Sonidos de batería](#baterias) · [La batería completa](#ventana-bateria) · [El explorador](#explorador) · [Samples: tus propios sonidos](#samples) · [Traer librerías propias](#librerias) · [Tus VST instalados](#vst)
 - **Grabar y tocar.** [Grabar voz, guitarra o lo que quieras](#grabar) · [Grabar en vueltas y combinar tomas](#tomas) · [Latencia y auriculares](#latencia) · [Ajustar una grabación](#clip-audio) · [Afinar y encajar la voz](#afinar) · [Teclado MIDI y Arturia](#teclado-midi) · [Escenas: tocar la canción por partes](#escenas)
-- **Crear con ayuda.** [Generar: que la app proponga](#generar) · [Orquesta y banda grabada](#orquesta) · [Letra y audio con generadores de tu equipo](#ia-local) · [Pasar un tarareo a notas](#tarareo) · [De un tarareo a una canción](#tarareo-cancion)
+- **Crear con ayuda.** [Generar: que la app proponga](#generar) · [Orquesta y banda grabada](#orquesta) · [Letra y audio con generadores de tu equipo](#ia-local) · [Motor Nova: letra, canción cantada y pistas](#motor-nova) · [Pasar un tarareo a notas](#tarareo) · [De un tarareo a una canción](#tarareo-cancion)
 - **Traer y convertir.** [Abrir proyectos de FL Studio y Cubase](#fl-cubase) · [Traer un archivo MIDI](#midi-archivo) · [Traer pistas de otra canción](#traer-pistas) · [Pasar una pista a audio](#bounce)
 - **Mezclar y terminar.** [El mezclador](#mezclador) · [Ecualizar y comprimir una pista](#ecualizador) · [Cadenas de efectos y mezclas guardadas](#cadenas) · [Hueco al bombo (sidechain)](#hueco) · [Grupos: tratar varias pistas como una](#grupos) · [El máster y el volumen final](#master) · [Sonoridad: cómo sonará en cada plataforma](#sonoridad) · [Exportar](#exportar) · [Versiones: volver a ayer](#versiones) · [Historial: cada paso y los caminos que dejaste](#historial) · [Atajos de teclado](#atajos) · [Hacerlo tuyo](#personalizar) · [Terminar la canción](#terminar) · [Cuando algo no va](#problemas)
 - [Recetas](#recetas) (29)
@@ -2229,9 +2229,54 @@ Con un generador de música local en marcha, «Componer» crea un boceto a tu te
 
 > **Error típico.** Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
 
+<a id="motor-nova"></a>
+
+## 56. Motor Nova: letra, canción cantada y pistas
+
+De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta en varias tomas y las pasa a pistas del arreglo. Está en «Generar», botón «Abrir el motor».
+
+**Cuándo usarlo.** Cuando tienes algo que contar y quieres oír hacia dónde puede ir. La última palabra siempre es tuya.
+
+### Letra
+
+1. Cuenta de qué va con cosas concretas: qué pasa, dónde y qué se ve. «Volver a casa» da frases hechas; «la panadería es un banco y hay que sacar número» da una canción.
+2. Elige idioma y secciones, y pulsa «Escribir la letra».
+3. Cada verso dice si es de la máquina o tuyo. Escribe encima para cambiarlo.
+4. El dado de cada verso pide otras maneras de decirlo. También hay rimas comprobadas por su sonido.
+5. «Usar en mi canción» lo añade a tu cuaderno sin borrar nada.
+
+> **Un truco.** La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.
+
+> **Error típico.** Dar por buena una letra en hebreo sin leerla. Está en pruebas: el modelo inventa o escribe mal algunas palabras.
+
+### Canción y tomas
+
+1. En «Canción» verás tus secciones, tu tempo y tu tono. Marca «Cantar mi letra».
+2. Pide dos o tres tomas y espera. Una canción de dos minutos y medio tarda varios minutos.
+3. En «Tomas» suenan todas al mismo volumen y, al cambiar, sigues en el mismo segundo.
+4. Puedes variar una toma, alargarla o rehacer solo un tramo.
+
+> **Un truco.** Los acordes exactos no se piden por escrito. Si quieres los tuyos, usa «Con mi canción como guía».
+
+> **Error típico.** Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
+
+### A pistas
+
+1. En una toma, pulsa «Separar en pistas».
+2. «Pasar todo al arreglo» pone batería, bajo, voz y el resto, cada una con su nombre y color.
+3. Lo que se pudo leer como notas llega también en pistas en silencio, para que lo toquen tus instrumentos.
+
+### Si algo no arranca
+
+| Pasa | Qué hace la app |
+| --- | --- |
+| Falta el motor | La app muestra la orden que lo instala. Antes de descargar dice nombre, licencia y tamaño, y espera tu sí. Sin motor siguen el cuaderno de letras y el compositor de notas. |
+| La gráfica la usa otro programa | Tu pedido espera en «Turno» y empieza solo. Puedes cerrar la página. |
+| Falta memoria | También espera. Cierra otro programa pesado o pestañas del navegador. |
+
 <a id="tarareo"></a>
 
-## 56. Pasar un tarareo a notas
+## 57. Pasar un tarareo a notas
 
 Graba una melodía con la boca y conviértela en notas que toca cualquier instrumento.
 
@@ -2257,7 +2302,7 @@ Graba una melodía con la boca y conviértela en notas que toca cualquier instru
 
 <a id="tarareo-cancion"></a>
 
-## 57. De un tarareo a una canción
+## 58. De un tarareo a una canción
 
 Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone acordes y arma la canción con músicos grabados.
 
@@ -2315,7 +2360,7 @@ Proyectos de otros programas, MIDI y audio.
 
 <a id="fl-cubase"></a>
 
-## 58. Abrir proyectos de FL Studio y Cubase
+## 59. Abrir proyectos de FL Studio y Cubase
 
 Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, patrones, arreglo, automatización y audio que encuentre.
 
@@ -2349,7 +2394,7 @@ Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, pa
 
 <a id="midi-archivo"></a>
 
-## 59. Traer un archivo MIDI
+## 60. Traer un archivo MIDI
 
 Un archivo `.mid` lleva notas, no sonido. Aquí se convierte en pistas con instrumentos de verdad.
 
@@ -2374,7 +2419,7 @@ Un archivo `.mid` lleva notas, no sonido. Aquí se convierte en pistas con instr
 
 <a id="traer-pistas"></a>
 
-## 60. Traer pistas de otra canción
+## 61. Traer pistas de otra canción
 
 Coge las pistas que quieras de otra canción tuya, o del archivo que alguien te devuelve, y ponlas en la que tienes abierta.
 
@@ -2404,7 +2449,7 @@ La misma ventana enseña tus otras canciones guardadas. Vienen las notas, el son
 
 <a id="bounce"></a>
 
-## 61. Pasar una pista a audio
+## 62. Pasar una pista a audio
 
 Convierte una pista de notas en una grabación, para cortarla, darle la vuelta o ahorrar trabajo al ordenador.
 
@@ -2429,7 +2474,7 @@ Equilibrio, volumen, exportar y no perder nada.
 
 <a id="mezclador"></a>
 
-## 62. El mezclador
+## 63. El mezclador
 
 Una tira por pista con su volumen, su lugar entre izquierda y derecha, su tono y su cantidad de efecto.
 
@@ -2472,7 +2517,7 @@ La barra de arriba del mezclador tiene tres pruebas: «Mono», para saber si alg
 
 <a id="ecualizador"></a>
 
-## 63. Ecualizar y comprimir una pista
+## 64. Ecualizar y comprimir una pista
 
 El ecualizador sube o baja zonas del sonido, de graves a agudos. El compresor acerca lo flojo a lo fuerte.
 
@@ -2518,7 +2563,7 @@ El ecualizador sube o baja zonas del sonido, de graves a agudos. El compresor ac
 
 <a id="cadenas"></a>
 
-## 64. Cadenas de efectos y mezclas guardadas
+## 65. Cadenas de efectos y mezclas guardadas
 
 Efectos ya combinados que pruebas de un clic, los tuyos para usarlos en cualquier canción, y mezclas enteras que viajan de una a otra.
 
@@ -2566,7 +2611,7 @@ Lleva efectos, tono, compresor, reverb y eco. No toca el volumen ni el sitio de 
 
 <a id="hueco"></a>
 
-## 65. Hueco al bombo (sidechain)
+## 66. Hueco al bombo (sidechain)
 
 Una pista se aparta un instante cada vez que suena otra. Lo típico: el bajo se agacha cuando golpea el bombo.
 
@@ -2596,7 +2641,7 @@ La música baja un poco solo mientras se canta, y vuelve sola en los silencios.
 
 <a id="grupos"></a>
 
-## 66. Grupos: tratar varias pistas como una
+## 67. Grupos: tratar varias pistas como una
 
 Un grupo junta pistas en un solo fader, con su propio ecualizador, compresor y efectos.
 
@@ -2616,7 +2661,7 @@ Un grupo junta pistas en un solo fader, con su propio ecualizador, compresor y e
 
 <a id="master"></a>
 
-## 67. El máster y el volumen final
+## 68. El máster y el volumen final
 
 La última tira: lo que hagas ahí afecta a toda la canción.
 
@@ -2661,7 +2706,7 @@ La referencia no se guarda en la canción ni sale al exportar.
 
 <a id="sonoridad"></a>
 
-## 68. Sonoridad: cómo sonará en cada plataforma
+## 69. Sonoridad: cómo sonará en cada plataforma
 
 Mide tu mezcla sin exportarla y te dice qué hará con ella cada plataforma: si la baja, si la sube y cuánto.
 
@@ -2703,7 +2748,7 @@ Spotify publica las suyas. Las de Apple Music y Tidal vienen de una guía de mas
 
 <a id="exportar"></a>
 
-## 69. Exportar
+## 70. Exportar
 
 Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como proyecto para otro programa.
 
@@ -2746,7 +2791,7 @@ Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como p
 
 <a id="versiones"></a>
 
-## 70. Versiones: volver a ayer
+## 71. Versiones: volver a ayer
 
 Fotos de tu canción en distintos momentos. Puedes compararlas de oído y recuperar cualquiera.
 
@@ -2771,7 +2816,7 @@ Fotos de tu canción en distintos momentos. Puedes compararlas de oído y recupe
 
 <a id="historial"></a>
 
-## 71. Historial: cada paso y los caminos que dejaste
+## 72. Historial: cada paso y los caminos que dejaste
 
 La lista de todo lo que has hecho desde que abriste la canción. Pulsas un paso y vuelves ahí.
 
@@ -2799,7 +2844,7 @@ Si deshaces y sigues por otro lado, lo anterior no se pierde: queda como un cami
 
 <a id="atajos"></a>
 
-## 72. Atajos de teclado
+## 73. Atajos de teclado
 
 Las teclas que más tiempo ahorran. Todas se pueden cambiar.
 
@@ -2841,7 +2886,7 @@ Las teclas que más tiempo ahorran. Todas se pueden cambiar.
 
 <a id="personalizar"></a>
 
-## 73. Hacerlo tuyo
+## 74. Hacerlo tuyo
 
 Colores, tamaño, fondo, transparencia, disposición, atajos y sonidos propios. Dos minutos bien gastados.
 
@@ -2876,7 +2921,7 @@ En «Guardado y espacio» puedes guardar tus opciones en un archivo y traerlas e
 
 <a id="terminar"></a>
 
-## 74. Terminar la canción
+## 75. Terminar la canción
 
 La app sigue ocho señales de que una canción está lista y te dice cuál toca ahora.
 
@@ -2909,7 +2954,7 @@ La app sigue ocho señales de que una canción está lista y te dice cuál toca 
 
 <a id="problemas"></a>
 
-## 75. Cuando algo no va
+## 76. Cuando algo no va
 
 Lo que falla más a menudo y cómo se arregla.
 

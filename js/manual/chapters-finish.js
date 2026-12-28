@@ -196,6 +196,17 @@ export const CREATE = [
     ],
   },
   {
+    id: 'motor-nova', part: 'crear', title: 'Motor Nova: letra, canción cantada y pistas', icon: 'spark', words: 'motor nova ia ai cancion completa letra cantada tomas stems pistas cola turno grafica instalar',
+    what: 'De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta en varias tomas y las pasa a pistas del arreglo. Está en «Generar», botón «Abrir el motor».',
+    when: 'Cuando tienes algo que contar y quieres oír hacia dónde puede ir. La última palabra siempre es tuya.',
+    sections: [
+      { t: 'Letra', steps: ['Cuenta de qué va con cosas concretas: qué pasa, dónde y qué se ve. «Volver a casa» da frases hechas; «la panadería es un banco y hay que sacar número» da una canción.', 'Elige idioma y secciones, y pulsa «Escribir la letra».', 'Cada verso dice si es de la máquina o tuyo. Escribe encima para cambiarlo.', 'El dado de cada verso pide otras maneras de decirlo. También hay rimas comprobadas por su sonido.', '«Usar en mi canción» lo añade a tu cuaderno sin borrar nada.'], tip: 'La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.', oops: 'Dar por buena una letra en hebreo sin leerla. Está en pruebas: el modelo inventa o escribe mal algunas palabras.' },
+      { t: 'Canción y tomas', steps: ['En «Canción» verás tus secciones, tu tempo y tu tono. Marca «Cantar mi letra».', 'Pide dos o tres tomas y espera. Una canción de dos minutos y medio tarda varios minutos.', 'En «Tomas» suenan todas al mismo volumen y, al cambiar, sigues en el mismo segundo.', 'Puedes variar una toma, alargarla o rehacer solo un tramo.'], tip: 'Los acordes exactos no se piden por escrito. Si quieres los tuyos, usa «Con mi canción como guía».', oops: 'Publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
+      { t: 'A pistas', steps: ['En una toma, pulsa «Separar en pistas».', '«Pasar todo al arreglo» pone batería, bajo, voz y el resto, cada una con su nombre y color.', 'Lo que se pudo leer como notas llega también en pistas en silencio, para que lo toquen tus instrumentos.'] },
+      { t: 'Si algo no arranca', table: { head: ['Pasa', 'Qué hace la app'], rows: [['Falta el motor', 'La app muestra la orden que lo instala. Antes de descargar dice nombre, licencia y tamaño, y espera tu sí. Sin motor siguen el cuaderno de letras y el compositor de notas.'], ['La gráfica la usa otro programa', 'Tu pedido espera en «Turno» y empieza solo. Puedes cerrar la página.'], ['Falta memoria', 'También espera. Cierra otro programa pesado o pestañas del navegador.']] } },
+    ],
+  },
+  {
     id: 'tarareo', part: 'crear', title: 'Pasar un tarareo a notas', icon: 'whistle', words: 'hum humming audio to midi voz a midi silbido cantar melodia newtone',
     what: 'Graba una melodía con la boca y conviértela en notas que toca cualquier instrumento.',
     when: 'Cuando la idea está en tu cabeza y los dedos no llegan.',

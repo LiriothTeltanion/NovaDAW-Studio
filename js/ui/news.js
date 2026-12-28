@@ -10,6 +10,7 @@ const NEWS = [
     ['image', 'Tu canción con carátula', 'Dibujada a partir de su título, su letra, su ritmo y su tono. Cambia o bloquea cada capa, ponla en movimiento y expórtala para las tiendas.', 'cover'],
     ['route', 'Atlas de la música', '275 instrumentos, 100 estilos y 109 ritmos del mundo sobre un mapa vivo. Escúchalos y llévalos a tu canción. Si un ritmo no está contrastado, te lo dice.', 'atlas'],
     ['spark', 'Componer desde una emoción', 'Di qué quieres sentir y la app te escribe tres canciones enteras y editables, y te cuenta en qué se distingue cada una.', 'atlasCompose'],
+    ['lyrics', 'Motor Nova: de la idea a la canción cantada', 'Escribe la letra contigo, verso a verso, y la canta en varias tomas que comparas al mismo volumen. Luego la separa en pistas y la pone en tu arreglo. Todo en tu PC; necesita una gráfica NVIDIA. La letra en hebreo aún está en pruebas.', 'motor'],
     ['keys', 'Doce sintes renovados', 'Cada uno con su propio material y 12 sonidos nuevos, 144 en total. Une mandos con cables, mezcla dos sonidos o inventa otro.', 'instrument'],
     ['mic', 'Afina y encaja tu voz', 'Nota a nota, sin tocar la grabación original. También crea una segunda voz de la misma toma. Está en el menú de cada grabación.', 'tuner'],
     ['play', 'Escenas en directo', 'Lanza partes de tu canción al compás y grábalas en el arreglo.', 'dock10'],
