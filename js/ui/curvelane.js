@@ -1,11 +1,11 @@
 // Automation curves on the arrangement: one row per curve under its track, edited point by point.
-import { addPoint, curveOf, curveValue, movePoint, parseValue, removePoint, replaceStretch, SHAPES, thin } from '../curves.js';
+import { addPoint, curveOf, curveValue, movePoint, parseValue, removePoint, replaceStretch, retouch, SHAPES, thin } from '../curves.js';
 import { heardWhen } from '../macros.js';
 import { automationTargets, autoName, baseValue, norm, parseTarget, STEPS_PER_BAR, trackOf } from '../project.js';
 import { trackLook } from '../tracks.js';
 import { clamp } from '../util.js';
 import { autoText } from './automation.js';
-import { button, closeMenu, el, iconButton, menu, segmented, textField } from './controls.js';
+import { button, checkbox, closeMenu, el, fmt, iconButton, menu, segmented, slider, textField } from './controls.js';
 import { icon } from './icons.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -34,6 +34,7 @@ export function showCurve(app, target) {
 
 export function curveLanes(app, tl) {
   let live = []; // [target, output] of the rows on screen
+  const redraws = new Map(); // target → draws its line again
   const nameOf = (target) => autoName(app.project, target);
 
   // ---------- menus ----------
@@ -60,8 +61,27 @@ export function curveLanes(app, tl) {
     for (const [k, q] of points.entries()) if (i === null || k === i) q.shape = shape;
   });
 
+  /** Up, wilder or later, all at once; every slider starts again from the curve as it was when this opened. */
+  function retouchMenu(anchor, target) {
+    const before = structuredClone(curveOf(app.project, target).points);
+    const { loop } = app.project;
+    const loud = parseTarget(target).param === 'volume';
+    const now = { lift: 0, spread: 1, shift: 0, span: null };
+    const put = () => app.live((p) => { curveOf(p, target).points = structuredClone(retouch(target, before, now)); });
+    const slide = () => { put(); redraws.get(target)?.(); };
+    const sign = (v, text) => (Math.abs(v) < 1e-6 ? 'Igual' : `${v > 0 ? '+' : '−'}${text(Math.abs(v))}`);
+    menu(anchor, [
+      { title: `Retocar ${nameOf(target).toLowerCase()}` },
+      slider({ label: 'Subir o bajar', key: 'curve-lift', min: loud ? -12 : -0.5, max: loud ? 12 : 0.5, step: loud ? 0.1 : 0.01, value: 0, format: (v) => sign(v, (x) => (loud ? `${x.toFixed(1).replace('.', ',')} dB` : fmt.pct(x))), onInput: (v) => { now.lift = v; slide(); } }),
+      slider({ label: 'Recorrido', key: 'curve-spread', min: 0, max: 2, step: 0.01, value: 1, format: (v) => (v === 0 ? 'Plana' : fmt.pct(v)), onInput: (v) => { now.spread = v; slide(); }, title: 'Por debajo del 100 % la curva se calma; por encima, exagera' }),
+      slider({ label: 'Adelantar o atrasar', key: 'curve-shift', min: -16, max: 16, step: 0.5, value: 0, format: (v) => sign(v, (x) => `${String(x / 4).replace('.', ',')} t.`), onInput: (v) => { now.shift = v; slide(); }, title: 'En tiempos: cuatro son un compás' }),
+      loop.end > loop.start && checkbox({ label: `Solo del compás ${Math.floor(loop.start / STEPS_PER_BAR) + 1} al ${Math.ceil(loop.end / STEPS_PER_BAR)}`, checked: false, key: 'curve-span', onChange: (v) => { now.span = v ? [loop.start, loop.end] : null; app.commit('Retocar una curva', (p) => { curveOf(p, target).points = structuredClone(retouch(target, before, now)); }); }, title: 'Los compases marcados en la regla' }),
+    ], { className: 'menu-form curve-retouch' });
+  }
+
   function curveMenu(anchor, target) {
     menu(anchor, [
+      { text: 'Retocar entera: subir, calmar, mover', icon: 'faders', run: () => retouchMenu(document.querySelector(`[data-curve="${target}"] .curve-name`) ?? anchor, target) },
       { title: `Toda la curva` },
       ...Object.entries(SHAPES).map(([id, text]) => ({ text, checked: curveOf(app.project, target).points.every((q) => q.shape === id), run: () => reshape(target, null, id) })),
       '-',
@@ -138,6 +158,7 @@ export function curveLanes(app, tl) {
         node.title = `${autoText(target, q.value)} en ${spot(q.step)}. Doble clic: escribir el valor.`;
       });
     }
+    redraws.set(target, draw);
     function show(q) {
       tip.hidden = !q;
       if (!q) return;
