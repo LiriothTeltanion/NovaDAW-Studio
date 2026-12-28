@@ -245,3 +245,4 @@
 .cabinet .fm-side .fm-tab { min-height: 0; height: clamp(22px, 6.4cqw, 34px); padding: 0; }
 .cabinet .fm-side .fm-say { margin: 0; font-size: clamp(10.5px, 3.1cqw, 15px); }
 .cabinet .fm-side .fm-env svg, .cabinet .fm-side .fm-env canvas { height: 17cqw; }
+.craft-tabs { padding: 10px 14px 0; }

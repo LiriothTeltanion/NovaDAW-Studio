@@ -13,7 +13,8 @@ import { presetOf } from '../genres.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
 import { trackLook } from '../tracks.js';
 import { midiToName } from '../util.js';
-import { button, closeMenu, el, fmt, group, iconButton, knob, menu, redraw, select, textField } from './controls.js';
+import { button, closeMenu, el, fmt, group, iconButton, knob, menu, redraw, segmented, select, textField } from './controls.js';
+import { craftPage, pagesOf } from './craft-panel.js';
 import { filePicker } from './files.js';
 import { trackArt } from './icons.js';
 import { looseName, pluginButton, pluginEffects, pluginHead, pluginList } from './vst.js';
@@ -425,7 +426,11 @@ export function soundPanel(app) {
       const editor = t.type === 'synth' && EDITORS[t.synth.engine]?.(app, t.id);
       const groups = el('div', 'groups', ...[...body, effects(t), pluginEffects(app, t)].filter(Boolean));
       const color = trackLook(t).color;
-      const main = el('div', 'sound-main', t.type === 'synth' && head(t), t.type === 'drum' && kits(t), editor && el('div', `editor editor-${t.synth.engine}`, ...editor), groups);
+      // The same pages as in the window of the instrument; the first one is the panel of always.
+      const pages = t.type === 'synth' && t.synth.engine !== 'vst' ? pagesOf(t) : [];
+      const page = pages.some(([id]) => id === view.page) ? view.page : 'sonido';
+      const tabs = pages.length > 0 && el('div', 'craft-tabs', segmented(pages, page, (v) => { view.page = v; app.refresh(); }, 'Página de ajustes'));
+      const main = el('div', 'sound-main', t.type === 'synth' && head(t), t.type === 'drum' && kits(t), tabs, ...(page === 'sonido' ? [editor && el('div', `editor editor-${t.synth.engine}`, ...editor), groups] : [el('div', `craft-page page-${page}`, ...craftPage(app, t, page))]));
       main.dataset.scroll = 'sound';
       main.style.setProperty('--c', color);
       if (!playable) return redraw(root, bar, el('div', 'sound-panel solo', main));

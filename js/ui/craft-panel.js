@@ -189,10 +189,11 @@ export function craftPage(app, t, page, own) {
   if (page === 'motor') return motor(app, t.id);
   return [el('div', 'groups', ...own())];
 }
+/** Pages this track can use. Recordings keep to their own engine: they only take the effects. */
+export const pagesOf = (t) => (CRAFTED.includes(t.synth.engine ?? 'subtractive') ? PAGES : PAGES.filter(([id]) => ['sonido', 'efectos'].includes(id)));
 /** Tabs and the chosen page. `state.page` remembers it. */
 export function craftTabs(app, t, state, own, change) {
-  // Recordings keep to their own engine: they only take the effects.
-  const pages = CRAFTED.includes(t.synth.engine ?? 'subtractive') ? PAGES : PAGES.filter(([id]) => ['sonido', 'efectos'].includes(id));
+  const pages = pagesOf(t);
   const page = pages.some(([id]) => id === state.page) ? state.page : 'sonido';
   return [segmented(pages, page, (v) => { state.page = v; change(); }, 'Página de ajustes'), el('div', `craft-page page-${page}`, ...craftPage(app, t, page, own))];
 }
