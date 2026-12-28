@@ -43,7 +43,7 @@ function frame(id, ctx, { draw, label, hint, over, side, editor }) {
   pane.addEventListener('pointermove', (e) => { const r = pane.getBoundingClientRect(); depth?.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   pane.addEventListener('pointerleave', () => depth?.point(null));
   const panel = el('div', 'plugin-lower plugin-side', macros, own);
-  const front = cabinet(id, ctx, panel, macros, own);
+  const front = cabinet(id, ctx, panel, macros, own, Boolean(depth));
   ctx.body.append(el('div', 'plugin-front', pane, panel), bottom.node);
   return {
     canvas: screen.canvas,

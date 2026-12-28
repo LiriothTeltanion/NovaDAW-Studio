@@ -3,12 +3,13 @@ import { el } from '../controls.js';
 import { CABINET, PANEL } from './cabinet-plan.js';
 
 /** The front as one object: places the knobs in their seats, the buttons in their tray and the view behind its glass. */
-export function cabinet(id, ctx, side, controls, view) {
+export function cabinet(id, ctx, side, controls, view, graphics = true) {
   const plan = CABINET[id];
   if (!plan) return null;
   const [W, H] = PANEL;
   const pc = (v, all) => `${((v / all) * 100).toFixed(3)}%`;
   ctx.node.classList.add('cabinet');
+  ctx.node.classList.toggle('plain', !graphics); // blurring what is behind costs 45 frames a second without a graphics card
   side.classList.add('cab-side');
   controls.classList.add('cab-controls');
   side.style.setProperty('--dial', `${((plan.r * 2.06) / W * 100).toFixed(2)}cqw`);

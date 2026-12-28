@@ -528,7 +528,7 @@ function build(id, ctx) {
   const chords = CHORDS[id] && chordKeys(ctx, CHORDS[id]);
   const pane = el('div', 'plugin-view', picture, depth?.canvas, canvas, ...spots.map((p) => p.node), chords?.node);
   const side = el('div', 'plugin-lower plugin-side', macros, shape?.node);
-  const front = cabinet(id, ctx, side, macros, shape?.node);
+  const front = cabinet(id, ctx, side, macros, shape?.node, Boolean(depth));
   ctx.body.append(el('div', 'plugin-front', pane, side), bottom.node);
   pane.addEventListener('pointermove', (e) => { const r = pane.getBoundingClientRect(); depth?.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   pane.addEventListener('pointerleave', () => depth?.point(null));

@@ -261,3 +261,10 @@
 /* The door to the rest of the settings is always in sight, however short the window is. */
 .cabinet .plugin-extra:not([open]) { position: sticky; bottom: 0; z-index: 4; background: rgb(8 7 14 / .78); backdrop-filter: blur(10px); }
 .cabinet .plugin-extra summary { color: #e6e1f2; }
+.plugin.cabinet.plain, .plugin.cabinet.plain * { backdrop-filter: none !important; }
+.plugin.cabinet.plain { background: #14111f; }
+.plugin.cabinet.plain .plugin-extra:not([open]) { background: #0b0913; }
+.plugin.cabinet.plain .cab-lamp { mix-blend-mode: normal; background: none; box-shadow: inset 0 0 26px color-mix(in srgb, var(--c) 55%, transparent); }
+/* The glass of the rest of the app would be blurred again under the window with every frame. */
+:root:has(.plugin.plain) { --glass: var(--surface); }
+:root:has(.plugin.plain) .glass { backdrop-filter: none !important; }
