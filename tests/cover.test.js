@@ -10,6 +10,7 @@ import { agrees, settle, tooClose, whyOf } from '../js/cover/mix.js';
 import { SCENES } from '../js/cover/mix-paint.js';
 import { contrast, inksOf, luminance, PALETTES, rgbOf, tuned } from '../js/cover/palette.js';
 import { coverOf, mixedCover, normalizeCover, propose, vary } from '../js/cover/recipe.js';
+import { writeMp4 } from '../js/cover/mp4.js';
 import { SYMBOLS } from '../js/cover/symbols.js';
 import { THEMES, themesOf } from '../js/cover/themes.js';
 import { id3, imageSize, tagAudio } from '../js/cover/tags.js';
@@ -255,4 +256,26 @@ test('five inks from a photo, dark to light', () => {
   const [r, g, b] = rgbOf(five[3]);
   assert.ok(r > g && r > b, five[3]);
   assert.equal(inksOf(new Uint8ClampedArray(40)), null);
+});
+
+test('MP4: boxes add up, the index comes first and every sample is where it says', () => {
+  const sample = (n, fill, extra) => ({ data: new Uint8Array(n).fill(fill), ...extra });
+  const file = writeMp4([
+    { kind: 'video', width: 1080, height: 1080, scale: 90000, config: new Uint8Array([1, 100, 0, 40]), samples: [sample(30, 1, { key: true, duration: 3000 }), sample(12, 2, { key: false, duration: 3000 }), sample(9, 3, { key: false, duration: 3000 })] },
+    { kind: 'audio', channels: 2, scale: 48000, bitrate: 192000, config: new Uint8Array([17, 144]), samples: [sample(7, 7, { duration: 1024 }), sample(8, 8, { duration: 1024 })], skip: 1024 },
+  ], { title: 'Marea', artist: 'Nadie' });
+  const view = new DataView(file.buffer);
+  const boxes = (from, to) => { const out = []; for (let at = from; at < to;) { const size = view.getUint32(at); out.push([String.fromCharCode(...file.slice(at + 4, at + 8)), at, size]); assert.ok(size >= 8); at += size; } return out; };
+  const top = boxes(0, file.length);
+  assert.deepEqual(top.map(([t]) => t), ['ftyp', 'moov', 'mdat']);
+  assert.equal(top.reduce((s, [, , n]) => s + n, 0), file.length);
+  const find = (path, from, to) => path.reduce(([a, b], name) => { const [, at, size] = boxes(a, b).find(([t]) => t === name); return [at + 8, at + size]; }, [from, to]);
+  const [, at, size] = top[1];
+  const traks = boxes(at + 8, at + size).filter(([t]) => t === 'trak');
+  assert.equal(traks.length, 2);
+  for (const [i, first] of [[0, [1, 2, 3]], [1, [7, 8]]]) {
+    const [a] = find(['mdia', 'minf', 'stbl', 'stco'], traks[i][1] + 8, traks[i][1] + traks[i][2]);
+    const n = view.getUint32(a + 4);
+    assert.deepEqual(Array.from({ length: n }, (_, j) => file[view.getUint32(a + 8 + j * 4)]), first);
+  }
 });

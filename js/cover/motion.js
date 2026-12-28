@@ -1,5 +1,6 @@
 // The cover, moving: the same layers, each on its own sheet, travelling a loop that ends where it began.
 import { TAU, canvasOf, glow } from './paint.js';
+import { writeMp4 } from './mp4.js';
 import { rngFrom } from '../rand.js';
 import { finish, layersOf, prepare } from './render.js';
 import { drawLettering } from './lettering.js';
@@ -109,14 +110,96 @@ export async function mover(recipe, w, h, { signal } = {}) {
 }
 
 const FORMATS = [['video/mp4;codecs=avc1.640028,mp4a.40.2', 'mp4'], ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'mp4'], ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm;codecs=vp8,opus', 'webm'], ['video/webm', 'webm']];
-export const videoFormat = () => (globalThis.MediaRecorder ? FORMATS.find(([type]) => MediaRecorder.isTypeSupported(type)) : null) ?? null;
+/** What a video of a cover will be, or null when the browser cannot make any. */
+export const videoFormat = () => (globalThis.VideoEncoder ? ['video/mp4', 'mp4'] : recorderFormat());
+const recorderFormat = () => (globalThis.MediaRecorder ? FORMATS.find(([type]) => MediaRecorder.isTypeSupported(type)) : null) ?? null;
+
+const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42e028'];
+/** The coder that can write every frame, however slow the computer is; null when the browser has none. */
+async function coderFor(w, h, fps, sound) {
+  if (!globalThis.VideoEncoder || (sound && !globalThis.AudioEncoder)) return null;
+  const audio = sound && { codec: 'mp4a.40.2', sampleRate: sound.sampleRate, numberOfChannels: Math.min(2, sound.numberOfChannels), bitrate: 192000 };
+  if (audio && !(await AudioEncoder.isConfigSupported(audio).catch(() => null))?.supported) return null;
+  for (const hardwareAcceleration of ['no-preference', 'prefer-software']) for (const codec of CODECS) {
+    const video = { codec, width: w, height: h, framerate: fps, bitrate: 14e6, latencyMode: 'quality', hardwareAcceleration, avc: { format: 'avc' } };
+    if ((await VideoEncoder.isConfigSupported(video).catch(() => null))?.supported) return { video, audio };
+  }
+  return null;
+}
+/** Samples an AAC coder puts before the sound. */
+const PRIMING = 1024;
+
+/**
+ * Writes loops of the moving cover frame by frame, so that the last one meets the first exactly and none is lost.
+ * @returns {Promise<{ blob, extension, seconds, fps } | null>} null when it was cancelled
+ */
+async function writeLoop(coder, recipe, { w, h, fps, loops, sound, signal, onProgress }) {
+  const frame = await mover(recipe, w, h, { signal });
+  if (!frame) return null;
+  const { seconds } = loopOf(recipe.traits.bpm);
+  const total = Math.round(seconds * loops * fps);
+  const canvas = canvasOf(w, h);
+  const g = canvas.getContext('2d');
+  let failed = null;
+  const picture = { kind: 'video', width: w, height: h, scale: 90000, config: null, samples: [] };
+  // Whole ticks per frame, spread so that the sum is the exact length of the loop.
+  const tick = (i) => Math.round((i / total) * seconds * loops * picture.scale);
+  const video = new VideoEncoder({
+    output: (chunk, meta) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); if (meta?.decoderConfig?.description) picture.config = new Uint8Array(meta.decoderConfig.description.buffer ?? meta.decoderConfig.description).slice(); const i = picture.samples.length; picture.samples.push({ data, key: chunk.type === 'key', duration: tick(i + 1) - tick(i) }); },
+    error: (e) => { failed ??= e; },
+  });
+  const tracks = [picture];
+  let audio = null;
+  try {
+    video.configure(coder.video);
+    for (let i = 0; i < total; i++) {
+      if (signal?.aborted) return null;
+      if (failed) throw failed;
+      frame(g, ((i / fps) / seconds) % 1);
+      const shot = new VideoFrame(canvas, { timestamp: Math.round((i / total) * seconds * loops * 1e6), duration: Math.round(1e6 / fps) });
+      video.encode(shot, { keyFrame: i % (fps * 2) === 0 });
+      shot.close();
+      onProgress?.((i / total) * 0.96);
+      while (video.encodeQueueSize > 4) await new Promise((done) => setTimeout(done, 2));
+      if (i % 4 === 0) await new Promise((done) => setTimeout(done));
+    }
+    await video.flush();
+    if (coder.audio) {
+      const { sampleRate, numberOfChannels } = coder.audio;
+      const sounding = { kind: 'audio', channels: numberOfChannels, scale: sampleRate, bitrate: coder.audio.bitrate, config: null, samples: [], skip: PRIMING };
+      audio = new AudioEncoder({ output: (chunk, meta) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); if (meta?.decoderConfig?.description) sounding.config = new Uint8Array(meta.decoderConfig.description.buffer ?? meta.decoderConfig.description).slice(); sounding.samples.push({ data, duration: 1024 }); }, error: (e) => { failed ??= e; } });
+      audio.configure(coder.audio);
+      const needed = Math.round(seconds * loops * sampleRate) + PRIMING;
+      const size = 4096;
+      for (let at = 0; at < needed; at += size) {
+        const n = Math.min(size, needed - at);
+        const data = new Float32Array(n * numberOfChannels);
+        for (let c = 0; c < numberOfChannels; c++) { const from = sound.getChannelData(c); for (let i = 0; i < n; i++) data[c * n + i] = from[(at + i) % from.length]; }
+        const piece = new AudioData({ format: 'f32-planar', sampleRate, numberOfFrames: n, numberOfChannels, timestamp: Math.round((at / sampleRate) * 1e6), data });
+        audio.encode(piece); piece.close();
+      }
+      await audio.flush();
+      if (sounding.config && sounding.samples.length) tracks.push(sounding);
+    }
+    if (failed) throw failed;
+    if (!picture.config) throw new Error('El codificador no entregó el vídeo.');
+  } finally {
+    for (const x of [video, audio]) if (x && x.state !== 'closed') x.close();
+  }
+  onProgress?.(1);
+  return { blob: new Blob([writeMp4(tracks, { title: recipe.title, artist: recipe.artist })], { type: 'video/mp4' }), extension: 'mp4', seconds: seconds * loops, fps };
+}
 
 /**
  * Records loops of the moving cover. `sound` is an AudioBuffer as long as the loop; it goes to the file, never to the speakers.
  * @returns {Promise<{ blob, extension, seconds, dropped }>}
  */
 export async function recordLoop(recipe, { w = 1080, h = 1080, fps = 30, loops = 1, sound = null, signal, onProgress } = {}) {
-  const format = videoFormat();
+  const coder = await coderFor(w, h, fps, sound);
+  if (coder) {
+    try { return await writeLoop(coder, recipe, { w, h, fps, loops, sound, signal, onProgress }); } catch (e) { if (signal?.aborted) return null; console.warn('The frame by frame coder failed, recording instead:', e); }
+  }
+  const format = recorderFormat();
   if (!format) throw new Error('Este navegador no sabe grabar vídeo. Prueba con Chrome o Edge.');
   const frame = await mover(recipe, w, h, { signal });
   if (!frame) return null;

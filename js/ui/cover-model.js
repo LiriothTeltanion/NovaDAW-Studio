@@ -1,4 +1,5 @@
 // Pictures drawn by an image model that runs on this computer. Only appears when the local server has one ready.
+import { colorsOf } from '../cover/recipe.js';
 import { putCoverImage, newImageId } from '../cover/store.js';
 import { LOCAL_SERVER } from '../runtime.js';
 import { button, el } from './controls.js';
@@ -14,7 +15,7 @@ export function imageModel(app, cover, { onImage, say, signal }) {
     const go = button('Dibujar una imagen nueva', async () => {
       go.disabled = true;
       try {
-        await ask('image', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ traits: cover().traits, seed: Math.floor(Math.random() * 1e9) }) });
+        await ask('image', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ traits: cover().traits, colors: colorsOf(cover()), seed: Math.floor(Math.random() * 1e9) }) });
         for (;;) {
           await new Promise((done) => setTimeout(done, 1500));
           if (signal.aborted) return;
