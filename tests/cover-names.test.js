@@ -6,7 +6,7 @@ const { songTraits } = await import('../js/cover/traits.js');
 const { createDemo } = await import('../js/demo.js');
 const { LAYOUTS } = await import('../js/cover/layouts.js');
 const { mixFor, whyOf } = await import('../js/cover/mix.js');
-const { named, NAMED_IDS } = await import('../js/cover/names.js');
+const { named, NAMED_IDS, toldBy } = await import('../js/cover/names.js');
 const { mixedCover } = await import('../js/cover/recipe.js');
 const { MATERIALS } = await import('../js/cover/solid.js');
 const { SYMBOLS } = await import('../js/cover/symbols.js');
@@ -146,4 +146,33 @@ test('a boat never stands on a planet, and a word inside another is not a name',
     if (LAYOUTS[mix.layout][2].deep) assert.ok(MATERIALS.includes(mix.style), mix.style);
   }
   for (const title of ['Salir', 'Carton', 'Catálogo', 'Perdido', 'Solamente', 'Unsung']) assert.deepEqual(named(title), [], title);
+});
+
+test('two things in one title make one picture', () => {
+  for (const [title, thing, place] of [['Barrio de arena', 'edificio', 'dunas'], ['Caballos en la niebla', 'caballo', 'pradera'], ['The Fox and the Snow', 'zorro', 'cordillera'], ['Candle in a Storm', 'vela', 'temporal'], ['הבית על ההר', 'casa', 'cordillera'], ['Lobos de ciudad', 'lobo', 'calle']]) {
+    for (let seed = 1; seed < 12; seed++) {
+      const traits = { ...base, family: FAMILIES[seed], themes: themesOf(title) };
+      const { mix } = mixedCover(traits, { sense: 'literal', seed, title });
+      assert.deepEqual([mix.symbols[0], mix.layout], [thing, place], title);
+      assert.match(whyOf(traits, mix, title), /que también está en el título/);
+    }
+  }
+});
+
+test('the words weigh: one song and one plain title, three lyrics, three worlds', () => {
+  const lyrics = {
+    'marea barco': 'Dejé las llaves en la orilla\nel barco no quiso volver\nbarco de sal, barco sin puerto\nel mar no sabe de quién es',
+    'calle tren': 'Subo al tren de medianoche\nla ciudad se queda atrás\ntren que corre, tren que tiembla\nla ciudad no duerme más',
+    'espesura lobo': 'Un lobo canta en el bosque\nlas hojas saben quién soy\nel bosque dice que no\nlobo de niebla, lobo de invierno',
+  };
+  const shapes = new Set();
+  for (const [want, words] of Object.entries(lyrics)) {
+    const traits = { ...base, themes: themesOf('Canción 4', words), told: toldBy(words) };
+    const { mix } = mixedCover(traits, { sense: 'literal', seed: 5, title: 'Canción 4' });
+    assert.equal(`${mix.layout} ${mix.symbols[0]}`, want);
+    assert.match(whyOf(traits, mix, 'Canción 4'), /porque la letra repite/);
+    shapes.add(JSON.stringify(mixedCover(traits, { sense: 'abstracta', seed: 5, title: 'Canción 4' }).mix));
+  }
+  assert.equal(shapes.size, 3, 'also when the picture is only shapes');
+  for (const title of ['Canción 4', 'Canción sin título', 'Untitled', 'Demo 2', 'Mi canción']) assert.deepEqual([named(title), themesOf(title)], [[], []], title);
 });

@@ -85,12 +85,18 @@ function pen(g, id, size, track) {
   if ('letterSpacing' in g) g.letterSpacing = `${(track * size).toFixed(2)}px`;
 }
 
+/** Words of a title; a last one of one or two letters, like a number, never stays alone on its line. */
+function wordsOf(title) {
+  const list = title.split(/\s+/).filter(Boolean);
+  return list.length > 1 && [...list.at(-1)].length < 3 ? [...list.slice(0, -2), list.slice(-2).join('\u00a0')] : list;
+}
+
 /** Places where a title can stand on its side: the others need the whole width. */
 const sideways = (recipe) => recipe.mix?.shape === 'lado' && ['abajo', 'arriba'].includes(recipe.lettering.place) && recipe.mix.layout !== 'columna';
 /** A title on its side, read upwards along one edge. Lines are laid on a turned sheet; `turn` is where its left edge falls on the page. */
 function layoutSideways(g, W, H, { L, face, title, artist, rtl, top, bottom, m }) {
   const long = bottom - top;
-  const words = title.split(/\s+/).filter(Boolean);
+  const words = wordsOf(title);
   const track = face.track + L.spacing;
   g.save(); g.direction = rtl ? 'rtl' : 'ltr';
   let best = null;
@@ -140,7 +146,7 @@ export function layout(g, W, H, recipe) {
   const narrow = recipe.mix?.layout === 'columna' && !wide;
   const maxW = giant ? W - m * 1.4 : Math.min(W - m * 2, wide ? W * 0.62 : narrow ? W * 0.5 : Infinity);
   const maxH = (bottom - top) * (giant ? 0.62 : woven ? 0.42 : L.place === 'centro' ? 0.46 : wide ? 0.56 : 0.35);
-  const words = title.split(/\s+/).filter(Boolean);
+  const words = wordsOf(title);
   let best = null;
   g.save();
   g.direction = rtl ? 'rtl' : 'ltr';
@@ -167,7 +173,10 @@ export function layout(g, W, H, recipe) {
   const titleSize = best?.size ?? 0;
   const step = titleSize * face.lead;
   const block = best ? step * (best.lines.length - 1) + titleSize * 0.76 : 0;
-  const gap = artist && best ? Math.max(24, titleSize * (recipe.mix ? 0.36 : 0.24)) : 0;
+  // Handwriting hangs far below its line: the name starts under the lowest stroke.
+  let hang = 0;
+  if (best) { g.save(); pen(g, L.face, 100, face.track + L.spacing); hang = ((g.measureText(best.lines.at(-1)).actualBoundingBoxDescent ?? 0) * titleSize) / 100; g.restore(); }
+  const gap = artist && best ? Math.max(24, titleSize * (recipe.mix ? 0.36 : 0.24), hang > titleSize * 0.3 ? hang + 14 : 0) : 0;
   const lines = [];
   const put = (text, y, kind, a = textAlign) => lines.push({ text, x: xOf(a), y, align: a, kind, face: kind === 'title' ? L.face : face.small, size: kind === 'title' ? titleSize : small, track: kind === 'title' ? face.track + L.spacing : smallTrack });
   const corners = L.place === 'esquinas';

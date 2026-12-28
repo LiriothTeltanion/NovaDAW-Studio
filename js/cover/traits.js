@@ -5,6 +5,7 @@ import { LIBRARY_PRESETS } from '../library/presets.js';
 import { lyricText, notesOf, patternSteps, songSteps, stepsOf, STEPS_PER_BAR } from '../project.js';
 import { sceneOf, STYLES } from '../styles.js';
 import { MODES } from '../theory.js';
+import { toldBy } from './names.js';
 import { themesOf } from './themes.js';
 import { clamp } from '../util.js';
 import { SLICES } from './shape.js';
@@ -132,6 +133,7 @@ export function songTraits(p) {
     mood: { dark: pc((minor ? 0.6 : 0.2) + (['phrygian', 'locrian', 'harmonicMinor'].includes(p.mode) ? 0.25 : 0) + (0.5 - clamp((p.bpm - 60) / 130, 0, 1)) * 0.2), force: pc(force), acoustic: pc(sum((x) => PLAYED.has(x.kind) || LIBRARY_PRESETS[x.preset]) / amount) },
     motif: motifOf(`${p.name}\n${p.name}\n${lyricText(p)}`),
     themes: themesOf(p.name, lyricText(p)),
+    told: toldBy(lyricText(p)),
   };
 }
 

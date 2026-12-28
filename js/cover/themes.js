@@ -71,11 +71,15 @@ export const finder = (words) => new RegExp(words.map((x) => {
 }).join('|'), 'giu');
 const patterns = Object.fromEntries(THEME_IDS.map((id) => [id, finder(THEMES[id].words)]));
 
+/** A title that only says that this is a song («Canción 4», «Untitled», «Demo 2») names nothing. */
+const BLANK = /^(?:(?:mi|my|nueva?|new) )?(?:canción|cancion|tema|pista|proyecto|maqueta|sin título|sin titulo|untitled|song|track|project|demo|beat|idea|שיר|ללא שם)(?: (?:sin título|sin titulo|nueva?|untitled))?(?:[ #_-]*\d+)?$/iu;
+export const spokenTitle = (title) => (BLANK.test(title.normalize('NFC').trim()) ? '' : title);
+
 /** Themes of a song, the strongest first: [[id, weight]]. The title counts four times. */
 export function themesOf(title, words = '') {
   const count = (text, re) => (text.normalize('NFC').match(re) ?? []).length;
   // An hourglass is not a beach.
-  const told = title.normalize('NFC').replace(/(reloj(?:es)?) de arena|hourglass|שעון חול/giu, (_, es) => es ?? 'clock');
+  const told = spokenTitle(title).normalize('NFC').replace(/(reloj(?:es)?) de arena|hourglass|שעון חול/giu, (_, es) => es ?? 'clock');
   const found = [];
   for (const id of THEME_IDS) {
     const lyric = count(words, patterns[id]);

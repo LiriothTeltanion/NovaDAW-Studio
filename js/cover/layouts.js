@@ -44,7 +44,7 @@ export const LAYOUTS = {
     scene(s, e, 'liso'); e.horizon = y + h * 0.68; e.at = { x: e.W / 2, y: y + h * 0.45 }; scene(s, e, e.mix.scene, (g) => arch(g)); put(s, e, 0, { x: e.W / 2, y: y + h * 0.56, size: w * 0.66 });
     s.layer({ z: 0.12 }, (g) => { g.strokeStyle = e.c.soft; g.lineWidth = 7; g.beginPath(); arch(g, 14); g.stroke(); });
   }],
-  reticula: ['Nueve veces', 'La repetición con pequeñas diferencias', { place: 'esquinas abajo arriba', scenes: '', sense: 'lm', likes: 'pop hiphop house techno latin rock soul' }, (s, e) => {
+  reticula: ['Una y otra vez', 'La repetición con pequeñas diferencias', { place: 'esquinas abajo arriba', scenes: '', sense: 'lm', likes: 'pop hiphop house techno latin rock soul' }, (s, e) => {
     const b = e.wide; const n = e.rep > 6 ? 4 : 3; const c = Math.min(b.w, b.h) / n; const cols = Math.floor(b.w / c + 0.01); const x0 = b.x + (b.w - cols * c) / 2; scene(s, e, 'liso');
     const grounds = [e.c.mid, e.c.hot, e.c.light, e.c.deep, mixHex(e.c.hot, e.c.light, 0.5)];
     for (let j = 0; j < n; j++) s.layer({ z: 0.1 + j * 0.03 }, (g) => { for (let i = 0; i < cols; i++) { const q = grounds[(i * 2 + j * 3) % 5]; g.fillStyle = q; g.fillRect(x0 + i * c, b.y + j * c, c + 0.6, c + 0.6); const ink = e.over(q); stamp(g, e.ids[0], e, { x: x0 + (i + 0.5) * c, y: b.y + (j + 0.5) * c, size: c * 0.68, inks: { b: ink, d: q, l: q, a: grounds[(i + j + 2) % 5] === q ? ink : grounds[(i + j + 2) % 5] }, ground: q, style: e.mix.style === 'neon' ? 'plano' : e.mix.style }); } });

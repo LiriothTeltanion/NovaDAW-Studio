@@ -211,7 +211,7 @@ export const WORLDS = {
     const lists = [s.t.high, s.t.mid, s.t.energy, s.t.low, s.t.energy]; const n = 5;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1); const base = lerp(hz - free * 0.16, H * 0.99, t ** 1.05);
-      if (giant && i === 2) { const y = seat(id, size, base + size * 0.05); const c = figure(e, q, id, size, { sun: sunTo(gx, y, lx, ly) }); s.layer({ z: 0.2 }, (g) => { lay(g, c, gx, y, size); g.globalAlpha = 0.4; lay(g, tinted(c, q.haze), gx, y, size); g.globalAlpha = 1; }); mist(s, mixHex(q.haze, q.edge, 0.25), base - 30, 74, 0.95, 0.21); }
+      if (giant && i === 2) { const y = seat(id, size, base + size * 0.05); const c = figure(e, q, id, size, { sun: sunTo(gx, y, lx, ly) }); s.layer({ z: 0.2 }, (g) => { lay(g, c, gx, y, size); g.globalAlpha = e.light ? 0.06 : 0.28; lay(g, tinted(c, q.haze), gx, y, size); g.globalAlpha = 1; }); mist(s, mixHex(q.haze, q.edge, 0.25), base - 4, 60, e.light ? 0.6 : 0.85, 0.21); }
       const line = crest(s, lists[i], { base, tall: H * lerp(0.16, 0.12, t), rough: 0.62, scale: lerp(260, 170, t), seed: 3 + i * 7.3 }); const ink = mixHex(q.haze, q.near, t ** 0.85);
       s.layer({ z: 0.1 + t * 0.35 }, (g) => {
         fillUnder(g, s, line, sweep(g, [0, base - H * 0.15, 0, base + H * 0.12], [[0, ink], [1, mixHex(ink, q.haze, 0.55 * (1 - t))]]));

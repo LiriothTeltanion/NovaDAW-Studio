@@ -1,6 +1,6 @@
 // Things a title can name and the drawing that shows each one. Spanish, English and Hebrew, without leaving the computer.
 // Words are stems, as in themes.js: they match the beginning of a word, and with $ the whole word. «_» joins words that go together.
-import { finder } from './themes.js';
+import { finder, spokenTitle } from './themes.js';
 
 const N = {
   arena: 'reloj_de_arena hourglass hour_glass שעון_חול', barcopapel: 'barco$_de_papel barcos_de_papel barquito paper_boat paper_ship סירת_נייר סירות_נייר', avionpapel: 'avion_de_papel avión_de_papel aviones_de_papel paper_plane paper_airplane מטוס_נייר מטוסי_נייר',
@@ -34,23 +34,52 @@ const LOOSE = {
   silla: 'sin_ti$ sin_vos ausencia without_you gone$ absence בלעדייך בלעדיך', corazon: 'amor$ amores enamorad te_quiero love$ lover אהבה', reloj: 'tiempo hora$ horas minuto segundo$ time$ hour hours זמן שעה$', calavera: 'muerte muert morir death dead$ die$ dying מוות', mano: 'adios$ adiós despedida goodbye farewell פרידה להתראות', cama: 'sueño$ sueños dream$ dreams dreaming dreamer insomni חלום חלומות', estrella: 'cielo$ cielos sky$ skies heaven שמיים שמים', trigo: 'campo$ campos field$ fields שדה$ שדות',
   barco: 'rio$ río$ ríos navegar river$ נהר$', ola: 'mar$ mares oceano océano sea$ seas ocean playa beach ים$ חוף$', globo: 'fiesta cumpleaños party$ birthday celebra מסיבה חגיגה', vinilo: 'musica música cancion canción song$ songs music melody שיר$ שירים מוזיקה', microfono: 'voz$ voces grito voice$ scream קול$', moneda: 'oro$ dorad gold$ golden זהב', fantasma: 'miedo$ fear$ haunted פחד', mascara: 'mentira lie$ lies liar שקר$ שקרים', bandera: 'libertad$ freedom revolucion revolución חופש', maleta: 'viaje$ viajes journey travel מסע$', espejo: 'vidrio glass$ זכוכית', diamante: 'brillar shine$ shining', labios: 'boca$ mouth פה$', perfil: 'soledad solo$ sola$ alone lonely lonel בדידות', gota: 'triste$ tristeza sad$ sadness עצוב עצב$', antena: 'señal señales signal אות$', semilla: 'empezar comienzo beginning התחלה', montana: 'subir$ climb', satelite: 'orbita órbita orbit',
 };
+/** Words that name a place, and the deep composition that shows it. */
+const WHERE = {
+  marea: 'mar$ mares marea océano oceano ocean sea$ seas playa beach orilla shore puerto harbor harbour tide ים$ חוף$ נמל גלים', dunas: 'arena$ arenas desierto sand$ sands desert dune duna מדבר חול$ חולות',
+  calle: 'calle ciudad barrio avenida asfalto neón neon street city$ cities town$ downtown רחוב רחובות עיר$ שכונה', espesura: 'bosque selva forest woods$ jungle יער', cordillera: 'montaña sierra$ cumbre valle$ nieve mountain valley snow$ הר$ הרים שלג',
+  sobrenubes: 'nube$ nubes cielo$ cielos cloud sky$ skies heaven ענן עננים שמיים', abismo: 'bajo_el_agua bajo_el_mar fondo_del_mar submarin underwater under_the_sea מתחת_למים מצולות', limbo: 'espacio galaxia marte$ órbita orbita space galaxy mars$ orbit חלל גלקסיה מאדים',
+  pradera: 'campo$ campos prado trigal pradera niebla field meadow fog$ mist$ שדה שדות ערפל', cuarto: 'habitación habitacion cuarto$ dormitorio cocina bedroom kitchen room$ rooms חדר$ מטבח', temporal: 'tormenta tempestad storm thunder סערה', plaza: 'plaza ruina templo ruins temple כיכר מקדש',
+};
 export const NAMED_IDS = Object.keys(N);
+export const WHERE_IDS = Object.keys(WHERE);
 const findersOf = (map) => Object.keys(map).flatMap((id) => map[id].split(' ').map((w) => [id, w])).sort((a, b) => b[1].length - a[1].length).map(([id, w]) => [id, finder([w])]);
-const [things, moods] = [findersOf(N), findersOf(LOOSE)];
+const [things, moods, places] = [findersOf(N), findersOf(LOOSE), findersOf(WHERE)];
+/** So common in songs that they say little about this one. */
+const COMMON = new Set('corazon ojo mano labios pie perfil reloj vinilo'.split(' '));
 
 /** Drawings of the things named in a title: [[id, the word as it is written]]. Things come first, in their order; then what has no shape. */
-export function named(title) {
+export function named(name) {
+  const title = spokenTitle(name);
   const list = [...search(title, things), ...search(title, moods)];
   return list.filter(([id], i) => list.findIndex((x) => x[0] === id) === i);
 }
-function search(title, finders) {
+/**
+ * The place a title names. When another word already gives the drawing, a place told by a different word is preferred:
+ * «Barrio de arena» is a building standing in the dunes. [composition, word] or null.
+ */
+export function placeNamed(name) {
+  const title = spokenTitle(name);
+  const list = search(title, places);
+  const [first] = named(title);
+  return list.find(([, word]) => word !== first?.[1]) ?? list[0] ?? null;
+}
+/** What the words of a song name, by how often: { things: [[id, word, times]], place: [composition, word, times] or null }. */
+export function toldBy(words) {
+  const tally = (finders, share) => { const m = new Map(); for (const [id, word] of search(words, finders, true)) { const x = m.get(id) ?? [id, word, 0]; x[2] += share(id); m.set(id, x); } return m; };
+  const all = tally(things, (id) => (COMMON.has(id) ? 0.4 : 1));
+  for (const [id, x] of tally(moods, () => 0.35)) all.has(id) ? (all.get(id)[2] += x[2]) : all.set(id, x);
+  const most = (m) => [...m.values()].sort((a, b) => b[2] - a[2]);
+  return { things: most(all).slice(0, 6), place: most(tally(places, () => 1))[0] ?? null };
+}
+function search(title, finders, every = false) {
   let rest = title.normalize('NFC');
   const out = [];
   for (const [id, re] of finders) {
     rest = rest.replace(re, (word, ...a) => { const at = a.find((x) => typeof x === 'number'); out.push([id, at, wordAt(title.normalize('NFC'), at, word)]); return '\u0001'.repeat(word.length); });
   }
   const seen = new Set();
-  return out.sort((a, b) => a[1] - b[1]).filter(([id]) => !seen.has(id) && seen.add(id)).map(([id, , word]) => [id, word]);
+  return out.sort((a, b) => a[1] - b[1]).filter(([id]) => every || (!seen.has(id) && seen.add(id))).map(([id, , word]) => [id, word]);
 }
 /** The whole word that begins at a place, not only its stem. */
 const wordAt = (text, at, stem) => stem + (text.slice(at + stem.length).match(/^[\p{L}\p{M}]*/u)?.[0] ?? '');

@@ -107,7 +107,7 @@ test('faders move the volume without jumps, as one gesture', async () => {
   assert.equal(control.state().faders[0].trackId, app.project.tracks[8].id);
 });
 
-test('playing: keys, pads, wheels and pedal', async () => {
+test('playing: keys, pads, wheels and pedal', async (t) => {
   const { app, calls, plug, control } = desk();
   const port = plug('k', KEYS);
   await control.enable();
@@ -117,12 +117,19 @@ test('playing: keys, pads, wheels and pedal', async () => {
   assert.deepEqual(calls.splice(0), [['on', 37, 1, { track: drumTracks(app.project)[1].id, key: 'pad37' }], ['off', 37, { key: 'pad37' }]]);
   port.send(0xe0, 0x7f, 0x7f); port.send(0xe0, 0, 0x40); port.send(0xb0, 64, 127);
   assert.deepEqual(calls.splice(0), [['bend', 200], ['bend', 0], ['sustain', true]]);
+  // The vibrato follows the clock: with a real one, a busy computer gave it too few steps to measure. This one always gives them all.
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.timers.enable({ apis: ['setInterval'] });
   port.send(0xb0, 1, 127);
-  await new Promise((r) => setTimeout(r, 200));
+  for (let i = 0; i < 12; i++) { now += 16; t.mock.timers.tick(16); }
   port.send(0xb0, 1, 0);
+  t.mock.timers.tick(160);
   const depth = calls.filter((c) => c[0] === 'bend').map((c) => c[1]);
   assert.ok(depth.length > 4 && Math.max(...depth) > 15 && Math.max(...depth.map(Math.abs)) <= 45, String(depth));
   assert.equal(depth.at(-1), 0);
+  assert.equal(depth.length, 14, 'one at the start, one every 16 ms, one at the end and none after it');
+  assert.ok(Math.min(...depth) < -40 && Math.max(...depth) > 40, 'the whole depth, up and down');
 });
 
 test('buttons: transport once per press, tracks, sounds and the central knob', async () => {

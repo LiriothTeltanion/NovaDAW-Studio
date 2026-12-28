@@ -7,7 +7,7 @@ import { LAYOUT_IDS, LAYOUTS } from './layouts.js';
 import { FRAMES, LIGHT_BLEND, LIGHTS, SCENES, STYLES, TEXTURES } from './mix-paint.js';
 import { mixHex, TAU } from './paint.js';
 import { contrast, luminance, PALETTES, palettesFor, rgbOf, toOklch } from './palette.js';
-import { named } from './names.js';
+import { named, placeNamed } from './names.js';
 import { MATERIALS } from './solid.js';
 import { symbolGroups, SYMBOLS } from './symbols.js';
 import { FEELINGS, THEMES, themesFor } from './themes.js';
@@ -108,13 +108,26 @@ const first = (r, list, extra = () => 1) => pick(r, list, (x, i) => (1 / (i + 1.
 /** What the song is about: found in its words, or what its style usually sings about. */
 export const topicsOf = (traits) => (traits.themes?.length ? traits.themes.filter(([id]) => THEMES[id]) : []).concat(traits.themes?.length ? [] : themesFor(traits.family).map((id, i) => [id, 3 - i]));
 
+/** What the title names or, if it names nothing of its own, what the words repeat: [[drawing, word, 'title' or 'lyric']]. */
+export function saidBy(traits, title = '') {
+  const list = named(title).map(([id, word]) => [id, word, 'title']);
+  return list.length ? list : (traits.told?.things ?? []).filter((x) => x[2] >= 1).map(([id, word]) => [id, word, 'lyric']);
+}
+/** The place where it happens: [composition, word, 'title' or 'lyric'] or null. */
+export function placeSaid(traits, title = '') {
+  const place = placeNamed(title);
+  if (place) return [...place, 'title'];
+  const told = traits.told?.place;
+  return told && told[2] >= 2 ? [told[0], told[1], 'lyric'] : null;
+}
+
 /** Drawings for a song in one sense, the best first and without repeats. */
 const BOXY = new Set('carta puerta ventana libro espejo cubo maleta cama telefono television radio cassette vinilo billete cuadro reja jaula tren persiana'.split(' '));
 export function symbolsFor(traits, sense, r, title = '') {
   const kind = { literal: 'literal', metafora: 'metaphor', abstracta: 'abstract' }[sense];
   const topics = topicsOf(traits);
   // What the title names goes first when the cover says things as they are, and half of the times when it tells them sideways.
-  const said = named(title).map(([id]) => id);
+  const said = saidBy(traits, title).map(([id]) => id);
   const out = sense === 'literal' || (sense === 'metafora' && said.length && r() < 0.5) ? said : [];
   const lead = pick(r, topics, (x) => x[1] ** 1.6);
   const order = [lead, ...topics.filter((x) => x !== lead)];
@@ -137,7 +150,9 @@ export function mixFor(traits, options = {}) {
   return mix;
 }
 function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, avoid = [], bias = {} } = {}) {
-  const r = rngFrom(seed * 104729 + 7);
+  // Two songs with other words must not share a throw, not even when the picture is only shapes.
+  const salt = traits.told?.things.length ? [...topicsOf(traits).map(([id]) => id).join()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 0) : 0;
+  const r = rngFrom(seed * 104729 + 7 + salt * 131);
   const { strange = 0, light = 0 } = bias;
   const [styles, textures, frames, lights, grounds] = wearOf(traits.family);
   const lean = (layer, x) => (strange > 0 && has(STRANGE[layer] ?? '', x) ? 1 + strange * 5 : 1) * (strange < 0 && has(CLEAN[layer] ?? '', x) ? 1 - strange * 6 : 1);
@@ -149,14 +164,18 @@ function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, av
   // Ground first: hour of the words, mode of the song and habits of the style.
   if (!has1('ground')) mix.ground = first(r, [...new Set(grounds)], (x) => (x === 'oscuro' ? 1 + (traits.mood.dark - 45) / 40 + (theme.hour === 'noche' ? 1.4 : 0) - light * 1.6 : 1 + (theme.hour === 'dia' || theme.weather === 'sol' ? 1 : 0) + (theme.hour === 'noche' ? -0.5 : 0) + light * 1.6) * fresh('ground', x, 0.65));
   const subject = mix.symbols?.[0] ?? drawn.list[0];
+  // Two things in one title become one picture, once in each round; after that the others are free to look elsewhere.
+  const where = sense === 'literal' && !avoid.some((m) => m.layout === placeSaid(traits, title)?.[0]) ? placeSaid(traits, title)?.[0] : null;
+  if (where && LAYOUTS[where][2].dark && keep.ground === undefined) mix.ground = 'oscuro';
   const around = new Set([...symbolGroups(subject), ...topicsOf(traits).map(([id]) => id)]);
   const at = (id) => { const { own = '', kin = '' } = LAYOUTS[id][2]; if (has(own, subject)) return 40; const n = Math.min(3, kin.split(' ').filter((x) => around.has(x)).length);
     // Told as it is, a boat needs water and a cat does not stand on a planet; the studio is good for anything.
     if (sense === 'literal' && id !== 'plato') { const home = symbolGroups(subject).includes('mar'); if (!n || (home && !['marea', 'abismo', 'sobrenubes'].includes(id)) || (id === 'abismo' && !home && symbolGroups(subject).includes('animal'))) return 0; }
     return id === 'plato' ? 0.9 : 0.25 + 1.3 * n; };
-  const depth = r() < BUILT[traits.family]?.[1] - strange * 0.15;
+  const depth = r() < BUILT[traits.family]?.[1] - strange * 0.15 || !!where;
   const weigh = (id) => {
     const rules = LAYOUTS[id][2];
+    if (where) return id === where && (!rules.dark || mix.ground === 'oscuro') ? 1 : 0;
     if (!rules.sense.includes(LETTER[sense]) || !agrees(mix, 'layout', id) || (rules.scenes && mix.scene && !has(rules.scenes, mix.scene))) return 0;
     if (sense === 'literal' && has(BROKEN, id)) return 0;
     return (has(rules.likes, traits.family) ? 1 : 0.16) * fresh('layout', id, rules.deep ? 0.12 : 0) * lean('layout', id) * (rules.dark && mix.ground !== 'oscuro' ? 0 : 1) * (rules.deep ? at(id) : 1);
@@ -198,7 +217,8 @@ function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, av
 export function dressFor(traits, mix, { seed = 1, avoid = [], bias = {} } = {}) {
   const r = rngFrom(seed * 7717 + 3);
   const faces = wearOf(traits.family)[5];
-  const own = HUED[mix.symbols[0]];
+  const land = { dunas: 'sol', marea: 'mar', abismo: 'mar', espesura: 'bosque' }[mix.layout];
+  const own = HUED[mix.symbols[0]] ?? (mix.sense === 'literal' ? land : undefined);
   const tints = [...topicsOf(traits).map(([id]) => TINT[id])].filter(Boolean);
   const good = palettesFor(traits).map((x) => x.id);
   const lightOf = (x) => x.colors.reduce((s, c) => s + toOklch(rgbOf(c))[0], 0) / 5;
@@ -296,11 +316,13 @@ const listed = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1)
 /** One sentence that tells why the cover came out like this. */
 export function whyOf(traits, mix, title = '') {
   const topics = topicsOf(traits).slice(0, 2);
-  const words = named(title);
-  const about = !traits.themes?.length && words.length ? `El título habla de «${words[0][1]}»` : traits.themes?.length ? `Habla de ${listed(topics.map(([id]) => THEMES[id].name.replace(/^el /, 'EL ')))}`.replace('de EL ', 'del ').replace('EL ', 'el ') : 'La canción aún no tiene palabras que leer, así que parte de su estilo';
+  const words = saidBy(traits, title);
+  const place = placeSaid(traits, title);
+  const about = !traits.themes?.length && words.length ? `${words[0][2] === 'lyric' ? 'La letra' : 'El título'} habla de «${words[0][1]}»` : traits.themes?.length ? `Habla de ${listed(topics.map(([id]) => THEMES[id].name.replace(/^el /, 'EL ')))}`.replace('de EL ', 'del ').replace('EL ', 'el ') : 'La canción aún no tiene palabras que leer, así que parte de su estilo';
   const speed = traits.bpm < 85 ? 'va despacio' : traits.bpm > 135 ? 'corre' : 'camina a buen paso';
   const symbol = SYMBOLS[mix.symbols[0]][0].toLocaleLowerCase('es');
-  const word = words.find(([id]) => id === mix.symbols[0])?.[1];
-  const how = mix.sense === 'abstracta' ? 'la deja en formas y ritmo' : word ? `dibuja «${symbol}» porque el título dice «${word}»` : mix.sense === 'literal' ? `la muestra con «${symbol}»` : `la cuenta de lado, con «${symbol}»`;
+  const [, word, from] = words.find(([id]) => id === mix.symbols[0]) ?? [];
+  const spot = place && place[0] === mix.layout && place[1] !== word ? ` y lo lleva a «${place[1]}», que también ${place[2] === 'lyric' ? 'sale en la letra' : 'está en el título'}` : '';
+  const how = mix.sense === 'abstracta' ? 'la deja en formas y ritmo' : word ? `dibuja «${symbol}» porque ${from === 'lyric' ? 'la letra repite' : 'el título dice'} «${word}»${spot}` : mix.sense === 'literal' ? `la muestra con «${symbol}»` : `la cuenta de lado, con «${symbol}»`;
   return `${about}, ${speed} (${traits.bpm} pulsos) y suena en ${keyLabel(traits.key)} ${traits.minor ? 'menor' : 'mayor'}. ${how[0].toLocaleUpperCase('es')}${how.slice(1)}, con la idea «${LAYOUTS[mix.layout][1].toLocaleLowerCase('es')}» y un aire de ${FEELINGS[THEMES[topics[0][0]].feeling]}.`;
 }
