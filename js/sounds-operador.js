@@ -21,25 +21,25 @@ const sound = (cat, name, fm, synth = {}) => ({ name, cat, synth: { engine: 'ope
 
 // Envelopes used by several sounds.
 export const ring = (d, r = 0.3) => [0.001, d * 0.35, 0.86, d, 0, r];
-export const tick = (d) => [0.001, d * 0.4, 0.7, d, 0, d];
+export const tap = (d) => [0.001, d * 0.4, 0.7, d, 0, d];
 export const hold = (a = 0.005, r = 0.2) => [a, 0.4, 0.97, 1, 0.95, r];
 
 export const OPERADOR_PRESETS = {
   // Electric pianos and keys
   opSuitcase: sound('keys', 'Piano de maleta', patch(5, 0.42, [
-    op(1, 1, ring(3.2, 0.25)), op(14, 0.66, tick(0.5), { vel: 0.7, kr: -0.35 }), op(1, 0.97, ring(3.6, 0.25), { fine: -3 }), op(1, 0.72, ring(1.6), { vel: 0.8, kr: -0.2 }), op(1, 0.9, ring(3, 0.25), { fine: 4 }), op(1, 0.68, ring(1.1), { vel: 0.8 }),
+    op(1, 1, ring(3.2, 0.25)), op(14, 0.66, tap(0.5), { vel: 0.7, kr: -0.35 }), op(1, 0.97, ring(3.6, 0.25), { fine: -3 }), op(1, 0.72, ring(1.6), { vel: 0.8, kr: -0.2 }), op(1, 0.9, ring(3, 0.25), { fine: 4 }), op(1, 0.68, ring(1.1), { vel: 0.8 }),
   ]), { lfoTarget: 'pan', lfoRate: 4.2, lfoDepth: 0.22 }),
   opAterciopelado: sound('keys', 'Teclas de terciopelo', patch(5, 0.2, [
-    op(1, 1, ring(4, 0.35)), op(2, 0.58, ring(1.2), { vel: 0.6 }), op(1, 0.95, ring(4.4, 0.35), { fine: 5 }), op(1, 0.66, ring(2.2), { vel: 0.7 }), op(0.5, 0.88, ring(3, 0.35)), op(3, 0.45, tick(0.4), { vel: 0.5 }),
+    op(1, 1, ring(4, 0.35)), op(2, 0.58, ring(1.2), { vel: 0.6 }), op(1, 0.95, ring(4.4, 0.35), { fine: 5 }), op(1, 0.66, ring(2.2), { vel: 0.7 }), op(0.5, 0.88, ring(3, 0.35)), op(3, 0.45, tap(0.4), { vel: 0.5 }),
   ]), { cutoff: 5200, lfoTarget: 'amp', lfoRate: 4.8, lfoDepth: 0.12 }),
   opCristalino: sound('keys', 'Piano de cuarzo', patch(5, 0.3, [
-    op(1, 1, ring(4.5, 0.5)), op(11, 0.6, tick(0.8), { vel: 0.6, kr: -0.3 }), op(2, 0.86, ring(3, 0.5), { fine: 3 }), op(7, 0.62, ring(0.9), { vel: 0.6, kr: -0.3 }), op(1, 0.92, ring(5, 0.5), { fine: -6 }), op(1, 0.6, ring(2)),
+    op(1, 1, ring(4.5, 0.5)), op(11, 0.6, tap(0.8), { vel: 0.6, kr: -0.3 }), op(2, 0.86, ring(3, 0.5), { fine: 3 }), op(7, 0.62, ring(0.9), { vel: 0.6, kr: -0.3 }), op(1, 0.92, ring(5, 0.5), { fine: -6 }), op(1, 0.6, ring(2)),
   ]), { voices: 2, spread: 0.12 }),
   opBalada: sound('keys', 'Balada de los 80', patch(5, 0.5, [
-    op(1, 1, ring(5, 0.4), { fine: 3 }), op(14, 0.7, tick(0.7), { vel: 0.8, kr: -0.4 }), op(1, 0.98, ring(5.5, 0.4), { fine: -4 }), op(1, 0.76, ring(2.4), { vel: 0.6, kr: -0.2 }), op(1, 0.93, ring(5, 0.4)), op(1, 0.74, ring(1.8), { vel: 0.7 }),
+    op(1, 1, ring(5, 0.4), { fine: 3 }), op(14, 0.7, tap(0.7), { vel: 0.8, kr: -0.4 }), op(1, 0.98, ring(5.5, 0.4), { fine: -4 }), op(1, 0.76, ring(2.4), { vel: 0.6, kr: -0.2 }), op(1, 0.93, ring(5, 0.4)), op(1, 0.74, ring(1.8), { vel: 0.7 }),
   ]), { voices: 2, spread: 0.25, width: 0.9 }),
   opClavinete: sound('keys', 'Clave eléctrica', patch(3, 0.6, [
-    op(1, 1, ring(1.4, 0.06)), op(3, 0.79, ring(0.9, 0.06), { vel: 0.5 }), op(6, 0.6, tick(0.25), { vel: 0.6 }), op(1, 0.92, ring(1.1, 0.06)), op(4, 0.8, ring(0.6, 0.06), { vel: 0.5 }), op(1, 0.72, tick(0.4)),
+    op(1, 1, ring(1.4, 0.06)), op(3, 0.79, ring(0.9, 0.06), { vel: 0.5 }), op(6, 0.6, tap(0.25), { vel: 0.6 }), op(1, 0.92, ring(1.1, 0.06)), op(4, 0.8, ring(0.6, 0.06), { vel: 0.5 }), op(1, 0.72, tap(0.4)),
   ]), { cutoff: 7000, release: 0.08, resonance: 1.2, envAmount: 0.1 }),
   opHibrida: sound('keys', 'Teclas y vidrio', patch(22, 0.35, [
     op(1, 1, ring(3.5, 0.6)), op(1, 0.74, ring(1.4), { vel: 0.6 }), op(4, 0.8, ring(1.8, 0.8)), op(2, 0.82, ring(2.4, 0.8), { fine: 6 }), op(7, 0.7, ring(1, 0.8)), op(3.01, 0.6, ring(0.8), { vel: 0.6 }),
@@ -56,19 +56,19 @@ export const OPERADOR_PRESETS = {
   ]), { release: 1.3, attack: 0.04, voices: 2, spread: 0.15, width: 1 }),
   // Basses
   opBajoSolido: sound('bass', 'Bajo de acero', patch(16, 0.55, [
-    op(1, 1, [0.001, 0.5, 0.95, 1.6, 0.75, 0.08]), op(0.5, 0.78, ring(0.8, 0.1), { vel: 0.4 }), op(1, 0.8, ring(0.5, 0.1), { vel: 0.5 }), op(5, 0.62, tick(0.12)), op(1, 0.72, ring(0.4, 0.1)), op(1, 0.8, tick(0.3)),
+    op(1, 1, [0.001, 0.5, 0.95, 1.6, 0.75, 0.08]), op(0.5, 0.78, ring(0.8, 0.1), { vel: 0.4 }), op(1, 0.8, ring(0.5, 0.1), { vel: 0.5 }), op(5, 0.62, tap(0.12)), op(1, 0.72, ring(0.4, 0.1)), op(1, 0.8, tap(0.3)),
   ]), { release: 0.09, width: 0 }),
   opBajoDedo: sound('bass', 'Bajo de madera y dedo', patch(5, 0.3, [
-    op(1, 1, [0.002, 0.4, 0.94, 1.8, 0.7, 0.1]), op(1, 0.76, ring(0.55, 0.1), { vel: 0.6 }), op(1, 0.88, ring(1.2, 0.1)), op(3, 0.64, tick(0.1), { vel: 0.7 }), op(0.5, 0.9, ring(1.5, 0.1)), op(2, 0.5, tick(0.2)),
+    op(1, 1, [0.002, 0.4, 0.94, 1.8, 0.7, 0.1]), op(1, 0.76, ring(0.55, 0.1), { vel: 0.6 }), op(1, 0.88, ring(1.2, 0.1)), op(3, 0.64, tap(0.1), { vel: 0.7 }), op(0.5, 0.9, ring(1.5, 0.1)), op(2, 0.5, tap(0.2)),
   ]), { cutoff: 3600, release: 0.1, width: 0 }),
   opBajoPlastico: sound('bass', 'Bajo de goma', patch(1, 0.4, [
-    op(1, 1, [0.001, 0.25, 0.92, 0.8, 0.6, 0.06]), op(2, 0.83, [0.001, 0.12, 0.8, 0.25, 0.5, 0.1], { vel: 0.5 }), op(0.5, 0.92, [0.001, 0.5, 0.95, 1, 0.8, 0.08]), op(1, 0.68, tick(0.25)),
+    op(1, 1, [0.001, 0.25, 0.92, 0.8, 0.6, 0.06]), op(2, 0.83, [0.001, 0.12, 0.8, 0.25, 0.5, 0.1], { vel: 0.5 }), op(0.5, 0.92, [0.001, 0.5, 0.95, 1, 0.8, 0.08]), op(1, 0.68, tap(0.25)),
   ]), { release: 0.07, width: 0 }),
   opBajoSub: sound('bass', 'Sub con cuerpo', patch(5, 0.2, [
     op(0.5, 1, [0.003, 0.5, 0.97, 2, 0.9, 0.1]), op(1, 0.56, ring(0.6, 0.1)), op(1, 0.9, [0.002, 0.4, 0.92, 1.5, 0.75, 0.1]), op(1, 0.7, ring(0.9, 0.1), { vel: 0.4 }),
   ]), { cutoff: 2200, release: 0.1, width: 0 }),
   opBajoNeon: sound('bass', 'Bajo de autopista', patch(6, 0.5, [
-    op(1, 1, [0.001, 0.2, 0.9, 0.5, 0.7, 0.05]), op(1, 0.84, [0.001, 0.15, 0.78, 0.3, 0.55, 0.08]), op(2, 0.86, [0.001, 0.2, 0.85, 0.4, 0.5, 0.05]), op(1, 0.78, tick(0.3)), op(0.5, 0.94, hold(0.002, 0.06)), op(1, 0.6, hold(0.002, 0.06)),
+    op(1, 1, [0.001, 0.2, 0.9, 0.5, 0.7, 0.05]), op(1, 0.84, [0.001, 0.15, 0.78, 0.3, 0.55, 0.08]), op(2, 0.86, [0.001, 0.2, 0.85, 0.4, 0.5, 0.05]), op(1, 0.78, tap(0.3)), op(0.5, 0.94, hold(0.002, 0.06)), op(1, 0.6, hold(0.002, 0.06)),
   ]), { drive: 0.25, cutoff: 5000, envAmount: 0.1, release: 0.06, voices: 2, spread: 0.06, width: 0.3 }),
   // Growls for bass music: the movement lives inside the modulation
   opGrunido: sound('bass', 'Gruñido', patch(18, 0.62, [
@@ -88,13 +88,13 @@ export const OPERADOR_PRESETS = {
     op(1, 1, ring(7, 1.6)), op(3.5, 0.78, ring(4, 1.6), { vel: 0.4, kr: -0.2 }), op(0.5, 0.9, ring(8, 1.6)), op(2.76, 0.76, ring(3.4, 1.6), { kr: -0.2 }), op(2, 0.84, ring(4, 1.6), { fine: 7 }), op(5.4, 0.66, ring(1.4, 1.2), { kr: -0.3 }),
   ]), { release: 1.8, width: 0.7 }),
   opCaja: sound('bells', 'Caja de música', patch(32, 0, [
-    op(1, 1, ring(2.4, 0.9)), op(2, 0.86, ring(1.8, 0.9), { fine: 3 }), op(4, 0.88, ring(1.4, 0.8)), op(7.02, 0.76, tick(0.6)), op(11.1, 0.68, tick(0.3)), hz(2400, 0.7, tick(0.03)),
+    op(1, 1, ring(2.4, 0.9)), op(2, 0.86, ring(1.8, 0.9), { fine: 3 }), op(4, 0.88, ring(1.4, 0.8)), op(7.02, 0.76, tap(0.6)), op(11.1, 0.68, tap(0.3)), hz(2400, 0.7, tap(0.03)),
   ]), { release: 1, velSens: 0.5 }),
   opTemplo: sound('bells', 'Templo sumergido', patch(3, 0.25, [
     op(1, 1, [0.004, 1.5, 0.92, 8, 0, 2.5]), op(1.41, 0.78, ring(5, 2)), op(2.83, 0.6, ring(2, 2)), op(0.5, 0.95, [0.01, 2, 0.93, 9, 0, 2.5]), op(2.41, 0.74, ring(4, 2)), op(1.07, 0.55, ring(2, 2)),
   ]), { release: 3, voices: 2, spread: 0.2, width: 0.9 }),
   opTubular: sound('bells', 'Tubos de plata', patch(7, 0.15, [
-    op(1, 1, ring(5.5, 1.3)), op(2.76, 0.74, ring(3, 1.3), { vel: 0.4 }), op(2, 0.9, ring(4, 1.3), { fine: -4 }), op(5.4, 0.68, ring(1.6, 1)), op(3.76, 0.66, ring(2, 1)), op(8.93, 0.55, tick(0.5)),
+    op(1, 1, ring(5.5, 1.3)), op(2.76, 0.74, ring(3, 1.3), { vel: 0.4 }), op(2, 0.9, ring(4, 1.3), { fine: -4 }), op(5.4, 0.68, ring(1.6, 1)), op(3.76, 0.66, ring(2, 1)), op(8.93, 0.55, tap(0.5)),
   ]), { release: 1.5 }),
   opEstrella: sound('bells', 'Polvo de estrella', patch(25, 0.1, [
     op(1, 0.98, ring(3, 1.4)), op(3, 0.84, ring(2.2, 1.4), { fine: 5 }), op(6, 0.8, ring(1.6, 1.4)), op(4, 0.86, ring(2.6, 1.4), { fine: -7 }), op(9, 0.76, ring(1.2, 1.2)), op(1.5, 0.66, ring(1.8, 1)),
@@ -140,19 +140,19 @@ export const OPERADOR_PRESETS = {
   ]), { release: 2.2, attack: 0.2, voices: 2, spread: 0.4, width: 1, fmRate: 0.25, fmTrem: 0.6, cutoff: 9000 }),
   // Plucks and mallets
   opGotaCobre: sound('pluck', 'Gota de cobre', patch(5, 0.2, [
-    op(1, 1, ring(0.9, 0.3)), op(3, 0.76, tick(0.3), { vel: 0.6 }), op(2, 0.86, ring(0.6, 0.3), { fine: 4 }), op(5, 0.7, tick(0.18), { vel: 0.5 }), op(1, 0.88, ring(0.8, 0.3), { fine: -5 }), op(1, 0.7, tick(0.4)),
+    op(1, 1, ring(0.9, 0.3)), op(3, 0.76, tap(0.3), { vel: 0.6 }), op(2, 0.86, ring(0.6, 0.3), { fine: 4 }), op(5, 0.7, tap(0.18), { vel: 0.5 }), op(1, 0.88, ring(0.8, 0.3), { fine: -5 }), op(1, 0.7, tap(0.4)),
   ]), { release: 0.35 }),
   opArpaDigital: sound('pluck', 'Arpa de fibra', patch(3, 0.55, [
-    op(1, 1, ring(2, 0.5)), op(1, 0.8, ring(0.7, 0.4), { vel: 0.5 }), op(4, 0.62, tick(0.15)), op(2, 0.86, ring(1.4, 0.5), { fine: 4 }), op(2, 0.74, ring(0.5, 0.4)), op(1, 0.7, tick(0.3)),
+    op(1, 1, ring(2, 0.5)), op(1, 0.8, ring(0.7, 0.4), { vel: 0.5 }), op(4, 0.62, tap(0.15)), op(2, 0.86, ring(1.4, 0.5), { fine: 4 }), op(2, 0.74, ring(0.5, 0.4)), op(1, 0.7, tap(0.3)),
   ]), { release: 0.6, voices: 2, spread: 0.15, width: 0.8 }),
   opKotoNube: sound('pluck', 'Koto en la nube', patch(1, 0.62, [
-    op(1, 1, ring(1.6, 0.35)), op(3, 0.79, ring(0.4, 0.3), { vel: 0.6 }), op(1, 0.92, ring(1.8, 0.35), { fine: 5 }), op(1, 0.8, ring(0.5, 0.3), { vel: 0.5 }), op(2, 0.66, tick(0.15)), op(7, 0.55, tick(0.05)),
+    op(1, 1, ring(1.6, 0.35)), op(3, 0.79, ring(0.4, 0.3), { vel: 0.6 }), op(1, 0.92, ring(1.8, 0.35), { fine: 5 }), op(1, 0.8, ring(0.5, 0.3), { vel: 0.5 }), op(2, 0.66, tap(0.15)), op(7, 0.55, tap(0.05)),
   ], { pitch: { t: [0, 0.05, 0.01, 0], l: [0.35, 0, 0, 0] } }), { release: 0.4 }),
   opSecuencia: sound('pluck', 'Secuencia de noche', patch(6, 0.5, [
-    op(1, 1, ring(0.35, 0.12)), op(2, 0.82, tick(0.2), { vel: 0.6 }), op(1, 0.94, ring(0.3, 0.12), { fine: 8 }), op(1, 0.83, tick(0.16), { vel: 0.6 }), op(0.5, 0.88, ring(0.4, 0.12)), op(1, 0.76, tick(0.2)),
+    op(1, 1, ring(0.35, 0.12)), op(2, 0.82, tap(0.2), { vel: 0.6 }), op(1, 0.94, ring(0.3, 0.12), { fine: 8 }), op(1, 0.83, tap(0.16), { vel: 0.6 }), op(0.5, 0.88, ring(0.4, 0.12)), op(1, 0.76, tap(0.2)),
   ]), { release: 0.16, voices: 2, spread: 0.2, width: 0.9 }),
   opMarimbaLunar: sound('pluck', 'Marimba lunar', patch(5, 0, [
-    op(1, 1, ring(1.1, 0.4)), op(3.93, 0.66, tick(0.12), { vel: 0.7 }), op(4, 0.72, ring(0.35, 0.3)), op(1, 0.6, tick(0.2)), hz(320, 0.82, tick(0.05)), op(6.3, 0.75, tick(0.03), { vel: 0.6 }),
+    op(1, 1, ring(1.1, 0.4)), op(3.93, 0.66, tap(0.12), { vel: 0.7 }), op(4, 0.72, ring(0.35, 0.3)), op(1, 0.6, tap(0.2)), hz(320, 0.82, tap(0.05)), op(6.3, 0.75, tap(0.03), { vel: 0.6 }),
   ]), { release: 0.5, width: 0.7 }),
   // Leads
   opFaro: sound('lead', 'Faro', patch(1, 0.45, [
@@ -166,19 +166,19 @@ export const OPERADOR_PRESETS = {
   ]), { release: 0.14, drive: 0.2, voices: 3, spread: 0.2, width: 0.8, cutoff: 9000 }),
   // Percussion and metallic hits
   opTambor: sound('hits', 'Tambor de arena', patch(5, 0.3, [
-    op(1, 1, ring(0.5, 0.2)), op(1.5, 0.76, tick(0.08), { vel: 0.7 }), op(1.6, 0.85, ring(0.3, 0.2)), op(2.3, 0.7, tick(0.06)), hz(900, 0.7, tick(0.02), { wave: 'ruido' }), off,
+    op(1, 1, ring(0.5, 0.2)), op(1.5, 0.76, tap(0.08), { vel: 0.7 }), op(1.6, 0.85, ring(0.3, 0.2)), op(2.3, 0.7, tap(0.06)), hz(900, 0.7, tap(0.02), { wave: 'ruido' }), off,
   ], { pitch: { t: [0, 0.09, 0.01, 0], l: [9, 0, 0, 0] } }), { release: 0.25, width: 0.2, velSens: 0.6 }),
   opLatido: sound('hits', 'Latido de hierro', patch(1, 0.5, [
-    op(0.5, 1, ring(0.7, 0.3)), op(0.71, 0.86, tick(0.2), { vel: 0.6 }), op(1.41, 0.88, ring(0.35, 0.3)), op(2.77, 0.84, tick(0.15)), op(5.1, 0.7, tick(0.08)), op(1, 0.7, tick(0.05)),
+    op(0.5, 1, ring(0.7, 0.3)), op(0.71, 0.86, tap(0.2), { vel: 0.6 }), op(1.41, 0.88, ring(0.35, 0.3)), op(2.77, 0.84, tap(0.15)), op(5.1, 0.7, tap(0.08)), op(1, 0.7, tap(0.05)),
   ], { pitch: { t: [0, 0.12, 0.01, 0], l: [12, 0, 0, 0] } }), { release: 0.35, drive: 0.35, width: 0.3 }),
   opChatarra: sound('hits', 'Chatarra afinada', patch(18, 0.6, [
-    op(1, 1, ring(1.6, 0.6)), op(3.73, 0.84, ring(0.8, 0.5)), op(5.19, 0.8, ring(0.5, 0.5)), op(1.87, 0.82, ring(1, 0.5)), op(7.31, 0.7, tick(0.3)), op(2.63, 0.68, tick(0.2)),
+    op(1, 1, ring(1.6, 0.6)), op(3.73, 0.84, ring(0.8, 0.5)), op(5.19, 0.8, ring(0.5, 0.5)), op(1.87, 0.82, ring(1, 0.5)), op(7.31, 0.7, tap(0.3)), op(2.63, 0.68, tap(0.2)),
   ]), { release: 0.8, width: 0.6 }),
   opGolpeAnillo: sound('hits', 'Anillo de acero', patch(25, 0.2, [
     op(1, 0.98, ring(2.6, 1)), op(2.32, 0.9, ring(2, 1)), op(4.25, 0.86, ring(1.4, 1)), op(3.17, 0.84, ring(1.2, 1)), op(6.63, 0.8, ring(0.7, 0.8)), op(1.53, 0.78, ring(0.6, 0.6), { vel: 0.5 }),
   ]), { release: 1.2, width: 0.8, voices: 2, spread: 0.25 }),
   opMetralla: sound('hits', 'Chispa industrial', patch(16, 0.75, [
-    op(1, 1, ring(0.4, 0.15)), op(1.5, 0.88, tick(0.2)), op(3.3, 0.86, tick(0.15)), op(9, 0.75, tick(0.1), { wave: 'ruido' }), op(2.1, 0.84, tick(0.12)), op(4.7, 0.9, tick(0.08)),
+    op(1, 1, ring(0.4, 0.15)), op(1.5, 0.88, tap(0.2)), op(3.3, 0.86, tap(0.15)), op(9, 0.75, tap(0.1), { wave: 'ruido' }), op(2.1, 0.84, tap(0.12)), op(4.7, 0.9, tap(0.08)),
   ], { pitch: { t: [0, 0.06, 0.01, 0], l: [7, 0, 0, 0] } }), { release: 0.2, drive: 0.3, width: 0.4 }),
 };
 

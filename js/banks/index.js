@@ -13,5 +13,8 @@ import pliegue from './pliegue.js';
 import prisma from './prisma.js';
 import valvula from './valvula.js';
 
-export const BANKS = { ...neon, ...grave, ...prisma, ...pliegue, ...madera, ...valvula, ...cuerda, ...niebla, ...clasico, ...garganta, ...operador, ...horizonte };
+export const BANKS = { ...neon, ...grave, ...prisma, ...pliegue, ...madera, ...valvula, ...cuerda, ...niebla, ...clasico, ...operador, ...horizonte };
 for (const [id, sound] of Object.entries(BANKS)) sound.synth.level = BANK_LEVELS[id] ?? 1;
+/** Voices only sing on voice tracks, so they are listed apart. */
+export const VOICES = garganta;
+for (const [id, sound] of Object.entries(VOICES)) sound.synth.level = BANK_LEVELS[id] ?? 1;

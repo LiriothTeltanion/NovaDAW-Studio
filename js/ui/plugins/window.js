@@ -2,7 +2,7 @@
 // and feed each face with what the track is really playing.
 import { trackOf } from '../../project.js';
 import { trackLook } from '../../tracks.js';
-import { applySound, soundName, soundOptions } from '../../soundlab.js';
+import { applySound, soundName, soundOptions, soundsOf } from '../../soundlab.js';
 import { button, el, iconButton, redraw, select } from '../controls.js';
 import { trackArt } from '../icons.js';
 import { looseName } from '../vst.js';
@@ -69,7 +69,7 @@ export function pluginWindows(app, faceOf) {
   function header(w) {
     const t = trackOf(app.project, w.track);
     const look = trackLook(t);
-    const list = t.type === 'synth' && t.synth.engine !== 'vocal' && t.synth.engine !== 'sampler' ? soundOptions(app.ui, looseName(t)) : null;
+    const list = t.type !== 'synth' || t.synth.engine === 'sampler' ? null : t.synth.engine === 'vocal' ? [['', looseName(t)], ...soundsOf('garganta').map(([group, x]) => ({ group, options: x.map(([id, p]) => [id, p.name]) }))] : soundOptions(app.ui, looseName(t));
     const pick = (preset) => { app.commit('Cambiar sonido', (p) => applySound(trackOf(p, t.id), preset, app.ui)); app.audition(t.id, t.kind === 'bass' ? 40 : 64, 0.85, 0.8); };
     const art = trackArt(look.icon, 24);
     return [el('span', 'plugin-id', art, el('b', '', t.name), el('small', 'muted', w.face.title ?? w.def.title)),
@@ -120,7 +120,7 @@ export function pluginWindows(app, faceOf) {
       redraw: () => render(),
     };
     w.face = def.build(ctx) ?? {};
-    if (t.type === 'synth' && t.synth.engine !== 'vocal' && CRAFTED.includes(t.synth.engine ?? 'subtractive')) node.append((w.browser = soundBrowser(app, ctx)).node);
+    if (t.type === 'synth' && CRAFTED.includes(t.synth.engine ?? 'subtractive')) node.append((w.browser = soundBrowser(app, ctx)).node);
     bar.addEventListener('pointerdown', (e) => {
       if (e.button || e.target.closest('button, select, input')) return;
       bar.setPointerCapture(e.pointerId);

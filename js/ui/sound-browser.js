@@ -3,7 +3,7 @@
 import { SYNTHS, synthOfEngine } from '../engines.js';
 import { TAGS } from '../banks/kit.js';
 import { blend, canBlend, DIRECTIONS, dress, steer } from '../evolve.js';
-import { SYNTH_PRESETS } from '../genres.js';
+import { presetOf } from '../genres.js';
 import { trackOf } from '../project.js';
 import { applySound, balance, demoOf, invent, ownPreset, ownSound, ownSounds, saveOwn, soundName, soundsOf } from '../soundlab.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
@@ -31,8 +31,8 @@ export function toggleFavourite(app, id) {
 /** What the browser and the header need of the sound a track plays, tuned by hand or not. */
 export function soundNow(app, t) {
   const own = ownSound(app.ui, t.preset);
-  const known = own ?? SYNTH_PRESETS[t.preset];
-  return { name: known?.name ?? 'Ajustado a mano', cat: known?.cat ?? CAT_OF_KIND[t.kind] ?? 'lead', tags: known?.tags, desc: known?.desc, synth: t.synth };
+  const known = own ?? presetOf(t.preset);
+  return { name: known?.name ?? 'Ajustado a mano', cat: known?.cat ?? (t.kind === 'voice' ? 'voz' : CAT_OF_KIND[t.kind] ?? 'lead'), tags: known?.tags, desc: known?.desc, synth: t.synth };
 }
 
 /** `ctx` is the one of the window. Returns { node, open, close, isOpen, render }. */
@@ -123,7 +123,7 @@ export function soundBrowser(app, ctx) {
       ctx.hear(undefined, 0.9);
     } catch (err) { app.status(`No salió: ${err.message}`, 'bad'); } finally { view.busy = false; render(); }
   }
-  const catNow = () => view.make ?? soundNow(app, ctx.track()).cat;
+  const catNow = () => engine() === 'vocal' ? 'voz' : view.make ?? soundNow(app, ctx.track()).cat;
   function inventHere() {
     const cat = catNow();
     const { name, synth } = invent(cat, Math.random, engine());
@@ -133,10 +133,10 @@ export function soundBrowser(app, ctx) {
     const t = ctx.track();
     const cat = catNow();
     const now = soundNow(app, t);
-    const fits = CATS;
+    const fits = engine() === 'vocal' ? { voz: 'Voces' } : CATS;
     const others = all().filter(([id, s]) => id !== t.preset && canBlend(t.synth, s.synth));
     const more = ['neon', 'pliegue', 'prisma', 'madera', 'niebla', 'operador'].includes(engine()) ? Object.entries(SYNTHS).filter(([id, s]) => id !== instrument() && ['neon', 'pliegue', 'prisma', 'madera', 'niebla', 'operador'].includes(s.engine)).map(([id, s]) => ({ group: `${s.name} (en dos capas de Horizonte)`, options: soundsOf(id).flatMap(([, x]) => x).map(([k, p]) => [k, p.name]) })) : [];
-    const find = (id) => ownSound(app.ui, id) ?? SYNTH_PRESETS[id];
+    const find = (id) => ownSound(app.ui, id) ?? presetOf(id);
     if (!find(view.other)) view.other = others[0]?.[0] ?? '';
     const other = find(view.other);
     const push = ([way, name, sign]) => button(name, () => put(`${name}`, view.name ?? now.name, steer(ctx.track().synth, way, sign), cat), { className: 'btn way', key: `way:${name}`, disabled: view.busy });
@@ -150,7 +150,7 @@ export function soundBrowser(app, ctx) {
       el('section', 'make-box', el('h4', '', `Inventar con ${SYNTHS[instrument()].name}`), el('p', 'hint', 'Sale otro sonido de la familia que elijas, con vida propia y sus efectos.'), el('div', 'row', select({ label: 'Familia', key: 'make-cat', options: Object.entries(fits), value: cat, onChange: (v) => { view.make = v; render(); } }), button(view.busy ? 'Preparando…' : 'Inventar', inventHere, { className: 'btn accent', icon: 'dice', key: 'make-invent', disabled: view.busy }))),
       el('section', 'make-box', el('h4', '', 'Llévalo hacia…'), el('p', 'hint', 'Cada pulsación da un paso. El volumen se iguala solo.'), ...pairs),
       other && el('section', 'make-box', el('h4', '', 'Mezclar dos sonidos'), el('div', 'mix-pair', coverOf('mix-a', { ...now }, 72), el('div', 'mix-mid', select({ label: 'Con', key: 'mix-with', options: [{ group: SYNTHS[instrument()].name, options: others.map(([id, s]) => [id, s.name]) }, ...more], value: view.other, onChange: (v) => { view.other = v; render(); } }), mix), coverOf(view.other, other, 72)),
-        button(view.busy ? 'Preparando…' : 'Mezclar', () => put('Mezclar dos sonidos', `${now.name.split(' ')[0]} + ${other.name}`.slice(0, 40), blend(ctx.track().synth, SYNTH_PRESETS[view.other] ? sound(view.other) : other.synth, view.x), cat), { className: 'btn accent', icon: 'synth', key: 'mix-go', disabled: view.busy })));
+        button(view.busy ? 'Preparando…' : 'Mezclar', () => put('Mezclar dos sonidos', `${now.name.split(' ')[0]} + ${other.name}`.slice(0, 40), blend(ctx.track().synth, presetOf(view.other) ? sound(view.other) : other.synth, view.x), cat), { className: 'btn accent', icon: 'synth', key: 'mix-go', disabled: view.busy })));
     page.dataset.scroll = 'maker';
     return page;
   }

@@ -2,10 +2,11 @@
 import { FAMILIES } from './library/presets.js';
 import { usesFx } from './craft.js';
 import { ENGINE_SPEC, engineDefaults, SYNTHS } from './engines.js';
-import { SYNTH_PRESETS, setTrackPreset } from './genres.js';
+import { VOICES } from './banks/index.js';
+import { presetOf, setTrackPreset, SYNTH_PRESETS } from './genres.js';
 import { normalizeHz } from './horizonte.js';
 import { normalizeFm } from './operador.js';
-import { createEmptyProject, defaultFx, defaultSynth, editNotes, FX_SPEC, makeTrack, normalizeLayerSound, SYNTH_SPEC, VOICE_SPEC } from './project.js';
+import { createEmptyProject, defaultFx, defaultSynth, defaultVoiceSynth, editNotes, FX_SPEC, makeTrack, normalizeLayerSound, SYNTH_SPEC, VOICE_SPEC } from './project.js';
 import { macroValue, MACROS, setMacro, specOf } from './macros.js';
 import { rngFrom } from './rand.js';
 import { CATS, inventName, inventSound } from './sounds.js';
@@ -42,8 +43,17 @@ const TARGET = { bass: -15 };
 const PEAK = -1; // dB: a sound with sharp attacks stays a little quieter instead of clipping
 export const LEVEL_LIMITS = [0.05, 24];
 
+/** A singer that never existed: size, air and way of moving, always within what a throat can do. */
+function inventVoice(random) {
+  const pick = (a, b) => a + (b - a) * random();
+  const [size, airy] = [random(), random()];
+  const synth = { ...defaultVoiceSynth(), vowel: ['a', 'a', 'o', 'e', 'i', 'u'][Math.floor(random() * 6)], formant: 0.78 + size * 0.5, breath: airy * airy * 0.7, brightness: pick(0.3, 0.8), vibRate: pick(4.6, 6.2), vibDepth: random() < 0.25 ? 0 : pick(0.05, 0.35), vibDelay: pick(0.1, 0.5), glide: random() < 0.4 ? pick(60, 150) : pick(10, 50), drift: pick(0.05, 0.6), attack: pick(0.01, 0.12), release: pick(0.08, 0.5), cutoff: 14000 };
+  const first = ['Voz', 'Canto', 'Garganta', 'Coro'][Math.floor(random() * 4)];
+  return { name: `${first} ${['de sal', 'de humo', 'del Néguev', 'sin sueño', 'de cristal', 'de tormenta', 'en azul', 'de medianoche'][Math.floor(random() * 8)]}`, cat: 'voz', synth };
+}
 /** A new sound with every value inside its limits and nothing from other engines; `engine` keeps it in one instrument. */
 export function invent(cat, random = Math.random, engine = null) {
+  if (engine === 'vocal') return inventVoice(random);
   const raw = inventSound(cat, random, engine);
   const synth = { ...defaultSynth(), engine: raw.engine, ...engineDefaults(raw.engine) };
   for (const [key, value] of Object.entries(raw)) {
@@ -62,12 +72,13 @@ export const inventFrom = (cat, seed) => invent(cat, rngFrom(seed));
 function phrase(synth, cat) {
   const p = createEmptyProject();
   p.bpm = 120;
-  const t = makeTrack({ id: 'x', kind: 'keys', synth });
+  const t = makeTrack({ id: 'x', kind: synth.engine === 'vocal' ? 'voice' : 'keys', synth });
   Object.assign(t.mixer, { reverb: 0, delay: 0, volume: 1, pan: 0 });
   p.tracks = [t];
   p.patterns.A.bars = 1;
   const notes = editNotes(p.patterns.A, 'x');
-  if (cat === 'hits') notes.push({ step: 0, pitch: 48, length: 14, velocity: 0.9 });
+  if (cat === 'voz') [57, 60, 64, 62].forEach((pitch, i) => notes.push({ step: i * 4, pitch, length: 4, velocity: 0.8 }));
+  else if (cat === 'hits') notes.push({ step: 0, pitch: 48, length: 14, velocity: 0.9 });
   else if (CHORDS.includes(cat)) for (const step of [0, 8]) for (const pitch of [57, 60, 64]) notes.push({ step, pitch, length: 8, velocity: 0.8 });
   else for (let step = 0; step < 16; step += 2) notes.push({ step, pitch: cat === 'bass' ? [33, 33, 36, 31][step >> 2] : [69, 72, 76, 74][(step >> 1) & 3], length: 2, velocity: 0.8 });
   return p;
@@ -75,7 +86,7 @@ function phrase(synth, cat) {
 
 /** The phrase of a sound as a small song, to listen to it without putting it on a track. `steps` is its length. */
 export function demoOf({ synth, cat, fx }) {
-  const p = phrase({ ...defaultSynth(), ...structuredClone(synth) }, cat);
+  const p = phrase({ ...(synth.engine === 'vocal' ? defaultVoiceSynth() : defaultSynth()), ...structuredClone(synth) }, cat);
   Object.assign(p.tracks[0].fx, fx);
   p.steps = (synth.release ?? 0) > 0.8 || synth.craft?.fx?.room > 0.3 ? 40 : 28;
   p.clips = [{ id: 'demo', track: 'x', pattern: 'A', start: 0, length: 16, offset: 0, mute: false }];
@@ -128,12 +139,12 @@ export function applySound(t, preset, ui) {
     t.synth = { ...defaultSynth(), ...structuredClone(own.synth) };
     t.fx.amp = own.amp ?? defaultFx().amp;
     t.preset = preset;
-  } else if (SYNTH_PRESETS[preset]) setTrackPreset(t, preset);
+  } else setTrackPreset(t, preset);
   return t;
 }
 
 /** Name of the sound a track plays, or null when it was tuned by hand. */
-export const soundName = (ui, preset) => ownSound(ui, preset)?.name ?? SYNTH_PRESETS[preset]?.name ?? null;
+export const soundName = (ui, preset) => ownSound(ui, preset)?.name ?? presetOf(preset)?.name ?? null;
 
 /** Select options: own sounds first, then the factory ones by family. */
 export function soundOptions(ui, none) {
@@ -147,6 +158,7 @@ export function soundOptions(ui, none) {
 /** Factory sounds of an instrument, by family: [[family name, [[id, preset]…]]…] */
 export function soundsOf(instrument) {
   const { engine } = SYNTHS[instrument];
+  if (engine === 'vocal') return [['Voces', Object.entries(VOICES)]];
   const list = Object.entries(SYNTH_PRESETS).filter(([, p]) => (p.synth.engine ?? 'subtractive') === engine);
   return Object.entries(engine === 'library' ? FAMILIES : CATS).map(([cat, name]) => [name, list.filter(([, p]) => p.cat === cat)]).filter(([, x]) => x.length);
 }

@@ -25,7 +25,7 @@ add('vaDedosNoche', 'guitar', 'Eléctrica con los dedos', 'lo-fi · pop · suave
 add('vaOctavas', 'guitar', 'Funk de tejado', 'house · pop · corto · limpio', 'Rasgueo seco y comprimido, a semicorcheas.',
   { cutoff: 7600, decay: 0.3, release: 0.05, velSens: 0.75, detune: 0, width: 0.2 }, { body: 0.2, velTone: 1, mods: [route('azar>pan', 0.2)], fx: { wide: 0.3, echo: 0.14, echoTime: '1/8', room: 0.12, roomType: 'placa', roomSize: 0.9 } }, fx(0.12));
 add('vaAbismo', 'guitar', 'Siete cuerdas', 'metalcore · oscuro · agresivo', 'Afinada muy abajo, con el grave controlado. Para el breakdown.',
-  { cutoff: 4300, decay: 1.8, release: 0.06, velSens: 0.35, detune: 0, width: 0, octave: -1, sub: 0.15 }, { uni: 2, uniWide: 1, body: 0.3, fx: { warm: 0.45, warmType: 'duro', warmTone: 0.45, room: 0.1, roomType: 'sala', roomSize: 0.6 } }, fx(1));
+  { cutoff: 4300, decay: 1.8, release: 0.06, velSens: 0.35, detune: 0, width: 0, sub: 0.15 }, { uni: 2, uniWide: 1, body: 0.3, fx: { warm: 0.45, warmType: 'duro', warmTone: 0.45, room: 0.1, roomType: 'sala', roomSize: 0.6 } }, fx(1));
 add('vaDesierto', 'guitar', 'Carretera del Néguev', 'cine · pop · cálido · largo', 'Trémolo de amplificador y muelle: una carretera recta a mediodía.',
   { cutoff: 4800, decay: 1.9, release: 0.6, velSens: 0.7, detune: 0, width: 0.2 }, { body: 0.4, velTone: 0.7, lfo2Rate: 5.6, mods: [route('lfo2>level', 0.55)], fx: { warm: 0.3, room: 0.45, roomType: 'placa', roomSize: 3.2, roomTone: 0.65 } }, fx(0.18));
 add('vaAlReves', 'guitar', 'Cinta al revés', 'ambient · blackgaze · con movimiento · suave', 'Entra desde el silencio, como grabada del revés.',

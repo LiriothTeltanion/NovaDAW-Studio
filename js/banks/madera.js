@@ -27,7 +27,7 @@ add('maCopaAlta', 'bells', 'Brindis', 'pop · cine · brillante · limpio', 'Una
   { ...HIT, material: 'vidrio', hardness: 0.75, ring: 0.9, cutoff: 14000, release: 1, width: 0.6 },
   { velTone: 0.7, mods: [route('azar>pan', 0.4)], fx: { echo: 0.2, echoTime: '1/8', echoTone: 0.7, room: 0.35, roomType: 'placa', roomSize: 2.8, roomTone: 0.75 } });
 add('maTorre', 'bells', 'Torre del reloj', 'metalcore · cine · oscuro · largo', 'Campana grande para abrir un tema oscuro. Tócala grave.',
-  { ...HIT, material: 'campana', hardness: 0.8, ring: 2.2, cutoff: 6000, release: 3, width: 0.5, octave: -1 },
+  { ...HIT, material: 'campana', hardness: 0.8, ring: 2.2, cutoff: 6000, release: 3, width: 0.5 },
   { velTone: 0.6, fx: { warm: 0.4, warmType: 'valvula', room: 0.55, roomType: 'catedral', roomSize: 7, roomTone: 0.35 } });
 add('maFiesta', 'pluck', 'Patio en fiesta', 'reggaetón · cálido · corto · sucio', 'Balafón con calabazas que zumban, apretado y cercano.',
   { ...HIT, material: 'balafon', hardness: 0.8, ring: 0.6, cutoff: 6500, drive: 0.25, release: 0.18, width: 0.4 },

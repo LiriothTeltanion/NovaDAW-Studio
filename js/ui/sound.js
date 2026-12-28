@@ -8,6 +8,8 @@ import { micField, MICS_SPEC, movableMics, putKit, roomRecorded } from '../drumk
 import { turnMacro } from '../macros.js';
 import { DRUM_MODELS, DRUM_SPEC, FILTER_TYPES, LFO_TARGETS, LFO_WAVES, SYNTH_SPEC, trackOf, VOICE_SPEC, VOWELS, WAVES } from '../project.js';
 import { applySound, balance, ENUM_NAMES, invent, KIT_NAMES, MACROS, macroValue, ownPreset, ownSound, ownSounds, saveOwn, soundName, soundOptions, soundsOf, USES } from '../soundlab.js';
+import { dress } from '../evolve.js';
+import { presetOf } from '../genres.js';
 import { CAT_OF_KIND, CATS } from '../sounds.js';
 import { trackLook } from '../tracks.js';
 import { midiToName } from '../util.js';
@@ -200,15 +202,21 @@ export function soundPanel(app) {
     return box;
   }
 
-  async function inventNow(t) {
+  /** `here` keeps the instrument whose window asks for it, with the new engine and its effects. */
+  async function inventNow(t, here = false) {
     if (view.busy) return;
     view.busy = true;
-    const { name, cat, synth } = invent(view.cat ?? 'lead');
+    const engine = here ? t.synth.engine ?? 'subtractive' : null;
+    const kind = here ? presetOf(t.preset)?.cat ?? CAT_OF_KIND[t.kind] : null;
+    const made = invent(kind ?? view.cat ?? 'lead', Math.random, engine);
+    const { name, cat } = made;
+    const synth = here ? dress(made.synth, cat) : made.synth;
+    const amp = engine === 'guitar' ? +(0.05 + Math.random() * 0.85).toFixed(2) : 0;
     app.status('Inventando un sonido…');
     try {
       synth.level = await balance(synth, cat);
       if (!trackOf(app.project, t.id)) return;
-      app.commit('Inventar un sonido', (p) => { const x = trackOf(p, t.id); x.synth = { ...synth, octave: x.synth.octave ?? 0 }; x.fx.amp = 0; x.preset = null; });
+      app.commit('Inventar un sonido', (p) => { const x = trackOf(p, t.id); x.synth = { ...synth, octave: x.synth.octave ?? 0 }; x.fx.amp = amp; x.preset = null; });
       invented.set(t.id, { name, cat });
       view.instrument = null;
       hear(t.id, 0.9);
@@ -401,7 +409,7 @@ export function soundPanel(app) {
       const step = (d) => load(t, list[(list.indexOf(t.preset) + d + list.length) % list.length]);
       const go = (text, name, run, key) => button(text, run, { className: 'btn small', icon: name, key: `${key}:${t.id}` });
       return el('div', 'plugin-actions', go('Probar', 'play', () => hear(t.id, 0.9), 'plug-try'), list.length > 1 && go('Anterior', 'left', () => step(-1), 'plug-prev'), list.length > 1 && go('Siguiente', 'right', () => step(1), 'plug-next'),
-        !['sampler', 'vocal'].includes(t.synth.engine) && go('Inventar', 'dice', () => inventNow(t), 'plug-invent'), t.synth.engine !== 'vocal' && !ownSound(app.ui, t.preset) && go('Guardar', 'save', () => save(t), 'plug-save'));
+        t.synth.engine !== 'sampler' && go('Inventar', 'dice', () => inventNow(t, true), 'plug-invent'), t.synth.engine !== 'vocal' && !ownSound(app.ui, t.preset) && go('Guardar', 'save', () => save(t), 'plug-save'));
     },
     render(root) {
       const t = trackOf(app.project, app.sel.track);
