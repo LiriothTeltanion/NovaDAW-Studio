@@ -83,7 +83,7 @@ function readLocal(key) {
 const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
-    exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
+    exportBits: 24, exportFormat: 'wav', seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
     chains: [], mixes: [], chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
 });
 function loadUi() {

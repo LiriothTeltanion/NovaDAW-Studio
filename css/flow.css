@@ -279,3 +279,5 @@
 [data-theme="papel"] .pad-art { fill: color-mix(in srgb, var(--c), black 52%); }
 [data-theme="papel"] :is(.pad.playing, .pad.leaving) { background: linear-gradient(180deg, color-mix(in srgb, var(--c), white 12%), color-mix(in srgb, var(--c), white 34%)); }
 [data-theme="papel"] :is(.pad.playing, .pad.leaving) .pad-art { fill: color-mix(in srgb, var(--c), black 68%); }
+
+.has-formats .segmented { margin-top: 8px; width: fit-content; }
