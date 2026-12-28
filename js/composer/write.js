@@ -10,6 +10,7 @@ import { rngFrom } from '../rand.js';
 import { tuningFor } from '../tuning.js';
 import { clamp, uid } from '../util.js';
 import { GAINS } from './gains.js';
+import { DRUM_NAMES, LANE_NAMES, NO_DRUMS, soundFor } from './sounds.js';
 import { CHANGES, contrastOf, newMotif, phrase, weightsOf } from './melody.js';
 import { chordOf, lookOf, pc, pick } from './plan.js';
 
@@ -18,8 +19,8 @@ const FADERS = { lead: 0.62, second: 0.4, comp: 0.34, bass: 0.5, pad: 0.16, drum
 const mean = (list) => list.reduce((s, x) => s + x, 0) / Math.max(1, list.length);
 
 /** Keys an instrument can use: what the real one plays and the sound of the studio covers. */
-export function reachOf(inst) {
-  const lib = libraryEntry(SYNTH_PRESETS[inst.sound]?.synth?.lib);
+export function reachOf(inst, sound = inst.sound) {
+  const lib = libraryEntry(SYNTH_PRESETS[sound]?.synth?.lib);
   const lo = Math.max(inst.lo, lib?.lo ?? 24);
   const hi = Math.min(inst.hi, lib?.hi ?? 96);
   if (hi - lo >= 12) return [lo, hi];
@@ -44,7 +45,7 @@ function hitsOf(plan, lanes, bar) {
 
 function pitchMap(plan, reach, share = 0.55) {
   const { steps, key } = plan;
-  const middle = reach[0] + (reach[1] - reach[0]) * share;
+  const middle = Math.round(reach[0] + (reach[1] - reach[0]) * share);
   const tonic = nearestTone(middle - 5, [key]);
   const size = steps.length;
   const pitch = (degree) => tonic + 12 * Math.floor(degree / size) + steps[((degree % size) + size) % size];
@@ -53,19 +54,32 @@ function pitchMap(plan, reach, share = 0.55) {
 }
 const classesOf = (plan) => plan.steps.map((s) => pc(plan.key + s));
 
+/** Notes of a chord a held melody note can rest on: with a major seventh the root is left to the bass. */
+const restsOf = (chord) => { const t = chordClasses(chord); return chord.quality === 'maj7' ? [...t.slice(1), pc(chord.root + 2)] : t; };
+const rubsWith = (c, tones) => tones.some((t) => [1, 11].includes(pc(c - t)));
+
 /** Bring a melody note to the chord when it is heard, and out of the way of it when it only passes. */
 function settle(pitch, note, chord, plan) {
   if (!chord) return pitch;
   const tones = chordClasses(chord);
   const heard = note.accent > 0.62 || note.length >= plan.bar / 4;
-  if (tones.includes(pc(pitch))) return pitch;
-  if (heard) {
-    const near = nearestTone(pitch, tones);
-    if (Math.abs(near - pitch) <= 2) return near;
-  }
-  const rubs = tones.some((t) => [1, 11].includes(pc(pitch - t)));
-  if (rubs && note.length >= 2) return nearestTone(pitch, [...tones, ...classesOf(plan).filter((c) => !tones.some((t) => [1, 11].includes(pc(c - t))))]);
+  const rests = restsOf(chord);
+  if (rests.includes(pc(pitch))) return pitch;
+  if (heard) return nearestTone(pitch, rests);
+  // A passing note may be any note of the scale that does not rub against the chord.
+  if (note.length > 1 && rubsWith(pc(pitch), tones)) return nearestTone(pitch, [...rests, ...classesOf(plan).filter((c) => !rubsWith(c, tones))]);
   return pitch;
+}
+
+/** Move the notes of a second voice that rub against the tune while both sound; drop them when nothing fits. */
+function agree(voice, line, chord, plan) {
+  const pool = chord ? restsOf(chord) : classesOf(plan);
+  return voice.flatMap((n) => {
+    const with_ = line.filter((x) => x.step < n.step + n.length && x.step + x.length > n.step).map((x) => pc(x.pitch));
+    if (!rubsWith(pc(n.pitch), with_)) return [n];
+    const free = pool.filter((c) => !rubsWith(c, with_));
+    return free.length ? [{ ...n, pitch: nearestTone(n.pitch, free) }] : [];
+  });
 }
 
 // ---------- parts ----------
@@ -165,6 +179,15 @@ function rowOf(random) {
 
 // ---------- song ----------
 
+const MOOD_NAMES = { calma: 'Calma', esperanza: 'Esperanza', alegria: 'Alegría', euforia: 'Euforia', pasion: 'Pasión', nostalgia: 'Nostalgia', tristeza: 'Tristeza', misterio: 'Misterio', tension: 'Tensión', rabia: 'Rabia', orgullo: 'Orgullo', solemne: 'Solemne', elegancia: 'Elegancia' };
+const titleOf = (plan) => `${MOOD_NAMES[plan.want.mood ?? plan.style.moods[0]]} · ${plan.style.name}`.slice(0, 80);
+
+/** What a composed project remembers about where it comes from. Kept inside the song, never sent anywhere. */
+export const originOf = (plan) => ({
+  style: plan.style.id, scale: plan.scale.id, rhythm: plan.rhythm?.id ?? null, method: plan.method?.id ?? null, mood: plan.want.mood ?? plan.style.moods[0], place: plan.style.place,
+  instruments: [...new Set([plan.lead, plan.second, plan.comp, plan.bass, ...plan.percussion].filter(Boolean).map((x) => x.id))], bar: plan.bar,
+});
+
 const soundName = (inst) => (inst.match === '=' ? inst.name : `${inst.name} (aprox.)`).slice(0, 40);
 
 /**
@@ -172,11 +195,11 @@ const soundName = (inst) => (inst.match === '=' ? inst.name : `${inst.name} (apr
  * @returns {{ project: object, story: object }} the song and what was decided on the way
  */
 export function writeSong(plan) {
-  const random = rngFrom(plan.seed * 104729 + 7);
+  const random = rngFrom(plan.ideas * 104729 + 7);
   const { bar, style, hook } = plan;
   const p = createEmptyProject();
   const swing = plan.rhythm && plan.seat.grain === 1 && plan.rhythm.beat === 4 ? plan.rhythm.swing / 100 : 0;
-  Object.assign(p, { bpm: clamp(Math.round(plan.seat.bpm), 40, 220), key: plan.key, mode: plan.scale.mode, swing, tracks: [], patterns: {}, chords: [], playMode: 'song' });
+  Object.assign(p, { bpm: clamp(Math.round(plan.seat.bpm), 40, 220), key: plan.key, mode: plan.scale.mode, swing, tracks: [], patterns: {}, chords: [], playMode: 'song', name: plan.want.name ?? titleOf(plan), atlas: originOf(plan) });
 
   // ----- shape -----
   const seconds = (bars) => (bars * bar * 15) / p.bpm;
@@ -209,9 +232,10 @@ export function writeSong(plan) {
   const blues = plan.scale.family === 'afroamericana';
   const add = (role, kind, inst, { pan = 0, reverb = 0.2, name } = {}) => {
     const t = makeTrack({ kind, name: name ?? soundName(inst) });
-    setTrackPreset(t, inst.sound);
+    const sound = name ? inst.sound : soundFor(inst, role, style);
+    setTrackPreset(t, sound);
     t.name = name ?? soundName(inst);
-    Object.assign(t.mixer, { volume: clamp(FADERS[role] * (GAINS[inst.sound] ?? 1), 0.03, 1.4), pan, reverb });
+    Object.assign(t.mixer, { volume: clamp(FADERS[role] * (GAINS[sound] ?? 1), 0.03, 1.4), pan, reverb });
     if (tune && (!blues || role === 'lead' || role === 'second')) t.tuning = tune;
     p.tracks.push(t);
     return t;
@@ -221,17 +245,17 @@ export function writeSong(plan) {
   tracks.lead = add('lead', 'lead', plan.lead, { pan: 0.05, reverb: style.energy < 0.4 ? 0.34 : 0.2 });
   const wantsSecond = !few && plan.second && plan.second !== plan.lead;
   if (wantsSecond) tracks.second = add('second', 'lead', plan.second, { pan: 0.34, reverb: 0.28 });
-  if (plan.comp && plan.comp !== plan.second) tracks.comp = add('comp', 'keys', plan.comp, { pan: -0.28, reverb: 0.2 });
-  else if (plan.comp && !tracks.second) tracks.comp = add('comp', 'keys', plan.comp, { pan: -0.28, reverb: 0.2 });
+  if (plan.comp) tracks.comp = add('comp', 'keys', plan.comp, { pan: -0.28, reverb: 0.2 });
   if (plan.bass) tracks.bass = add('bass', 'bass', plan.bass, { reverb: 0.06 });
   const modern = style.from >= 1950 && ['func', 'ostin', 'motorik'].includes(plan.texture) && !few && (style.energy > 0.55 || style.id === 'ambiental');
   const padSound = ['cine', 'pop', 'soul', 'disco', 'postrock'].includes(style.id) ? 'nieblaCuerdas' : 'padWarm';
   if (modern) tracks.pad = add('pad', 'pad', { sound: padSound, name: 'Colchón', match: '=' }, { reverb: 0.4, name: 'Colchón' });
 
-  const reach = { lead: reachOf(plan.lead) };
-  if (tracks.second) reach.second = reachOf(plan.second);
-  if (tracks.comp) reach.comp = reachOf(plan.comp);
-  if (tracks.bass) reach.bass = reachOf(plan.bass);
+  const span = (role) => reachOf(plan[role], soundFor(plan[role], role, style));
+  const reach = { lead: span('lead') };
+  if (tracks.second) reach.second = span('second');
+  if (tracks.comp) reach.comp = span('comp');
+  if (tracks.bass) reach.bass = span('bass');
   const map = { lead: pitchMap(plan, reach.lead) };
   if (tracks.second) map.second = pitchMap(plan, reach.second, 0.45);
 
@@ -241,14 +265,16 @@ export function writeSong(plan) {
   const own = plan.percussion.flatMap((x) => x.sound.slice(2).split(','));
   if (plan.rhythm && own.length) for (const [i, lane] of ['low', 'high', 'bell'].entries()) if (own[i]) kit[lane] = own[i];
   if (own.length > 1) Object.assign(kit, { D: own[0], T: own[1] });
-  if (plan.rhythm) for (const lane of Object.keys(plan.rhythm.lanes).slice(0, few ? 2 : 5)) {
+  const played = plan.rhythm && (!NO_DRUMS.has(style.id) || own.length > 0);
+  if (played) for (const lane of Object.keys(plan.rhythm.lanes).slice(0, few ? 2 : 5)) {
     const piece = kit[lane];
     const palms = /palma|chasquido/.test(piece);
     const studio = libraryEntry('bateria-estudio').pieces[piece] && plan.rhythm.kit === 'bateria';
     const electronic = ['fourfloor', 'trap', 'amapiano', 'reggaeton', 'twostep', 'boombap'].includes(plan.rhythm.id);
     const set = palms ? { kit: 'palmadas' } : studio && !electronic ? { kit: 'bateria-estudio' } : electronic ? { model: { trap: 'trap', reggaeton: 'urbano', boombap: 'lofi' }[plan.rhythm.id] ?? 'club' } : { kit: 'percusion-latina' };
     drums[lane] = drumTrack(studio || plan.rhythm.kit === 'bateria' ? piece : `perc:${piece}`, set, FADERS.drum * (lane === 'shaker' ? 0.7 : 1));
-    if (tune) delete drums[lane].tuning;
+    const family = DRUM_NAMES[plan.rhythm.kit];
+    if (family && !own.length) drums[lane].name = `${family} · ${LANE_NAMES[lane]} (aprox.)`.slice(0, 40);
     p.tracks.push(drums[lane]);
   }
 
@@ -353,12 +379,12 @@ export function writeSong(plan) {
             const beats = 4; const grid = bar / 8;
             for (let k = 0; k < 8; k++) { const target = skeleton(theme, songBar, Math.floor((k + 1) / 2) % beats); say({ step: Math.round(k * grid), length: Math.max(1, Math.round(grid)) }, map.second.pitch(target + (k % 2 ? 1 : 0)), 0.5 + (k % 2 ? 0 : 0.08)); }
           }
-          put('second', tidy(voice, bar), local);
+          put('second', row || plan.style.id === 'voces' ? tidy(voice, bar) : agree(tidy(voice, bar), sings && !answering ? line : [], bare ? null : chord, plan), local);
         }
 
         // Harmony or bed.
         if (tracks.comp && !(quiet && index === 0 && plan.texture === 'poly')) {
-          const middle = clamp(Math.min(60, map.lead.tonic - 3), reach.comp[0] + 7, reach.comp[1] - 7);
+          const middle = clamp(clamp(map.lead.tonic - 3, 55, 62), reach.comp[0] + 7, reach.comp[1] - 7);
           let comp = [];
           if (bare && !row) {
             if (plan.texture === 'colo') for (let k = 0; k < 4; k++) comp.push({ step: Math.round((k * bar) / 4), pitch: foldTo(pitchMap(plan, reach.comp).pitch(skeleton(theme, songBar, k)), reach.comp), length: Math.round(bar / 4), velocity: 0.62 });
@@ -419,7 +445,7 @@ export function writeSong(plan) {
     at += part.bars * bar;
   }
   // A hit opens the big sections of the kits that have cymbals.
-  if (plan.rhythm?.kit === 'bateria' && plan.energy > 0.45 && !few) {
+  if (played && plan.rhythm.kit === 'bateria' && plan.energy > 0.45 && !few) {
     const crash = drumTrack('crash', { kit: 'bateria-estudio' }, FADERS.drum * 0.8);
     p.tracks.push(crash);
     for (const s of p.sections) {

@@ -32,11 +32,11 @@ const ENERGY = { calma: 0.2, solemne: 0.3, tristeza: 0.3, misterio: 0.35, nostal
 export function fits(style, want) {
   let s = 0;
   if (want.mood) s += style.moods[0] === want.mood ? 3 : style.moods.includes(want.mood) ? 2.4 : -1.5;
-  if (want.region) s += PLACES[style.place][3] === want.region ? 4 : -2;
-  if (want.place) s += style.place === want.place ? 5 : -2;
+  if (want.region) s += PLACES[style.place][3] === want.region ? 5 : -6;
+  if (want.place) s += style.place === want.place ? 6 : -5;
   const era = ERAS.find((e) => e.id === want.era);
   // A tradition that is still alive counts most for the time it was born in.
-  if (era) s += style.from >= era.from && style.from < era.to ? 4 : style.from < era.to && style.to > era.from ? 0.6 : -4;
+  if (era) s += style.from >= era.from && style.from < era.to ? 4 : style.from < era.to && style.to > era.from ? 0.6 : -6;
   const energy = want.energy ?? (want.mood ? ENERGY[want.mood] : null);
   if (energy !== null && energy !== undefined) s += 1.5 - 4 * Math.abs(style.energy - energy);
   for (const id of want.instruments ?? []) s += [...style.lead, ...style.comp, ...style.bass].includes(id) ? 2.5 : 0;
@@ -103,7 +103,7 @@ export function planOf(want = {}) {
   const span = rhythm && !want.bpm ? [Math.max(style.bpm[0], 40), style.bpm[1]] : style.bpm;
   const lean = clamp(0.5 + (energy - style.energy) * 0.8 + (random() - 0.5) * 0.4, 0, 1);
   let felt = want.bpm ?? Math.round(span[0] + (span[1] - span[0]) * lean);
-  if (hook === 'contrario') felt = Math.round(felt * (style.energy > 0.5 ? 0.6 : 1.5));
+  if (hook === 'contrario' && !want.bpm) felt = Math.round(felt * (style.energy > 0.5 ? 0.6 : 1.5));
   // Fast uneven steps are counted by the pulse; the tempo of the rhythm itself wins there.
   if (rhythm && !want.bpm && (rhythm.bpm[0] > felt * 1.25 || rhythm.bpm[1] < felt * 0.8)) felt = Math.round(rhythm.bpm[0] + (rhythm.bpm[1] - rhythm.bpm[0]) * lean);
   const seat = rhythm ? seatRhythm(rhythm, felt) : { grain: 1, bpm: clamp(felt, 45, 200), steps: 16 };
@@ -119,16 +119,26 @@ export function planOf(want = {}) {
   const comps = usual(style.comp);
   const shuffled = [...leads].sort(() => random() - 0.5);
   const lead = askedPitched.find((x) => x.hi >= 64) ?? shuffled[0] ?? instrumentById('piano');
-  const second2 = askedPitched.find((x) => x !== lead && x.hi >= 64) ?? shuffled.find((x) => x !== lead) ?? comps.find((x) => x !== lead) ?? lead;
-  const comp = askedPitched.find((x) => x !== lead && x !== second2) ?? comps.find((x) => x !== lead) ?? comps[0] ?? null;
+  const comp = askedPitched.find((x) => x !== lead) ?? comps.find((x) => x !== lead) ?? comps[0] ?? null;
+  // The second voice is somebody else whenever the style has one to spare.
+  const other = (x) => x !== lead && x !== comp;
+  const second2 = askedPitched.find((x) => other(x) && x.hi >= 64) ?? shuffled.find(other) ?? comps.find(other) ?? shuffled.find((x) => x !== lead) ?? comp ?? lead;
   const bass = askedPitched.find((x) => x.lo < 40 && x !== lead && x !== comp) ?? usual(style.bass)[0] ?? null;
 
   const shapes = { aaba: 'aaba', sonata: 'sonata', variaciones: 'variaciones', rondo: 'rondo', crescendo: 'crescendo', aditivo: 'proceso', fase: 'proceso', llamada: 'llamada' };
   const { steps } = seatScale(scale.cents);
   const form = FORMS[shapes[hook]] ? shapes[hook] : style.form;
   const key = want.key ?? pick(random, [0, 2, 4, 5, 7, 9, 10]);
-  return { want, seed, style, method, hook, energy, scale, steps: hook === 'limite' || hook === 'pentatonica' ? fiveOf(steps) : steps, chords: { a, b }, rhythm, felt, seat, bar, lead, second: second2, comp, bass, percussion: asked.filter((x) => x.sound.startsWith('d:')), form, key, texture: hook === 'bordon' ? 'drone' : hook === 'heterofonia' ? 'hetero' : ['contrapunto', 'canon', 'serie'].includes(hook) ? 'poly' : style.texture };
+  const fix = want.fix ?? {};
+  const keep = (id, other) => (id === undefined ? other : instrumentById(id) ?? null);
+  return { want, seed, ideas: want.ideas ?? seed, style, method, hook, energy, scale, steps: hook === 'limite' || hook === 'pentatonica' ? fiveOf(steps) : steps, chords: fix.chords ?? { a, b }, rhythm, felt, seat, bar, lead: keep(fix.lead, lead), second: keep(fix.second, second2), comp: keep(fix.comp, comp), bass: keep(fix.bass, bass), percussion: asked.filter((x) => x.sound.startsWith('d:')), form: FORMS[fix.form] ? fix.form : form, key, texture: hook === 'bordon' ? 'drone' : hook === 'heterofonia' ? 'hetero' : ['contrapunto', 'canon', 'serie'].includes(hook) ? 'poly' : style.texture };
 }
+
+/** A wish that gives this plan back, so one thing can change while the rest stays. */
+export const lock = (plan) => ({
+  ...plan.want, style: plan.style.id, method: plan.method?.id, scale: plan.scale.id, rhythm: plan.rhythm?.id, key: plan.key, bpm: plan.felt, energy: plan.energy, seed: plan.seed, ideas: plan.ideas,
+  fix: { chords: plan.chords, lead: plan.lead.id, second: plan.second?.id ?? null, comp: plan.comp?.id ?? null, bass: plan.bass?.id ?? null, form: plan.form },
+});
 
 // ---------- chords ----------
 

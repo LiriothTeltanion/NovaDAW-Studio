@@ -687,6 +687,15 @@ export function normalizeProject(input) {
     .filter((n) => n && typeof n.text === 'string' && n.text.trim() && Number.isFinite(n.step))
     .map((n) => ({ id: idText(n.id) ? n.id : uid('n'), step: int(n.step, 0, MAX_SONG_STEPS - 1), text: n.text.trim().slice(0, 300), done: n.done === true })).slice(0, 300);
 
+  // Where a composed song comes from: ids of the atlas, only when the song has them.
+  const origin = raw.atlas && typeof raw.atlas === 'object' ? raw.atlas : null;
+  if (origin && idText(origin.style)) {
+    p.atlas = { style: origin.style };
+    for (const k of ['scale', 'rhythm', 'method', 'mood', 'place']) p.atlas[k] = idText(origin[k]) ? origin[k] : null;
+    p.atlas.instruments = (Array.isArray(origin.instruments) ? origin.instruments : []).filter(idText).slice(0, 12);
+    p.atlas.bar = int(origin.bar, 4, 64, STEPS_PER_BAR);
+  }
+
   // Pool: every take the song knows, placed or not, so nothing recorded gets lost.
   const pool = new Map();
   for (const x of Array.isArray(raw.pool) ? raw.pool : []) if (idText(x?.id)) pool.set(x.id, { id: x.id, name: text(x.name, 60, 'Toma'), seconds: clamp(x.seconds, 0, 36000, 0), ...(x.bpm > 0 && { bpm: clamp(x.bpm, 1, 999) }) });
