@@ -102,7 +102,7 @@ export function coverEngine(root, { run = generator, pause = 5000 } = {}) {
         const traits = normalizeTraits(p.traits);
         if (!traits) return json(res, 400, { error: 'Falta la lectura de la canción.' });
         const colors = (Array.isArray(p.colors) ? p.colors : []).filter((x) => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 5);
-        const job = { id: randomUUID(), state: 'waiting', message: 'En la cola.', prompt: imagePrompt(traits, colors), seed: Math.abs(Math.trunc(Number(p.seed) || 1)) % 2 ** 31, stop: new AbortController() };
+        const job = { id: randomUUID(), state: 'waiting', message: 'En la cola.', prompt: imagePrompt(traits, colors, p.picture), seed: Math.abs(Math.trunc(Number(p.seed) || 1)) % 2 ** 31, stop: new AbortController() };
         jobs.set(job.id, job);
         if (jobs.size > 20) jobs.delete(jobs.keys().next().value);
         last = job;

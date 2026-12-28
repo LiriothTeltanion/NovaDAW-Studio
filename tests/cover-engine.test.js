@@ -6,7 +6,9 @@ import { mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { imagePrompt, PLACES_OF_THEMES } from '../js/cover/prompt.js';
+import { imagePrompt, pictureOf, PLACES_OF_THEMES, PLACES_OF_WORDS, THINGS_OF_SYMBOLS } from '../js/cover/prompt.js';
+import { WHERE_IDS } from '../js/cover/names.js';
+import { SYMBOLS } from '../js/cover/symbols.js';
 import { THEME_IDS } from '../js/cover/themes.js';
 import { songTraits } from '../js/cover/traits.js';
 import { createDemo } from '../js/demo.js';
@@ -24,9 +26,22 @@ test('every theme has a scene, and no order asks for words, people or a known na
   for (const id of THEME_IDS) {
     assert.ok(PLACES_OF_THEMES[id], id);
     const p = imagePrompt({ ...traits, themes: [[id, 4]] }, ['#0c0620', '#ff3d8b', '#ffd9a0']);
-    assert.match(p, /No text, no letters, no logos.*no people, no faces/);
-    assert.doesNotMatch(p, /in the style of|cover of|by [A-Z]/);
+    assert.match(p, /deserted place with bare, unmarked surfaces/);
+    assert.doesNotMatch(p, /\bby [A-Z]/);
+    // The model reads «no text» as «text»: neither side of the order may name it.
+    assert.doesNotMatch(p, /in the style of|cover|\btext\b|\bletters?\b|logo|watermark|\b(man|woman|person|people|face|singer|crowd)\b/i);
   }
+});
+
+test('the order draws what the title and the words name, and carries no word of them', () => {
+  assert.deepEqual(Object.keys(SYMBOLS).filter((id) => !THINGS_OF_SYMBOLS[id]), []);
+  assert.deepEqual(WHERE_IDS.filter((id) => !PLACES_OF_WORDS[id]), []);
+  for (const x of [...Object.values(THINGS_OF_SYMBOLS), ...Object.values(PLACES_OF_WORDS)]) assert.doesNotMatch(x, /\btext\b|letter|logo|\b(man|woman|person|people|face|singer|crowd)\b/i, x);
+  const p = imagePrompt(traits, [], pictureOf(traits, 'Barrio de arena'));
+  assert.match(p, /old apartment blocks among endless sand dunes/i);
+  assert.doesNotMatch(p, /barrio|arena/i);
+  assert.match(imagePrompt(traits, [], pictureOf({ ...traits, told: { things: [['lobo', 'lobo', 4]], place: ['espesura', 'bosque', 3] } }, 'Canción 4')), /a wolf deep in a forest/i);
+  for (const bad of [{ things: 'x', place: {} }, { things: [{}, '__proto__', 'constructor'], place: 'toString' }, 7]) assert.equal(imagePrompt(traits, [], bad), imagePrompt(traits, []));
 });
 
 test('without a generator the page is told so', async () => {

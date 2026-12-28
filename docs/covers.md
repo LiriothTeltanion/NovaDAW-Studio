@@ -53,7 +53,7 @@ Optional. The local server reads `nova-engines.json` (ignored by Git):
 { "gpuLock": "path/to/the.lock", "cover": { "python": "path/to/python", "script": "path/to/generate.py", "model": "Name shown to people" } }
 ```
 
-The script gets `--job-file` with `{ "jobs": [{ "id", "prompt", "output", "width", "height", "seed" }] }` and writes a PNG. The server waits while somebody else holds the lock and never removes a lock it did not create. Orders ask for no words, no logos and no people; the app writes the title itself.
+The script gets `--job-file` with `{ "jobs": [{ "id", "prompt", "output", "width", "height", "seed" }] }` and writes a PNG. The server waits while somebody else holds the lock and never removes a lock it did not create. The order draws what the title or the words name, in the place they name, with the style, the mood and the colours of the cover. This kind of model has no list of things to avoid, and mentioning letters tends to bring them in, so the order only describes a deserted place with bare surfaces. It never carries the title, the artist or a word of the song. The app writes the title itself.
 
 ## Typefaces
 
