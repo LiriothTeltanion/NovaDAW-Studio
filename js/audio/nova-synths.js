@@ -54,6 +54,9 @@ function stack(v, make) {
     p.connect(out);
     return p;
   });
+  // With a single voice both panners stay silent, and whether a silent stereo input still counts as stereo depends
+  // on the moment: now and then a whole export came out as mono, 3 dB quieter. Say it once and for all.
+  if (count < 2 && s.width >= 0.01) { out.channelCount = 2; out.channelCountMode = 'explicit'; }
   const cents = 4 + s.spread * 46;
   fan(count).forEach((x, i) => make(buses[x < -0.2 ? 0 : x > 0.2 ? 2 : 1], Math.sign(x) * Math.abs(x) ** 1.4 * cents, i));
 }

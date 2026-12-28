@@ -52,7 +52,8 @@ const warm = {
     set(m.bump.gain, fx.warmType === 'cinta' ? 2.5 * fx.warm : 0);
     set(m.air.gain, (fx.warmTone - 0.5) * 14 - (fx.warmType === 'cinta' ? 4 * fx.warm : 0));
   },
-  amount: (m, x) => [[m.push.gain, pushOf(x) / WIDE], [m.trim.gain, pushOf(x) ** -0.85]],
+  // Near zero the sound stays in the straight part of the curve: a lane that starts at 0 % starts clean.
+  amount: (m, x) => { const ease = 0.1 + 0.9 * Math.min(1, x / 0.08); return [[m.push.gain, (pushOf(x) * ease) / WIDE], [m.trim.gain, pushOf(x) ** -0.85 / ease]]; },
 };
 
 // ---------- ensemble ----------
@@ -111,7 +112,12 @@ const echo = {
       return { lfo, g, depth };
     });
     // Two heads that answer each other, left and right.
-    const heads = [-0.75, 0.75].map((side) => {
+    // The browser visits the connections of one input in any order, and where it enters a loop decides whether an
+    // echo lands a block earlier or later. The inputs of a merger have a fixed order: every export is the same.
+    const order = ctx.createChannelMerger(2);
+    const apart = ctx.createChannelSplitter(2);
+    order.connect(apart);
+    const heads = [-0.75, 0.75].map((side, i) => {
       const line = ctx.createDelay(4);
       const tone = biquad(ctx, 'lowpass', 3500, -3);
       const thin = biquad(ctx, 'highpass', 130, -3);
@@ -121,7 +127,8 @@ const echo = {
       const back = gain(ctx, 0.35);
       const p = ctx.createStereoPanner();
       p.pan.value = side;
-      chain(line, tone, thin, level, tape, p, wet);
+      chain(line, tone, thin, level, tape).at(-1).connect(order, 0, i);
+      apart.connect(p, i).connect(wet);
       tape.connect(back);
       for (const { g } of lfos) g.connect(line.delayTime);
       return { line, tone, back };
