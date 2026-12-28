@@ -90,7 +90,7 @@
 .plugin-screen:focus-visible { outline: 2px solid var(--c); outline-offset: -3px; }
 
 /* ---------- craft pages ---------- */
-.page-motor { display: flex; flex-wrap: wrap; align-items: stretch; }
+.craft-page.page-motor { display: flex; flex-wrap: wrap; align-items: stretch; }
 .page-motor > :is(.motor-head, .group-box) { flex: 1 1 100%; }
 .page-motor > .group { flex: 1 1 260px; width: auto; }
 .plugin-more > .segmented { margin: 2px 16px 0; flex-wrap: wrap; }
@@ -159,3 +159,14 @@
 @container (max-width: 440px) { .fxboxes { grid-template-columns: minmax(0, 1fr); } .plugin-keys { padding-inline: 10px !important; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .wire-flow, .card.hearing .sound-cover { animation: none; } .card { transition: none; } .card:hover { translate: none; } }
 [data-motion="off"] :is(.wire-flow, .card.hearing .sound-cover) { animation: none; }
+/* A picture shorter than its controls never shows the paper of the app behind it. */
+.plugin-front { background: #08060f; }
+.plugin-front .plugin-view { align-self: center; width: 100%; }
+@container (max-width: 1080px) and (min-width: 821px) {
+  .plugin-side .plugin-controls .knob-dial { width: 62px; height: 62px; }
+  .plugin-side .plugin-controls { gap: 4px 12px; padding-top: 8px; }
+  .plugin-side .envelope-box { grid-template-rows: auto 56px auto; padding-block: 4px 8px; }
+  .plugin-side .envelope { height: 56px; }
+  .plugin-side .envelope-out { font-size: .84em; }
+}
+@container (max-width: 1080px) { .page-modulacion { grid-template-columns: minmax(0, 1fr); } }
