@@ -10,6 +10,7 @@ import { contextForWords, hasContext, musicalContext, provideContext } from '../
 import { MEASURES, measureLyric, melodyPhrases } from '../engine/lyric-measure.js';
 import { barAt, beatShift, onTheBeat, placeStems, STEM_LOOKS, trusted } from '../engine/place.js';
 import { LIMITS, sectionsOf, songOrder } from '../engine/song-plan.js';
+import { loadHebrew } from '../engine/hebrew-words.js';
 import { endingOf, loadEnglish, rhymes } from '../engine/sounds-of-words.js';
 import { KEY_TIE, TAKE_PARTS } from '../engine/take-measure.js';
 import { UNCLEAR, worstStretch } from '../engine/words-heard.js';
@@ -264,7 +265,7 @@ export function motorStage(app) {
       el('label', 'control', el('span', 'row', 'De qué va'), area),
       el('div', 'mt-two', field('Quién habla', 'view', 'Una hija a su padre'), field('Tono', 'mood', 'Sereno, con humor')),
       field('Frase del estribillo, si ya la tienes', 'hook', 'La llave ya no abre'),
-      el('div', 'mt-field', el('span', 'row', 'Idioma'), segmented(LANGS, lang(), (v) => { form.lang = v; save(); if (v === 'en') loadEnglish(); draw(); }, 'Idioma')),
+      el('div', 'mt-field', el('span', 'row', 'Idioma'), segmented(LANGS, lang(), (v) => { form.lang = v; save(); if (v === 'en') loadEnglish(); if (v === 'he') loadHebrew(); draw(); }, 'Idioma')),
       el('div', 'mt-field', el('span', 'row', 'Secciones'), el('div', 'mt-chips', ...labels().map((l) => button(l, () => { const on = new Set(chosen()); on.has(l) ? on.delete(l) : on.add(l); form.on = [...on]; save(); draw(); }, { className: 'art-chip', pressed: chosen().includes(l), key: `sec:${l}` })))),
       Object.keys(tunes).length > 0 && checkbox({ label: `Medir los versos con mi melodía (${Object.keys(tunes).join(', ')})`, checked: form.melody, key: 'mt-melody', onChange: (v) => { form.melody = v; save(); draw(); } }),
       slider({ label: 'Sílabas por verso', min: 4, max: 14, step: 1, value: form.syllables, format: (v) => String(Math.round(v)), key: 'mt-syl', onInput: (v) => { form.syllables = Math.round(v); save(); } }),
@@ -281,6 +282,7 @@ export function motorStage(app) {
     if (failed?.state === 'error' && !waiting.length) right.append(el('p', 'gen-error', failed.error));
     if (draft) {
       if (draft.lang === 'en') loadEnglish();
+      if (draft.lang === 'he') loadHebrew();
       const measures = draft.sections.map(measure);
       const total = Math.round(measures.reduce((s, m, i) => s + m.score * (draft.sections[i].chorus ? 2 : 1), 0) / draft.sections.reduce((s, x) => s + (x.chorus ? 2 : 1), 0));
       const parts = Object.fromEntries(Object.keys(MEASURES).map((k) => { const has = measures.filter((m) => Number.isFinite(m.parts[k])); return [k, has.length ? has.reduce((s, m) => s + m.parts[k], 0) / has.length : NaN]; }));

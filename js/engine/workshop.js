@@ -2,6 +2,7 @@
 // versions of each step; the measures in lyric-measure.js choose. The model never grades itself.
 import { contextForWords, normalizeContext } from './context.js';
 import { inLanguage, measureLyric, measureSong, thread, wornIn, copiedFrom, MEASURES } from './lyric-measure.js';
+import { loadHebrew } from './hebrew-words.js';
 import { endingOf, hear, loadEnglish, rhymes, wordsOf } from './sounds-of-words.js';
 import { rhymesFor, sectionKey } from '../lyrics.js';
 
@@ -68,6 +69,8 @@ const SAY = {
     rhymesWith: (w) => `תן 24 מילים נפוצות בעברית שמתחרזות עם «${w}», מנושאים שונים. רק מילים קיימות.`,
   },
 };
+/** What each language needs to be judged: how English sounds, which Hebrew words exist. */
+const ready = async (lang) => { if (lang === 'en') await loadEnglish(); if (lang === 'he') await loadHebrew(); };
 const strings = (n, max = 90) => ({ type: 'array', minItems: n, maxItems: n, items: { type: 'string', maxLength: max } });
 const clean = (v, n = 90) => String(v ?? '').replace(/[<>*_#"“”]/g, '').replace(/^\s*(?:[-–•]|\d+[.)])\s*/, '').replace(/\s*\(\d+[^)]*\)\s*$/, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -156,7 +159,7 @@ export function withHook(lines, hook) {
  */
 export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '', mood = '', view = '', sections, syllables = 8, melodies = {}, written = [], context = null, care = 'cuidado', random = Math.random, hook = '' }) {
   const say = SAY[lang];
-  if (lang === 'en') await loadEnglish();
+  await ready(lang);
   const plan = planSections(sections, { syllables, melodies });
   const quick = care === 'rapido';
   // ideas asked for, ideas written out, drafts of each, drafts read word by word, repairs
@@ -279,7 +282,7 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
 
 /** The line that most needs work: { at, weight }, at -1 when all is well. The phrase of a chorus is left alone. */
 export function worstLine(measure, hook = null, skip = () => false) {
-  const weight = { language: 6, sense: 5, self: 5, broken: 5, own: 4, fresh: 3, rhyme: 3, syllables: 2, stress: 1 };
+  const weight = { language: 6, spelling: 6, sense: 5, self: 5, broken: 5, own: 4, fresh: 3, rhyme: 3, syllables: 2, stress: 1 };
   let worst = { at: -1, weight: 0 };
   measure.lines.forEach((l, i) => {
     if ((hook && carries(l.text, hook)) || skip(i)) return;
@@ -326,7 +329,7 @@ async function versions({ ask, lang, lines, at, how, why, syllables, end, story 
 
 /** Other ways to say one line: «otra», «concreto», «intimo», «corto», «largo», «rima». Best figures first. */
 export async function rewriteLine({ ask, lang = 'es', lines, at, how = 'otra', targets = null, phrases = [], chorus = false, written = [] }) {
-  if (lang === 'en') await loadEnglish();
+  await ready(lang);
   const now = hear(lines[at], lang);
   const size = Math.max(3, (phrases[at % (phrases.length || 1)]?.notes ?? now.syllables) + ({ corto: -2, largo: 2 }[how] ?? 0));
   const measured = { lang, targets: lines.map((l, i) => (i === at ? size : hear(l, lang).syllables)), phrases: ['corto', 'largo'].includes(how) ? [] : phrases, chorus, written };
@@ -341,7 +344,7 @@ export async function rewriteLine({ ask, lang = 'es', lines, at, how = 'otra', t
 
 /** Rhymes: the app's own list plus the model's proposals, each one checked by its sound before it is shown. */
 export async function moreRhymes({ ask, word, lang = 'es', written = [] }) {
-  if (lang === 'en') await loadEnglish();
+  await ready(lang);
   const goal = endingOf(word, lang);
   if (!goal) return [];
   const mine = rhymesFor(word, lang, 40).map((x) => x.word);

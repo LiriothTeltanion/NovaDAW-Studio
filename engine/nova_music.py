@@ -96,6 +96,9 @@ def main(path):
     if task == "song":
         common.update(task_type="text2music", duration=float(song["seconds"]), thinking=planned,
                       use_cot_caption=False, use_cot_metas=False, use_cot_language=False)
+        for ours, theirs in (("wander", "lm_temperature"), ("obey", "lm_cfg_scale")):  # how freely the planner reads the lyric
+            if order.get(ours):
+                common[theirs] = float(order[ours])
         if order.get("reference"):
             common["reference_audio"] = order["reference"]
     elif task == "cover":
