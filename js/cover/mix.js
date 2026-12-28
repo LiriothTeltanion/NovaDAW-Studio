@@ -12,7 +12,7 @@ import { FEELINGS, THEMES, themesFor } from './themes.js';
 
 export const GROUNDS = { oscuro: 'Fondo oscuro', claro: 'Fondo claro', color: 'Fondo de color' };
 export const SENSES = { literal: 'Literal', metafora: 'Metáfora', abstracta: 'Abstracta' };
-export const SHAPES = { recto: 'Recto', arco: 'En arco', onda: 'En onda', corte: 'Cortado', eco: 'Con ecos', escalera: 'En escalera' };
+export const SHAPES = { recto: 'Recto', arco: 'En arco', onda: 'En onda', corte: 'Cortado', eco: 'Con ecos', escalera: 'En escalera', lado: 'De lado', tejido: 'Entre el dibujo' };
 /** Layers a person can change, lock or draw by lot, in the order they are chosen. */
 export const LAYERS = { sense: 'Sentido', layout: 'Composición', symbols: 'Dibujos', scene: 'Lugar', ground: 'Fondo', style: 'Impresión', light: 'Luz', texture: 'Textura', frame: 'Marco', shape: 'Forma del título' };
 /** Options of a layer for a menu: [[id, name]]. */
@@ -55,7 +55,7 @@ const wearOf = (family) => (WEAR[family] ?? WEAR.pop).map((s) => s.split(' '));
 const PLACE = { noche: 'estrellas ciudad', luna: 'estrellas', estrellas: 'estrellas', sol: 'dunas llanura', amanecer: 'sierra mar nubes', atardecer: 'dunas mar', lluvia: 'manchas degradado', tormenta: 'nubes mar', niebla: 'bosque manchas sierra', frio: 'sierra', verano: 'mar', mar: 'mar', rio: 'mar', fuego: 'dunas rayos', montana: 'sierra', desierto: 'dunas', bosque: 'bosque', flor: 'papeltapiz puntos', ciudad: 'ciudad', casa: 'papeltapiz ajedrez', puerta: 'ajedrez', camino: 'dunas llanura', tren: 'llanura', sueno: 'nubes estrellas', espacio: 'estrellas', libertad: 'nubes', fiesta: 'rayos puntos', maquina: 'liso', secreto: 'ajedrez', infancia: 'nubes puntos' };
 /** theme → colours it asks for (tags of the ramps). */
 const TINT = { noche: 'noche', luna: 'noche', estrellas: 'noche', sueno: 'noche', espacio: 'noche', sol: 'sol', verano: 'sol', amanecer: 'sol', atardecer: 'sol', desierto: 'sol', camino: 'sol', lluvia: 'lluvia', tormenta: 'lluvia', niebla: 'lluvia', frio: 'lluvia', mar: 'mar', rio: 'mar', fuego: 'fuego', rabia: 'fuego', montana: 'bosque', bosque: 'bosque', flor: 'amor', amor: 'amor', beso: 'amor', desamor: 'amor', ciudad: 'ciudad', maquina: 'ciudad' };
-const STRANGE = { layout: 'caleidoscopio fueradelugar mundodentro coloso dentro interferencia relievelineas flotando tunel carta', style: 'cortes sobreimpreso eco desenfocado pixel mosaico puntillismo', shape: 'corte onda eco escalera' };
+const STRANGE = { layout: 'caleidoscopio fueradelugar mundodentro coloso dentro interferencia relievelineas flotando tunel carta', style: 'cortes sobreimpreso eco desenfocado pixel mosaico puntillismo', shape: 'corte onda eco escalera lado tejido' };
 const CLEAN = { layout: 'silencio diminuto suizo sombra minimo medalla cartelera columna', style: 'plano linea linograbado relieve', shape: 'recto' };
 /** Never together: [layer, options, other layer, options]. */
 const CLASH = [
@@ -66,6 +66,9 @@ const CLASH = [
   ['style', 'grabado puntillismo linea', 'layout', 'reticula cuartos diagonal estampado desfile creciente'], ['style', 'desenfocado', 'layout', 'medalla arcada reticula cuartos postal mitades baldosas estampado totem minimo dentro partitura lamina sistema'],
   ['ground', 'claro color', 'scene', 'estrellas'], ['ground', 'claro color', 'layout', 'halo teatro constelado coloso'],
   ['frame', 'grueso sello redondo', 'layout', 'cuartoscirculo baldosas muro cartelera mitades diagonal franjas'], ['frame', 'arcos doble fino esquinas', 'layout', 'postal gigante plano estampado columna cartelera arcano'],
+  // A title goes behind a drawing only where there is one, alone and large.
+  ['shape', 'tejido', 'layout', 'gigante diminuto horizonte medalla arcada reticula baldosas estampado gemelos caleidoscopio reflejo diagonal mitades cuartos cartelera columna postal carta arcano halo pulsos tunel sistema totem recorte plano lamina suizo cunas cuartoscirculo relievelineas sombra teatro fueradelugar flotando coloso constelado dentro mundodentro muro zocalo partitura vidriera deslumbre minimo desfile creciente interferencia nido'],
+  ['shape', 'lado', 'layout', 'estampado carta gemelos mitades columna muro relievelineas vidriera medalla arcano'], ['shape', 'eco', 'layout', 'mitades cuartos baldosas muro vidriera nido'],
   ['texture', 'barrido', 'layout', 'relievelineas estampado'], ['light', 'persiana foco', 'layout', 'teatro halo relievelineas'],
 ];
 /** Combinations that would look like a well-known sleeve, whatever the song. */
@@ -100,6 +103,7 @@ function named(title) {
 }
 
 /** Drawings for a song in one sense, the best first and without repeats. */
+const BOXY = new Set('carta puerta ventana libro espejo cubo maleta cama telefono television radio cassette vinilo billete cuadro reja jaula tren persiana'.split(' '));
 export function symbolsFor(traits, sense, r, title = '') {
   const kind = { literal: 'literal', metafora: 'metaphor', abstracta: 'abstract' }[sense];
   const topics = topicsOf(traits);
@@ -154,10 +158,12 @@ function chosen(traits, { sense = 'literal', seed = 1, title = '', keep = {}, av
   if (!has1('texture')) mix.texture = first(r, textures, (x) => (agrees(mix, 'texture', x) ? 1 : 0) * fresh('texture', x, 0.5));
   if (!has1('light')) mix.light = first(r, lights, (x) => (agrees(mix, 'light', x) ? 1 : 0) * fresh('light', x, 0.6));
   if (!has1('frame')) mix.frame = first(r, frames, (x) => (agrees(mix, 'frame', x) ? 1 : 0) * fresh('frame', x, 0.5));
-  if (!has1('shape')) mix.shape = first(r, Object.keys(SHAPES), (x) => (x === 'recto' ? 2.2 : 0.5) * fresh('shape', x, 0.6) * lean('shape', x));
+  if (!has1('shape')) mix.shape = first(r, Object.keys(SHAPES), (x) => (agrees(mix, 'shape', x) ? 1 : 0) * (x === 'recto' ? 2.2 : 0.5) * fresh('shape', x, 0.6) * lean('shape', x));
   if (!has1('symbols')) {
     const used = new Set(avoid.map((m) => m.symbols[0]));
-    const list = [...drawn.list].sort((a, b) => used.has(a) - used.has(b));
+    let list = [...drawn.list].sort((a, b) => used.has(a) - used.has(b));
+    // A shape that works as a window needs an outline people can name.
+    if (['dentro', 'mundodentro'].includes(mix.layout)) list = [...list.filter((x) => !BOXY.has(x)), ...list.filter((x) => BOXY.has(x))];
     mix.symbols = list.slice(0, Math.max(3, rules.n ?? 1));
   }
   return normalizeMix(mix);
@@ -238,9 +244,10 @@ function draw(s) {
   const roles = rolesOf(s.c, mix.ground, flip);
   const room = roomOf(W, H, s.boxes);
   const e = {
-    W, H, k: s.k, n: s.n, r: s.r, t: s.t, mix, ...roles, ground: roles.c.bg, room, ids: mix.symbols, text: s.text,
+    W, H, k: s.k, n: s.n, r: s.r, t: s.t, mix, ...roles, ground: roles.c.bg, room, ids: mix.symbols, text: s.text, stamps: s.stamps,
     wide: { x: room.w > W * 0.6 ? 0 : room.x - 64, y: room.y <= 65 ? 0 : room.y, w: room.w > W * 0.6 ? W : room.w + 128, h: 0 },
     phase: s.r() * TAU, side: s.r() < 0.5 ? -1 : 1, rep: Math.round(clamp((s.t.bpm - 55) / 13, 1, 10, 4)),
+    weave: mix.shape === 'tejido' && s.boxes.length ? { foot: Math.max(...s.boxes.map((b) => b[1] + b[3])), tall: s.boxes.at(-1)[3] } : null,
     align: s.centred ? 'centro' : 'inicio', rtl: s.rtl,
     hits: (x, y, w, h) => s.boxes.some((b) => x < b[0] + b[2] + 14 && x + w > b[0] - 14 && y < b[1] + b[3] + 14 && y + h > b[1] - 14),
   };

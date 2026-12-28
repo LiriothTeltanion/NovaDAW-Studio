@@ -231,6 +231,8 @@ export function stamp(g, id, e, { x, y, size, rot = 0, flip = false, style = e.m
   g.globalAlpha = alpha;
   g.translate(x, y); g.rotate(rot); g.scale((flip ? -1 : 1) * (size / 100), size / 100); g.translate(-50, -50);
   const scale = (size / 100) * e.k;
+  // Solid drawings are remembered, so that a title can go behind them.
+  if (alpha > 0.9) e.stamps?.push({ id, at: g.getTransform(), size });
   STYLES[style][2](g, id, { inks, ground, light: e.light, r: e.r, k: scale, px: Math.round(Math.max(90, Math.min(1800, (100 + PAD * 2) * scale))), phase: e.phase });
   g.restore();
 }
@@ -241,6 +243,32 @@ export function maskOf(e, id, { x, y, size, rot = 0 }) {
   g.scale(e.k, e.k);
   g.translate(x, y); g.rotate(rot); g.scale(size / 100, size / 100); g.translate(-50, -50);
   inked(g, id, { b: '#000', d: '#000', l: '#000', a: '#000' });
+  return c;
+}
+
+const tops = new Map();
+/** Where the ink of a drawing begins, from 0 (the top of its square) to 100. */
+export function topOf(id) {
+  if (!tops.has(id)) {
+    const g = canvasOf(50, 50).getContext('2d', { willReadFrequently: true });
+    g.scale(0.5, 0.5);
+    inked(g, id, { b: '#000', d: '#000', l: '#000', a: '#000' });
+    const d = g.getImageData(0, 0, 50, 50).data;
+    let y = 0;
+    const wide = () => { let n = 0; for (let x = 0; x < 50; x++) if (d[(y * 50 + x) * 4 + 3] > 100) n++; return n; };
+    while (y < 49 && wide() < 5) y++;
+    tops.set(id, y * 2);
+  }
+  return tops.get(id);
+}
+/** The solid shape of the biggest remembered drawing, on a sheet of w × h pixels; null when there is none. */
+export function shapeOf(stamps, w, h) {
+  const best = [...stamps].sort((a, b) => b.size - a.size)[0];
+  if (!best) return null;
+  const c = canvasOf(w, h);
+  const g = c.getContext('2d');
+  g.setTransform(best.at);
+  inked(g, best.id, { b: '#000', d: '#000', l: '#000', a: '#000' });
   return c;
 }
 
@@ -370,7 +398,7 @@ export const LIGHTS = {
   persiana: ['A través de una persiana', (g, W, H) => { g.translate(W / 2, H / 2); g.rotate(-0.34); for (let i = -14; i < 14; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-W * 0.38, i * 62, W * 0.8, 30); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(-W, i * 62 + 30, W * 2, 32); } }],
 };
 
-const speck = (g, W, H, r, n, color, size) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < n; i++) { const [x, y, s] = [r() * W, r() * H, 0.4 + r() ** 6 * size]; g.moveTo(x + s, y); g.arc(x, y, s, 0, TAU); } g.fill(); };
+const speck = (g, W, H, r, n, color, size) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < n; i++) { const [x, y, s] = [r() * W, r() * H, 0.4 + r() ** 6 * size]; g.moveTo(x + s, y); g.arc(x, y, s, 0, TAU); if (i % 240 === 239) { g.fill(); g.beginPath(); } } g.fill(); }; // in handfuls: one huge path is very slow without a graphics card
 export const TEXTURES = {
   ninguna: ['Ninguna', () => {}],
   polvo: ['Polvo y rayas', (g, W, H, r) => { speck(g, W, H, r, 700, 'rgba(255,255,255,.5)', 3); speck(g, W, H, r, 260, 'rgba(0,0,0,.4)', 3); g.lineCap = 'round'; for (let i = 0; i < 16; i++) { const [x, y, a] = [r() * W, r() * H, r() * TAU]; g.strokeStyle = `rgba(255,255,255,${0.1 + r() * 0.3})`; g.lineWidth = 0.4 + r() * 0.7; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * 60, y + Math.sin(a) * 60 + 8, x + Math.cos(a) * (90 + r() * 220), y + Math.sin(a) * (90 + r() * 220)); g.stroke(); } }],
@@ -395,7 +423,16 @@ export const TEXTURES = {
   lienzo: ['Lienzo', (g, W, H) => { g.globalAlpha = 0.09; for (let y = 0; y < H; y += 3.2) { g.fillStyle = '#fff'; g.fillRect(0, y, W, 1.2); g.fillStyle = '#000'; g.fillRect(0, y + 1.6, W, 1.2); } for (let x = 0; x < W; x += 3.2) { g.fillStyle = '#fff'; g.fillRect(x, 0, 1.1, H); g.fillStyle = '#000'; g.fillRect(x + 1.6, 0, 1.1, H); } }],
   fotocopia: ['Fotocopia', (g, W, H, r) => { speck(g, W, H, r, 5200, 'rgba(0,0,0,.42)', 1.4); speck(g, W, H, r, 3600, 'rgba(255,255,255,.5)', 1.2); for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},.07)`; g.fillRect(r() * W, 0, 1 + r() * 26, H); } }],
   barrido: ['Líneas de pantalla', (g, W, H, r) => { g.fillStyle = 'rgba(0,0,0,.17)'; for (let y = 0; y < H; y += 5) g.fillRect(0, y, W, 2.1); g.fillStyle = 'rgba(255,255,255,.06)'; const y = r() * H; g.fillRect(0, y, W, 46); }],
-  tramado: ['Trama de imprenta', (g, W, H) => { g.fillStyle = 'rgba(0,0,0,.13)'; g.beginPath(); for (let j = 0, y = 0; y < H + 6; j++, y += 4.4) for (let x = (j % 2) * 3.1; x < W + 6; x += 6.2) { g.moveTo(x + 1.5, y); g.arc(x, y, 1.5, 0, TAU); } g.fill(); }],
+  tramado: ['Trama de imprenta', (g, W, H) => {
+    // Two rows of dots on a tile: a single path with every dot of the page takes seconds without a graphics card.
+    const tile = canvasOf(62, 88);
+    const t = tile.getContext('2d');
+    t.fillStyle = 'rgba(0,0,0,.13)';
+    t.beginPath();
+    for (const [x, y] of [[0, 0], [62, 0], [0, 88], [62, 88], [31, 44]]) { t.moveTo(x + 15, y); t.arc(x, y, 15, 0, TAU); }
+    t.fill();
+    g.save(); g.scale(0.1, 0.1); g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, 0, W * 10, H * 10); g.restore();
+  }],
 };
 
 const inset = (g, W, H, d) => { g.beginPath(); g.rect(d, d, W - d * 2, H - d * 2); };

@@ -5,7 +5,8 @@ import { rngFrom } from '../rand.js';
 import { clamp } from '../util.js';
 import { familyById } from './families.js';
 import { figureOf } from './figures.js';
-import { drawLettering, lineBoxes, loadFaces, textBox } from './lettering.js';
+import { drawLettering, lineBoxes, loadFaces, textBox, weave } from './lettering.js';
+import { shapeOf } from './mix-paint.js';
 import { canvasOf, grain, noiseFrom, rgba } from './paint.js';
 import { rgbOf } from './palette.js';
 import { colorsOf } from './recipe.js';
@@ -47,8 +48,9 @@ export function layersOf(recipe, art, w, h, text = true) {
   const { zoom, x, y } = recipe.frame;
   const list = [];
   const letters = text && zoom === 1 ? lineBoxes(W, H, recipe) : { boxes: [], rtl: false, centred: true };
+  const stamps = [];
   const s = {
-    ...letters, mix: recipe.mix, words: recipe.title,
+    ...letters, stamps, mix: recipe.mix, words: recipe.title,
     W, H, k: k * zoom, c, rgb: c.map(rgbOf), t: recipe.traits, r: rngFrom(recipe.seed), n: noiseFrom(recipe.seed), art, look: recipe.photo?.look ?? 'natural',
     /** Where title and artist will be, or null. */
     text: text && zoom === 1 ? textBox(W, H, recipe) : null,
@@ -69,7 +71,7 @@ export function layersOf(recipe, art, w, h, text = true) {
     },
   };
   familyById(recipe.family).draw(s);
-  return { list, W, H, k, colors: c };
+  return { list, W, H, k, colors: c, stamps };
 }
 
 /** What goes over the picture and under the letters. */
@@ -94,7 +96,7 @@ const breath = () => new Promise((done) => setTimeout(done));
 export async function renderCover(recipe, w, h, { text = true, signal, onProgress } = {}) {
   const art = await prepare(recipe);
   if (signal?.aborted) return null;
-  const { list, W, H, k, colors } = layersOf(recipe, art, w, h, text);
+  const { list, W, H, k, colors, stamps } = layersOf(recipe, art, w, h, text);
   const canvas = canvasOf(w, h);
   const g = canvas.getContext('2d');
   const scratch = canvasOf(w, h);
@@ -110,9 +112,14 @@ export async function renderCover(recipe, w, h, { text = true, signal, onProgres
   finish(g, w, h, recipe, colors);
   let info = null;
   if (text) {
+    // The clean picture stays aside when the title has to go behind a drawing.
+    const woven = recipe.mix?.shape === 'tejido';
+    if (woven) { const s = scratch.getContext('2d'); s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1; s.globalCompositeOperation = 'copy'; s.drawImage(canvas, 0, 0); }
     g.save();
     g.scale(k, k);
     info = drawLettering(g, canvas, W, H, k, recipe, colors);
+    const mask = woven && !info.shaded && shapeOf(stamps, w, h);
+    if (mask) info.woven = weave(g, scratch, mask, W, H, info.lines);
     g.restore();
   }
   scratch.width = scratch.height = 1;

@@ -84,6 +84,38 @@ function pen(g, id, size, track) {
   if ('letterSpacing' in g) g.letterSpacing = `${(track * size).toFixed(2)}px`;
 }
 
+/** Places where a title can stand on its side: the others need the whole width. */
+const sideways = (recipe) => recipe.mix?.shape === 'lado' && ['abajo', 'arriba'].includes(recipe.lettering.place) && recipe.mix.layout !== 'columna';
+/** A title on its side, read upwards along one edge. Lines are laid on a turned sheet; `turn` is where its left edge falls on the page. */
+function layoutSideways(g, W, H, { L, face, title, artist, rtl, top, bottom, m }) {
+  const long = bottom - top;
+  const words = title.split(/\s+/).filter(Boolean);
+  const track = face.track + L.spacing;
+  g.save(); g.direction = rtl ? 'rtl' : 'ltr';
+  let best = null;
+  for (let n = 1; n <= Math.min(3, words.length); n++) {
+    pen(g, L.face, 100, track);
+    const list = splitLines(words, n, (t) => g.measureText(t).width);
+    const size = Math.min(250, (long / Math.max(...list.map((t) => g.measureText(t).width))) * 100, (W * 0.27) / (n * face.lead));
+    if (!best || size > best.size * 1.12) best = { size, lines: list };
+  }
+  const size = (best?.size ?? 0) * Math.max(0.7, Math.min(1, L.size));
+  const smallFace = FACES[face.small];
+  const smallTrack = rtl || isRtl(artist) ? 0.04 : 0.2;
+  let small = artist ? clamp((size || 60) * 0.3, 27, 42) * (smallFace.scale ?? 1) : 0;
+  if (artist) { pen(g, face.small, 100, smallTrack); small = Math.min(small, (long / g.measureText(artist).width) * 100); }
+  g.restore();
+  const step = size * face.lead;
+  const block = best ? step * (best.lines.length - 1) + size * 0.76 : 0;
+  const gap = artist && best ? Math.max(22, size * 0.28) : 0;
+  const from = rtl ? W - m - block - gap - small * 0.76 : m;
+  const align = rtl ? 'right' : 'left';
+  const x = rtl ? long : 0;
+  const lines = (best?.lines ?? []).map((text, i) => ({ text, x, y: from + size * 0.76 + i * step, align, kind: 'title', face: L.face, size, track, turn: bottom }));
+  if (artist) lines.push({ text: artist, x, y: from + block + gap + small * 0.76, align, kind: 'artist', face: face.small, size: small, track: smallTrack, turn: bottom });
+  return { lines, rtl };
+}
+
 /** Where each line goes, in design units. Pure layout: nothing is painted here. */
 export function layout(g, W, H, recipe) {
   const L = recipe.lettering;
@@ -98,12 +130,15 @@ export function layout(g, W, H, recipe) {
   // Phones cover the top and the bottom of a vertical picture with their own buttons.
   const top = tall ? H * 0.13 : m;
   const bottom = H - (tall ? H * 0.2 : m);
+  if (sideways(recipe) && W <= H * 1.3) return layoutSideways(g, W, H, { L, face, title, artist, rtl, top, bottom, m });
   const giant = L.place === 'gigante';
+  // Words that go behind a drawing stand on top of it, as wide as they can; the name goes above them.
+  const woven = recipe.mix?.shape === 'tejido' && !giant;
   const wide = W > H * 1.3;
   // A column of picture leaves the words the other side.
   const narrow = recipe.mix?.layout === 'columna' && !wide;
   const maxW = giant ? W - m * 1.4 : Math.min(W - m * 2, wide ? W * 0.62 : narrow ? W * 0.5 : Infinity);
-  const maxH = (bottom - top) * (giant ? 0.62 : L.place === 'centro' ? 0.46 : wide ? 0.56 : 0.35);
+  const maxH = (bottom - top) * (giant ? 0.62 : woven ? 0.42 : L.place === 'centro' ? 0.46 : wide ? 0.56 : 0.35);
   const words = title.split(/\s+/).filter(Boolean);
   let best = null;
   g.save();
@@ -112,18 +147,18 @@ export function layout(g, W, H, recipe) {
     pen(g, L.face, 100, face.track + L.spacing);
     const list = splitLines(words, n, (t) => g.measureText(t).width);
     const w = Math.max(...list.map((t) => g.measureText(t).width));
-    const cap = giant ? 420 : 176 * (face.scale ?? 1);
+    const cap = giant ? 420 : woven ? 300 * (face.scale ?? 1) : 176 * (face.scale ?? 1);
     const size = Math.min(cap, (maxW / w) * 100, maxH / (n * face.lead));
     // A few short lines read better than a long small one.
     if (!best || size > best.size * 1.04) best = { size, lines: list };
   }
-  if (best) { pen(g, L.face, 100, face.track + L.spacing); best.size = Math.min(best.size * L.size, (maxW / Math.max(...best.lines.map((t) => g.measureText(t).width))) * 100); }
+  if (best) { pen(g, L.face, 100, face.track + L.spacing); best.size = Math.min(best.size * (woven ? Math.max(0.85, L.size) : L.size), (maxW / Math.max(...best.lines.map((t) => g.measureText(t).width))) * 100); }
   const smallFace = FACES[face.small];
   let small = artist ? clamp((best?.size ?? 60) * 0.3, 27, giant ? 52 : 42) * (smallFace.scale ?? 1) : 0;
   const smallTrack = rtl || isRtl(artist) ? 0.04 : 0.2;
   if (artist) { pen(g, face.small, 100, smallTrack); small = Math.min(small, (maxW / g.measureText(artist).width) * 100); }
   g.restore();
-  const align = narrow ? 'inicio' : L.align === 'auto' ? (['arco', 'onda'].includes(recipe.mix?.shape) || L.place === 'centro' || giant || ['romana'].includes(L.face) ? 'centro' : 'inicio') : L.align;
+  const align = narrow ? 'inicio' : L.align === 'auto' || (recipe.mix && L.place === 'centro') || woven ? (['arco', 'onda', 'tejido'].includes(recipe.mix?.shape) || L.place === 'centro' || giant || ['romana'].includes(L.face) ? 'centro' : 'inicio') : L.align;
   const start = rtl ? 'right' : 'left';
   const end = rtl ? 'left' : 'right';
   const textAlign = align === 'centro' ? 'center' : align === 'inicio' ? start : end;
@@ -137,9 +172,22 @@ export function layout(g, W, H, recipe) {
   const corners = L.place === 'esquinas';
   const total = block + (artist && !corners ? gap + small * 0.76 : 0);
   let y = L.place === 'arriba' || corners ? top : L.place === 'centro' ? (top + bottom - total) / 2 : giant && !tall ? bottom - total : bottom - total;
+  if (woven && best) {
+    if (artist) put(artist, top + small * 0.76, 'artist');
+    const from = top + (artist ? small * 0.76 + Math.max(24, titleSize * 0.2) : 0);
+    for (const [i, text] of best.lines.entries()) put(text, from + titleSize * 0.76 + i * step, 'title');
+    return { lines, rtl };
+  }
   if (best) for (const [i, text] of best.lines.entries()) put(text, y + titleSize * 0.76 + i * step, 'title', corners ? start : textAlign);
   y += block + gap;
   if (artist) put(artist, corners ? bottom : y + small * 0.76, 'artist', corners ? end : textAlign);
+  const steps = lines.filter((l) => l.kind === 'title');
+  if (recipe.mix?.shape === 'escalera' && steps.length > 1) {
+    // Every line starts a little further, as far as the widest one allows.
+    const room = Math.max(0, W - 130 - Math.max(...steps.map((l) => boxOf(g, l)[2])));
+    const by = Math.min(90, room / (steps.length - 1));
+    steps.forEach((l, i) => { l.x += l.align === 'center' ? (i - (steps.length - 1) / 2) * by * (rtl ? -1 : 1) : (l.align === 'left' ? i : i - (l.align === start ? 2 * i : steps.length - 1)) * by; });
+  }
   return { lines, rtl };
 }
 
@@ -178,8 +226,14 @@ const boxOf = (g, l) => {
   pen(g, l.face, l.size, l.track);
   const w = g.measureText(l.text).width;
   const x = l.align === 'center' ? l.x - w / 2 : l.align === 'left' ? l.x : l.x - w;
+  if (l.turn !== undefined) return [l.y - l.size * 0.76, l.turn - x - w, l.size * 0.8, w];
   return [x, l.y - l.size * 0.76, w, l.size * 0.8];
 };
+
+/** Where the pen starts so that the space after the last letter does not push the line to one side. */
+const shiftOf = (l, rtl) => { const s = l.track > 0 && l.align !== 'left' ? (l.track * l.size) / (l.align === 'center' ? 2 : 1) : 0; return rtl ? -s : s; };
+/** The edge of a line of letters, with the pen as it is. */
+function outline(g, l, rtl) { pen(g, l.face, l.size, l.track); g.textAlign = l.align; g.strokeText(l.text, l.x + shiftOf(l, rtl), l.y); }
 
 /** Contrast of an ink against the pixels it covers: the value that nine out of ten of them beat. */
 function measured(art, box, W, H, inkLum) {
@@ -214,10 +268,7 @@ function bend(t, shape, titles, lines, boxes, { W, H, k, rtl, letter, ghost }) {
   q.scale(k, k); q.direction = t.direction; q.textBaseline = 'alphabetic';
   const mine = boxes.filter((_, i) => lines[i].kind === 'title');
   if (shape === 'escalera' && titles.length > 1) {
-    // Every line starts a little further, as far as the widest one allows.
-    const room = Math.max(0, W - 120 - Math.max(...mine.map((b) => b[2])));
-    const step = Math.min(90, room / (titles.length - 1));
-    titles.forEach((l, i) => letter(t, { ...l, x: l.align === 'center' ? l.x + (i - (titles.length - 1) / 2) * step * (rtl ? -1 : 1) : l.x + i * step * (l.align === 'left' ? 1 : -1) }));
+    for (const l of titles) letter(t, l); // the steps are already in the layout
     return;
   }
   for (const l of titles) letter(q, l);
@@ -242,6 +293,38 @@ function bend(t, shape, titles, lines, boxes, { W, H, k, rtl, letter, ghost }) {
   t.restore();
 }
 
+/** Share of a line that a drawing may cover from below: the upper half of the letters is the one people read. */
+const WOVEN = 0.4;
+/**
+ * Lets the drawing pass in front of the foot of the title. `bare` is the picture without letters and `mask` the shape
+ * of the drawing. Does nothing when too little or too much of the words would go behind.
+ */
+export function weave(g, bare, mask, W, H, lines) {
+  const titles = lines.filter((l) => l.kind === 'title');
+  if (!titles.length) return 0;
+  const small = canvasOf(200, (200 * H) / W);
+  const q = small.getContext('2d', { willReadFrequently: true });
+  q.drawImage(mask, 0, 0, small.width, small.height);
+  const bands = titles.map(({ box: [x, y, w, h] }) => [x - 6, y + h * (1 - WOVEN), w + 12, h * WOVEN + 4]);
+  let covered = 0;
+  let all = 0;
+  for (const [x, y, w, h] of bands) {
+    const s = 200 / W;
+    const d = q.getImageData(Math.max(0, x * s), Math.max(0, y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))).data;
+    for (let i = 3; i < d.length; i += 4) { all++; if (d[i] > 128) covered++; }
+  }
+  const share = covered / all;
+  if (share < 0.02 || share > 0.7) return 0;
+  const cut = canvasOf(mask.width, mask.height);
+  const c = cut.getContext('2d');
+  const k = mask.width / W;
+  for (const [x, y, w, h] of bands) c.fillRect(x * k, y * k, w * k, h * k);
+  c.globalCompositeOperation = 'source-in'; c.drawImage(mask, 0, 0);
+  c.drawImage(bare, 0, 0, cut.width, cut.height);
+  g.drawImage(cut, 0, 0, W, H);
+  return share;
+}
+
 export const ENOUGH = 4.5;
 /**
  * Paint title and artist on `g` (design units, device scale `k`). `art` is the finished picture without letters.
@@ -261,7 +344,9 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
   const sg = small.getContext('2d', { willReadFrequently: true });
   sg.imageSmoothingQuality = 'high';
   sg.drawImage(art, 0, 0, small.width, small.height);
-  const worst = (hex, src = small) => Math.min(...boxes.map((b) => measured(src, b, W, H, luminance(rgbOf(hex)))));
+  // The foot of a woven title goes behind the drawing: only what stays in front has to read.
+  const seen = recipe.mix?.shape === 'tejido' ? boxes.map((b, i) => (lines[i].kind === 'title' ? [b[0], b[1], b[2], b[3] * (1 - WOVEN)] : b)) : boxes;
+  const worst = (hex, src = small) => Math.min(...seen.map((b) => measured(src, b, W, H, luminance(rgbOf(hex)))));
   const [deep, , , hot, light] = colors;
   let ink = L.ink;
   if (ink === 'auto') ink = [[light, 1.15], ['#ffffff', 1], [deep, 1.1], ['#0b0a10', 0.95]].map(([c, love]) => [c, worst(c) * love]).sort((a, b) => b[1] - a[1])[0][0];
@@ -272,8 +357,17 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
     const [ground, on] = [[deep, light], [light, deep], [deep, '#ffffff'], ['#ffffff', '#0b0a10']].filter(([a, b]) => contrast(luminance(rgbOf(a)), luminance(rgbOf(b))) >= 7).sort((a, b) => worst(a[0]) - worst(b[0]))[0] ?? ['#ffffff', '#0b0a10'];
     const apart = L.place === 'esquinas' && lines.length > 1;
     const groups = apart ? [boxes.filter((_, i) => lines[i].kind === 'title'), boxes.filter((_, i) => lines[i].kind === 'artist')] : [boxes];
-    g.fillStyle = ground;
-    for (const list of groups.filter((x) => x.length)) {
+    g.fillStyle = g.strokeStyle = ground;
+    // Three ways of printing it, so that a set of covers does not wear the same patch.
+    const kind = apart || lines[0].turn !== undefined || ['arco', 'onda', 'tejido'].includes(recipe.mix.shape) ? 'etiqueta' : ['etiqueta', 'banda', 'pegatina', 'pegatina'][recipe.seed % 4];
+    const edge = kind === 'banda' && ['abajo', 'arriba'].includes(L.place) && ['sin', undefined].includes(recipe.mix.frame);
+    if (kind === 'pegatina') {
+      g.lineJoin = g.lineCap = 'round';
+      for (const l of lines) { g.lineWidth = Math.max(26, l.size * 0.34); outline(g, l, rtl); }
+    } else if (edge) {
+      const [y0, y1] = [Math.min(...boxes.map((b) => b[1])) - 40, Math.max(...boxes.map((b) => b[1] + b[3])) + 40];
+      if (L.place === 'abajo') g.fillRect(0, y0, W, H - y0); else g.fillRect(0, 0, W, y1);
+    } else for (const list of groups.filter((x) => x.length)) {
       const [x, y] = [Math.min(...list.map((b) => b[0])) - 30, Math.min(...list.map((b) => b[1])) - 28];
       g.fillRect(x, y, Math.max(...list.map((b) => b[0] + b[2])) + 30 - x, Math.max(...list.map((b) => b[1] + b[3])) + 30 - y);
     }
@@ -306,7 +400,7 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
   t.scale(k, k);
   t.textBaseline = 'alphabetic';
   t.direction = g.direction;
-  const write = (c, l, how = 'fillText', dx = 0, dy = 0) => { pen(c, l.face, l.size, l.track); c.textAlign = l.align; const shift = l.track > 0 && l.align !== 'left' ? (l.track * l.size) / (l.align === 'center' ? 2 : 1) : 0; c[how](l.text, l.x + (rtl ? -shift : shift) + dx, l.y + dy); };
+  const write = (c, l, how = 'fillText', dx = 0, dy = 0) => { pen(c, l.face, l.size, l.track); c.textAlign = l.align; const shift = l.track > 0 && l.align !== 'left' ? (l.track * l.size) / (l.align === 'center' ? 2 : 1) : 0; if (l.turn !== undefined) { c.save(); c.translate(0, l.turn); c.rotate(-Math.PI / 2); } c[how](l.text, l.x + (rtl ? -shift : shift) + dx, l.y + dy); if (l.turn !== undefined) c.restore(); };
   const letter = (c, l) => {
     const big = l.kind === 'title';
     if (big && L.finish === 'neon') {
@@ -319,9 +413,11 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
     c.fillStyle = c.strokeStyle = ink;
     if (big && L.finish === 'contorno') { c.lineWidth = Math.max(2.2, l.size * 0.022); c.lineJoin = 'round'; write(c, l, 'strokeText'); } else write(c, l);
   };
-  const shape = recipe.mix?.shape ?? 'recto';
+  let shape = recipe.mix?.shape ?? 'recto';
+  // A cut makes small words hard to read, and echoes would leave the label behind.
+  if ((shape === 'corte' && lines[0].size < 84) || (shape === 'eco' && shaded)) shape = 'recto';
   const titles = lines.filter((l) => l.kind === 'title');
-  if (shape === 'recto' || !titles.length) for (const l of lines) letter(t, l);
+  if (['recto', 'lado', 'tejido'].includes(shape) || !titles.length) for (const l of lines) letter(t, l);
   else {
     for (const l of lines) if (l.kind !== 'title') letter(t, l);
     bend(t, shape, titles, lines, boxes, { W, H, k, rtl, letter, ghost: (c, l, dy, alpha) => { c.globalAlpha = alpha; c.strokeStyle = ink; c.lineWidth = Math.max(1.6, l.size * 0.012); c.lineJoin = 'round'; write(c, l, 'strokeText', 0, dy); c.globalAlpha = 1; } });
@@ -333,5 +429,5 @@ export function drawLettering(g, art, W, H, k, recipe, colors) {
   }
   g.drawImage(sheet, 0, 0, W, H);
   g.restore();
-  return { ratio, ink, shaded, lines: lines.map((l) => ({ kind: l.kind, text: l.text, size: l.size })), rtl };
+  return { ratio, ink, shaded, lines: lines.map((l, i) => ({ kind: l.kind, text: l.text, size: l.size, box: boxes[i] })), rtl };
 }
