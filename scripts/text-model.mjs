@@ -1,5 +1,6 @@
 // The language model of this computer (Ollama), used from the server so that a lyric survives closing the page.
-import { cpus } from 'node:os';
+import { execFile } from 'node:child_process';
+import { constants, cpus, setPriority } from 'node:os';
 
 const HOST = process.env.NOVA_OLLAMA ?? 'http://127.0.0.1:11434';
 
@@ -16,13 +17,15 @@ export const politeThreads = () => Math.max(2, Math.min(6, Math.floor(cpus().len
 
 /**
  * Returns ask({ prompt, format, tokens, temperature }) → object, for the lyric workshop.
- * @param {{ model: string, cpu?: boolean, threads?: number, signal?: AbortSignal, onText?: (n: number) => void }} o
+ * @param {{ model: string, cpu?: boolean, shared?: boolean, threads?: number, signal?: AbortSignal, onText?: (n: number) => void }} o
  */
-export function speaker({ model, cpu = false, threads = politeThreads(), context = 6144, signal, onText = () => {}, seed = null }) {
+export function speaker({ model, cpu = false, shared = false, threads = politeThreads(), context = 6144, signal, onText = () => {}, seed = null }) {
   let turn = 0;
+  let quiet = false;
   const stats = { answers: 0, tokens: 0, seconds: 0, failed: 0 };
   const once = async ({ prompt, format, tokens = 500, temperature = 1 }) => {
-    const options = { temperature, num_predict: tokens, num_ctx: context, seed: seed === null ? Math.floor(Math.random() * 1e9) : seed + turn++, ...(cpu ? { num_gpu: 0, num_thread: threads, use_mmap: true } : {}) };
+    // min_p drops the words the model itself finds out of place: most of the nonsense came from there.
+    const options = { temperature, min_p: 0.07, top_p: 1, top_k: 0, repeat_penalty: 1, num_predict: tokens, num_ctx: context, seed: seed === null ? Math.floor(Math.random() * 1e9) : seed + turn++, ...(cpu ? { num_gpu: 0, num_thread: threads, use_mmap: true } : shared ? { num_thread: threads } : {}) };
     // Streamed, so that a slow computer never runs into a silent timeout.
     const res = await fetch(`${HOST}/api/generate`, { method: 'POST', signal, body: JSON.stringify({ model, prompt, format, stream: true, think: false, keep_alive: '3m', options }) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `el modelo respondió ${res.status}`);
@@ -39,8 +42,9 @@ export function speaker({ model, cpu = false, threads = politeThreads(), context
         if (m.done) { stats.answers++; stats.tokens += m.eval_count ?? 0; stats.seconds += (m.total_duration ?? 0) / 1e9; }
       }
       onText(text.length);
+      if ((cpu || shared) && !quiet) { quiet = true; stepAside(); }
     }
-    return JSON.parse(text);
+    return format ? JSON.parse(text) : text;
   };
   const ask = async (q) => {
     try { return await once(q); } catch (e) {
@@ -49,8 +53,43 @@ export function speaker({ model, cpu = false, threads = politeThreads(), context
       return once({ ...q, tokens: Math.round((q.tokens ?? 500) * 1.8) });
     }
   };
+  /** How expected each word is after the ones before it. Asks the model only for its word frequencies, never for a verdict. */
+  ask.sense = async (line, before, intro) => {
+    const words = String(line).trim().split(/\s+/);
+    if (words.length < 2) return null;
+    let raw = `${intro}\n\n${before.map((l) => `${l}\n`).join('')}${words[0]}`;
+    let sum = 0;
+    let odd = { word: '', value: 0 };
+    for (const w of words.slice(1)) {
+      let rest = ` ${w.replace(/[.,;:!?…"»)]+$/, '')}`;
+      let value = 0;
+      for (let k = 0; k < 4 && rest; k++) {
+        const res = await fetch(`${HOST}/api/generate`, { method: 'POST', signal, body: JSON.stringify({ model, raw: true, prompt: raw, stream: false, think: false, logprobs: true, top_logprobs: 20, keep_alive: '3m', options: { temperature: 0, num_predict: 1, num_ctx: context, ...(cpu ? { num_gpu: 0, num_thread: threads, use_mmap: true } : shared ? { num_thread: threads } : {}) } }) });
+        const top = res.ok ? (await res.json()).logprobs?.[0]?.top_logprobs ?? [] : [];
+        if (!top.length) return null; // an older Ollama, or a model that does not tell
+        const hit = top.filter((t) => t.token.trim() && rest.startsWith(t.token)).sort((a, b) => b.token.length - a.token.length)[0];
+        value += hit ? hit.logprob : Math.min(-9, top.at(-1).logprob - 1.5);
+        raw += hit ? hit.token : rest;
+        rest = hit ? rest.slice(hit.token.length) : '';
+      }
+      raw += rest;
+      value = Math.max(-12, value);
+      sum += value;
+      if (value < odd.value) odd = { word: w.replace(/[^\p{L}\p{M}']/gu, ''), value };
+    }
+    return { mean: sum / (words.length - 1), word: odd.word };
+  };
   ask.stats = stats;
+  ask.fast = !cpu; // the card answers ten times sooner: worth asking for more versions
   return ask;
+}
+
+/** On the processor, the model that Ollama runs for us goes below everything else: it asks for the opposite by default. */
+function stepAside() {
+  if (process.platform !== 'win32') return;
+  execFile('tasklist', ['/FI', 'IMAGENAME eq llama-server.exe', '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, out) => {
+    for (const m of String(out ?? '').matchAll(/"llama-server\.exe","(\d+)"/g)) try { setPriority(Number(m[1]), constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not ours to change */ }
+  });
 }
 
 /** Take the model out of memory at once: the card is needed for something else. */

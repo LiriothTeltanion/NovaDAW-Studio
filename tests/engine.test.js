@@ -11,12 +11,12 @@ import { lockOwner, releaseLock, takeLock } from '../scripts/gpu-lock.mjs';
 import { readWav } from '../scripts/read-wav.mjs';
 import { encodeWav } from '../js/audio/wav.js';
 import { musicalContext, normalizeContext, provideContext } from '../js/engine/context.js';
-import { inLanguage, measureLyric, melodyPhrases, wornIn } from '../js/engine/lyric-measure.js';
+import { inLanguage, measureLyric, measureSong, melodyPhrases, wornIn } from '../js/engine/lyric-measure.js';
 import { songOrder } from '../js/engine/song-plan.js';
 import { endingOf, hear, loadEnglish, rhymes } from '../js/engine/sounds-of-words.js';
 import { drumHits, lineNotes } from '../js/engine/stem-notes.js';
 import { evenGains, measureTake } from '../js/engine/take-measure.js';
-import { moreRhymes, otherWords, rewriteLine, writeSong } from '../js/engine/workshop.js';
+import { moreRhymes, otherWords, readDraft, rewriteLine, withHook, writeSong } from '../js/engine/workshop.js';
 import { buildStyle, styleById } from '../js/styles.js';
 
 const folders = [];
@@ -136,10 +136,14 @@ const LINES = ['El vecino riega la acera', 'yo miro el portal desde fuera', 'la 
 /** Stand-in for the model: answers with the shape it was asked for. */
 const standIn = (seen = []) => async ({ prompt, format }) => {
   seen.push(prompt);
-  if (format.properties.hook) return { title: 'La acera', view: 'Un hijo a su madre', story: 'Vuelve y la llave ya no abre.', images: Array(format.properties.images.minItems).fill(0).map((_, i) => `una llave en la mesa ${i}`), hook: 'La llave ya no abre', beats: Array(format.properties.beats.minItems).fill('Llega a casa.') };
+  if (!format) { // a whole draft: the titles it was asked for, each with its lines
+    let i = seen.length;
+    return [...prompt.matchAll(/^\[(.+?)\] (\d+)/gm)].map(([, title, n]) => `[${title}]\n${Array.from({ length: Number(n) }, () => LINES[i++ % 4]).join('\n')}`).join('\n\n');
+  }
+  if (format.properties.hooks) return { title: 'La acera', view: 'Un hijo a su madre', story: 'Vuelve y la llave ya no abre.', images: Array(format.properties.images.minItems).fill(0).map((_, i) => `una llave en la mesa ${i}`), hooks: ['Mi corazón roto', 'La llave ya no abre'] };
   if (format.properties.words) return { words: ['camino', 'destino', 'vino', 'árbol', 'vino', 'home'] };
   const n = format.properties.lines.minItems;
-  return { lines: Array.from({ length: n }, (_, i) => (prompt.includes('estribillo. Tiene') && i % 2 === 0 ? 'La llave ya no abre' : LINES[(i + seen.length) % 4])) };
+  return { lines: Array.from({ length: n }, (_, i) => LINES[(i + seen.length) % 4]) };
 };
 
 test('the workshop writes every section, repeats the same chorus and keeps the others as options', async () => {
@@ -149,8 +153,31 @@ test('the workshop writes every section, repeats the same chorus and keeps the o
   assert.deepEqual(r.sections[1].lines, r.sections[3].lines);
   assert.ok(r.sections[1].lines.filter((l) => l === 'La llave ya no abre').length >= 2);
   assert.ok(r.sections.every((s) => s.measure.score >= 0 && s.measure.score <= 100));
-  assert.equal(r.ideas.length, 2);
+  assert.equal(r.ideas.length, 1);
+  assert.equal(r.idea.hook, 'La llave ya no abre'); // the worn phrase lost
   assert.ok(steps.every((s, i) => !i || s.fraction >= 0));
+});
+
+test('a lyric that rhymes words with themselves, forgets its chorus and stops half way gets a poor mark', () => {
+  const hook = 'El barrio no es el mío';
+  const weak = [
+    ['Ladrillo gris sin color', 'El cristal refleja un hueco', 'Olvido de aquel calor', 'Donde el ayer se hizo hueco'],
+    ['El motor gime al arrancar', 'La calle huele a pesar', 'Ya no hay aroma a canela', 'Solo un brillo tan tela'],
+    ['La esquina parece vacía', 'El aire en la diaria, vacía'],
+  ].map((lines, i) => ({ chorus: i === 1, lines, measure: measureLyric(lines, { targets: 8, chorus: i === 1, hook: i === 1 ? hook : '' }) }));
+  assert.ok(weak[0].measure.lines[1].faults.some((f) => f.id === 'self'));
+  assert.ok(weak[1].measure.lines[0].faults.some((f) => f.id === 'hook'));
+  assert.ok(measureSong(weak) <= 50, String(measureSong(weak)));
+  const odd = measureLyric(weak[1].lines, { sense: [{ mean: -4 }, { mean: -5 }, { mean: -5 }, { mean: -8, word: 'tela' }] });
+  assert.ok(odd.lines[3].faults.some((f) => f.id === 'sense' && f.text.includes('tela')) && odd.score < 70);
+  assert.ok(measureLyric(['Me dejé la bolsa en la']).lines[0].faults.some((f) => f.id === 'broken'));
+});
+
+test('drafts are read by their titles, and a chorus gets its phrase back', () => {
+  const parts = [{ title: 'Verso', lines: 2 }, { title: 'Coro', lines: 4 }];
+  const read = readDraft('Claro, aquí va:\n**[Verso]**\n- Uno dos\nTres cuatro\n\n[Chorus]\na b\nc d\ne f\ng h', parts);
+  assert.deepEqual(read, [['Uno dos', 'Tres cuatro'], ['a b', 'c d', 'e f', 'g h']]);
+  assert.deepEqual(withHook(read[1], 'Vuelvo a casa'), ['Vuelvo a casa', 'c d', 'Vuelvo a casa', 'g h']);
 });
 
 test('rewriting measures each version, and proposed rhymes are checked by ear', async () => {

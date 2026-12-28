@@ -180,12 +180,14 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     const small = chooseModel(all, job.params.lang);
     const total = c.card && !c.text.offCard ? (await card())?.total ?? 0 : 0;
     const way = (m, onCard) => (onCard ? cardWay(c, { vram: m.gb * 1100 + 900, memory: 4, model: m.name }) : { card: false, memory: Math.ceil(m.gb + 4), model: m.name, name: 'procesador' });
-    return [best.gb * 1100 + 900 < total && way(best, true), way(best, false), small.name !== best.name && way(small, false)].filter(Boolean);
+    // A model bigger than the card: part of it there, the rest in memory.
+    const half = (m) => cardWay(c, { vram: Math.min(8000, total * 0.65), memory: Math.max(6, Math.ceil(m.gb - Math.min(8000, total * 0.65) / 1024 + 4)), model: m.name, shared: true, name: 'gráfica y procesador' });
+    return [total && (best.gb * 1100 + 900 < total ? way(best, true) : half(best)), way(best, false), small.name !== best.name && way(small, false)].filter(Boolean);
   }
   async function withModel(job, tools, work) {
     const c = await config();
-    const { model, card: onCard } = tools.way;
-    const ask = talk({ model, cpu: !onCard, threads: c.text.threads, signal: tools.signal });
+    const { model, card: onCard, shared } = tools.way;
+    const ask = talk({ model, cpu: !onCard, shared, threads: c.text.threads, signal: tools.signal });
     // What earlier jobs wrote counts as already said: the next song must not repeat it.
     const past = (await queue.list()).filter((j) => j.kind === 'lyrics' && j.state === 'done' && j.id !== job.id).slice(0, 25).flatMap((j) => j.result.sections.map((s) => s.lines.join('\n')));
     try {

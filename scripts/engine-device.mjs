@@ -53,7 +53,7 @@ export function deviceProbe({ card = readCard, memory = readMemory, studio = ope
     }
     if (ram) {
       const m = await memory();
-      if (Math.min(m.promise, m.free) < ram) return { code: 'memory', text: `Hay ${Math.min(m.promise, m.free).toFixed(0)} GB de memoria libres y hacen falta ${ram}.` };
+      if (Math.min(m.promise, m.free) < ram) return { code: 'memory', text: `Hay ${Math.min(m.promise, m.free).toFixed(1).replace('.', ',')} GB de memoria libres y hacen falta ${ram}.` };
     }
     return null;
   };
