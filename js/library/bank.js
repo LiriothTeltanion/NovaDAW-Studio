@@ -187,6 +187,7 @@ export async function neededSamples(p) {
           if (seen.has(key)) continue;
           seen.add(key);
           want(t.synth.lib, zonesFor(inst.zones, { art, midi, vel: n.velocity }));
+          if (t.synth.seccion > 0) for (const by of [-4, -3, -2, -1, 1, 2, 3, 4]) want(t.synth.lib, zonesFor(inst.zones, { art, midi: midi + by, vel: n.velocity }));
           if (t.synth.double > 0) want(t.synth.lib, zonesFor(inst.zones, { art, midi: midi + 1, vel: n.velocity }));
         }
       }
@@ -196,6 +197,7 @@ export async function neededSamples(p) {
       if (!inst) continue;
       const hits = new Set(Object.values(p.patterns).flatMap((x) => (x.drums[t.id] ?? []).filter((v) => v > 0)));
       for (const v of hits) for (let k = 0; k <= 4; k++) want(t.drumParams.kit, zonesFor(inst.zones, { piece, vel: v * (1 - (t.drumParams.humanVel * k) / 4) }));
+      if (t.drumParams.vivo > 0) for (const v of hits) for (const d of [-0.09, 0.09]) want(t.drumParams.kit, zonesFor(inst.zones, { piece, vel: Math.min(0.99, Math.max(0.02, v + d)) }));
       want(t.drumParams.kit, zonesFor(inst.zones, { piece, vel: 0.9 }));
     }
   }
@@ -207,8 +209,8 @@ async function prepareRooms(p, need) {
   const here = new Set(need.map(([id, file]) => `${id}/${file}`));
   let last = performance.now();
   for (const t of p.tracks) {
-    const { kit, simulada, piece = t.kind } = t.drumParams ?? {};
-    const zones = kit && simulada > 0 ? zonesOf(kit) : null;
+    const { kit, simulada, aplaste, piece = t.kind } = t.drumParams ?? {};
+    const zones = kit && (simulada > 0 || aplaste > 0) ? zonesOf(kit) : null;
     if (!zones || hasRoom(zones, piece)) continue;
     const takes = new Map();
     for (const z of zones) if (z.p === piece && here.has(`${kit}/${z.f}`)) takes.set(`${z.v0}:${z.r}`, [...(takes.get(`${z.v0}:${z.r}`) ?? []), z]);

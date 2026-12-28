@@ -1,4 +1,5 @@
 // The window of a recorded instrument: it stands on a stage, and where it stands is how it sounds.
+import { playersOf, seatsOf } from '../../audio/phrasing.js';
 import { spansAt } from '../../audio/sequencer.js';
 import { ENGINE_SPEC } from '../../engines.js';
 import { libraryEntry, openInstrument, warmUp, zonesOf } from '../../library/bank.js';
@@ -198,6 +199,8 @@ function build(ctx) {
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     if (view.actor) {
+      // The rest of the section sits further back, each one in the chair where it sounds.
+      seatsOf(synth.seccion ?? 0).forEach((seat, i, all) => player(g, sc, state, clamp(look.pan + seat, -1.12, 1.12, 0), Math.min(1, look.depth + 0.16 + 0.1 * ((all.length - 1 - i) >> 1)), 0.78, i % 2 === 0));
       if (look.two > 0.01) {
         // The engine opens the two players to both sides of the place; further when «Segundo músico» is higher.
         const open = 0.85 * look.two;
@@ -376,7 +379,9 @@ function build(ctx) {
   function playTab(t, entry, id) {
     const [E, S] = knobsOf(t);
     return [el('h4', '', 'Forma de tocar'), articulationButtons(ctx, t, entry, id), el('h4', '', 'Respuesta a la fuerza'), curve.node,
-      group('Las manos', [S('attack', 'Ataque', fmt.sec, { log: true }), S('release', 'Final', fmt.sec, { log: true }), E('legato', 'Ligado', fmt.pct), E('double', 'Segundo músico', fmt.pct)])];
+      group('Las manos', [S('attack', 'Ataque', fmt.sec, { log: true }), S('release', 'Final', fmt.sec, { log: true }), E('fraseo', 'Fraseo', fmt.pct), E('legato', 'Ligado', fmt.pct)]),
+      group('Cuántos tocan', [E('double', 'Segundo músico', fmt.pct), E('seccion', 'Sección', (v) => (playersOf(v) ? `${1 + playersOf(v)} músicos` : 'Uno'))]),
+      el('p', 'hint', 'Con «Fraseo», las notas que se tocan se ligan de verdad, la frase crece al subir y nunca se repite la misma toma. «Sección» sienta a más músicos con otras notas grabadas.')];
   }
   function soundTab(t) {
     const [E, S] = knobsOf(t);

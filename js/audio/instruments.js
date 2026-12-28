@@ -2,6 +2,7 @@
 // noise, drive and a per-voice LFO. Every function takes the context and destination,
 // so the same code drives live playback and offline rendering.
 import { horizonte } from './horizonte.js';
+import { layers, playerOf, touch } from './drum-life.js';
 import { playRecordedDrum, startLibrary } from './library-voice.js';
 import { startPlugin } from '../vst/live.js';
 import { rand, rngFrom } from '../rand.js';
@@ -116,6 +117,7 @@ function sweep(ctx, out, time, { from, to, glide, level, decay, type = 'sine' })
   osc.stop(time + decay + 0.05);
 }
 
+const TOOLS = { filter, noiseSource, percEnvelope, sweep };
 const KICKS = {
   analog: { from: 165, to: 44, glide: 0.12, decay: 0.5, click: 0.35, clickHz: 4000 },
   acoustic: { from: 150, to: 52, glide: 0.06, decay: 0.32, click: 0.6, clickHz: 2600 },
@@ -156,7 +158,14 @@ const DRUM_GAIN = {
 };
 
 export function playDrum(ctx, kind, time, velocity, dest, dp = {}, buffers = null) {
-  const v = clamp(velocity, 0.05, 1, 0.8);
+  let v = clamp(velocity, 0.05, 1, 0.8);
+  if (dp.ataque > 0 || dp.fondo > 0) layers(ctx, kind, time, v, dest, dp, TOOLS);
+  if (dp.vivo > 0 && !dp.kit) {
+    // Recorded drums change of recording; the rest only changes a little from hit to hit.
+    const feel = touch(playerOf(dest), time, dp.vivo);
+    v = Math.min(1, v * feel.level);
+    dp = { ...dp, tune: (dp.tune ?? 0) + feel.cents / 100, tone: clamp((dp.tone ?? 0.5) + feel.bright / 24, 0, 1, 0.5) };
+  }
   const tune = 2 ** ((dp.tune ?? 0) / 12);
   const dm = dp.decay ?? 1;
   const tone = dp.tone ?? 0.5;
@@ -169,7 +178,7 @@ export function playDrum(ctx, kind, time, velocity, dest, dp = {}, buffers = nul
     ws.connect(trim).connect(dest);
     out = ws;
   }
-  if (dp.kit && playRecordedDrum(ctx, kind, time, v, out, dp, { filter })) return;
+  if (dp.kit && playRecordedDrum(ctx, kind, time, v, out, dp, { ...TOOLS, home: dest })) return;
   const sample = dp.sample && buffers?.get(dp.sample);
   if (sample) {
     const src = ctx.createBufferSource();

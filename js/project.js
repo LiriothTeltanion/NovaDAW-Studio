@@ -104,6 +104,9 @@ export const MIC_SPEC = { cerca: [0, 1.5, 1], aire: [0, 1.5, 0.75], sala: [0, 1.
 /** Written only when they are used, so that songs without them stay exactly as they were:
  * the room the app works out for kits recorded without one, and how far to the side each microphone stands. */
 export const MIC_MORE_SPEC = { simulada: [0, 1.5, 0], cercaLado: [-1, 1, 0], aireLado: [-1, 1, 0], salaLado: [-1, 1, 0] };
+/** Also written only when they are used: hits that never repeat (vivo), layers of the app's own (ataque, fondo),
+ * microphones that hear their neighbours (sangrado), the room squeezed by a compressor (aplaste) and closed early (corte). */
+export const DRUM_MORE_SPEC = { vivo: [0, 1, 0], ataque: [0, 1, 0], fondo: [0, 1, 0], sangrado: [0, 1, 0], aplaste: [0, 1.5, 0], corte: [0, 1, 0] };
 export const DRUM_SPEC = {
   tune: [-12, 12, 0],
   decay: [0.3, 2.5, 1],
@@ -710,6 +713,7 @@ function normalizeTrack(src, kind) {
   if (vstfx) t.vstfx = vstfx;
   if (t.type === 'drum') {
     t.drumParams = { ...pick(DRUM_SPEC, src.drumParams), model: DRUM_MODELS.includes(src.drumParams?.model) ? src.drumParams.model : 'analog', sample: idText(src.drumParams?.sample) ? src.drumParams.sample : null };
+    Object.assign(t.drumParams, Object.fromEntries(Object.entries(pick(DRUM_MORE_SPEC, src.drumParams)).filter(([, v]) => v)));
     const { kit, piece } = src.drumParams ?? {};
     if (libId(kit)) Object.assign(t.drumParams, { kit, ...(libId(piece) ? { piece } : {}) }, pick(MIC_SPEC, src.drumParams), Object.fromEntries(Object.entries(pick(MIC_MORE_SPEC, src.drumParams)).filter(([, v]) => v)));
   }

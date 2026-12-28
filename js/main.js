@@ -398,7 +398,7 @@ async function togglePlay() {
 const recorded = { sign: '', ready: true, job: null };
 function syncLibrary() {
   const used = project.tracks.filter((t) => t.synth?.engine === 'library' || t.drumParams?.kit);
-  const sign = JSON.stringify([project.id, sel.track, used.map((t) => (t.synth ? [t.id, t.synth.lib, t.synth.art, t.synth.octave, t.synth.double > 0] : [t.id, t.drumParams.kit, t.drumParams.piece, t.drumParams.simulada > 0]))]);
+  const sign = JSON.stringify([project.id, sel.track, used.map((t) => (t.synth ? [t.id, t.synth.lib, t.synth.art, t.synth.octave, t.synth.double > 0] : [t.id, t.drumParams.kit, t.drumParams.piece, t.drumParams.simulada > 0 || t.drumParams.aplaste > 0, t.drumParams.vivo > 0]))]);
   if (sign === recorded.sign) return recorded.job;
   recorded.sign = sign;
   if (!used.length) return (recorded.job = null);
