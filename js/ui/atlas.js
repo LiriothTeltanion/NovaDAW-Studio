@@ -6,7 +6,7 @@ import { STYLES } from '../atlas/styles.js';
 import { atlasCard, hueOf, itemOf, KINDS, pictureOf, subtitle } from './atlas-card.js';
 import { composePanel } from './atlas-compose.js';
 import { deckPanel } from './atlas-deck.js';
-import { aliveIn, atlasMap, childrenOf, rootsOf, timeline } from './atlas-map.js';
+import { aliveIn, atlasMap, childrenOf, rootsOf, timeline, yearText } from './atlas-map.js';
 import { button, dialog, el, iconButton, segmented } from './controls.js';
 import { icon } from './icons.js';
 
@@ -70,7 +70,16 @@ export function atlasDialog(app, { tab = 'explorar', open = null } = {}) {
   // ---------- explore ----------
 
   const map = atlasMap({ onPlace(place) { s.place = s.place === place ? '' : place; s.region = ''; const first = results()[0]; drawList(); if (s.place && first) { s.shown = { kind: s.kind, id: first.id }; drawCard(false); } } });
-  const clock = timeline({ onStyle: (id) => c.open('style', id), onYear(year) { s.year = year; light(); if (s.kind === 'style') drawList(false); } });
+  const clock = timeline({ onStyle: (id) => c.open('style', id), onYear(year) {
+    // Time runs over the whole world, not over the place of the open card.
+    if (s.year === null && year !== null) map.focus(null, { move: true });
+    s.year = year;
+    light();
+    const now = s.kind === 'style' ? `${year === null}${results().map((x) => x.id)}` : '';
+    if (now !== s.listed) { s.listed = now; drawList(false); }
+    const chip = filters.querySelector('.at-year');
+    if (chip) chip.firstChild.textContent = yearText(year);
+  } });
   const list = el('div', 'at-list');
   const side = el('aside', 'at-side');
   const cardBox = el('aside', 'at-card');
@@ -112,7 +121,9 @@ export function atlasDialog(app, { tab = 'explorar', open = null } = {}) {
     regions.setAttribute('aria-label', 'Parte del mundo');
     regions.append(...[['', 'Todo el mundo'], ...Object.entries(REGIONS).map(([id, r]) => [id, r.name])].map(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === s.region; return o; }));
     regions.addEventListener('change', () => { s.region = regions.value; s.place = ''; drawList(); });
-    filters.replaceChildren(...[s.place ? button(PLACES[s.place][0], () => { s.place = ''; drawList(); map.focus(null); }, { className: 'atc-chip', icon: 'close', title: 'Volver a todo el mundo' }) : regions, iconButton('heart', s.favs ? 'Ver todas las fichas' : 'Ver solo tus favoritos', () => { s.favs = !s.favs; drawList(); }, { pressed: s.favs })].filter(Boolean));
+    const era = s.year !== null && s.kind === 'style' && button(yearText(s.year), () => { clock.stop(); clock.setYear(null); }, { className: 'atc-chip at-year', title: 'Volver a todas las épocas' });
+    era && era.append(icon('close', 13));
+    filters.replaceChildren(...[era, s.place ? button(PLACES[s.place][0], () => { s.place = ''; drawList(); map.focus(null); }, { className: 'atc-chip', icon: 'close', title: 'Volver a todo el mundo' }) : regions, iconButton('heart', s.favs ? 'Ver todas las fichas' : 'Ver solo tus favoritos', () => { s.favs = !s.favs; drawList(); }, { pressed: s.favs })].filter(Boolean));
     see.disconnect();
     list.replaceChildren(...(found.length ? found.map((x) => {
       const b = el('button', 'at-row', el('span', 'at-thumb'), el('span', 'at-row-text', el('b', '', x.name), el('small', '', subtitle(s.kind, x))), el('i', `atc-level ${levelOf(s.kind, x)}`));

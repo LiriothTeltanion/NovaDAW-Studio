@@ -90,3 +90,14 @@ test('every place falls on the map', () => {
   assert.ok(LAND.length > 10000);
   for (const [id, [, lat, lon]] of Object.entries(PLACES)) { const [x, y] = onMap(lat, lon); assert.ok(x > 0 && x < 1000 && y > 0 && y < 500, id); }
 });
+
+test('every instrument of the atlas gets a picture the studio knows, and it survives saving', async () => {
+  const { iconFor } = await import('../js/atlas/icons.js');
+  const { ART_ICONS } = await import('../js/ui/icons.js');
+  const { INSTRUMENTS } = await import('../js/atlas/instruments.js');
+  const { compose } = await import('../js/composer.js');
+  const { normalizeProject } = await import('../js/project.js');
+  assert.deepEqual(INSTRUMENTS.filter((x) => !ART_ICONS.includes(iconFor(x))).map((x) => x.id), []);
+  const p = compose({ style: 'griot', seed: 2 }).project;
+  assert.deepEqual(normalizeProject(structuredClone(p)).tracks.map((t) => t.icon), p.tracks.map((t) => t.icon));
+});

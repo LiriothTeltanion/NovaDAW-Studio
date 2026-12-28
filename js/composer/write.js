@@ -9,6 +9,7 @@ import { createEmptyProject, editNotes, editSteps, emptyPattern, hasContent, mak
 import { rngFrom } from '../rand.js';
 import { tuningFor } from '../tuning.js';
 import { clamp, uid } from '../util.js';
+import { iconFor } from '../atlas/icons.js';
 import { GAINS } from './gains.js';
 import { DRUM_NAMES, LANE_NAMES, NO_DRUMS, soundFor } from './sounds.js';
 import { CHANGES, contrastOf, newMotif, phrase, weightsOf } from './melody.js';
@@ -256,6 +257,7 @@ export function writeSong(plan) {
     const sound = name ? inst.sound : soundFor(inst, role, style);
     setTrackPreset(t, sound);
     t.name = name ?? soundName(inst);
+    if (!name && role !== 'bass') t.icon = iconFor(inst) ?? t.icon;
     Object.assign(t.mixer, { volume: clamp(FADERS[role] * (GAINS[role]?.[sound] ?? 1), 0.03, 1.2), pan, reverb });
     if (tune && (!blues || role === 'lead' || role === 'second')) t.tuning = tune;
     p.tracks.push(t);

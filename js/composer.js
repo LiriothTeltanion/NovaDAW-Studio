@@ -32,7 +32,7 @@ export function explain(plan, story, score) {
   const top = story.parts.reduce((a, b) => (b.power > a.power ? b : a));
   // What stands out is what beats the usual song of this composer, not the highest number.
   const strong = [['variety', 95, 'muy variada'], ['repetition', 98, 'fácil de recordar'], ['clean', 87, 'sin apenas choques'], ['register', 92, 'cómoda de cantar'], ['arc', 94, 'con una curva clara']].sort((a, b) => (score[b[0]] - b[1]) / (100.5 - b[1]) - (score[a[0]] - a[1]) / (100.5 - a[1]))[0][2];
-  return `${style.name} (${PLACES[style.place][0]}) sobre ${lower(scale.name)} en ${KEY_SOLFEGE[key]}, a ${Math.round(plan.felt)} por minuto${rhythm ? ` y con ritmo de ${lower(rhythm.name)}` : ''}: ${lower(lead.name)} canta una idea de ${story.motif.length} notas que ${listed(['vuelve', ...done])}${method && HOOKS.has(method.hook) ? `, con el método «${lower(method.name)}»` : ''}, y crece hasta «${top.label}»; sale ${strong}.`;
+  return `${style.name} (${PLACES[style.place][0]}) sobre ${lower(scale.name)} en ${KEY_SOLFEGE[key]}, a ${Math.round(plan.felt)} por minuto${Math.abs(plan.felt - plan.bpm) > 1 && plan.bpm ? ` (${Math.round(plan.bpm)} en el reloj de la app)` : ''}${rhythm ? ` y con ritmo de ${lower(rhythm.name)}` : ''}: ${lower(lead.name)} canta una idea de ${story.motif.length} notas que ${listed(['vuelve', ...done])}${method && HOOKS.has(method.hook) ? `, con el método «${lower(method.name)}»` : ''}, y crece hasta «${top.label}»; sale ${strong}.`;
 }
 
 /**

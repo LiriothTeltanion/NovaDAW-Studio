@@ -3,6 +3,7 @@ import { LAND, project } from '../atlas/land.js';
 import { PLACES, REGIONS } from '../atlas/places.js';
 import { STYLES, styleById } from '../atlas/styles.js';
 import { button, el, iconButton } from './controls.js';
+import { icon } from './icons.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...children) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...children); return n; };
@@ -195,10 +196,11 @@ export function timeline({ onStyle, onYear }) {
   const setYear = (y, tell = true) => { year = y; paint(); if (tell) onYear(y); };
   input.addEventListener('input', () => { stop(); const x = Number(input.value) / 1000; setYear(x >= 0.998 ? null : xToYear(x)); });
   const play = iconButton('play', 'Recorrer la historia', () => (running ? stop() : start()));
-  function stop() { cancelAnimationFrame(running); running = 0; play.setAttribute('aria-pressed', 'false'); node.classList.remove('running'); }
+  function stop() { cancelAnimationFrame(running); running = 0; play.replaceChildren(icon('play')); play.setAttribute('aria-pressed', 'false'); node.classList.remove('running'); }
   function start() {
     const from = year === null ? 0 : yearToX(year);
     const t0 = performance.now();
+    play.replaceChildren(icon('stop'));
     play.setAttribute('aria-pressed', 'true');
     node.classList.add('running');
     let shown = 0;

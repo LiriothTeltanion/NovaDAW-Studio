@@ -1,4 +1,5 @@
 // Something to hear for every card of the atlas, and how each card enters an open song. Everything is written here, nothing is a recording.
+import { iconFor } from './icons.js';
 import { compose } from '../composer.js';
 import { reachOf } from '../composer/write.js';
 import { setTrackPreset } from '../genres.js';
@@ -156,6 +157,7 @@ export function useInstrument(p, inst) {
   const t = makeTrack({ kind: inst.hi && inst.hi < 60 ? 'bass' : inst.id === 'voz' ? 'lead' : 'keys', name: inst.name.slice(0, 40) });
   setTrackPreset(t, inst.sound);
   t.name = `${inst.name}${inst.match === '=' ? '' : ' (aprox.)'}`.slice(0, 40);
+  t.icon = iconFor(inst) ?? t.icon;
   p.tracks.push(t);
   return t.id;
 }
