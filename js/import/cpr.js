@@ -321,6 +321,7 @@ export function parseCpr(bytes) {
   const main = o.sections.get('Arrangement1') ?? [...o.sections].find(([name]) => name.startsWith('Arrangement'))?.[1];
   if (!main) throw new ImportError(o.cut ? 'Ese proyecto de Cubase está cortado: le falta la canción.' : 'Ese proyecto de Cubase no tiene una canción que reconozca. Abre y guarda el proyecto con una versión reciente de Cubase.');
   const song = neutralSong('Cubase');
+  song.byTrack = true;
   song.damaged = o.cut;
   const about = o.sections.get('Version');
   if (about) song.version = new TextDecoder('latin1').decode(o.bytes.subarray(about.start, about.end)).match(/Version (\d+(?:\.\d+)*)/)?.[1] ?? '';

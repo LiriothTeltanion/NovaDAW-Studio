@@ -61,9 +61,10 @@ test('it waits for the card, draws, and gives the lock back', async () => {
   let runs = 0;
   const e = coverEngine(dir, { pause: 15, run: async (python, script, file) => { runs++; assert.match(await readFile(lock, 'utf8'), /nova-daw-cover/); const { jobs: [j] } = JSON.parse(await readFile(file, 'utf8')); assert.ok(j.prompt && j.width === 1024); await writeFile(j.output, 'png'); } });
   const { data: { id } } = await call(e, 'post', 'image', { traits, colors: ['#112233', 'nope'], seed: 7 });
-  await new Promise((done) => setTimeout(done, 60));
+  const message = async () => (await call(e, 'get', `job?id=${id}`)).data.job.message ?? '';
+  for (let i = 0; i < 200 && !/Espero turno/.test(await message()); i++) await new Promise((done) => setTimeout(done, 25)); // a busy computer takes longer
+  assert.match(await message(), /Espero turno/);
   assert.equal(runs, 0);
-  assert.match((await call(e, 'get', `job?id=${id}`)).data.job.message, /Espero turno/);
   assert.equal(await readFile(lock, 'utf8'), 'somebody else');
   await unlink(lock);
   await e.idle();

@@ -320,3 +320,14 @@
 .tuner-card .segmented { width: fit-content; }
 .tuner-voices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 @media (max-width: 860px) { .tuner-main { display: contents; } .tuner-head { order: 0; } .tuner-board { order: 1; height: 46vh; } .tuner-foot { order: 2; } .tuner-side { order: 3; max-height: none; } }
+
+/* Exporting: three groups, and each format with its choices under it. */
+.export-group { margin: 18px 0 2px; font-size: .78rem; font-weight: 650; color: var(--accent); }
+.export-group + .export-row { border-top: 0; }
+.sound-choices { margin-top: 10px; gap: 8px 16px; }
+.convert-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 6px; max-height: 38vh; overflow: auto; }
+.convert-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 10px; background: color-mix(in oklab, var(--text) 4%, transparent); }
+.convert-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convert-list li.bad .muted { grid-column: 1 / -1; grid-row: 2; color: var(--warn, #ffc46b); }
+.convert-to { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--edge); }
+@media (max-width: 560px) { .convert-list li { grid-template-columns: minmax(0, 1fr) auto; } .convert-list li .muted { grid-column: 1; } }

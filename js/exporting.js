@@ -1,12 +1,12 @@
 // What leaves the app: mix, stems, MIDI, the package for another DAW and the lyric sheet.
 import { encodeWav } from './audio/wav.js';
-import { flacFromWav } from './audio/flac.js';
-import { encodeLight } from './audio/light.js';
+import { encodeSound, FORMATS } from './audio/formats.js';
 import { renderProject, renderStems } from './audio/sequencer.js';
 import { measureLoudness } from './audio/loudness.js';
-import { coverBytes, coverFile, songTags, withCover } from './cover/output.js';
+import { coverBytes, coverFile, songTags } from './cover/output.js';
 import { dawProjectXml } from './dawproject.js';
-import { projectToMidi } from './midifile.js';
+import { arrangedNotes, projectToMidi } from './midifile.js';
+import { reaperProject } from './export-reaper.js';
 import { chordSheet } from './chords.js';
 import { lyricText, songSteps, STEPS_PER_BAR } from './project.js';
 import { KEY_LETTERS, keyLabel, MODES } from './theory.js';
@@ -18,22 +18,16 @@ const channelsOf = (b) => Array.from({ length: b.numberOfChannels }, (_, c) => b
 export const fileBase = (p) => `${slug(p.name)}-${p.bpm}bpm-${KEY_LETTERS[p.key].replace('#', 's')}${MODES[p.mode].steps.includes(3) ? 'm' : ''}`;
 
 /** Formats of the final mix: [id, name, what it is for]. */
-export const MIX_FORMATS = [
-  ['wav', 'WAV', 'Sin pérdida. El que piden las distribuidoras y otros programas.'],
-  ['flac', 'FLAC', 'Idéntico al WAV en cerca de la mitad de espacio. Para guardar o mandar a quien mezcla.'],
-  ['light', 'Ligero', 'Unos 1,5 MB por minuto. Para mandarla por WhatsApp o escucharla en el móvil.'],
-];
+export const MIX_FORMATS = FORMATS;
 
-export async function exportMix(p, { range, mode, bits, buffers, onProgress, format = 'wav' }) {
-  const audio = await renderProject(p, { mode, range, buffers, onProgress: (x) => onProgress?.(format === 'wav' ? x : x * 0.85) });
+export async function exportMix(p, { range, mode, bits, buffers, onProgress, format = 'wav', rate = 48000, kbps = 320 }) {
+  const audio = await renderProject(p, { mode, range, buffers, onProgress: (x) => onProgress?.(format === 'wav' ? x : x * 0.7) });
   const channels = channelsOf(audio);
   const report = measureLoudness(channels, audio.sampleRate);
-  const rest = { report, seconds: audio.duration, audio };
-  const late = (x) => onProgress?.(0.85 + x * 0.15);
-  if (format === 'light') return { ...(await encodeLight(channels, audio.sampleRate, { title: songTags(p).title, artist: songTags(p).artist, picture: await coverBytes(p, 800), onProgress: late })), ...rest };
-  const wav = encodeWav(channels, audio.sampleRate, { bitDepth: bits, dither: bits === 16 });
-  if (format === 'flac') return { bytes: await withCover(p, await flacFromWav(wav, { tags: [['TITLE', p.name], ['BPM', String(p.bpm)]], onProgress: late })), ext: 'flac', type: 'audio/flac', ...rest };
-  return { bytes: await withCover(p, wav), ext: 'wav', type: 'audio/wav', ...rest };
+  // MP3 and the light file always say whose they are; the rest, when the song has a cover.
+  const tags = p.cover || format === 'mp3' || format === 'light' ? { ...songTags(p), picture: await coverBytes(p, format === 'light' ? 800 : 1400) } : null;
+  const file = await encodeSound(channels, audio.sampleRate, { format, bits, rate, kbps, tags, onProgress: (x) => onProgress?.(0.7 + x * 0.3) });
+  return { ...file, report, seconds: audio.duration, audio };
 }
 
 /** Plain reading of the measurement, with one suggestion. */
@@ -67,9 +61,14 @@ function readme(p, stems) {
   ].join('\r\n');
 }
 
-export async function exportStems(p, { range, buffers, onProgress }) {
-  const stems = await renderStems(p, { mode: 'song', range, buffers, onProgress });
-  return stems.map((s, i) => ({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.wav`, data: encodeWav(channelsOf(s.buffer), s.buffer.sampleRate, { bitDepth: 24, normalize: false }) }));
+export async function exportStems(p, { range, buffers, onProgress, format = 'wav', bits = 24, rate = 48000, kbps = 320 }) {
+  const stems = await renderStems(p, { mode: 'song', range, buffers, onProgress: (x) => onProgress?.(format === 'wav' ? x : x * 0.6) });
+  const out = [];
+  for (const [i, s] of stems.entries()) {
+    const file = await encodeSound(channelsOf(s.buffer), s.buffer.sampleRate, { format, bits, rate, kbps, normalize: false, onProgress: (x) => format !== 'wav' && onProgress?.(0.6 + (0.4 * (i + x)) / stems.length) });
+    out.push({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.${file.ext}`, data: file.bytes });
+  }
+  return out;
 }
 
 /** One .dawproject file: tempo, sections, notes and every track as audio already in its place. */
@@ -82,6 +81,24 @@ export async function exportDawProject(p, { buffers, onProgress, version }) {
     { name: 'metadata.xml', data: metadata },
     ...files.map((f, i) => ({ name: `audio/${f.name}`, data: encodeWav(channelsOf(stems[i].buffer), f.sampleRate, { bitDepth: 24, normalize: false }) })),
   ]) };
+}
+
+/** A folder for REAPER, in a zip: the project and every track as audio next to it. */
+export async function exportReaper(p, { buffers, onProgress }) {
+  const stems = await renderStems(p, { mode: 'song', buffers, onProgress: (x) => onProgress(x * 0.7) });
+  const files = [];
+  // FLAC: REAPER plays it as it is, nothing is lost and it takes a fraction of the space.
+  for (const [i, s] of stems.entries()) {
+    const { bytes } = await encodeSound(channelsOf(s.buffer), s.buffer.sampleRate, { format: 'flac', bits: 24, normalize: false, onProgress: (x) => onProgress(0.7 + (0.28 * (i + x)) / stems.length) });
+    files.push({ track: s.track, name: `${String(i + 1).padStart(2, '0')}-${slug(s.track.name)}.flac`, seconds: s.buffer.duration, bytes });
+  }
+  return { stems: stems.length, blob: makeZip([{ name: `${slug(p.name)}.rpp`, data: reaperProject(p, files) }, ...files.map((f) => ({ name: `audio/${f.name}`, data: f.bytes }))]) };
+}
+
+/** One MIDI file for each track, in a zip. */
+export function exportMidiTracks(p) {
+  const files = p.tracks.filter((t) => t.type !== 'audio' && arrangedNotes(p, t).length).map((t, i) => ({ name: `${String(i + 1).padStart(2, '0')}-${slug(t.name)}.mid`, data: projectToMidi(p, songSteps(p), { only: t }) }));
+  return { count: files.length, blob: makeZip(files) };
 }
 
 /** Everything another DAW needs, in one zip. */

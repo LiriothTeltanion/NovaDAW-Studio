@@ -26,13 +26,14 @@ export const PLACES = [
   ['Empezar y guardar', 'folder', [
     ['Estilos y plantillas', 'Carpeta › Empezar', 'genero reggaeton trap metal pop rock plantilla canciones abrir nueva', (a) => a.run.start()],
     ['Ideas para una canción', 'Carpeta › Ideas', 'inspiracion ia tema titulo', (a) => a.run.ideas()],
-    ['Abrir un proyecto de FL Studio o Cubase', 'Carpeta › Abrir proyecto', 'flp cpr importar', (a) => (a.run.importProject ?? a.run.open)()],
+    ['Abrir un proyecto de otro programa', 'Carpeta › Abrir proyecto', 'flp cpr als rpp dawproject musicxml partitura fl studio cubase ableton live reaper bitwig studio one importar', (a) => (a.run.importProject ?? a.run.open)()],
     ['Traer pistas de otra canción', 'Archivo › Traer pistas', 'colaborar importar unir mezclar canciones amigo compartir novadaw', (a) => a.run.merge()],
     ['Traer un archivo MIDI', 'Carpeta › Traer MIDI', 'importar midi mid', (a) => a.run.importMidi()],
     ['Guardar en un archivo', 'Carpeta › Guardar', 'novadaw copia', (a) => a.run.save()],
     ['Versiones y comparar', 'Carpeta › Versiones', 'historial recuperar anterior', (a) => a.run.versions()],
     ['Carátula de la canción', 'Archivo › Carátula de la canción', 'portada cover imagen foto artwork disco single spotify historia vertical video animada', (a) => a.run.cover()],
-    ['Exportar mezcla, pistas, MIDI o a Cubase', 'Arriba a la derecha', 'wav stems dawproject terminar renderizar', null, 'export'],
+    ['Convertir audio de un formato a otro', 'Archivo › Convertir audio', 'mp3 wav flac aiff m4a ogg caf convertidor pasar formato', (a) => a.run.convert()],
+    ['Exportar mezcla, pistas, MIDI o a Cubase', 'Arriba a la derecha', 'wav mp3 aiff flac m4a stems dawproject reaper partitura terminar renderizar', null, 'export'],
   ]],
   ['Instrumentos y sonidos', 'keys', [
     ['Orquesta, pianos, guitarras y bajos grabados', 'Sonido › Sonoteca', 'violin chelo trompeta flauta saxo arpa kontakt orquesta realista muestras', onSynth('sound'), (r) => r.querySelector('.rack button')],
@@ -77,7 +78,7 @@ export const PLACES = [
     ['Grabar tu voz o tu guitarra', 'Grabar', 'microfono cantar toma focusrite', tab('record'), (r) => r.querySelector('[data-key="mic-open"], [data-key="rec-go"]')],
     ['Varias tomas y quedarte con lo mejor', 'Grabar › en vueltas', 'comping loop vueltas tomas', tab('record'), 'rec-loop'],
     ['Recuperar lo que acabas de tocar', 'Piano roll', 'score log capturar', onSynth('roll'), 'roll-recall'],
-    ['Tu teclado MIDI y sus mandos', 'Teclado', 'arturia keylab controlador faders pads', tab('midi'), 'tab:midi'],
+    ['Tu teclado o instrumento MIDI', 'Teclado', 'midi controlador faders pads mandos asignar arturia keylab novation launchkey akai mpk korg roland yamaha nektar m-audio', tab('midi'), 'tab:midi'],
     ['Traer un audio', 'Grabar', 'importar wav mp3 cancion referencia', tab('record'), 'rec-import'],
   ]],
   ['Mezclar', 'faders', [
@@ -100,6 +101,7 @@ export const PLACES = [
     ['Estirar un audio y ajustarlo al pulso', 'Clip de audio › doble clic', 'warp tempo stretch', null, (r) => r.querySelector('.clip.audio, [data-key^="more:"]')],
   ]],
   ['La app a tu gusto', 'gear', [
+    ['Tu perfil: nombre artístico, qué tocas y tu música', 'Opciones › Tu perfil', 'usuario personal nombre artista generos favoritos idioma', (a) => a.run.settings('you')],
     ['Calidad de los instrumentos grabados', 'Opciones › Audio y calidad', 'estudio sin perdida ligera memoria', (a) => a.run.settings('audio')],
     ['Subir samples', 'Explorador › Samples', 'subir sample muestra audio wav mp3 carpeta loop bucle golpe', (a) => a.run.samples()],
     ['Temas, colores y fondos', 'Opciones › Aspecto', 'aspecto imagen cristal oscuro claro tamaño', (a) => a.run.settings()],

@@ -42,7 +42,10 @@ export function thumbUrl(cover, px = 320) {
   return urls.get(key);
 }
 
-export const songTags = (p) => ({ title: p.cover?.title || p.name, artist: p.cover?.artist, bpm: p.bpm, key: `${KEY_LETTERS[p.key]}${MODES[p.mode].steps.includes(3) ? 'm' : ''}` });
+let signature = '';
+/** Name that signs what is exported when a song has none of its own. */
+export const signAs = (name) => { signature = name ?? ''; };
+export const songTags = (p) => ({ title: p.cover?.title || p.name, artist: p.cover?.artist || signature, bpm: p.bpm, key: `${KEY_LETTERS[p.key]}${MODES[p.mode].steps.includes(3) ? 'm' : ''}` });
 /** Puts the cover inside an exported sound. Songs without a cover come out byte for byte as before. */
 export async function withCover(p, bytes) {
   if (!p.cover) return bytes;

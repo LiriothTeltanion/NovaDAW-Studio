@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/icon-192.png" width="78" alt="Nova DAW icon with a cyan, violet and pink waveform"></p>
 
-<h1 align="center">Nova DAW · Studio 0.6.1</h1>
+<h1 align="center">Nova DAW · Studio 0.7.0</h1>
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
 A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
@@ -28,6 +28,16 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Instrument presets and sound controls](docs/screens/sound.jpg)](docs/screens/sound.jpg) | [![Mixer channels and master level](docs/screens/mixer.jpg)](docs/screens/mixer.jpg) |
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
+
+### New in 0.7.0
+
+| Save the song the way you need it | Open work from other programs |
+| --- | --- |
+| [![Export window with MP3 selected, bit rate and sample rate, stems and projects for other programs](docs/screens/export.jpg)](docs/screens/export.jpg) | [![Import window for an Ableton Live project: ten tracks with their instruments, missing sounds and a report of what comes in](docs/screens/import.jpg)](docs/screens/import.jpg) |
+| WAV, FLAC, AIFF, MP3 and a light file. Projects for Cubase, Studio One, Bitwig and REAPER, a score for MuseScore and one MIDI per track. | FL Studio, Cubase, Ableton Live, REAPER, DAWproject and MusicXML. A report says what comes in, what changes and what is missing. |
+| **Hum it and choose who plays it** | **Use the keyboard you own** |
+| [![Hummed melody drawn over the line of the voice, with tempo, key and note tools](docs/screens/hum.jpg)](docs/screens/hum.jpg) | [![MIDI panel with the name of the connected keyboard and its controls](docs/screens/keyboard.jpg)](docs/screens/keyboard.jpg) |
+| See your note while you sing, correct it against your voice and teach the app your own mouth drums. | The app reads its name when you connect it and learns its controls as you turn them. |
 
 ### New in 0.6.1
 

@@ -141,8 +141,8 @@ export function sing(melody, { bpm = 100, singer = 'hombre', syllable = 'ta', ro
   return { samples: out, rate, notes: truth };
 }
 
-/** Beatbox hits: [[seconds, 'kick'|'snare'|'hat'|'openhat', loudness]]. */
-export function beatbox(hits, { rough = 0, seed = 1, rate = RATE } = {}) {
+/** Beatbox hits: [[seconds, 'kick'|'snare'|'hat'|'openhat'|'tom'|'clap'|'rim'|'crash', loudness]]. `phone`: a small microphone, deaf below 300 Hz. */
+export function beatbox(hits, { rough = 0, seed = 1, rate = RATE, phone = false } = {}) {
   const random = rngFrom(seed * 31 + 5);
   const out = new Float32Array(Math.ceil((hits.at(-1)[0] + 0.6) * rate));
   for (const [time, kind, loud = 1] of hits) {
@@ -151,7 +151,7 @@ export function beatbox(hits, { rough = 0, seed = 1, rate = RATE } = {}) {
     let phase = 0;
     let low = 0;
     let last = 0;
-    const size = { kick: 0.13, snare: 0.17, hat: 0.06, openhat: 0.28 }[kind];
+    const size = { kick: 0.13, snare: 0.17, hat: 0.06, openhat: 0.28, tom: 0.24, clap: 0.12, rim: 0.05, crash: 0.55 }[kind];
     for (let i = 0; i < size * rate && from + i < out.length; i++) {
       const t = i / rate;
       const noise = random() * 2 - 1;
@@ -164,13 +164,29 @@ export function beatbox(hits, { rough = 0, seed = 1, rate = RATE } = {}) {
         low += (noise - low) * Math.min(1, 0.42 * tone);
         phase += (190 * tone) / rate;
         v = low * 1.1 * Math.exp(-t / 0.055) + 0.25 * Math.sin(TAU * phase) * Math.exp(-t / 0.03);
+      } else if (kind === 'tom') {
+        phase += (tone * (120 + 90 * Math.exp(-t / 0.05))) / rate;
+        v = 0.9 * Math.sin(TAU * phase) * Math.exp(-t / 0.09) + 0.25 * Math.sin(TAU * phase * 2) * Math.exp(-t / 0.05);
+      } else if (kind === 'clap') {
+        low += (noise - low) * 0.22 * tone; // a hollow «pah», without the voice of a snare
+        v = 1.5 * (low - last * 0.6) * Math.exp(-t / 0.03);
+        last = low;
+      } else if (kind === 'rim') {
+        phase += (1150 * tone) / rate;
+        v = 0.8 * Math.sin(TAU * phase) * Math.exp(-t / 0.008);
       } else {
         const high = noise - last;
         last = noise;
-        v = 0.42 * high * Math.exp(-t / (kind === 'hat' ? 0.016 : 0.11));
+        v = 0.42 * high * Math.exp(-t / ({ hat: 0.016, crash: 0.24 }[kind] ?? 0.11));
       }
       out[from + i] += v * loud * 0.6 * Math.min(1, i / 40, (size * rate - i) / 400);
     }
+  }
+  if (phone) for (let pass = 0; pass < 2; pass++) {
+    const keep = 1 / (1 + (TAU * 300) / rate);
+    let before = 0;
+    let y = 0;
+    for (let i = 0; i < out.length; i++) { const x = out[i]; y = keep * (y + x - before); before = x; out[i] = y; }
   }
   for (let i = 0; i < out.length; i++) out[i] += (random() * 2 - 1) * (0.0008 + 0.006 * rough);
   return { samples: out, rate };

@@ -3,6 +3,7 @@ import { BANK, LEARNABLE, targetName } from '../midimap.js';
 import { button, el, fmt, iconButton, redraw, select } from './controls.js';
 import { icon } from './icons.js';
 
+const COUNT = ['primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno'];
 const TRANSPORT = [['action:back', 'left', 'Un compás atrás'], ['action:forward', 'right', 'Un compás adelante'], ['action:stop', 'stop', 'Parar'], ['action:play', 'play', 'Reproducir'], ['action:record', 'record', 'Grabar'], ['action:loop', 'loop', 'Bucle']];
 
 export function midiPanel(app) {
@@ -43,6 +44,8 @@ export function midiPanel(app) {
       el('div', 'midi-bank', el('h3', '', 'Faders: volumen'), bankDown, bankText, bankUp),
       el('div', 'midi-row', ...cells.faders)),
   );
+  const tourBox = el('div', 'midi-tour');
+  tourBox.setAttribute('role', 'status');
   const view = el('div', 'midi-view', live, el('div', 'midi-main', board, side));
   view.dataset.scroll = 'midi';
 
@@ -62,7 +65,7 @@ export function midiPanel(app) {
       flag(node, 'glow', c.glow);
       flag(node, 'free', c.free);
       flag(node, 'waiting', c.hand !== null);
-      flag(node, 'learning', s.learning === c.target);
+      flag(node, 'learning', s.learning === c.target || s.tour?.target === c.target);
       text(node.querySelector('.midi-name'), c.short);
       text(node.querySelector('.midi-value'), c.free ? '' : fmt.pct(c.x));
       const label = `${kind} ${i + 1}: ${c.label}${c.free ? '' : `, ${fmt.pct(c.x)}`}${c.hand === null ? '' : '. El control real aún no llega a ese valor'}. Pulsa para asignarle otro control`;
@@ -123,20 +126,33 @@ export function midiPanel(app) {
         : button('Asignar', () => learn(chosen.target), { className: 'btn small accent', icon: 'spark', key: 'midi-learn', disabled: !s.on }),
       s.custom.length
         ? el('ul', 'midi-custom', ...s.custom.map((c) => el('li', '', el('span', '', el('strong', '', c.name), ` ${c.does}`), iconButton('close', `Quitar ${c.name}`, () => app.control.forget(c.source), { key: `midi-forget:${c.source}` }))))
-        : el('p', 'hint', 'Un teclado Arturia KeyLab MkII ya viene repartido. Con otro, elige qué mover, pulsa «Asignar» y toca el control.'),
+        : el('p', 'hint', s.known ? `Los controles de ${s.name} ya vienen repartidos. Cambia el que quieras.` : 'Sirve cualquier teclado, pad o controlador. Reparte todos los mandos de una vez, o elige qué mover y pulsa «Asignar».'),
+      button(s.custom.length ? 'Repartir los mandos otra vez' : 'Repartir los mandos', () => app.control.startTour(), { className: `btn small${s.custom.length || s.known ? '' : ' accent'}`, icon: 'route', key: 'midi-tour', disabled: !s.on || !s.name }),
       s.custom.length > 0 && button('Volver a los de fábrica', () => app.control.reset(), { className: 'btn small', key: 'midi-reset' }),
-      el('p', 'hint', 'Probado con un KeyLab simulado. Falta comprobarlo con el tuyo: si algún control hace otra cosa, asígnalo aquí.'));
+      el('p', 'hint', s.name ? `Se guarda para ${s.name}. Cada instrumento recuerda lo suyo.` : 'Cada instrumento que conectes recuerda sus propios controles.'));
+  }
+
+  function drawTour(s) {
+    tourBox.hidden = !s.tour;
+    if (!s.tour) return tourBox.replaceChildren();
+    const { tour: t } = s;
+    redraw(tourBox,
+      el('div', 'midi-tour-text', el('small', '', `Paso ${t.stage + 1} de ${t.stages}: ${t.title}`), el('strong', '', t.say), el('span', '', `Toca: ${COUNT[t.at]}${t.stage === 2 ? ' botón' : t.stage === 1 ? ' fader' : ' mando'}, para «${targetName(t.target)}».`)),
+      el('progress', '', ''),
+      el('div', 'row-wrap', button(t.at ? 'No tengo más' : 'No tengo de estos', () => app.control.skipTour(), { className: 'btn', icon: 'right', key: 'midi-tour-skip' }), button('Terminar', () => app.control.stopTour(), { className: 'btn', icon: 'close', key: 'midi-tour-stop' })));
+    Object.assign(tourBox.querySelector('progress'), { max: t.total, value: t.at });
   }
 
   function update() {
     if (!view.isConnected || !app.project) return;
     const s = app.control.state();
-    const next = JSON.stringify([s.supported, s.on, s.ports, s.input, s.learning, s.custom]);
+    const next = JSON.stringify([s.supported, s.on, s.ports, s.input, s.learning, s.custom, s.tour, s.known]);
     if (next !== signature) {
       signature = next;
       if (s.learning) chosen.target = s.learning;
       drawHead(s);
       drawSide(s);
+      drawTour(s);
     }
     paint(s);
   }
@@ -145,7 +161,7 @@ export function midiPanel(app) {
   return {
     render(root) {
       if (!subscribed) { app.control.subscribe(update); subscribed = true; }
-      if (view.parentNode !== root || head.parentNode !== root) { root.replaceChildren(head, view); signature = ''; }
+      if (view.parentNode !== root || head.parentNode !== root) { root.replaceChildren(head, tourBox, view); signature = ''; }
       update();
     },
   };

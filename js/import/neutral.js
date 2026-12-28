@@ -12,6 +12,9 @@ export class ImportError extends Error {}
 /**
  * Song with nothing in it.
  * channels: { id, name, source: 'sampler'|'plugin'|'layer'|'audio'|'midi', plugin, external, vendor, file, color, root, gain, bus, pan, mute, kit, slices, strip }
+ * byTrack: the program thinks in tracks (Cubase, Live, REAPER…), so all of them come in and in their order.
+ * media: Map of sounds that travel with the project: name → function that hands its bytes.
+ * An audio clip may add speed (seconds of recording per second of song), pitch in semitones, gain and loops.
  *   gain is the fader of the channel and bus the one of its mixer strip: linear, 1 where the program starts them. Pan goes from −1 to 1.
  * patterns: { id, name, length, notes: [{ channel, step, length, pitch, velocity, pan, cents, tone, slide }] }
  * clips: { pattern, start, length, offset, mute, lane } · { audio, start, length, trim, lane, mute } (trim in seconds)
@@ -27,6 +30,9 @@ export function neutralSong(app) {
     damaged: false, masked: false,
   };
 }
+
+/** Colours for programs that only keep the number of theirs. */
+export const PALETTE = ['#ff7a90', '#ffa45e', '#ffd166', '#c5e06a', '#6fe39a', '#48e5c2', '#3ed6f0', '#5cb3ff', '#7b8cff', '#a98cff', '#d58cff', '#ff8cd2', '#c9a45c', '#9fb3c8'];
 
 export const hexColor = (r, g, b) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 

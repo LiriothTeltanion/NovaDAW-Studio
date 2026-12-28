@@ -9,8 +9,8 @@ import { button, checkbox, dialog, el, segmented, select, textField } from './co
 import { trackArt } from './icons.js';
 
 const MAX_BYTES = 8 * 1048576;
-export const MIDI_ACCEPT = '.mid,.midi,audio/midi,audio/x-midi,audio/mid';
-export const isMidiFile = (f) => /\.midi?$/i.test(f.name) || /^audio\/(x-)?midi?$/.test(f.type);
+export const MIDI_ACCEPT = '.mid,.midi,.kar,.rmi,audio/midi,audio/x-midi,audio/mid';
+export const isMidiFile = (f) => /\.(midi?|kar|rmi)$/i.test(f.name) || /^audio\/(x-)?midi?$/.test(f.type);
 
 /** Open the file picker of the browser. */
 export function pickMidi(app) {
@@ -21,16 +21,17 @@ export function pickMidi(app) {
 }
 
 /** @param {{ at?: number }} o step of the song where the file was dropped, if it was */
-export async function midiDialog(app, file, { at = null } = {}) {
-  let midi;
+/** @param {{ at?: number, music?: object }} o `music`: already read, with the shape of parseMidi() */
+export async function midiDialog(app, file, { at = null, music = null } = {}) {
+  let midi = music;
   try {
-    if (file.size > MAX_BYTES) throw new Error('Ese archivo es demasiado grande para ser un MIDI.');
-    midi = parseMidi(new Uint8Array(await file.arrayBuffer()));
-    if (!midi.tracks.length) throw new Error('Ese MIDI no tiene notas.');
+    if (!midi && file.size > MAX_BYTES) throw new Error('Ese archivo es demasiado grande para ser un MIDI.');
+    midi ??= parseMidi(new Uint8Array(await file.arrayBuffer()));
+    if (!midi.tracks.length) throw new Error(music ? 'Esa partitura no tiene notas.' : 'Ese MIDI no tiene notas.');
   } catch (err) {
     return app.status(err.message, 'bad');
   }
-  const name = midi.name || file.name.replace(/\.midi?$/i, '');
+  const name = midi.name || file.name.replace(/\.\w+$/, '');
   const rows = midiRows(midi);
   const state = { mode: at === null ? 'new' : 'add', bar: Math.floor((at ?? Math.ceil(songSteps(app.project) / STEPS_PER_BAR) * STEPS_PER_BAR) / STEPS_PER_BAR) + 1, tempo: at === null, markers: at === null };
   const body = el('div', 'midi-in');

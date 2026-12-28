@@ -12,14 +12,14 @@ import { findBar, findKey, findPulse, followBeats, onGrid } from './humsong/puls
  */
 export function hear(channels, sampleRate, o = {}) {
   const line = o.line ?? voiceLine(channels, sampleRate);
-  return understand(line, heardNotes(line), o);
+  return understand(line, heardNotes(line, o.ear), o);
 }
 
 /** Tempo, key and places for notes already found, or corrected by hand. */
-export function understand(line, found, { bpm = null, first = null, key = null, mode = null, grid = 1, free = false, strict = false } = {}) {
+export function understand(line, found, { bpm = null, first = null, key = null, mode = null, grid = 1, free = false, strict = false, hint = null } = {}) {
   if (!found.length) return { line, heard: [], notes: [], bpm: bpm ?? 100, first: 0, key: key ?? 0, mode: mode ?? 'ionian', sure: { tempo: 0, key: 0 } };
   const times = found.map((n) => n.start);
-  const pulse = findPulse(times, { fixed: bpm });
+  const pulse = findPulse(times, { fixed: bpm, hint });
   const start = first ?? findBar(found, pulse);
   const tone = key === null ? findKey(found) : { key, mode: mode ?? 'ionian', sure: 1 };
   if (mode !== null) tone.mode = mode;
@@ -31,5 +31,6 @@ export function understand(line, found, { bpm = null, first = null, key = null, 
 export { beatPattern, heardHits, looksLikeBeats } from './humsong/beatbox.js';
 export { addToSong, barsOf, buildSong, layersOf, sketchOf } from './humsong/build.js';
 export { agreement, choicesFor, harmonies } from './humsong/harmony.js';
-export { bestOctave, perform, PLAYER, registerOf, singers } from './humsong/play.js';
+export { EAR, heardNotes } from './humsong/listen.js';
+export { bestOctave, perform, PLAYER, PLAYS, playerEntry, registerOf, singers, SYNTH_FAMILIES, synthSingers, VOICES } from './humsong/play.js';
 export { FORMS, LAYER_IDS, LAYERS, STYLES, styleOf } from './humsong/styles.js';

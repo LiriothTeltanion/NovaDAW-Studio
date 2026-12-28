@@ -1,4 +1,5 @@
 // Only the local project remembers the reference. Its file stays out of the pool.
+import { AUDIO_ACCEPT, decodeSound } from '../audio/decode.js';
 import { measureLoudness } from '../audio/loudness.js';
 import { renderProject } from '../audio/sequencer.js';
 import { songSteps } from '../project.js';
@@ -17,7 +18,7 @@ async function load(app, file) {
     if (file.size > 100 * 1024 ** 2) throw new Error('Elige un archivo de menos de 100 MB.');
     app.status('Leyendo la referencia…');
     const ctx = new OfflineAudioContext(2, 1, 48000);
-    const audio = await ctx.decodeAudioData(await file.arrayBuffer());
+    const audio = await decodeSound(ctx, file);
     const level = lufs(audio);
     if (!Number.isFinite(level)) throw new Error('La referencia es demasiado corta o está en silencio.');
     if (app.project !== p) return;
@@ -72,7 +73,7 @@ export function listeningTools(app) {
     ...tools.map(([key, label]) => button(label, () => toggle(key), {
       className: 'btn small', key: 'listen-' + key, pressed: !!active[key], title: 'Solo en la escucha · ' + label,
     })),
-    filePicker(available ? 'Cambiar referencia' : 'Cargar referencia', ([file]) => load(app, file), { accept: 'audio/*', key: 'reference-file' }),
+    filePicker(available ? 'Cambiar referencia' : 'Cargar referencia', ([file]) => load(app, file), { accept: AUDIO_ACCEPT, key: 'reference-file' }),
     available && button(active.compare ? 'Volver a mi mezcla' : 'Escuchar referencia', () => toggle('compare'), {
       className: 'btn small', key: 'listen-compare', pressed: !!active.compare, title: ref.name, disabled: !!app.audio?.transport.recording,
     }),

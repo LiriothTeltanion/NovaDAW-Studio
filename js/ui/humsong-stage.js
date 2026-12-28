@@ -9,8 +9,11 @@ const LEFT = 52;
 const RIGHT = 16;
 const TOP = 30;
 const BOTTOM = 18;
-const LANES = [['hat', 'Charles', '#ffe28a'], ['openhat', 'Charles abierto', '#ffc46b'], ['snare', 'Caja', '#7ee8ff'], ['kick', 'Bombo', '#ff7a8a']];
-export const BEAT_KINDS = LANES.map(([id, name]) => [id, name]);
+const BASE = [['hat', 'Charles', '#ffe28a'], ['openhat', 'Charles abierto', '#ffc46b'], ['snare', 'Caja', '#7ee8ff'], ['kick', 'Bombo', '#ff7a8a']];
+// The sounds somebody taught get their own row, above the usual four.
+const MORE_LANES = [['crash', 'Plato', '#ffd6f2'], ['clap', 'Palma', '#ff9bd2'], ['rim', 'Aro', '#b8ffd9'], ['tom', 'Tom', '#ffab6b']];
+let LANES = BASE;
+export const BEAT_KINDS = [...MORE_LANES, ...BASE].map(([id, name]) => [id, name]);
 const LIVE = 7; // seconds of voice on screen while recording
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isBlack = (n) => [1, 3, 6, 8, 10].includes(((n % 12) + 12) % 12);
@@ -380,6 +383,8 @@ export function humStage(hands) {
     node,
     /** data: { mode: 'idle' | 'live' | 'tune' | 'beat', line, clock, notes, hits, bars, key, color, selected } */
     show(next) {
+      const kinds = new Set([...(next.hits ?? []).map((h) => h.kind), ...(next.kinds ?? [])]);
+      LANES = [...MORE_LANES.filter(([id]) => kinds.has(id)), ...BASE];
       const fresh = next.mode !== data.mode || next.line !== data.line;
       data = next;
       dirty = true;

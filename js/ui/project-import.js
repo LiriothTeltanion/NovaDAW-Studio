@@ -1,9 +1,11 @@
-// Dialog to open a project of FL Studio or Cubase: what would play each track, the audio files it
+// Dialog to open a project of another program: what would play each track, the audio files it
 // asks for, and an honest report. The report comes from a trial run, so it says what will happen.
+import { AUDIO_ACCEPT, decodeSound } from '../audio/decode.js';
 import { songRows, songFiles, matchFiles, buildSong } from '../import/to-project.js';
-import { MAX_FILE } from '../import/neutral.js';
 import { describeProject, reportText } from '../import/report.js';
-import { parseProject } from '../import/index.js';
+import { baseName } from '../import/neutral.js';
+import { openMusic, PROJECT_ACCEPT } from '../import/open.js';
+import { midiDialog } from './midi-import.js';
 import { normalizeProject } from '../project.js';
 import { newTakeId, putTake, takeToBuffer } from '../store.js';
 import { KIND_IDS, KINDS } from '../tracks.js';
@@ -11,8 +13,6 @@ import { button, checkbox, dialog, el, select, textField } from './controls.js';
 import { download, filePicker } from './files.js';
 import { trackArt } from './icons.js';
 
-export const PROJECT_ACCEPT = '.flp,.cpr';
-export const isProjectFile = (f) => /\.(flp|cpr)$/i.test(f.name);
 const MAX_AUDIO = 300 * 1048576;
 let reading = false; // one project at a time
 
@@ -30,15 +30,16 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
   reading = true;
   let song;
   try {
-    if (file.size > MAX_FILE) throw new Error('Ese proyecto pesa más de 64 MB. Guárdalo sin los audios dentro y vuelve a probar.');
     app.status(`Leyendo «${file.name}»…`);
-    song = parseProject(new Uint8Array(await file.arrayBuffer()));
+    const found = await openMusic(new Uint8Array(await file.arrayBuffer()), file.name);
+    if (found.midi) { onOpen?.(); app.status(''); return midiDialog(app, file, { music: found.midi }); }
+    song = found.song;
   } catch (err) {
     return onError(err.message);
   } finally {
     reading = false;
   }
-  const name = song.name || file.name.replace(/\.(flp|cpr)$/i, '');
+  const name = song.name || file.name.replace(/\.\w+$/, '');
   const rows = songRows(song);
   const files = songFiles(song);
   const takes = new Map(); // key of the file → take ready to be stored
@@ -56,6 +57,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
 
   function measure() {
     const { report } = build();
+    if (state.own) { for (const f of report.files) f.found = true; report.audioOut = 0; } // they are on their way
     const { head, came, changed, missing } = describeProject(report);
     headline.textContent = head || 'El proyecto está vacío.';
     const part = (title, tone, lines) => lines.length > 0 && el('section', `pi-part ${tone}`, el('h3', '', title), el('ul', '', ...lines.map((x) => el('li', '', x))));
@@ -84,6 +86,26 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
     requestAnimationFrame(() => requestAnimationFrame(() => app.run.zoomFit()));
   }
 
+  /** Sounds that came inside the same file: nobody has to look for them. */
+  async function bringOwn() {
+    const wanted = [];
+    for (const [name, open] of song.media) {
+      const short = baseName(name);
+      if (matchFiles(files, [{ name: short }]).size) wanted.push(new File([await open()], short));
+    }
+    if (!wanted.length || !d.node.isConnected) return;
+    state.own = true;
+    go.disabled = true;
+    measure();
+    await bring(wanted);
+    state.own = false;
+    go.disabled = false;
+    if (!d.node.isConnected) return;
+    drawAudio();
+    measure();
+    go.focus({ preventScroll: true });
+  }
+
   /** Decode the picked files the project asks for; the rest are ignored. */
   async function bring(picked) {
     const pairs = matchFiles(files, picked);
@@ -95,7 +117,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
       drawAudio();
       try {
         if (f.size > MAX_AUDIO) throw new Error('size');
-        const sound = await ctx.decodeAudioData(await f.arrayBuffer());
+        const sound = await decodeSound(ctx, f);
         const channels = Array.from({ length: Math.min(2, sound.numberOfChannels) }, (_, c) => sound.getChannelData(c).slice());
         const take = { id: newTakeId(), name: f.name.replace(/\.\w+$/, '').slice(0, 60), seconds: channels[0].length / sound.sampleRate };
         takes.set(key, { take, data: { sampleRate: sound.sampleRate, channels, name: take.name, createdAt: Date.now() } });
@@ -120,11 +142,11 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
     const note = el('p', 'hint', state.note);
     note.setAttribute('role', 'status');
     audio.replaceChildren(...[
-      el('div', 'pi-line', el('h3', '', left.length ? `Audios que faltan: ${left.length} de ${files.length}` : 'Audios: están todos'),
-        el('span', 'spacer'), filePicker('Elegir archivos', bring, { accept: 'audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aif,.aiff', multiple: true, className: 'btn', key: 'pi-files' }), folder),
-      el('p', 'hint', 'El navegador no puede entrar solo en tu disco. Elige los archivos o su carpeta y los reconozco por el nombre.'),
+      el('div', 'pi-line', el('h3', '', state.own ? 'Preparando los audios que venían dentro' : left.length ? `Audios que faltan: ${left.length} de ${files.length}` : 'Audios: están todos'),
+        el('span', 'spacer'), filePicker('Elegir archivos', bring, { accept: AUDIO_ACCEPT, multiple: true, className: 'btn', key: 'pi-files' }), folder),
+      left.length > 0 && !state.own && el('p', 'hint', 'El navegador no puede entrar solo en tu disco. Elige los archivos o su carpeta y los reconozco por el nombre.'),
       note,
-      left.length > 0 && Object.assign(el('ul', 'pi-files', ...left.slice(0, 60).map((f) => {
+      left.length > 0 && !state.own && Object.assign(el('ul', 'pi-files', ...left.slice(0, 60).map((f) => {
         const li = el('li', '', el('span', 'pi-file', f.file), el('span', 'muted', f.sampler ? 'sonido de un canal' : f.uses === 1 ? '1 clip' : `${f.uses} clips`));
         li.title = f.path;
         return li;
@@ -168,5 +190,6 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
   if (files.length) drawAudio();
   measure();
   app.status('');
+  if (song.media?.size) bringOwn();
   go.focus({ preventScroll: true });
 }

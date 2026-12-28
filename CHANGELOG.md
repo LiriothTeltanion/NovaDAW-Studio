@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.7.0 · 2026-12-28
+
+### Files in
+- Read AIFF, AIFC, CAF, AU, RF64, W64, Apple Lossless and ADPCM with the app's own code, besides what the browser decodes: WAV, FLAC, MP3, M4A, AAC, OGG, Opus and the sound of MP4, MOV and WebM. Apple Lossless and ADPCM match a reference decoder sample by sample. A file that cannot be read says what it is and what to do.
+- Take tempo, key, loop points and slices from loops that carry them.
+- Open projects of Ableton Live, REAPER and DAWproject, sheet music in MusicXML, karaoke and RMID files, and a zip with a project and its sounds. Checked with public sample files of Live 10 to 12 and REAPER 4 and 5. Projects of Logic, Pro Tools and others explain how to export them.
+- Drop any supported file anywhere in the window.
+
+### Files out
+- Export MP3 with an encoder of the app's own, from 128 to 320 kbps, and AIFF. Choose bits and sample rate, also for stems. Against LAME at the same size, over three songs, the noise the ear could notice came out lower in one and higher in two.
+- Write a REAPER project with each track as audio, its notes on a muted track and the sections as regions; a MusicXML score with chords, sections and lyrics; and one MIDI file per track.
+- Carry the tuning of a track to its MIDI file, with one channel for each deviation, and to its VST3 instruments. A real plugin asked for -50 and +31 cents gave -50.0 and +30.9.
+- Convert loose audio files between formats, several at once.
+
+### Humming
+- Show the note while it is sung, sing over a count or freely, and correct the notes against the line of the voice. Over a count, 95 to 100 % of the notes of synthetic test singers landed on their exact step; freely, 64 to 100 % for the same voices. How well pitches are heard has not changed.
+- Offer the app's synthesizers, not only recorded players, to play what was hummed.
+- Teach the app the drums of one's own mouth. With taught sounds, synthetic test takes were told apart 91 to 100 % of the time.
+- Choose how the instrument plays what was hummed, in single notes or chords, and keep one's own ways of playing.
+
+### Personal
+- A profile with artist name, instruments, genres and language orders what the app offers. It stays in the browser.
+- No keyboard brand is assumed. The panel says «Teclado o instrumento MIDI», shows the name of the connected device, and keeps a separate map for each one, taught by turning its controls in order.
+
+### Lyrics
+- Hebrew lyrics get a last reading that points out wrong gender, broken endings and unnatural sentences and asks for another way to say them, and every line says what it means in Spanish. In six test songs it repaired several lines, left some it had pointed out and lost a rhyme. Hebrew remains a trial.
+
+### Fixed
+- A long track name was drawn on top of itself in the hit editor.
+
 ## 0.6.1 · 2026-12-28
 
 ### Improved

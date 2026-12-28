@@ -27,7 +27,7 @@ for (const [name, options] of CASES) {
     const center = { hombre: 52, mujer: 66, mmm: 57, silbido: 87 }[options.singer];
     const melody = writeMelody({ key, mode, bars: 8, center, seed, leaps: options.leaps });
     const take = sing(melody, { bpm, seed, ...options });
-    const got = hear([take.samples], take.rate);
+    const got = hear([take.samples], take.rate, process.env.COUNT ? { bpm } : {}); // COUNT=1: sung over a count, so the tempo is known
     rows.push(scoreHum(take, melody, got, { bpm, key, mode }));
   }
   const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length;

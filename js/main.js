@@ -54,12 +54,18 @@ import { optionsDialog } from './ui/options.js';
 import { ownLibraryDialog } from './ui/own-library.js';
 import { loadOwn } from './library/own.js';
 import { coverDialog } from './ui/cover.js';
+import { convertDialog } from './ui/convert.js';
 import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
 import { manualDialog } from './ui/manual.js';
-import { pickMidi } from './ui/midi-import.js';
-import { isProjectFile, pickProject, projectDialog } from './ui/project-import.js';
+import { emptyProfile, readProfile } from './you.js';
+import { signAs } from './cover/output.js';
+import { isMidiFile, midiDialog, pickMidi } from './ui/midi-import.js';
+import { isSoundFile } from './audio/decode.js';
+import { unpackSong } from './songfile.js';
+import { isProjectFile, PROJECT_NAMES } from './import/open.js';
+import { pickProject, projectDialog } from './ui/project-import.js';
 import { newsDialog, VERSION } from './ui/news.js';
 import { strainNotice } from './ui/strain.js';
 import { applyScene, applyTheme, setOwnPicture, cssVar } from './ui/theme.js';
@@ -87,7 +93,7 @@ function readLocal(key) {
 const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
-    exportBits: 24, exportFormat: 'wav', seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
+    you: emptyProfile(), mouth: {}, humPlays: [], exportBits: 24, exportFormat: 'wav', exportRate: 48000, exportKbps: 320, exportStems: 'wav', seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
     chains: [], mixes: [], chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '', atlas: { fav: [] },
 });
 function loadUi() {
@@ -103,6 +109,8 @@ function loadUi() {
 
 let project;
 const ui = loadUi();
+ui.you = readProfile(ui.you);
+signAs(ui.you.artist);
 const sel = { track: null, clips: new Set(), section: null };
 const history = createHistory();
 const { undo: undoStack, redo: redoStack } = history;
@@ -737,7 +745,7 @@ const run = {
   inspector: () => setUi({ inspector: !ui.inspector }),
   explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
-  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), cover: () => coverDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), pocket: () => pocketDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
+  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), convert: () => convertDialog(app), cover: () => coverDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), pocket: () => pocketDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.
@@ -786,6 +794,8 @@ function setPlayheadStart(step) {
 
 function setUi(patch) {
   Object.assign(ui, patch);
+  ui.you = readProfile(ui.you);
+  signAs(ui.you.artist);
   saveUi();
   applyTheme(ui);
   refresh();
@@ -793,9 +803,9 @@ function setUi(patch) {
 
 /** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
 function resetUi() {
-  const { mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas } = ui;
+  const { mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas, you, mouth, humPlays } = ui;
   localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
-  setUi({ ...uiDefaults(), mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas });
+  setUi({ ...uiDefaults(), mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas, you, mouth, humPlays });
 }
 
 // ---------- panels ----------
@@ -896,9 +906,29 @@ addEventListener('blur', () => { sustain(false); for (const key of [...held.keys
 const keyboardBase = () => (noteTrack()?.kind === 'bass' ? 36 : 60) + 12 * ui.kbdOctave;
 
 // A file dropped outside a track must not make the browser leave the page.
-for (const type of ['dragover', 'drop']) addEventListener(type, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-// Projects of FL Studio and Cubase open wherever they are dropped.
-addEventListener('drop', (e) => { const file = [...(e.dataTransfer?.files ?? [])].find(isProjectFile); if (file) projectDialog(app, file); });
+addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+// Whatever is dropped anywhere finds its door: projects, MIDI, songs of this app and sounds.
+addEventListener('drop', async (e) => {
+  const taken = e.defaultPrevented; // a track or a list already kept it
+  const files = [...(e.dataTransfer?.files ?? [])];
+  if (!files.length) return;
+  e.preventDefault();
+  const project = files.find(isProjectFile);
+  if (project) return projectDialog(app, project);
+  if (taken || document.querySelector('dialog[open]')) return;
+  const midi = files.find(isMidiFile);
+  if (midi) return midiDialog(app, midi);
+  const song = files.find((f) => /\.novadaw$/i.test(f.name));
+  if (song) {
+    try {
+      const { project: found } = await unpackSong(song);
+      return await app.openProject(normalizeProject(found), `«${found.name}» abierta. La canción anterior sigue en «Mis canciones».`, { label: 'Abrir un archivo' });
+    } catch (err) { return app.status(`No se pudo abrir «${song.name}»: ${err.message}`, 'bad'); }
+  }
+  const sounds = files.filter(isSoundFile);
+  if (sounds.length) return app.panels.dock.record.importFiles(sounds);
+  app.status(`No reconozco «${files[0].name}». Suelta audio, MIDI, partituras o proyectos de ${PROJECT_NAMES}.`, 'warn');
+});
 
 // ---------- start ----------
 

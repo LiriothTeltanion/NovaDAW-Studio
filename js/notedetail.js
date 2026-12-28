@@ -10,6 +10,7 @@ export const NOTE_SPEC = {
   tone: [-1, 1, 0], // darker … brighter
   pan: [-1, 1, 0],
 };
+export const MOST_POINTS = 32;
 export const NOTE_PARAMS = Object.keys(NOTE_SPEC);
 export const readNote = (note, param) => note.x?.[param] ?? NOTE_SPEC[param][2];
 export const hasExpression = (note) => Boolean(note.x);
@@ -22,6 +23,11 @@ export function normalizeExpression(raw) {
     if (!Number.isFinite(raw[param])) continue;
     const value = Math.round(clamp(raw[param], min, max, rest) * 100) / 100;
     if (value !== rest) x[param] = value;
+  }
+  // The whole path of the voice through the note: cents at evenly spaced instants. It takes the place of bend, fall and vibrato.
+  if (Array.isArray(raw.line) && raw.line.length > 1) {
+    const line = raw.line.slice(0, MOST_POINTS).map((v) => Math.round(clamp(v, -1200, 1200, 0)));
+    if (line.some(Boolean)) x.line = line;
   }
   if (typeof raw.art === 'string' && /^[\w-]{1,24}$/.test(raw.art)) x.art = raw.art;
   return Object.keys(x).length ? x : null;

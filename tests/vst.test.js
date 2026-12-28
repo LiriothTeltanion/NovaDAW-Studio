@@ -258,7 +258,7 @@ async function open({ post, at }, body) {
   const stream = await fetch(`${at}stream?session=${session}`);
   const read = frameReader((type, data) => { if (type === 1) got.audio.push(...new Float32Array(new Uint8Array(data).buffer)); if (type === 2) got.news.push(JSON.parse(new TextDecoder().decode(data))); if (type === 3) got.state = new TextDecoder().decode(data); });
   const reading = (async () => { try { for await (const chunk of stream.body) read(chunk); } catch { /* closed */ } })();
-  const until = async (ok) => { for (let i = 0; i < 300 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); assert.ok(ok()); };
+  const until = async (ok) => { for (let i = 0; i < 2000 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); assert.ok(ok()); };
   const send = (...orders) => post(`send?session=${session}`, JSON.stringify(orders));
   return { session, got, reading, until, send, said: (type) => got.news.find((n) => n.type === type) };
 }

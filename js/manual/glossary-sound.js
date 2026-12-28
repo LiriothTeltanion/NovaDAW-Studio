@@ -104,7 +104,7 @@ export const SOUND_TERMS = [
   ['oneshot', 'Golpe suelto', 'samples', 'Un sample que suena una vez y acaba.', '«Como golpe» lo pone en una pista de batería.', ['sample-g', 'bucle'], 'one-shot one shot'],
   ['bucle', 'Bucle', 'samples', 'Un trozo pensado para repetirse sin que se note la unión.', 'En el transporte, `Q` repite los compases marcados.', ['sample-g', 'tempo'], 'loop'],
   ['trocear', 'Trocear', 'samples', 'Cortar un bucle en golpes y reordenarlos.', 'Receta: [[r-trocear]].', ['breakbeat', 'pad-g'], 'chop slice slicing', 'trocear'],
-  ['pad-g', 'Pad', 'samples', 'Un botón que dispara un sonido. En un teclado, son de goma.', 'Con un KeyLab, los dieciséis tocan la batería.', ['trocear', 'midi-g'], 'pads drum pad mpc'],
+  ['pad-g', 'Pad', 'samples', 'Un botón que dispara un sonido. En un teclado, son de goma.', 'Los de tu teclado MIDI tocan la batería.', ['trocear', 'midi-g'], 'pads drum pad mpc'],
   ['muestreador', 'Sampler', 'samples', 'Un instrumento que reparte un sample por el teclado.', '[[muestra|Tu sonido]].', ['sample-g', 'nota-raiz'], 'sampler'],
   ['nota-raiz', 'Nota original', 'samples', 'La nota a la que se grabó un sample. Si está mal puesta, todo suena desafinado.', '«Nota original del sonido», en [[muestra|Tu sonido]].', ['muestreador', 'afinacion'], 'root note root key'],
   ['multisample', 'Instrumento multimuestra', 'samples', 'Muchas grabaciones de un instrumento, una por nota y por fuerza.', 'Todos los de la [[sonoteca]].', ['capas', 'round-robin'], 'multisample sampled instrument'],

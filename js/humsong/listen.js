@@ -50,14 +50,14 @@ export function tuningCurve(line, steady = steadiness(line.midi)) {
 }
 
 /** Most likely note at every instant (0 = silence): staying is free, changing costs, sliding hardly counts. */
-function stairs(line, tuning, steady) {
+function stairs(line, tuning, steady, change) {
   const { midi } = line;
   const n = midi.length;
   const heard = midi.filter(Boolean);
   if (!heard.length) return new Int16Array(n);
   const low = Math.floor(Math.min(...heard)) - 1;
   const size = Math.ceil(Math.max(...heard)) + 2 - low;
-  const CHANGE = 3.4;
+  const CHANGE = change;
   const BREATH = 1.6;
   let cost = new Float64Array(size + 1).fill(1e6);
   cost[size] = 0;
@@ -121,6 +121,18 @@ function vibratoOf(values) {
   return best.cents >= 9 && best.share > 0.42 ? { cents: Math.round(best.cents), rate: best.rate } : { cents: 0, rate: 0 };
 }
 
+/** Where the voice goes inside a note: cents from the middle of the note, at evenly spaced instants. */
+function contour(line, tuning, a, b, pitch, centre) {
+  const { midi } = line;
+  const n = Math.max(3, Math.min(24, Math.round((b - a) / 4)));
+  const at = (i) => { for (let d = 0; d < b - a; d++) for (const k of [i - d, i + d]) if (k >= a && k < b && midi[k]) return midi[k] - tuning[k] - pitch - centre; return 0; };
+  const out = Array.from({ length: n }, (_, k) => {
+    const i = Math.round(a + ((b - a - 1) * k) / (n - 1));
+    return Math.round(((at(i - 1) + 2 * at(i) + at(i + 1)) / 4) * 100);
+  });
+  return out.map((v) => Math.max(-1200, Math.min(1200, v)));
+}
+
 /** Everything that can be said about one note from its stretch of the line. */
 function describe(line, tuning, a, b, pitch) {
   const { midi, level } = line;
@@ -143,17 +155,22 @@ function describe(line, tuning, a, b, pitch) {
     const before = median(own.slice(-12, -7)) - centre;
     if (Math.abs(last) > 0.7 && Math.abs(last) > Math.abs(before) + 0.35) drop = Math.round(last * 100);
   }
-  return { start: a * HOP, end: b * HOP, midi: pitch + centre, pitch, level: loud[Math.floor(loud.length * 0.8)] ?? 0, vibrato: vibratoOf(own.slice(8, -3)), bend: slide, fall: drop };
+  const open = line.bright ? mean([...line.bright.slice(a, b)].filter((_, i) => midi[a + i])) : 0;
+  return { line: contour(line, tuning, a, b, pitch, centre), open, start: a * HOP, end: b * HOP, midi: pitch + centre, pitch, level: loud[Math.floor(loud.length * 0.8)] ?? 0, vibrato: vibratoOf(own.slice(8, -3)), bend: slide, fall: drop };
 }
+
+/** How the voice is heard: `detail` 0 only long notes … 1 every ornament; `shortest` ms; `quiet` share of the loudest note. */
+export const EAR = { detail: 0.5, shortest: 50, quiet: 0.05 };
 
 /**
  * Notes of a line, in seconds: [{ start, end, pitch, midi, level, vibrato: { cents, rate }, bend, fall, phraseEnd }].
  * `pitch` is the nearest piano key once the singer's own tuning is taken out; `midi` keeps the decimals.
  */
-export function heardNotes(line) {
+export function heardNotes(line, ear = {}) {
+  const { detail, shortest, quiet } = { ...EAR, ...ear };
   const steady = steadiness(line.midi);
   const tuning = tuningCurve(line, steady);
-  const path = stairs(line, tuning, steady);
+  const path = stairs(line, tuning, steady, 3.4 * 2.2 ** (1 - 2 * detail));
   const cuts = dips(line.level, line.floor);
   let parts = [];
   for (let i = 0; i < path.length;) {
@@ -168,8 +185,9 @@ export function heardNotes(line) {
   }
   parts = joinSlides(parts, line, tuning, steady);
   const top = Math.max(...line.level, 0);
-  const notes = parts.filter((p) => p.b - p.a >= 5).map((p) => describe(line, tuning, p.a, p.b, p.pitch)).filter((n) => n.level > top * 0.05);
-  notes.forEach((n, i) => { const next = notes[i + 1]; n.phraseEnd = !next || next.start - n.end > 0.22; });
+  const notes = parts.filter((p) => p.b - p.a >= Math.max(3, shortest / 10)).map((p) => describe(line, tuning, p.a, p.b, p.pitch)).filter((n) => n.level > top * quiet);
+  const usual = median(notes.map((n) => n.open));
+  notes.forEach((n, i) => { const next = notes[i + 1]; n.open = Math.max(-1, Math.min(1, (n.open - usual) / 14)); n.phraseEnd = !next || next.start - n.end > 0.22; });
   return notes;
 }
 

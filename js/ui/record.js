@@ -1,4 +1,5 @@
 // Recording: input, takes on the timeline, import, vocal chains, take shelf and MIDI keyboard.
+import { AUDIO_ACCEPT, decodeSound } from '../audio/decode.js';
 import { extractSegment, InputRecorder } from '../audio/recorder.js';
 import { placeTake, sectionAt } from '../arrange.js';
 import { KEEP_SECONDS, placeInSong, soundingRange } from '../lastminute.js';
@@ -252,12 +253,12 @@ export function recordPanel(app) {
     const out = [];
     for (const file of files) {
       try {
-        const audio = await ctx.decodeAudioData(await file.arrayBuffer());
+        const audio = await decodeSound(ctx, file);
         const channels = Array.from({ length: Math.min(2, audio.numberOfChannels) }, (_, c) => audio.getChannelData(c).slice());
-        const take = await keep({ sampleRate: audio.sampleRate, channels, name: file.name.replace(/\.\w+$/, '').slice(0, 60) });
+        const take = await keep({ sampleRate: audio.sampleRate, channels, name: file.name.replace(/\.\w+$/, '').slice(0, 60), ...(audio.notes.bpm && { bpm: audio.notes.bpm }) });
         if (take) out.push(take);
-      } catch {
-        app.status(`No se pudo leer «${file.name}». Usa WAV, MP3, FLAC, OGG o M4A.`, 'bad');
+      } catch (err) {
+        app.status(`No se pudo leer «${file.name}». ${err.message}`, 'bad');
       }
     }
     return out;
@@ -344,7 +345,7 @@ export function recordPanel(app) {
       busy ? button(busy.marks ? 'Descartar todas' : 'Descartar', () => { busy.cancel = true; app.stop(); }, { className: 'btn small', key: 'rec-cancel' }) : s && button(`Solo «${s.label}»`, () => start(s.start, s.length), { className: 'btn', icon: 'record', key: 'rec-section', title: 'Empieza y termina con la sección. Repítelo: las tomas se apilan y eliges la mejor.' }),
       !busy && button(`En vueltas, compases ${bar(p.loop.start)} a ${bar(p.loop.end - 1)}`, () => start(p.loop.start, p.loop.end - p.loop.start, { laps: true }), { className: 'btn', icon: 'loop', key: 'rec-loop', title: 'Repite el bucle sin parar y guarda cada vuelta como una toma. Cambia los compases en la regla del arreglo.' }),
       open && app.ui.keepLast && !busy && button('Rescatar lo que acabo de cantar', rescue, { className: 'btn', icon: 'undo', key: 'rec-rescue', title: `Recupera lo que sonó por el micrófono en los últimos ${KEEP_SECONDS} segundos, aunque no estuvieras grabando.` }),
-      filePicker('Importar audio', (files) => importFiles(files), { accept: 'audio/*', multiple: true, key: 'rec-import' }),
+      filePicker('Importar audio', (files) => importFiles(files), { accept: AUDIO_ACCEPT, multiple: true, key: 'rec-import' }),
       !open && el('p', 'hint', 'También puedes arrastrar un archivo de audio al arreglo.'),
     ].filter(Boolean));
   }

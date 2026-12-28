@@ -5,6 +5,7 @@ import { chordLabel } from './chords.js';
 import { sectionKey } from './lyrics.js';
 import { detailOf, stepSounds } from './stepdetail.js';
 import { KINDS } from './tracks.js';
+import { centsOf } from './tuning.js';
 
 const PPQ = 480;
 const TICKS_PER_STEP = PPQ / 4;
@@ -65,8 +66,20 @@ export function arrangedNotes(p, track) {
 const MAJOR_SHARPS = [0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 const MODE_TO_IONIAN = { ionian: 0, dorian: 10, phrygian: 8, lydian: 7, mixolydian: 5, aeolian: 3, locrian: 1, harmonicMinor: 3, minorPentatonic: 3, majorPentatonic: 0, blues: 3 };
 
-/** @returns {Uint8Array} */
-export function projectToMidi(p, endStep) {
+/** Sharps (or flats, below zero) of the key of a song, or null when its mode has none. */
+export function sharpsOf(p) {
+  if (!(p.mode in MODE_TO_IONIAN)) return null;
+  return { sharps: MAJOR_SHARPS[(p.key + MODE_TO_IONIAN[p.mode]) % 12], minor: ['aeolian', 'harmonicMinor', 'minorPentatonic', 'blues'].includes(p.mode) };
+}
+
+/** Pitch wheel that moves a channel some cents, with the usual reach of two semitones written before it. */
+const wheel = (channel, cents) => {
+  const v = Math.max(0, Math.min(16383, Math.round(8192 + (cents / 200) * 8192)));
+  return [[0xb0 | channel, 101, 0], [0xb0 | channel, 100, 0], [0xb0 | channel, 6, 2], [0xb0 | channel, 38, 0], [0xe0 | channel, v & 127, v >> 7]];
+};
+
+/** @param {{ only?: object }} [o] `only`: a single track instead of all of them @returns {Uint8Array} */
+export function projectToMidi(p, endStep, { only = null } = {}) {
   const tick = (step) => Math.round(step * TICKS_PER_STEP);
   const end = tick(endStep);
   const tempo = Math.round(60000000 / p.bpm);
@@ -75,11 +88,8 @@ export function projectToMidi(p, endStep) {
     { tick: 0, data: [0xff, 0x51, 3, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255] },
     { tick: 0, data: [0xff, 0x58, 4, 4, 2, 24, 8] },
   ];
-  if (p.mode in MODE_TO_IONIAN) {
-    const sharps = MAJOR_SHARPS[(p.key + MODE_TO_IONIAN[p.mode]) % 12];
-    const minor = ['aeolian', 'harmonicMinor', 'minorPentatonic', 'blues'].includes(p.mode) ? 1 : 0;
-    conductor.push({ tick: 0, data: [0xff, 0x59, 2, sharps & 255, minor] });
-  }
+  const key = sharpsOf(p);
+  if (key) conductor.push({ tick: 0, data: [0xff, 0x59, 2, key.sharps & 255, key.minor ? 1 : 0] });
   for (const s of p.sections) conductor.push({ tick: tick(s.start), data: text(0x06, s.label) });
   for (const s of p.sections) {
     const words = p.lyricBook.filter((l) => LANGS.includes(l.lang) && l.text.trim() && sectionKey(l.label) === sectionKey(s.label))[0];
@@ -88,23 +98,37 @@ export function projectToMidi(p, endStep) {
   for (const c of p.chords) if (c.start < endStep) conductor.push({ tick: tick(c.start), order: 2, data: text(0x01, chordLabel(c)) });
   const chunks = [trackChunk(conductor, end)];
   const synths = p.tracks.filter((t) => t.type === 'synth');
+  // Channels no track uses: a tuned track takes one for each different deviation, because a wheel moves a whole channel.
+  const free = Array.from({ length: 16 }, (_, c) => c).filter((c) => c !== 9 && !(only ? [only] : synths).some((_, i) => { const slot = i % 15; return (slot >= 9 ? slot + 1 : slot) === c; }));
   for (const t of p.tracks) {
-    if (t.type === 'audio') continue;
+    if (t.type === 'audio' || (only && t !== only)) continue;
     const notes = arrangedNotes(p, t);
     if (!notes.length) continue;
     const drum = t.type === 'drum';
     // Channel 10 is reserved for drums; melodic tracks share the other fifteen.
-    const slot = synths.indexOf(t) % 15;
+    const slot = only ? 0 : synths.indexOf(t) % 15;
     const channel = drum ? 9 : slot >= 9 ? slot + 1 : slot;
     const events = [{ tick: 0, order: -2, data: text(0x03, t.name) }];
     if (!drum) events.push({ tick: 0, order: -1, data: [0xc0 | channel, KINDS[t.kind].gm] });
-    for (const n of notes) {
+    const homes = new Map(); // cents → channel
+    const tuned = !drum && t.tuning ? notes.map((n) => Math.round(centsOf(t.tuning, n.pitch))) : [];
+    if (tuned.some(Boolean)) {
+      for (const cents of [...new Set(tuned)].sort((a, b) => Math.abs(a) - Math.abs(b))) {
+        const own = homes.size ? free.shift() : channel;
+        if (own === undefined) break; // no channels left: what remains goes untuned
+        homes.set(cents, own);
+        if (own !== channel) events.push({ tick: 0, order: -1, data: [0xc0 | own, KINDS[t.kind].gm] });
+        for (const data of wheel(own, cents)) events.push({ tick: 0, order: -1, data });
+      }
+    }
+    notes.forEach((n, i) => {
+      const own = homes.get(tuned[i]) ?? channel;
       const from = tick(n.step);
       const pitch = Math.max(0, Math.min(127, n.pitch));
       if (n.syl) events.push({ tick: from, order: 1, data: text(0x05, n.syl) });
-      events.push({ tick: from, order: 2, data: [0x90 | channel, pitch, Math.max(1, Math.round(n.velocity * 127))] });
-      events.push({ tick: Math.max(from + 1, tick(n.step + n.length) - 1), order: 0, data: [0x80 | channel, pitch, 0] });
-    }
+      events.push({ tick: from, order: 2, data: [0x90 | own, pitch, Math.max(1, Math.round(n.velocity * 127))] });
+      events.push({ tick: Math.max(from + 1, tick(n.step + n.length) - 1), order: 0, data: [0x80 | own, pitch, 0] });
+    });
     chunks.push(trackChunk(events, end));
   }
   return new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, chunks.length, PPQ >> 8, PPQ & 255, ...chunks.flat()]);
@@ -130,27 +154,54 @@ function readText(bytes) {
 export function parseMidi(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (at) => (at + 4 <= bytes.length ? String.fromCharCode(...bytes.subarray(at, at + 4)) : '');
-  let at = tag(0) === 'RIFF' ? 20 : 0; // some files wrap the MIDI data in a RIFF container
+  let at = 0;
+  if (tag(0) === 'RIFF') {
+    // Some files wrap the MIDI data in a RIFF container, among other boxes.
+    at = 12;
+    while (tag(at) && tag(at) !== 'data') { const size = view.getUint32(at + 4, true); at += 8 + size + (size & 1); }
+    at += 8;
+  }
   if (tag(at) !== 'MThd' || at + 14 > bytes.length) throw new Error('Ese archivo no es un MIDI o está dañado.');
   const division = view.getUint16(at + 12);
-  if (view.getUint16(at + 8) === 2) throw new Error('Es un MIDI de tipo 2, con canciones sueltas dentro. Guárdalo como tipo 0 o 1 y vuelve a probar.');
-  if (division & 0x8000 || !division) throw new Error('Este MIDI mide el tiempo en fotogramas de vídeo, sin compases. Expórtalo con pulsos por negra.');
-  const toStep = (tick) => (tick * 4) / division;
-  const out = { name: '', tempos: [], meters: [], markers: [], key: null, end: 0, damaged: false, tracks: [] };
+  const loose = view.getUint16(at + 8) === 2; // separate pieces: one after another
+  if (!division) throw new Error('Ese archivo no es un MIDI o está dañado.');
+  // Time in video frames: there are no beats, so it is laid at 120 BPM, two beats per second.
+  const frames = 256 - (division >> 8);
+  const toStep = division & 0x8000 ? (tick) => (tick * 8) / ((frames === 29 ? 29.97 : frames) * (division & 255 || 1)) : (tick) => (tick * 4) / division;
+  const out = { name: '', tempos: [], meters: [], markers: [], key: null, end: 0, damaged: false, tracks: [], words: [] };
   at += 8 + view.getUint32(at + 4);
   let first = true;
   while (at + 8 <= bytes.length) {
     const size = view.getUint32(at + 4);
     if (tag(at) === 'MTrk') {
       if (at + 8 + size > bytes.length) out.damaged = true;
-      readTrack(bytes, at + 8, Math.min(bytes.length, at + 8 + size), toStep, out, first);
+      const from = loose && !first ? Math.ceil(out.end / 16 - 0.01) * 16 : 0;
+      readTrack(bytes, at + 8, Math.min(bytes.length, at + 8 + size), (tick) => from + toStep(tick), out, first);
       first = false;
     }
     at += 8 + size;
   }
   if (first) out.damaged = true;
   for (const list of [out.tempos, out.meters, out.markers]) list.sort((a, b) => a.step - b.step);
+  singAlong(out);
   return out;
+}
+
+/** Karaoke files keep their words in a track without notes: give each syllable to the melody that moves with it. */
+function singAlong(out) {
+  const { words } = out;
+  delete out.words;
+  if (words.length < 4 || out.tracks.some((t) => t.notes.some((n) => n.syl))) return;
+  const near = (list, step) => { let [a, b] = [0, list.length - 1]; while (a < b) { const m = (a + b) >> 1; if (list[m].step < step - 0.26) a = m + 1; else b = m; } return Math.abs((list[a]?.step ?? 1e9) - step) <= 0.26 ? list[a] : null; };
+  let best = null;
+  for (const t of out.tracks) {
+    if (t.channel === 9) continue;
+    const hits = words.filter((w) => near(t.notes, w.step)).length;
+    // Of two that match, the one with fewer notes besides the words.
+    const score = hits / words.length - 0.2 * Math.min(1, Math.abs(t.notes.length - words.length) / words.length);
+    if (hits > words.length * 0.6 && (!best || score > best.score)) best = { t, score };
+  }
+  if (best) for (const w of words) { const n = near(best.t.notes, w.step); if (n && !n.syl) n.syl = w.text; }
 }
 
 /** One track chunk. A track that uses several channels comes out as one part per channel. */
@@ -203,6 +254,12 @@ function readTrack(bytes, from, to, toStep, out, first) {
       if (type === 0x2f) break;
       if (type === 0x03 && !name) name = readText(data);
       if (type === 0x05 && data.length) words.set(tick, readText(data).replace(/[-_\s]+$/, ''));
+      if ((type === 0x01 || type === 0x05) && data.length) {
+        const said = readText(data);
+        // «@T» is the title in a karaoke file; the other «@» lines are about the file.
+        if (said.startsWith('@T')) out.name ||= said.slice(2).trim();
+        else if (!said.startsWith('@')) { const syl = said.replace(/^[\\/]+/, '').replace(/[-_\s]+$/, ''); if (syl && syl.length < 24) out.words.push({ step, text: syl }); }
+      }
       if (type === 0x06 && data.length) out.markers.push({ step, text: readText(data) });
       if (type === 0x51 && data.length === 3) {
         const micros = (data[0] << 16) | (data[1] << 8) | data[2];

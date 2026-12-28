@@ -1,4 +1,5 @@
 // What a song keeps about a VST3 plugin, and the work list its notes turn into. Pure data, no audio here.
+import { centsOf } from '../tuning.js';
 import { frozenAt } from '../frozen.js';
 import { clamp, stepSeconds } from '../util.js';
 import { layersOf, usable } from './expression.js';
@@ -79,7 +80,8 @@ function turnOf(p, t, pattern, start, local, steps, end, silent) {
     const pitch = n.pitch + octave;
     if (pitch < 0 || pitch > 127) continue;
     notes.push([Math.round(time * RATE), Math.round((time + Math.max(0.05, length * GATE) * sps) * RATE), pitch, Math.round(clamp(n.velocity, 0.01, 1, 0.8) * 1e4) / 1e4]);
-    const x = usable(n.x);
+    const off = centsOf(t.tuning, n.pitch);
+    const x = usable(off ? { ...n.x, off } : n.x);
     if (x) notes.at(-1).push(x);
   }
   return notes.length ? { start, steps, notes: notes.sort((a, b) => a[0] - b[0] || a[2] - b[2]) } : null;
@@ -151,5 +153,6 @@ export function trackSignature(p, t, mode) {
     [...ids].sort().map((id) => { const x = p.patterns[id]; return x && [id, x.bars, own(x.notes), own(x.drums), own(x.rolls), own(x.detail), x.automation.filter((l) => l.target.startsWith(`${t.id}.`))]; }),
     mode === 'song' && [p.clips.filter((c) => c.track === t.id), p.curves.filter((c) => c.target.startsWith(`${t.id}.`)), Math.max(0, ...p.clips.map((c) => c.start + c.length))],
     ...(t.synth?.engine === 'vst' && [...ids].some((id) => p.patterns[id]?.notes[t.id]?.some((n) => usable(n.x))) ? ['x1'] : []), // its slides reach the plugin since 0.5.1
+    ...(t.synth?.engine === 'vst' && t.tuning ? ['t1'] : []), // and its tuning since 0.7.0
   ], steady);
 }

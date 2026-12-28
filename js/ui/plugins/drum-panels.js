@@ -1,4 +1,5 @@
 // The three drawers beside the drum stage: the chosen piece, the kits and the grooves.
+import { AUDIO_ACCEPT } from '../../audio/decode.js';
 import { applyKitStyle, applyOwnKit, captureKit, currentStyle, KIT_STYLES, kitStyle, MAX_OWN_KITS, micField, MIC_NAMES, MICS_SPEC, movableMics, pieceOf, putKit, putSettings, sideField, SOURCE_NAMES, sourceOf, styleSettings, styleSource } from '../../drumkit.js';
 import { HAS_FLOOR } from '../../audio/drum-life.js';
 import { buildGroove, GROOVE_FAMILIES, grooveById, GROOVES, writeGroove } from '../../grooves.js';
@@ -93,7 +94,7 @@ export function piecePanel(ctx, t, face) {
     group('Capas propias', [X('ataque', 'Ataque', 'Un chasquido de la app encima del golpe: el mazo en el bombo, la baqueta en la caja.'), HAS_FLOOR.has(t.kind) && X('fondo', 'Fondo', 'Peso por debajo del golpe, afinado con la pieza.')].filter(Boolean)),
     mics.length > 0 && group('La sala y los vecinos', [X('aplaste', 'Sala aplastada', 'La sala entera pasa por un compresor fuerte y suena detrás del golpe.'), X('corte', 'Cierre de la sala', 'Cierra la sala de golpe, como en las cajas de los ochenta.'), X('sangrado', 'Sangrado', 'Los micros de las otras piezas también oyen este golpe, y los bordones de la caja tiemblan.')]),
     group('Toque humano', [D('humanTime', 'Tiempo', fmt.ms), D('humanVel', 'Fuerza', fmt.pct), X('vivo', 'Golpes vivos', 'Nunca se repite la misma toma seguida, y en los redobles se oyen las dos manos.')]),
-    el('div', 'row-wrap', filePicker('Usar un sonido mío', (files) => own(files), { accept: 'audio/*', key: 'kit-own' }),
+    el('div', 'row-wrap', filePicker('Usar un sonido mío', (files) => own(files), { accept: AUDIO_ACCEPT, key: 'kit-own' }),
       d.sample && button('Quitar el sonido mío', () => edit('Quitar sonido propio', (x) => { x.drumParams.sample = null; }), { className: 'btn small', key: 'kit-own-off' })),
   ];
 

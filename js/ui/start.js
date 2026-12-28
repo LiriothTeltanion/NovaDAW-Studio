@@ -15,8 +15,10 @@ import { button, checkbox, dialog, el, segmented, select } from './controls.js';
 import { coverThumb } from './cover-thumb.js';
 import { filePicker } from './files.js';
 import { MIDI_ACCEPT, midiDialog } from './midi-import.js';
+import { byTaste, readProfile } from '../you.js';
 import { icon, trackArt } from './icons.js';
-import { isProjectFile, PROJECT_ACCEPT, projectDialog } from './project-import.js';
+import { isProjectFile, PROJECT_ACCEPT, PROJECT_NAMES } from '../import/open.js';
+import { projectDialog } from './project-import.js';
 
 const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const picture = (path, className) => { const i = document.createElement('img'); Object.assign(i, { src: asset(path), className, alt: '', loading: 'lazy', decoding: 'async', draggable: false }); i.addEventListener('error', () => i.remove(), { once: true }); return i; };
@@ -97,6 +99,7 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
   function drawGrid() {
     const words = fold(state.query).split(/\s+/).filter(Boolean);
     const list = STYLES.filter((s) => (words.length ? words.every((w) => fold(`${s.name} ${s.desc} ${FAMILIES.find((f) => f.id === s.family)?.name}`).includes(w)) : state.family === 'tpl' ? s.template : s.family === state.family));
+    list.splice(0, list.length, ...byTaste(list, readProfile(app.ui.you)));
     grid.replaceChildren(!words.length && state.family === 'tpl' ? demo : '', ...list.map((s) => {
       const b = button('', () => pick(s), { className: 'style-card', pressed: s.id === state.chosen.id, key: s.id, label: `${s.name}${s.template && state.family !== 'tpl' ? ', canción completa' : ''}. ${s.desc}` });
       b.style.setProperty('--c', s.color);
@@ -197,7 +200,7 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
       : [el('p', '', 'Aquí aparecerán tus canciones en cuanto cambies algo.')]))).catch((err) => list.replaceChildren(el('p', '', `No se puede leer la biblioteca: ${err.message}`)));
     const error = el('p', 'shortcut-problem');
     error.setAttribute('role', 'alert');
-    return [el('div', 'row-wrap', filePicker('Abrir una canción o un proyecto de FL Studio o Cubase', async ([file]) => {
+    return [el('div', 'row-wrap', filePicker('Abrir una canción o un proyecto', async ([file]) => {
       try {
         if (isProjectFile(file)) { error.textContent = ''; return await projectDialog(app, file, { onOpen: () => d.close(), onError: (text) => { error.textContent = text; } }); }
         const { project, takes } = await unpackSong(file);
@@ -205,7 +208,7 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
       } catch (err) {
         error.textContent = err instanceof SyntaxError ? 'Ese archivo no es una canción de Nova DAW o está dañado.' : err.message;
       }
-    }, { accept: `.novadaw,.json,application/json,${PROJECT_ACCEPT}`, className: 'btn', key: 'open-file' }), filePicker('Traer un archivo MIDI', ([file]) => { d.close(); midiDialog(app, file); }, { accept: MIDI_ACCEPT, className: 'btn', name: 'keys' })), el('p', 'hint', 'Abre .novadaw, .json, .flp (FL Studio) y .cpr (Cubase).'), error, list];
+    }, { accept: `.novadaw,.json,application/json,${PROJECT_ACCEPT}`, className: 'btn', key: 'open-file' }), filePicker('Traer un archivo MIDI', ([file]) => { d.close(); midiDialog(app, file); }, { accept: MIDI_ACCEPT, className: 'btn', name: 'keys' })), el('p', 'hint', `Abre canciones de Nova DAW y proyectos de ${PROJECT_NAMES}. También un .zip con el proyecto y sus audios.`), error, list];
   }
 
   const empty = () => [el('p', '', 'Diez pistas básicas, sin notas ni golpes, a 110 BPM. Para cuando ya tienes la idea en la cabeza.'), el('div', 'row-wrap', el('span', 'spacer'), button('Empezar en blanco', () => open(createBlankProject(), 'Canción en blanco. Marca pasos en «Canales» para poner el ritmo.', 'Empezar en blanco'), { className: 'btn accent big' }))];

@@ -58,7 +58,7 @@ export function topbar(app, root) {
       '-',
       { text: 'Guardar en un archivo', icon: 'save', hint: k('save'), run: r.save },
       { text: 'Versiones guardadas', icon: 'clock', run: r.versions },
-      { text: 'Abrir un proyecto de FL Studio o Cubase', icon: 'folder', run: r.importProject },
+      { text: 'Abrir un proyecto de otro programa', icon: 'folder', run: r.importProject },
       { text: 'Traer un archivo MIDI', icon: 'keys', run: r.importMidi },
       { text: 'Exportar audio, MIDI o pistas', icon: 'share', hint: k('export'), run: r.export },
       '-',

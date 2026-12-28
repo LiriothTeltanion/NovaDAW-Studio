@@ -159,6 +159,7 @@ test('buttons: transport once per press, tracks, sounds and the central knob', a
 
 test('learning: wins over the profile, replaces conflicts and can be undone', async () => {
   const { app, calls, plug, control, said } = desk();
+  const own = () => Object.values(app.ui.midi.maps)[0];
   const port = plug('k', KEYS);
   await control.enable();
   control.learn('track:chorus');
@@ -167,12 +168,12 @@ test('learning: wins over the profile, replaces conflicts and can be undone', as
   port.send(0x99, 36, 100);
   assert.match(said(), /es un botón/);
   port.send(0xb0, 74, 0);
-  assert.deepEqual(app.ui.midi.map, { cc74: 'track:chorus' });
+  assert.deepEqual(own(), { cc74: 'track:chorus' });
   port.send(0xb0, 74, 0); port.send(0xb0, 74, 64);
   near(trackOf(app.project, 'lead').fx.chorus, 64 / 127);
   control.learn('master');
   port.send(0xb0, 74, 10);
-  assert.deepEqual(app.ui.midi.map, { cc74: 'master' });
+  assert.deepEqual(own(), { cc74: 'master' });
   assert.match(said(), /Antes movía «Chorus»/);
   calls.length = 0;
   control.learn('action:record');
@@ -181,10 +182,32 @@ test('learning: wins over the profile, replaces conflicts and can be undone', as
   port.send(0x99, 51, 100);
   assert.deepEqual(calls, ['record']);
   control.forget('cc74');
-  assert.deepEqual(app.ui.midi.map, { pad51: 'action:record' });
+  assert.deepEqual(own(), { pad51: 'action:record' });
   control.reset();
-  assert.deepEqual(app.ui.midi.map, {});
+  assert.deepEqual(own(), {});
   assert.deepEqual(assign({ cc1: 'master' }, 'cc2', 'master'), { map: { cc2: 'master' }, replaced: null, moved: 'cc1' });
+});
+
+test('each device keeps its own assignments, and older ones serve until it has them', async () => {
+  const { app, plug, control } = desk();
+  app.ui.midi.map = { cc74: 'master' };
+  const one = plug('a', 'Launchkey 49');
+  const two = plug('b', 'MPK mini 3');
+  await control.enable();
+  const doing = () => Object.fromEntries(control.state().custom.map((x) => [x.source, x.target]));
+  assert.deepEqual(doing(), { cc74: 'master' });
+  control.startTour();
+  one.send(0xb0, 20, 10); one.send(0xb0, 20, 40); one.send(0xb0, 21, 5);
+  assert.equal(control.state().tour.target, 'slot:3');
+  control.skipTour(); control.skipTour(); control.skipTour();
+  assert.equal(control.state().tour, null);
+  assert.deepEqual(app.ui.midi.maps['launchkey 49'], { cc74: 'master', cc20: 'slot:1', cc21: 'slot:2' });
+  control.learn('track:chorus');
+  two.send(0xb0, 20, 10);
+  assert.equal(app.ui.midi.maps['mpk mini 3'].cc20, 'track:chorus');
+  assert.equal(app.ui.midi.maps['launchkey 49'].cc20, 'slot:1');
+  assert.deepEqual(app.ui.midi.map, { cc74: 'master' });
+  assert.equal(control.device, 'Launchkey 49');
 });
 
 test('hot-plug: new keyboards join, a lost one lets go of its notes, a chosen one comes back', async () => {

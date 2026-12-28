@@ -9,7 +9,7 @@ import { KINDS } from '../tracks.js';
 import { rngFrom } from '../rand.js';
 import { clamp, uid } from '../util.js';
 import { counterLine } from './harmony.js';
-import { kindOf, perform, PLAYER, soundOf } from './play.js';
+import { companions, kindOf, perform, playerEntry, PLAYER, soundOf } from './play.js';
 import { FORMS, LAYER_IDS, styleOf } from './styles.js';
 
 const pc = (n) => ((n % 12) + 12) % 12;
@@ -158,8 +158,9 @@ export function buildSong(sketch) {
 
   // ----- players -----
   const player = sketch.player;
-  const lead = libraryEntry(player.lib);
+  const lead = playerEntry(player.lib);
   const line = sketch.notes.length ? perform(sketch.notes, player, { bpm: sketch.bpm }) : [];
+  const full = [...line, ...companions(line, player, sketch)].sort((a, b) => a.step - b.step);
   const sound = soundOf(player);
   const tracks = {};
   if (line.length) tracks.melodia = voice(kindOf(lead), `Melodía · ${lead.name}`.slice(0, 40), sound.preset, { synth: sound.synth, fx: sound.fx, mixer: { volume: Math.min(1.2, FADERS.melodia * player.volume * (sound.fx.amp ? 1.4 : 1)), reverb: 0.26, delay: 0.08, pan: 0 } });
@@ -225,7 +226,7 @@ export function buildSong(sketch) {
     at += length;
   }
 
-  for (const w of written) writeSection(w, { p, style, comp, chords, tracks, drums, line, second, lanesFor, own, take: sketch.take ?? 0 });
+  for (const w of written) writeSection(w, { p, style, comp, chords, tracks, drums, full, second, lanesFor, own, take: sketch.take ?? 0 });
   if (on('cuerdas')) addOrchestra(p, written, chords, style, on('cuerdas'), sketch.take ?? 0);
   for (const w of written) for (const start of w.starts) for (const t of p.tracks) if (hasContent(w.pattern, t.id)) p.clips.push({ id: uid('c'), track: t.id, start, length: (w.b - w.a) * BAR, mute: false, pattern: idOf(p, w.pattern), offset: 0 });
   p.tracks = p.tracks.filter((t) => p.clips.some((c) => c.track === t.id));
@@ -246,11 +247,11 @@ function joined(chords) {
   return out;
 }
 
-function writeSection(w, { style, comp, chords, tracks, drums, line, second, lanesFor, own, take }) {
+function writeSection(w, { style, comp, chords, tracks, drums, full, second, lanesFor, own, take }) {
   const { pattern, a, b, how } = w;
   const put = (track, notes) => { if (track && notes.length) editNotes(pattern, track.id).push(...notes); };
   const soft = (notes, by) => notes.map((n) => ({ ...n, velocity: clamp(n.velocity * by, 0.05, 1) }));
-  put(tracks.melodia, soft(cut(line, a * BAR, b * BAR), how.melody));
+  put(tracks.melodia, soft(cut(full, a * BAR, b * BAR), how.melody));
   if (how.contra) put(tracks.contra, soft(cut(second, a * BAR, b * BAR), 0.92));
 
   let hand = null;

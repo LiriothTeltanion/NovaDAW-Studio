@@ -8,6 +8,7 @@ import { drumOf, layHits, marksOf } from '../midi-import.js';
 import { normalizeExpression } from '../notedetail.js';
 import { setDetail } from '../stepdetail.js';
 import { KINDS } from '../tracks.js';
+import { normalizeWarp } from '../warp.js';
 import { clamp, uid } from '../util.js';
 import { instrumentFor } from './instruments.js';
 import { baseName } from './neutral.js';
@@ -26,7 +27,7 @@ export function songRows(song) {
   // Cubase tracks are there because somebody made them. Of FL channels, only the ones that play:
   // new projects bring several that nobody touched. A project without music is a template: all of them.
   const template = !song.clips.length && !song.patterns.some((p) => p.notes.length);
-  const wanted = (c) => used.get(c.id).length || (song.app === 'Cubase' ? !audio.has(c.id) : template && c.source !== 'layer');
+  const wanted = (c) => used.get(c.id).length || (song.byTrack ? !audio.has(c.id) : template && c.source !== 'layer');
   return song.channels.filter(wanted).map((channel) => {
     const notes = used.get(channel.id);
     const guess = instrumentFor(channel, notes);
@@ -510,8 +511,8 @@ export function buildSong(song, { rows = songRows(song), bpm = null, takes = new
   report.crushed += Math.max(0, laid.length - MOST_CLIPS);
 
   placeAudio(p, { song, audioClips, rows: on, channels, takes, fileBpm, report, origin });
-  // Cubase keeps its tracks in the order they are seen; in FL only the channels have one.
-  if (song.app === 'Cubase') p.tracks.sort((a, b) => origin.get(a.id) - origin.get(b.id));
+  // Most programs keep their tracks in the order they are seen; in FL only the channels have one.
+  if (song.byTrack) p.tracks.sort((a, b) => origin.get(a.id) - origin.get(b.id));
   report.clips = p.clips.length;
 
   if (!p.tracks.length && !report.audioOut) p.tracks.push(newTrack('keys'));
@@ -545,9 +546,10 @@ function placeAudio(p, { song, audioClips, rows, channels, takes, fileBpm, repor
     const voice = instrumentFor({ ...c, source: 'audio' }, []);
     const track = newTrack(voice.kind, { name: (first ? c.name : `${c.name.slice(0, 36)} (2)`).slice(0, 40) });
     track.color = c.color;
-    if (song.app === 'Cubase') {
-      if (track.mixer.volume * c.gain > 1.25) report.loud.push(c.name);
-      track.mixer.volume = round3(clamp(track.mixer.volume * c.gain, 0, 1.2, 0.8));
+    if (song.byTrack) {
+      if (track.mixer.volume * c.gain * c.bus > 1.25) report.loud.push(c.name);
+      track.mixer.volume = round3(clamp(track.mixer.volume * c.gain * c.bus, 0, 1.2, 0.8));
+      track.mixer.mute = c.mute;
     }
     if (c.pan) track.mixer.pan = round3(c.pan);
     origin.set(track.id, c.id);
@@ -558,7 +560,8 @@ function placeAudio(p, { song, audioClips, rows, channels, takes, fileBpm, repor
     own.get(lane).push(t);
     return t;
   };
-  for (const clip of [...audioClips].sort((a, b) => a.start - b.start)) {
+  const queue = [...audioClips].sort((a, b) => a.start - b.start);
+  for (const clip of queue) {
     const c = channels.get(clip.audio);
     const file = files.get(fileKey(clip.file ?? (baseName(c.file) || c.name)));
     const take = file && takes.get(file.key);
@@ -570,7 +573,10 @@ function placeAudio(p, { song, audioClips, rows, channels, takes, fileBpm, repor
       continue;
     }
     const start = Math.round(clip.start);
-    const seconds = Math.min((lengthOfAudio(clip, fileBpm) * 15) / fileBpm, take.seconds - clip.trim);
+    // `speed` says how much recording goes by in each second of the song.
+    const speed = clip.speed > 0 ? clip.speed : 1;
+    const wanted = (lengthOfAudio(clip, fileBpm) * 15) / fileBpm;
+    const seconds = Math.min(wanted, (take.seconds - clip.trim) / speed);
     if (seconds <= 0.005 || start >= MAX_SONG_STEPS) { report.audioOut += 1; continue; }
     const steps = Math.max(1, Math.ceil((seconds * p.bpm * 4) / 60));
     const free = (t) => t.spans.every(([a, b]) => a >= start + steps || b <= start);
@@ -579,7 +585,13 @@ function placeAudio(p, { song, audioClips, rows, channels, takes, fileBpm, repor
     if (!spot) { report.audioOut += 1; continue; }
     spot.spans.push([start, start + steps]);
     const region = placeTake(p, spot.track.id, take, start, seconds);
-    Object.assign(region, { trimMs: Math.round(clip.trim * 1000), mute: clip.mute, gain: song.app === 'Cubase' ? 1 : round3(clamp(c.gain * c.bus, 0, 2, 1)) });
+    Object.assign(region, { trimMs: Math.round(clip.trim * 1000), mute: clip.mute, gain: round3(clamp(song.byTrack ? clip.gain ?? 1 : c.gain * c.bus, 0, 2, 1)) });
+    const semis = Math.round(clip.pitch ?? 0);
+    const warp = normalizeWarp({ bpm: Math.abs(speed - 1) > 0.002 ? p.bpm / speed : null, follow: Math.abs(speed - 1) > 0.002, semis, cents: ((clip.pitch ?? 0) - semis) * 100 });
+    if (warp) region.warp = warp;
+    // A recording shorter than its clip starts over, as in the program it comes from.
+    const left = wanted - seconds;
+    if (clip.loops && left > 0.05 && take.seconds > 0.05 && queue.length < 4000) queue.push({ ...clip, start: clip.start + (seconds * fileBpm) / 15, length: (left * fileBpm) / 15, trim: 0 });
     file.placed += 1;
     report.audioIn += 1;
   }

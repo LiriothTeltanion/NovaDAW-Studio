@@ -26,16 +26,18 @@ function beatScore(times, weights, beat, first) {
  * Tempo and beat of a list of attacks in seconds.
  * @returns {{ bpm: number, beat: number, first: number, sure: number }} `first` is one beat; `sure` 0–1
  */
-export function findPulse(times, { low = 58, high = 190, weights = times.map(() => 1), fixed = null } = {}) {
+export function findPulse(times, { low = 58, high = 190, weights = times.map(() => 1), fixed = null, hint = null } = {}) {
   if (times.length < 2) return { bpm: fixed ?? 100, beat: 60 / (fixed ?? 100), first: times[0] ?? 0, sure: 0 };
   const span = times.at(-1) - times[0];
   const start = times[0];
+  // Humming over an open song: its tempo wins when both explain what was sung.
+  const home = (bpm) => (hint ? 5 * Math.exp(-0.5 * (Math.log2(bpm / hint) / 0.07) ** 2) : 0);
   let best = null;
   let other = -Infinity;
   const look = (bpm) => {
     const beat = 60 / bpm;
     // A melody has about one note per beat; very fast or slow beats need better proof.
-    const prior = -(0.95 * span) / beat + times.length * Math.log(0.95) - 2.2 * (Math.log2(bpm / 112) / 0.6) ** 2;
+    const prior = -(0.95 * span) / beat + times.length * Math.log(0.95) - 2.2 * (Math.log2(bpm / 112) / 0.6) ** 2 + home(bpm);
     let top = null;
     for (let k = 0; k < 20; k++) {
       const first = start + (k / 20) * beat;
@@ -56,7 +58,7 @@ export function findPulse(times, { low = 58, high = 190, weights = times.map(() 
   for (let size = 0.004; size > 0.0001; size /= 2) for (const [db, df] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const bpm = fixed ?? best.bpm * (1 + db * size);
     const first = best.first + df * size * best.beat * 4;
-    const score = beatScore(times, weights, 60 / bpm, first) - 2.2 * (Math.log2(bpm / 112) / 0.6) ** 2 - (0.95 * span * bpm) / 60 + times.length * Math.log(0.95);
+    const score = beatScore(times, weights, 60 / bpm, first) - 2.2 * (Math.log2(bpm / 112) / 0.6) ** 2 - (0.95 * span * bpm) / 60 + times.length * Math.log(0.95) + home(bpm);
     if (score > best.score) best = { bpm, beat: 60 / bpm, first, score };
   }
   const sure = Number.isFinite(other) ? Math.max(0, Math.min(1, (best.score - other) / 8)) : fixed ? 1 : 0;

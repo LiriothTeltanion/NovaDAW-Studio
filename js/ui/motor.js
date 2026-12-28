@@ -56,7 +56,7 @@ export function motorStage(app) {
   const draw = () => { if (box?.isConnected) redraw(box, ...stage()); };
   const say = (text, tone = 'good') => { app.status(text, tone); };
   const style = () => STYLES.find((s) => s.template === app.project.genre) ?? STYLES.find((s) => s.subId === app.project.subgenre) ?? STYLES[0];
-  const lang = () => form.lang ?? app.project.lyricBook[0]?.lang ?? 'es';
+  const lang = () => form.lang ?? app.project.lyricBook[0]?.lang ?? (app.ui.you?.lang || 'es');
   const track = () => app.project;
   provideContext('atlas', () => contextOfSong(app.project));
 
@@ -127,7 +127,7 @@ export function motorStage(app) {
 
   function openLyric(job) {
     const r = job.result;
-    draft = { job: job.id, title: r.idea.title, idea: r.idea, lang: r.lang, model: r.model, score: r.score, scale: r.scale ?? null, sections: r.sections.map((s) => ({ label: s.label, chorus: s.chorus, targets: s.targets, lines: [...s.lines], made: [...s.lines], sense: s.sense ?? null, others: s.others.map((o) => o.lines) })) };
+    draft = { job: job.id, title: r.idea.title, idea: r.idea, lang: r.lang, model: r.model, score: r.score, scale: r.scale ?? null, sections: r.sections.map((s) => ({ label: s.label, chorus: s.chorus, targets: s.targets, lines: [...s.lines], made: [...s.lines], says: s.says ?? null, sense: s.sense ?? null, others: s.others.map((o) => o.lines) })) };
     Object.assign(ui, { room: 'letra', line: null, word: null, tool: null });
     save();
     draw();
@@ -223,8 +223,9 @@ export function motorStage(app) {
       mark.title = marks[i].alone ? 'Verso suelto' : `Rima ${marks[i].letter}`;
       const by = el('span', `mt-by${mine(s, i) ? ' mine' : ''}`, mine(s, i) ? 'Tuyo' : 'Máquina');
       const again = iconButton('dice', `Pedir otra vez el verso ${i + 1} de ${s.label}`, () => { Object.assign(ui, { line: { s: si, l: i }, word: null, tool: null }); reline('otra'); }, { key: `re:${si}:${i}`, disabled: Boolean(ui.busy) });
+      const meaning = text === s.made?.[i] ? s.says?.[i] : null; // it only holds for lines nobody touched
       const row = el('div', `mt-row${open ? ' open' : ''}`, mark, input, pips, by, el('small', r.wanted && Math.abs(r.syllables - r.wanted) > 1 ? 'off' : '', `${r.sure ? '' : '≈'}${r.syllables}`), again);
-      return el('div', '', row, r.faults.length > 0 && !open && el('p', 'mt-fault', r.faults[0].text), open && lineTools(s, i, r));
+      return el('div', '', row, meaning && el('p', 'mt-says', meaning), r.faults.length > 0 && !open && el('p', 'mt-fault', r.faults[0].text), open && lineTools(s, i, r));
     });
     const others = s.others.length > 0 && el('div', 'row-wrap', ...s.others.map((o, k) => button(`Otra versión ${k + 1}`, () => { s.others[k] = s.lines; s.lines = o; Object.assign(ui, { line: null, tool: null }); save(); draw(); }, { className: 'btn small', icon: 'undo', title: `${o.join(' / ')}`, key: `oth:${si}:${k}` })));
     return el('section', `mt-verse${s.chorus ? ' chorus' : ''}`, el('header', '', el('h4', '', s.label), el('b', '', String(m.score))), ...rows, others);

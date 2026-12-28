@@ -245,12 +245,14 @@ export function startPlugin(ctx, s, midi, time, velocity, dest) {
   const on = () => live.order(['on', pitch, Math.min(1, Math.max(0.01, velocity))]);
   wait > 1 && !opening ? setTimeout(on, wait) : on();
   const off = () => live.order(['off', pitch]);
+  let seat = 0; // cents of the tuning of the track
   return {
     release: (at = ctx.currentTime) => {
       if (live.status === 'opening') { setTimeout(function later() { if (live.status === 'opening') setTimeout(later, 200); else setTimeout(off, 600); }, 200); return; }
       setTimeout(off, Math.max(0, (at - ctx.currentTime) * 1000));
     },
-    bend: (cents) => live.order(['cc', 129, wheelAt(cents, live.range)]),
+    bend: (cents) => live.order(['cc', 129, wheelAt(seat + cents, live.range)]),
+    tune: (cents) => { seat = cents; live.order(['cc', 129, wheelAt(cents, live.range)]); },
     kill: off,
   };
 }

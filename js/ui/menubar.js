@@ -1,6 +1,7 @@
 // Menu bar: every command of the studio under the word where people look for it. Options are always one click away.
 import { comboText, keyFor } from '../actions.js';
 import { button, closeMenu, el, menu } from './controls.js';
+import { ANY_KEYBOARD } from '../keyboards.js';
 import { OPTION_PAGES } from './options.js';
 import { WORKSPACES } from '../workspaces.js';
 
@@ -8,8 +9,8 @@ import { WORKSPACES } from '../workspaces.js';
 const MENUS = [
   ['Archivo', [
     ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Ideas para una canción', 'pencil', 'ideas'], ['Canción de demostración', 'play', 'demo'], '-',
-    ['Abrir proyecto de FL Studio o Cubase', 'folder', 'importProject'], ['Traer un archivo MIDI', 'keys', 'importMidi'], ['Traer pistas de otra canción', 'route', 'merge'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
-    ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Carátula de la canción', 'image', 'cover'], ['Sonoridad en cada plataforma', 'wave', 'loudness'], ['Exportar audio, MIDI o pistas', 'share', 'export'],
+    ['Abrir proyecto de otro programa', 'folder', 'importProject'], ['Traer un MIDI o un karaoke', 'keys', 'importMidi'], ['Traer pistas de otra canción', 'route', 'merge'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
+    ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Carátula de la canción', 'image', 'cover'], ['Sonoridad en cada plataforma', 'wave', 'loudness'], ['Exportar audio, MIDI o pistas', 'share', 'export'], ['Convertir audio', 'wave', 'convert'],
   ]],
   ['Editar', [
     ['Deshacer', 'undo', 'undo'], ['Rehacer', 'redo', 'redo'], ['Historial', 'clock', 'history'], '-', ['Copiar clips', 'copy', 'copy'], ['Cortar clips', 'scissors', 'cut'], ['Pegar', 'plus', 'paste'], ['Duplicar', 'copy', 'duplicate'], ['Borrar', 'trash', 'remove'], '-',
@@ -21,7 +22,7 @@ const MENUS = [
   ]],
   ['Sonidos', [
     ['Explorador: instrumentos y samples', 'search', 'explorer'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], ['Mis VST instalados', 'keys', 'vst'], '-',
-    ['Batería completa', 'grid', 'drums'], ['Instrumento de la pista', 'gear', 'dock4'], ['Mi teclado Arturia', 'keyboard', 'dock8'],
+    ['Batería completa', 'grid', 'drums'], ['Instrumento de la pista', 'gear', 'dock4'], [(app) => app.control.device || ANY_KEYBOARD, 'keyboard', 'dock8'],
   ]],
   ['Generar', [['Tararear y crear música', 'mic', 'humSong'], ['Componer desde una emoción', 'spark', 'atlasCompose'], ['Atlas de la música', 'route', 'atlas'], ['Cartas de creatividad', 'dice', 'atlasCards'], '-', ['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
   ['Ver', [
@@ -37,7 +38,7 @@ export function menubar(app, root) {
     if (x === '-') return x;
     const [text, ico, command, checked] = x;
     if (!app.run[command]) return null;
-    return { text, icon: checked?.(app.ui) ? 'check' : ico, hint: comboText(keyFor(app.ui, command)), run: () => app.run[command](), ...(checked && { checked: Boolean(checked(app.ui)) }) };
+    return { text: typeof text === 'function' ? text(app) : text, icon: checked?.(app.ui) ? 'check' : ico, hint: comboText(keyFor(app.ui, command)), run: () => app.run[command](), ...(checked && { checked: Boolean(checked(app.ui)) }) };
   });
   const optionItems = () => [...OPTION_PAGES.map(([id, name, ico]) => ({ text: name, icon: ico, run: () => app.run.settings(id) })), '-', { text: 'Todas las opciones', icon: 'gear', hint: comboText(keyFor(app.ui, 'settings')), run: () => app.run.settings() }];
   let open = null;
