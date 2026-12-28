@@ -55,14 +55,15 @@ test('the last reading corrects what a native would not say, and tells what each
     if (/אתה עורך לשון/.test(prompt)) {
       read += 1;
       if (broken) throw new Error('the model went away');
-      return { lines: [...prompt.matchAll(/^(\d)\. (.*)$/gm)].map(([, n, l]) => ({ n: Number(n), says: `significa ${n}`, problem: l === wrong ? 'זכר ונקבה' : '', better: l === wrong ? right : 'שורה אחרת לגמרי שלא צריך' })) };
+      return { lines: [...prompt.matchAll(/^(\d)\. (.*)$/gm)].map(([, n, l]) => ({ n: Number(n), says: n === '3' ? l : `significa ${n}`, problem: l === wrong ? 'זכר ונקבה' : '', better: l === wrong ? right : 'שורה אחרת לגמרי שלא צריך' })) };
     }
+    if (/^Traduce al español/.test(prompt)) return { lines: ['El sol entra por la ventana'] };
     return { lines: [] };
   };
   const o = { lang: 'he', theme: 'בית', sections: [{ label: 'Verso' }], care: 'rapido', random: () => 0.4 };
   const [s] = (await writeSong({ ...o, ask: answer(false) })).sections;
   assert.deepEqual(s.lines, [draft[0], right, draft[2], draft[3]], 'only the line with a problem changes');
-  assert.deepEqual(s.says, [1, 2, 3, 4].map((n) => `significa ${n}`));
+  assert.deepEqual(s.says, ['significa 1', 'significa 2', 'El sol entra por la ventana', 'significa 4'], 'a meaning that came in Hebrew is asked for again');
   assert.equal(read, 2, 'what changed is read once more');
   const [t] = (await writeSong({ ...o, ask: answer(true) })).sections;
   assert.deepEqual([t.lines[1], t.says], [wrong, null], 'without that reading the lyric is still delivered');

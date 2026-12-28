@@ -311,7 +311,7 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
         for (const x of raw.lines ?? []) {
           const old = lines[x?.n - 1];
           if (!old) continue;
-          says.set(old, clean(x.says, 160));
+          if (inSpanish(x.says)) says.set(old, clean(x.says, 160));
           const text = clean(x.better);
           if (r === 2 || !clean(x.problem) || !text) continue;
           const next = corrected(best, old, text);
@@ -322,7 +322,15 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
       }
       toRead = [...changed];
     }
+    // Small models forget a line or answer in the wrong language: what is left is asked for by itself.
+    const left = [...new Set(best.all.flatMap((x) => x.lines))].filter((l) => !says.has(l));
+    if (left.length) {
+      tell('Traduciendo lo que dice');
+      const raw = await ask({ prompt: `Traduce al español, con naturalidad y sin añadir nada, cada uno de estos ${left.length} versos en hebreo. Una traducción por verso, en el mismo orden.\n\n${left.map((l, i) => `${i + 1}. ${l}`).join('\n')}`, format: { type: 'object', required: ['lines'], properties: { lines: strings(left.length, 160) } }, tokens: 80 + left.length * 50, temperature: 0.1 });
+      left.forEach((l, i) => { if (inSpanish(raw.lines?.[i])) says.set(l, clean(raw.lines[i], 160)); });
+    }
   } catch (e) { if (e?.name === 'AbortError') throw e; } // without this reading the lyric is still whole
+  function inSpanish(text) { return /\p{Script=Latin}{2}/u.test(text ?? '') && !/[\u05d0-\u05ea]/.test(text); }
   /** The song with one line said properly, or null when the change is not an improvement. */
   function corrected(song, old, text) {
     if (same(old, text) || wordsOf(text).length < 2 || !inLanguage(text, lang) || madeUp(text)?.length) return null;
