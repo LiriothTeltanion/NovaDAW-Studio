@@ -381,7 +381,7 @@ function build(ctx) {
     return [el('h4', '', 'Forma de tocar'), articulationButtons(ctx, t, entry, id), el('h4', '', 'Respuesta a la fuerza'), curve.node,
       group('Las manos', [S('attack', 'Ataque', fmt.sec, { log: true }), S('release', 'Final', fmt.sec, { log: true }), E('fraseo', 'Fraseo', fmt.pct), E('legato', 'Ligado', fmt.pct)]),
       group('Cuántos tocan', [E('double', 'Segundo músico', fmt.pct), E('seccion', 'Sección', (v) => (playersOf(v) ? `${1 + playersOf(v)} músicos` : 'Uno'))]),
-      el('p', 'hint', 'Con «Fraseo», las notas que se tocan se ligan de verdad, la frase crece al subir y nunca se repite la misma toma. «Sección» sienta a más músicos con otras notas grabadas.')];
+      el('p', 'hint', 'Con «Fraseo», las notas que van pegadas se ligan, la frase crece al subir y una nota repetida no suena calcada. «Sección» sienta a más músicos con otras notas grabadas.')];
   }
   function soundTab(t) {
     const [E, S] = knobsOf(t);
