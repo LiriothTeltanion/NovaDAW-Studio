@@ -49,14 +49,15 @@ test('the last reading corrects what a native would not say, and tells what each
   const right = 'הבית הזה נראה עכשיו ריק';
   const draft = ['קופסאות ענק עומדות בפינה', wrong, 'השמש נכנסת דרך החלון', 'ועל הקיר מישהו צייר טיק'];
   let read = 0;
-  const answer = (broken) => async ({ prompt, format }) => {
+  const answer = (broken, fix = right) => async ({ prompt, format }) => {
     if (!format) return `[Verso]\n${draft.join('\n')}`;
     if (format.properties.hooks) return { title: 'הבית', story: 'הבית ריק', images: ['קופסה', 'חלון', 'קיר', 'סימן', 'מפתח'], hooks: Array(6).fill('הבית הזה נראה ריק') };
     if (/אתה עורך לשון/.test(prompt)) {
       read += 1;
       if (broken) throw new Error('the model went away');
-      return { lines: [...prompt.matchAll(/^(\d)\. (.*)$/gm)].map(([, n, l]) => ({ n: Number(n), says: n === '3' ? l : `significa ${n}`, problem: l === wrong ? 'זכר ונקבה' : '', better: l === wrong ? right : 'שורה אחרת לגמרי שלא צריך' })) };
+      return { lines: [...prompt.matchAll(/^(\d)\. (.*)$/gm)].map(([, n, l]) => ({ n: Number(n), says: n === '3' ? l : `significa ${n}`, problem: l === wrong ? 'זכר ונקבה' : '', better: l === wrong ? fix : 'שורה אחרת לגמרי שלא צריך' })) };
     }
+    if (/צריך לכתוב מחדש/.test(prompt) && /זכר ונקבה/.test(prompt)) return { lines: ['La casa', right] };
     if (/^Traduce al español/.test(prompt)) return { lines: ['El sol entra por la ventana'] };
     return { lines: [] };
   };
@@ -65,6 +66,8 @@ test('the last reading corrects what a native would not say, and tells what each
   assert.deepEqual(s.lines, [draft[0], right, draft[2], draft[3]], 'only the line with a problem changes');
   assert.deepEqual(s.says, ['significa 1', 'significa 2', 'El sol entra por la ventana', 'significa 4'], 'a meaning that came in Hebrew is asked for again');
   assert.equal(read, 2, 'what changed is read once more');
+  const [u] = (await writeSong({ ...o, ask: answer(false, 'La casa parece vacía') })).sections;
+  assert.equal(u.lines[1], right, 'an answer in the wrong language is asked for in other words');
   const [t] = (await writeSong({ ...o, ask: answer(true) })).sections;
   assert.deepEqual([t.lines[1], t.says], [wrong, null], 'without that reading the lyric is still delivered');
 });

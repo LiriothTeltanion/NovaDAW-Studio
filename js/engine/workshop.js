@@ -312,9 +312,18 @@ export async function writeSong({ ask, note = () => {}, lang = 'es', theme = '',
           const old = lines[x?.n - 1];
           if (!old) continue;
           if (inSpanish(x.says)) says.set(old, clean(x.says, 160));
-          const text = clean(x.better);
-          if (r === 2 || !clean(x.problem) || !text) continue;
-          const next = corrected(best, old, text);
+          const why = clean(x.problem);
+          if (r === 2 || !why || given.has(`proof:${old}`)) continue;
+          given.add(`proof:${old}`);
+          let text = clean(x.better);
+          let next = corrected(best, old, text);
+          // It often sees what is wrong and does not know how to put it right: then it is asked for other ways to say it.
+          const at = best.all[k].lines.indexOf(old);
+          if (!next && at >= 0) for (const v of await versions({ ask, lang, lines: best.all[k].lines, at, how: how(parts[k], best.idea), why, syllables: hear(old, lang).syllables, end: null, story: best.idea.story })) {
+            text = v.text;
+            next = corrected(best, old, text);
+            if (next) break;
+          }
           if (!next) continue;
           best = next;
           best.all.forEach((v, i) => { if (v.lines.some((l) => l === text)) changed.add(i); });

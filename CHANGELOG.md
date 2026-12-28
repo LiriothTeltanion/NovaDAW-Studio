@@ -25,7 +25,7 @@
 - No keyboard brand is assumed. The panel says «Teclado o instrumento MIDI», shows the name of the connected device, and keeps a separate map for each one, taught by turning its controls in order.
 
 ### Lyrics
-- Hebrew lyrics get a last reading that corrects gender, number and unnatural sentences, and every line says what it means in Spanish. Hebrew remains a trial.
+- Hebrew lyrics get a last reading that points out wrong gender, broken endings and unnatural sentences and asks for another way to say them, and every line says what it means in Spanish. In six test songs it repaired several lines, left some it had pointed out and lost a rhyme. Hebrew remains a trial.
 
 ### Fixed
 - A long track name was drawn on top of itself in the hit editor.
