@@ -80,7 +80,7 @@ async function runSongs(store, mode, fn) {
   });
 }
 
-const summary = (p) => ({ name: p.name, bpm: p.bpm, tracks: p.tracks.length, sections: p.sections.length, clips: p.clips.length });
+const summary = (p) => ({ name: p.name, bpm: p.bpm, tracks: p.tracks.length, sections: p.sections.length, clips: p.clips.length, ...(p.cover && { cover: structuredClone(p.cover) }) });
 
 export function saveSong(p) {
   return runSongs('songs', 'readwrite', (s) => s.put({ id: p.id, at: Date.now(), ...summary(p), project: structuredClone(p) }));

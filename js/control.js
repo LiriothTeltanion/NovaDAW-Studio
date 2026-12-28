@@ -1,12 +1,16 @@
 // The keyboard on the desk: joins its MIDI ports (audio/midi.js) and their meaning (midimap.js) to the open song.
 import { MidiInput } from './audio/midi.js';
-import { SYNTH_PRESETS, setTrackPreset } from './genres.js';
+import { VOICES } from './banks/index.js';
+import { isCrafted } from './craft.js';
+import { presetOf, setTrackPreset, SYNTH_PRESETS } from './genres.js';
+import { MORE, turnMacro } from './macros.js';
 import { assign, BANK, banksOf, isButtonTarget, isDawPort, isKeyLab, parse, resolve, sourceName, takeover, targetName, translate } from './midimap.js';
 import { DRUM_MODELS, drumTracks, trackOf } from './project.js';
 import { CAT_OF_KIND } from './sounds.js';
 import { KINDS, trackLook } from './tracks.js';
 import { clamp } from './util.js';
 
+const [, , , , WHEEL, PRESS] = MORE;
 const FRAME = 40; // ms between redraws of the panel: 25 per second
 const APP_FRAME = 130; // the rest of the app follows more slowly
 const BEND = 200; // cents of the pitch wheel
@@ -64,6 +68,16 @@ export function createControl(app) {
     else if (vibrato) { clearInterval(vibrato); vibrato = null; }
   }
 
+  /** The wheel and the pressure move what the sound says they move; false when the sound has no use for them. */
+  function expression(macro, from, value) {
+    const t = trackOf(app.project, app.sel.track);
+    if (t?.type !== 'synth' || !isCrafted(t.synth) || !t.synth.craft.mods?.some((m) => m.from === from || m.via === from)) return false;
+    app.gesture(macro[0]);
+    app.live((p) => turnMacro(trackOf(p, t.id), macro, value));
+    redrawApp();
+    return true;
+  }
+
   function play(port, a) {
     const pad = a.kind === 'pad' ? a.source : null;
     const id = `${port.id}/${pad ?? a.pitch}`;
@@ -114,13 +128,13 @@ export function createControl(app) {
       change('Cambiar batería', (p) => { trackOf(p, t.id).drumParams.model = model; });
       return say(`Batería de ${t.name}: ${DRUM_MODELS.indexOf(model) + 1} de ${DRUM_MODELS.length}.`);
     }
-    if (t.type !== 'synth' || t.synth.engine === 'vocal') return say(`${t.name} no tiene lista de sonidos.`);
+    if (t.type !== 'synth') return say(`${t.name} no tiene lista de sonidos.`);
     const cat = SYNTH_PRESETS[t.preset]?.cat ?? CAT_OF_KIND[t.kind];
-    const ids = Object.keys(SYNTH_PRESETS).filter((id) => !cat || SYNTH_PRESETS[id].cat === cat);
+    const ids = t.synth.engine === 'vocal' ? Object.keys(VOICES) : Object.keys(SYNTH_PRESETS).filter((id) => !cat || SYNTH_PRESETS[id].cat === cat);
     const i = ids.indexOf(t.preset);
     const id = ids[i < 0 ? 0 : (i + d + ids.length) % ids.length];
     change('Cambiar sonido', (p) => setTrackPreset(trackOf(p, t.id), id));
-    say(`${t.name}: ${SYNTH_PRESETS[id].name}.`);
+    say(`${t.name}: ${presetOf(id).name}.`);
   }
 
   const buttons = {
@@ -203,11 +217,12 @@ export function createControl(app) {
     if (!app.project) return;
     const a = translate(parse(data), port.name, prefs().map);
     if (!a) return;
-    last = { source: a.source ?? { key: 'Tecla', wheel: 'Rueda de afinación', mod: 'Rueda de modulación', sustain: 'Pedal' }[a.kind], bytes: [...data], port: port.name, at: performance.now() };
-    if (learning && a.kind !== 'key' && a.kind !== 'wheel') teach(a);
+    last = { source: a.source ?? { key: 'Tecla', wheel: 'Rueda de afinación', mod: 'Rueda de modulación', touch: 'Presión', sustain: 'Pedal' }[a.kind], bytes: [...data], port: port.name, at: performance.now() };
+    if (learning && !['key', 'wheel', 'touch'].includes(a.kind)) teach(a);
     else if (a.kind === 'key' || a.kind === 'pad') play(port, a);
     else if (a.kind === 'wheel') { wheel = a.value; bend(); }
-    else if (a.kind === 'mod') { mod = a.value; bend(); }
+    else if (a.kind === 'mod') { mod = expression(WHEEL, 'rueda', a.value) ? 0 : a.value; bend(); }
+    else if (a.kind === 'touch') expression(PRESS, 'presion', a.value);
     else if (a.kind === 'sustain') app.sustain(a.on);
     else control(a);
     notify();

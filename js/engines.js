@@ -19,7 +19,7 @@ export const ENGINE_SPEC = {
   operador: { fmIndex: [0, 2, 1], fmFeedback: [0, 2, 1], fmMetal: [0, 1, 0], fmTime: [0.1, 4, 1], voices: [1, 5, 1], spread: [0, 1, 0], fmRate: [0.05, 40, 5], fmDelay: [0, 4, 0], fmVib: [0, 400, 0], fmTrem: [0, 1, 0] },
   horizonte: { orbitX: [-1, 1, 0], orbitY: [-1, 1, 0], orbitSize: [0, 1, 0], orbitRate: [0.01, 8, 0.1], motion: [0, 2, 1], entry: [0, 2, 1] },
   // Recorded instruments. body and air in dB, start in seconds, drift in cents.
-  library: { double: [0, 1, 0], legato: [0, 1, 0], start: [0, 0.3, 0], body: [-15, 15, 0], air: [-15, 15, 0], drift: [0, 30, 3] },
+  library: { double: [0, 1, 0], seccion: [0, 1, 0], legato: [0, 1, 0], fraseo: [0, 1, 0], start: [0, 0.3, 0], body: [-15, 15, 0], air: [-15, 15, 0], drift: [0, 30, 3] },
 };
 export const ENGINE_ENUMS = { pliegue: { table: TABLES }, madera: { material: MATERIALS }, niebla: { cloud: CLOUDS }, operador: { fmWave: LFO_SHAPES }, horizonte: { orbitShape: ORBIT_SHAPES, orbitSync: SYNC_IDS } };
 
@@ -42,9 +42,9 @@ export const SYNTHS = {
   pliegue: { name: 'Pliegue', art: 'pliegue', color: '#48e5c2', first: 'pliegueVocal', desc: 'Tablas de onda que se transforman mientras suena la nota.' },
   madera: { name: 'Madera', art: 'madera', color: '#ffb35c', first: 'maderaMarimba', desc: 'Láminas, pailas, kalimba y campanas por modelado físico.' },
   valvula: { name: 'Válvula', art: 'valvula', color: '#ff7ab8', first: 'guitarHigh', engine: 'guitar', desc: 'Guitarra eléctrica con palm mute y amplificador.' },
-  cuerda: { name: 'Cuerda', art: 'valvula', color: '#e8a37a', first: 'steel', engine: 'pluck', desc: 'Guitarras acústicas de acero y nailon, cuerda a cuerda.' },
+  cuerda: { name: 'Cuerda', art: 'cuerda', color: '#e8a37a', first: 'steel', engine: 'pluck', desc: 'Guitarras acústicas de acero y nailon, cuerda a cuerda.' },
   niebla: { name: 'Niebla', art: 'niebla', color: '#c79bff', first: 'nieblaCoro', desc: 'Nubes de armónicos: coros, cuerdas de cine y atmósferas sin fin.' },
-  clasico: { name: 'Clásico', art: null, color: '#7b8cff', first: 'squareLead', engine: 'subtractive', desc: 'Dos osciladores, subgrave, ruido y filtro. El de siempre.' },
+  clasico: { name: 'Clásico', art: 'clasico', color: '#7b8cff', first: 'squareLead', engine: 'subtractive', desc: 'Dos osciladores, subgrave, ruido y filtro. El de siempre.' },
   garganta: { name: 'Garganta', art: 'garganta', color: '#7dffa8', first: null, engine: 'vocal', desc: 'La voz guía que canta tus sílabas.' },
   muestra: { name: 'Tu sonido', art: null, color: '#a8c4d9', first: null, engine: 'sampler', desc: 'Cualquier audio tuyo convertido en instrumento.' },
 };

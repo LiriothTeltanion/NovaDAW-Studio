@@ -1,4 +1,5 @@
 // Standard MIDI file (type 1) of the arrangement, to continue in another DAW.
+import { placeOf } from './pocket.js';
 import { LANGS, patternSteps, stepsOf, STEPS_PER_BAR } from './project.js';
 import { chordLabel } from './chords.js';
 import { sectionKey } from './lyrics.js';
@@ -37,7 +38,7 @@ function trackChunk(events, endTick) {
 export function arrangedNotes(p, track) {
   const out = [];
   const index = p.tracks.indexOf(track);
-  const swing = (step) => step + (Math.floor(step) % 2 === 1 ? p.swing : 0);
+  const swing = (step) => step + placeOf(p, track, step);
   for (const c of p.clips) {
     if (c.track !== track.id || c.mute || !c.pattern) continue;
     const pattern = p.patterns[c.pattern];

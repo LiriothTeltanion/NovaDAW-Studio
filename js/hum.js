@@ -46,6 +46,13 @@ export function pitchTrack(channels, sampleRate) {
       if (diff[d] < 0.16 && diff[d] <= diff[d + 1]) { lag = d; best = diff[d]; break; }
       if (diff[d] < best) { best = diff[d]; lag = d; }
     }
+    // A strong second harmonic makes half a vibration look like a whole one: the real one repeats much better.
+    const deep = (d) => { const [a, b, c] = [diff[d - 1], diff[d], diff[d + 1]]; const k = a - 2 * b + c; return k > 1e-9 ? Math.max(0, b - (a - c) ** 2 / (8 * k)) : b; };
+    if (lag > least && lag * 2 <= most && deep(lag) > 0.03) {
+      let twice = lag * 2;
+      for (let d = lag * 2 - 2; d <= Math.min(most, lag * 2 + 2); d++) if (diff[d] < diff[twice]) twice = d;
+      if (deep(twice) < deep(lag) * 0.35) { lag = twice; best = diff[twice]; }
+    }
     if (best > 0.32 || !lag) { frames.push({ midi: 0, level }); continue; }
     const [a, b, c] = [diff[lag - 1] ?? diff[lag], diff[lag], diff[lag + 1]];
     const bend = a - 2 * b + c;

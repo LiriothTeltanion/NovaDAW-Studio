@@ -2,6 +2,7 @@
 // `warp`: { bpm, follow, semis, cents }: the tempo the audio was played at, whether it follows the
 // song, and a change of pitch that keeps the speed. The processed audio is a derived buffer kept in
 // memory under `warpKey`; the stored take never changes.
+import { workKey, workOf } from './tune.js';
 import { clamp } from './util.js';
 
 export const TEMPO_RANGE = [40, 240];
@@ -17,17 +18,20 @@ const near = (a, b) => Math.abs(a - b) < 1e-4;
 export function warpKey(p, c, take) {
   const ratio = ratioOf(p, c);
   const semis = semisOf(c);
+  const work = workOf(c, take); // notes and marks corrected by hand, see tune.js
+  if (work) return `${take}|${ratio.toFixed(5)}|${semis.toFixed(2)}|${workKey(work)}`;
   return near(ratio, 1) && near(semis, 0) ? null : `${take}|${ratio.toFixed(5)}|${semis.toFixed(2)}`;
 }
 
-/** Every derived buffer the song needs: key → { take, ratio, semis }. */
+/** Every derived buffer the song needs: key → { take, ratio, semis, work? }. */
 export function neededWarps(p) {
   const out = new Map();
   for (const c of p.clips) {
-    if (!c.warp || !c.takes) continue;
+    if ((!c.warp && !c.fix) || !c.takes) continue;
     for (const take of c.comp ? new Set(c.comp.map((x) => x.take)) : [c.active]) {
       const key = warpKey(p, c, take);
-      if (key) out.set(key, { take, ratio: ratioOf(p, c), semis: semisOf(c) });
+      const work = key && workOf(c, take);
+      if (key) out.set(key, { take, ratio: ratioOf(p, c), semis: semisOf(c), ...(work && { work }) });
     }
   }
   return out;

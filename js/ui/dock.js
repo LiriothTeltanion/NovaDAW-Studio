@@ -11,17 +11,18 @@ import { lyricsPanel } from './lyricbook.js';
 import { midiPanel } from './midi.js';
 import { mixerPanel } from './mixer.js';
 import { recordPanel } from './record.js';
+import { scenesPanel } from './scenes.js';
 import { rollPanel } from './roll.js';
 import { soundPanel } from './sound.js';
 
 export const DOCK_TABS = [
   { id: 'channels', name: 'Canales', icon: 'grid', pattern: true }, { id: 'roll', name: 'Piano roll', icon: 'keys', pattern: true }, { id: 'mixer', name: 'Mezclador', icon: 'faders' },
   { id: 'sound', name: 'Sonido', icon: 'gear' }, { id: 'lyrics', name: 'Letra', icon: 'lyrics' }, { id: 'auto', name: 'Automatización', icon: 'curve', pattern: true }, { id: 'record', name: 'Grabar', icon: 'mic' },
-  { id: 'midi', name: 'Teclado', icon: 'keyboard' }, { id: 'generate', name: 'Generar', icon: 'spark', pattern: true },
+  { id: 'midi', name: 'Teclado', icon: 'keyboard' }, { id: 'generate', name: 'Generar', icon: 'spark', pattern: true }, { id: 'scenes', name: 'Escenas', icon: 'route' },
 ];
 
 export function dock(app, root) {
-  const panels = { channels: channelsPanel(app), roll: rollPanel(app), mixer: mixerPanel(app), sound: soundPanel(app), lyrics: lyricsPanel(app), auto: autoPanel(app), record: recordPanel(app), midi: midiPanel(app), generate: generatePanel(app) };
+  const panels = { channels: channelsPanel(app), scenes: scenesPanel(app), roll: rollPanel(app), mixer: mixerPanel(app), sound: soundPanel(app), lyrics: lyricsPanel(app), auto: autoPanel(app), record: recordPanel(app), midi: midiPanel(app), generate: generatePanel(app) };
   const body = el('div', 'dock-body');
   body.id = 'dock-body';
   body.setAttribute('role', 'tabpanel');

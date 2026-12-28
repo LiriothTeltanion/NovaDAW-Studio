@@ -16,13 +16,14 @@ import * as arrange from './arrange.js';
 import { createMonitor } from './audio/monitor.js';
 import { buildGraph } from './audio/engine.js';
 import { followWarps } from './audio/stretcher.js';
-import { inTempo, startVoice, playDrum, playSynthNote } from './audio/instruments.js';
+import { startVoice, playDrum, playSynthNote, soundOfTrack } from './audio/instruments.js';
 import { prepareOperador } from './audio/operador.js';
 import { renderProject, renderStems, spansAt, Transport } from './audio/sequencer.js';
 import { InputRecorder } from './audio/recorder.js';
 import { createControl } from './control.js';
 import { createMoves } from './moves.js';
 import { chordLabel, spellChordsIn } from './chords.js';
+import { createHistory } from './history.js';
 import { chordFromPitches } from './harmonize.js';
 import { lastPhrase, RECALL_SECONDS } from './recall.js';
 import { audioBufferToWav } from './audio/wav.js';
@@ -35,7 +36,16 @@ import { dock, DOCK_TABS } from './ui/dock.js';
 import { paletteDialog } from './ui/finder.js';
 import { humDialog } from './ui/hum.js';
 import { humSongDialog } from './ui/humsong.js';
+import { atlasDialog } from './ui/atlas.js';
 import { explorer } from './ui/explorer.js';
+import { historyDialog } from './ui/history.js';
+import { chainsDialog } from './ui/chains.js';
+import { loudnessDialog } from './ui/loudness.js';
+import { mergeDialog } from './ui/merge.js';
+import { movementDialog } from './ui/movement.js';
+import { pocketDialog } from './ui/pocket.js';
+import { tunerDialog } from './ui/tuner.js';
+import { createStage } from './stage.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
 import { samplesDialog } from './ui/samples.js';
@@ -43,6 +53,7 @@ import { getExtra } from './samples.js';
 import { optionsDialog } from './ui/options.js';
 import { ownLibraryDialog } from './ui/own-library.js';
 import { loadOwn } from './library/own.js';
+import { coverDialog } from './ui/cover.js';
 import { exportDialog, saveSongFile, shortcutsDialog, versionsDialog } from './ui/dialogs.js';
 import { startDialog } from './ui/start.js';
 import { feedbackDialog, guideDialog } from './ui/help.js';
@@ -76,8 +87,8 @@ function readLocal(key) {
 const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
-    exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+    exportBits: 24, exportFormat: 'wav', seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
+    chains: [], mixes: [], chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '', atlas: { fav: [] },
 });
 function loadUi() {
   const defaults = uiDefaults();
@@ -93,8 +104,8 @@ function loadUi() {
 let project;
 const ui = loadUi();
 const sel = { track: null, clips: new Set(), section: null };
-const undoStack = [];
-const redoStack = [];
+const history = createHistory();
+const { undo: undoStack, redo: redoStack } = history;
 const buffers = new Map();
 let clipboard = [];
 let audio = null;
@@ -185,11 +196,7 @@ function status(message, kind = 'info') {
 
 // ---------- edits ----------
 
-function pushUndo(label) {
-  undoStack.push({ label, json: JSON.stringify(project) });
-  if (undoStack.length > 150) undoStack.shift();
-  redoStack.length = 0;
-}
+const pushUndo = (label) => history.push(label, JSON.stringify(project));
 /** Join the steps from `first` on into one with a new name, unless `same` finds other edits among them. */
 function mergeUndo(first, label, same) {
   const i = undoStack.indexOf(first);
@@ -249,18 +256,28 @@ function fixSelection() {
   if (!project.sections.some((s) => s.id === sel.section)) sel.section = null;
 }
 
-function travel(from, to, verb) {
-  const step = from.pop();
-  if (!step) return status(verb === 'Deshecho' ? 'No hay nada que deshacer.' : 'No hay nada que rehacer.');
-  to.push({ label: step.label, json: JSON.stringify(project) });
+/** Walk through the history: −1 undoes, 1 does again, and the history window jumps further. */
+function travel(n) {
+  const step = history.walk(n, JSON.stringify(project));
+  if (!step) return status(n < 0 ? 'No hay nada que deshacer.' : 'No hay nada que rehacer.');
   project = normalizeProject(JSON.parse(step.json));
   moves.cancel();
   loadBuffers();
   changed();
-  status(`${verb}: ${step.label.toLowerCase()}.`);
+  status(Math.abs(n) > 1 ? `Estás ${Math.abs(n)} pasos ${n < 0 ? 'atrás' : 'adelante'}. ${n < 0 ? 'Rehacer' : 'Deshacer'} te devuelve donde estabas.` : `${n < 0 ? 'Deshecho' : 'Rehecho'}: ${step.label.toLowerCase()}.`);
 }
-const undo = () => travel(undoStack, redoStack, 'Deshecho');
-const redo = () => travel(redoStack, undoStack, 'Rehecho');
+const undo = () => travel(-1);
+const redo = () => travel(1);
+/** Take a path that was left behind. The present stays one undo away. */
+function takePath(path) {
+  pushUndo('Volver a un camino');
+  project = normalizeProject(JSON.parse(path.json));
+  history.forget(path);
+  moves.cancel();
+  loadBuffers();
+  changed();
+  status(`De vuelta en ese camino: ${path.labels.at(-1).toLowerCase()}. Ctrl + Z regresa a lo de antes.`, 'good');
+}
 
 /** Swap in another song. The current one stays in the library; undo also returns to it. */
 async function openProject(next, message, { label = 'Abrir otra canción' } = {}) {
@@ -304,7 +321,7 @@ function ensureAudio() {
     const ctx = new AudioContext({ latencyHint: ui.latencyHint });
     prepareOperador(ctx);
     const monitor = createMonitor(ctx);
-    const graph = buildGraph(ctx, project, { meters: true, output: monitor.input });
+    const graph = buildGraph(ctx, project, { meters: true, output: monitor.input, soloRest: () => (ui.softSolo ? 0.16 : 0) });
     audio = { ctx, graph, monitor, hint: ui.latencyHint, transport: new Transport({ ctx, graph, getProject: () => app.heard?.() ?? project, getBuffers: () => buffers, onStep, onEnd }) };
   }
   if (audio.ctx.state === 'suspended') audio.ctx.resume();
@@ -326,7 +343,7 @@ function audition(trackId, pitch = 60, velocity = 0.85, duration = 0.35) {
     return;
   }
   const at = ctx.currentTime + 0.01;
-  if (t.type === 'synth') startVoice(ctx, inTempo(t.synth, project.bpm), pitch, at, velocity, app.vst.entry(trackId, graph.input(trackId)), undefined, buffers).release(at + duration);
+  if (t.type === 'synth') startVoice(ctx, soundOfTrack(t, project.bpm), pitch, at, velocity, app.vst.entry(trackId, graph.input(trackId)), undefined, buffers).release(at + duration);
   if (t.type === 'drum') playDrum(ctx, t.kind, at, velocity, app.vst.entry(trackId, graph.input(trackId)), t.drumParams, buffers);
 }
 
@@ -336,7 +353,7 @@ async function auditionNote(trackId, n) {
   const t = trackOf(project, trackId);
   const s = n.x?.art ? { ...t.synth, art: n.x.art } : t.synth;
   if (s.engine === 'library') await fetchZones(s.lib, { art: s.art, midi: n.pitch + 12 * s.octave, vel: n.velocity });
-  playSynthNote(ctx, inTempo(t.synth, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, app.vst.entry(trackId, graph.input(trackId)), n.syl, buffers, n.x);
+  playSynthNote(ctx, soundOfTrack(t, project.bpm), n.pitch, ctx.currentTime + 0.02, Math.max(0.35, n.length * (15 / project.bpm)), n.velocity, app.vst.entry(trackId, graph.input(trackId)), n.syl, buffers, n.x);
 }
 
 let previewing = null;
@@ -364,6 +381,12 @@ async function preview(next, onEnd, { range = null, loops = 2 } = {}) {
 
 function play(options = {}) {
   const { transport } = ensureAudio();
+  if (options.stage) {
+    const t0 = transport.start({ from: 0 });
+    panels.top.render();
+    animate();
+    return t0;
+  }
   const song = project.playMode === 'song';
   const end = songSteps(project);
   if (song && !end) return status('El arreglo está vacío: coloca un patrón con el pincel o elige una plantilla en «Empezar».', 'warn');
@@ -378,6 +401,7 @@ function play(options = {}) {
 
 function stop() {
   moves.finish();
+  app.stage.stopped(position());
   audio?.transport.stop();
   audio?.monitor.stop();
   refresh();
@@ -397,7 +421,7 @@ async function togglePlay() {
 const recorded = { sign: '', ready: true, job: null };
 function syncLibrary() {
   const used = project.tracks.filter((t) => t.synth?.engine === 'library' || t.drumParams?.kit);
-  const sign = JSON.stringify([project.id, sel.track, used.map((t) => (t.synth ? [t.id, t.synth.lib, t.synth.art, t.synth.octave, t.synth.double > 0] : [t.id, t.drumParams.kit, t.drumParams.piece, t.drumParams.simulada > 0]))]);
+  const sign = JSON.stringify([project.id, sel.track, used.map((t) => (t.synth ? [t.id, t.synth.lib, t.synth.art, t.synth.octave, t.synth.double > 0] : [t.id, t.drumParams.kit, t.drumParams.piece, t.drumParams.simulada > 0 || t.drumParams.aplaste > 0, t.drumParams.vivo > 0]))]);
   if (sign === recorded.sign) return recorded.job;
   recorded.sign = sign;
   if (!used.length) return (recorded.job = null);
@@ -441,7 +465,7 @@ function onStep(pos) {
     panels.dock.onBar?.(pos);
     const now = audio.ctx.currentTime;
     heardBars = heardBars.filter((b) => now - b.time < RECALL_SECONDS + 10);
-    heardBars.push(pos && audio.transport.mode === 'song' ? { time: pos.time, step: pos.step } : { time: now, step: null });
+    heardBars.push(pos && audio.transport.mode === 'song' && !app.stage.on ? { time: pos.time, step: pos.step } : { time: now, step: null });
   }
   lastBar = bar;
 }
@@ -524,9 +548,9 @@ function animate() {
 function draw() {
   frame = null;
   const pos = position();
-  moves.tick(pos);
+  moves.tick(app.stage.on ? null : pos);
   strain.tick();
-  panels.timeline.setPlayhead(pos !== null && audio.transport.mode === 'song' ? pos : null);
+  panels.timeline.setPlayhead(pos !== null && audio.transport.mode === 'song' && !app.stage.on ? pos : null);
   panels.dock.setPlayhead?.(pos, audio?.transport.mode);
   panels.top.tick(pos);
   let loudest = 0;
@@ -568,7 +592,7 @@ function noteOn(pitch, velocity = 0.85, { track, key = pitch } = {}) {
   else {
     held.get(key)?.release(ctx.currentTime);
     pedal.delete(key);
-    held.set(key, startVoice(ctx, inTempo(t.synth, project.bpm), pitch, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), undefined, buffers));
+    held.set(key, startVoice(ctx, soundOfTrack(t, project.bpm), pitch, ctx.currentTime + 0.005, velocity, app.vst.entry(t.id, graph.input(t.id)), undefined, buffers));
   }
   panels.dock.onNote?.(pitch, true);
   const at = transport.playing ? Math.max(0, transport.now()) : 0;
@@ -685,7 +709,7 @@ const run = {
   loop: () => commit('Bucle', (p) => { p.loop.on = !p.loop.on; }),
   metronome: () => commit('Metrónomo', (p) => { p.master.metronome = !p.master.metronome; }),
   mode: () => setMode(project.playMode === 'song' ? 'pattern' : 'song'),
-  undo, redo,
+  undo, redo, history: () => historyDialog(app),
   copy() {
     clipboard = structuredClone(selectedClips());
     status(clipboard.length ? `${clipboard.length} clips copiados. Pega con Ctrl + V en el cursor.` : 'Selecciona clips del arreglo para copiarlos.');
@@ -713,12 +737,13 @@ const run = {
   inspector: () => setUi({ inspector: !ui.inspector }),
   explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
-  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), versions: () => versionsDialog(app),
+  start: () => startDialog(app), save: () => saveSongFile(app), export: () => exportDialog(app), cover: () => coverDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), pocket: () => pocketDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.
   demo: async () => { await app.openProject(createDemo(), `«${DEMO.name}»: pulsa Espacio. Las chinchetas te explican cada parte.`, { label: 'Abrir la canción de demostración' }); app.refresh(); requestAnimationFrame(() => requestAnimationFrame(() => panels.timeline.fit())); },
-  importMidi: () => pickMidi(app),
+  tuner: () => { const c = project.clips.find((x) => x.takes && sel.clips.has(x.id)) ?? project.clips.find((x) => x.takes && x.track === sel.track) ?? project.clips.find((x) => x.takes); if (c) tunerDialog(app, c.id); else status('Graba o importa antes una voz.', 'warn'); },
+  importMidi: () => pickMidi(app), merge: () => mergeDialog(app),
   vst: () => vstGallery(app),
   drums: () => {
     const t = [trackOf(project, sel.track), ...project.tracks].find((x) => x?.type === 'drum');
@@ -727,6 +752,7 @@ const run = {
   },
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   humSong: () => humSongDialog(app),
+  atlas: (open) => atlasDialog(app, open?.kind ? { open } : {}), atlasCompose: () => atlasDialog(app, { tab: 'componer' }), atlasCards: () => atlasDialog(app, { tab: 'cartas' }),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
     if (clip) return humDialog(app, clip.id);
@@ -767,9 +793,9 @@ function setUi(patch) {
 
 /** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
 function resetUi() {
-  const { mySounds, spaces, keys, midi, seenVersion } = ui;
+  const { mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas } = ui;
   localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
-  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion });
+  setUi({ ...uiDefaults(), mySounds, chains, mixes, spaces, keys, midi, seenVersion, atlas });
 }
 
 // ---------- panels ----------
@@ -781,7 +807,7 @@ const app = {
   get control() { return control; },
   get moves() { return moves; },
   get lastUndo() { return undoStack.at(-1) ?? null; },
-  mergeUndo,
+  mergeUndo, history, travel, takePath,
   get heardBars() { return heardBars; },
   get playhead() { return playhead; },
   get playing() { return audio?.transport.playing ?? false; },
@@ -803,6 +829,7 @@ const app = {
 };
 
 app.vst = createPlugins(app, { knobs: knobsWindow });
+app.stage = createStage(app, { ready: async () => { ensureAudio(); if (!recorded.ready) await syncLibrary(); } });
 const moves = createMoves(app);
 const control = createControl(app);
 const { spectrum } = menubar(app, $('menubar'));
@@ -848,8 +875,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (id) {
-    // Space and Tab keep their usual job on focused controls.
-    if (combo === 'Space' && e.target.closest('button, [role=button], input')) return;
+    // Space, Enter and Tab keep their usual job on focused controls.
+    if ((combo === 'Space' || combo === 'Enter') && e.target.closest('button, [role=button], input')) return;
     if (combo === 'Tab' && e.target !== document.body) return;
     e.preventDefault();
     if (!e.repeat || ['undo', 'redo', 'zoomIn', 'zoomOut'].includes(id)) run[id]();

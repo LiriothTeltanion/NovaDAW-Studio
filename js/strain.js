@@ -1,10 +1,11 @@
 // When the computer cannot keep up with the audio: noticing it, and finding the track that costs most.
+import { craftOf, DOUBLES, isCrafted } from './craft.js';
 import { frozenAt, isFrozen } from './frozen.js';
 import { audible } from './groups.js';
 import { patternOf, patternSteps, songSteps } from './project.js';
 
 /** Work of one note of a track, compared with a plain oscillator. */
-export const voiceCost = (t) => (t.type === 'synth' ? { vocal: 6, guitar: 3, pluck: 2, sampler: 1, operador: 5, horizonte: 16 }[t.synth.engine] ?? 1 + (t.synth.voices ?? 1) / 2 : 1) + (t.fx.amp > 0 ? 3 : 0);
+export const voiceCost = (t) => ((t.type === 'synth' ? { vocal: 6, guitar: 3, pluck: 2, sampler: 1, operador: 5, horizonte: 16 }[t.synth.engine] ?? 1 + (t.synth.voices ?? 1) / 2 : 1) + (t.fx.amp > 0 ? 3 : 0)) * (isCrafted(t.synth) ? 1.2 * (DOUBLES.includes(t.synth.engine ?? 'subtractive') ? craftOf(t.synth).uni ?? 1 : 1) : 1);
 
 /** Work of a whole track: its notes, for as long as they sound, spread over the song. */
 export function trackCost(p, t) {

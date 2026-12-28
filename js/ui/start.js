@@ -12,6 +12,7 @@ import { buildIdea, buildStyle, FAMILIES, styleById, STYLES } from '../styles.js
 import { templateById, TEMPLATES } from '../templates.js';
 import { KEY_LETTERS, keyLabel, MODES } from '../theory.js';
 import { button, checkbox, dialog, el, segmented, select } from './controls.js';
+import { coverThumb } from './cover-thumb.js';
 import { filePicker } from './files.js';
 import { MIDI_ACCEPT, midiDialog } from './midi-import.js';
 import { icon, trackArt } from './icons.js';
@@ -191,7 +192,7 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
 
   function songs() {
     const list = el('div', 'version-list', el('p', 'muted', 'Cargando…'));
-    listSongs().then((all) => list.replaceChildren(...(all.length ? all.map((s) => el('div', 'version', el('div', '', el('strong', '', s.name), el('span', 'muted', `${new Date(s.at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${s.bpm} BPM, ${s.tracks} pistas`)),
+    listSongs().then((all) => list.replaceChildren(...(all.length ? all.map((s) => el('div', `version${s.cover ? ' with-cover' : ''}`, s.cover && coverThumb(s.cover), el('div', '', el('strong', '', s.name), el('span', 'muted', `${new Date(s.at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${s.bpm} BPM, ${s.tracks} pistas`)),
       s.id === app.project.id ? el('span', 'chip', 'Abierta') : button('Abrir', async () => open(normalizeProject((await getSong(s.id)).project), `«${s.name}» abierta.`), { className: 'btn small' })))
       : [el('p', '', 'Aquí aparecerán tus canciones en cuanto cambies algo.')]))).catch((err) => list.replaceChildren(el('p', '', `No se puede leer la biblioteca: ${err.message}`)));
     const error = el('p', 'shortcut-problem');

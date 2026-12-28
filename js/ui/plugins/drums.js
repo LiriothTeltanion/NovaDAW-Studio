@@ -273,10 +273,10 @@ function build(ctx) {
     b.addEventListener('dblclick', () => { setMic(mic, { level: MIC_SPEC[mic][2], side: 0 }); edit.finish(); });
     return [mic, b];
   }));
-  /** Nearest and farthest place of a microphone in this window, kept inside it. */
+  /** Nearest and farthest place of a microphone in this window, kept inside it with its label. */
   const path = (mic) => KIT_PICTURES[view.art].mics[mic].map(([x, y, size]) => {
     const [px, py] = scene.at(x, y);
-    return [clamp(px, 46, scene.w - 46, 0), clamp(py, 20, scene.h - 24, 0), size];
+    return [clamp(px, 46, scene.w - 46, 0), clamp(py, 20, scene.h - 50, 0), size];
   });
   const along = (mic, away) => {
     const [near, far] = path(mic);

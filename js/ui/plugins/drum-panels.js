@@ -1,8 +1,9 @@
 // The three drawers beside the drum stage: the chosen piece, the kits and the grooves.
 import { applyKitStyle, applyOwnKit, captureKit, currentStyle, KIT_STYLES, kitStyle, MAX_OWN_KITS, micField, MIC_NAMES, MICS_SPEC, movableMics, pieceOf, putKit, putSettings, sideField, SOURCE_NAMES, sourceOf, styleSettings, styleSource } from '../../drumkit.js';
+import { HAS_FLOOR } from '../../audio/drum-life.js';
 import { buildGroove, GROOVE_FAMILIES, grooveById, GROOVES, writeGroove } from '../../grooves.js';
 import { libraryEntries, libraryEntry } from '../../library/bank.js';
-import { cloneProject, DRUM_MODELS, DRUM_SPEC, drumTracks, STEPS_PER_BAR, trackOf } from '../../project.js';
+import { cloneProject, DRUM_MODELS, DRUM_MORE_SPEC, DRUM_SPEC, drumTracks, STEPS_PER_BAR, trackOf } from '../../project.js';
 import { KIT_NAMES } from '../../soundlab.js';
 import { KINDS, trackLook } from '../../tracks.js';
 import { uid } from '../../util.js';
@@ -47,6 +48,7 @@ export function piecePanel(ctx, t, face) {
   const where = (p) => trackOf(p, t.id).drumParams;
   const edit = (label, fn) => { app.commit(label, (p) => fn(trackOf(p, t.id), p)); face.strike(trackOf(app.project, t.id), 0.85); };
   const D = (key, label, format) => specKnob(app, DRUM_SPEC, key, label, where, format, { key: `kit:${t.id}:${key}` });
+  const X = (key, label, title) => specKnob(app, DRUM_MORE_SPEC, key, label, where, fmt.pct, { key: `kit:${t.id}:${key}`, title });
   const M = (key, label, format) => mixerKnob(app, t.id, key, label, format, { scope: 'kit' });
   const d = t.drumParams;
   const recorded = libraryEntries().filter((x) => x.kind === 'drum');
@@ -89,7 +91,9 @@ export function piecePanel(ctx, t, face) {
       t.fx.compMode === 'full' ? el('p', 'hint', 'Compresor completo: se ajusta en el mezclador.') : fxKnob(app, t.id, 'comp', 'Compresión', fmt.pct, { scope: 'kit' })]),
     mics.length > 0 && group('Micrófonos de esta pieza', mics.map((m) => { const k = micField(t, m); return specKnob(app, MICS_SPEC, k, MIC_NAMES[k], where, fmt.pct, { key: `kit:${t.id}:mic:${m}`, after: face.dirtyMics }); })),
     mics.length > 0 && group('Hacia qué lado mira cada micrófono', mics.map((m) => specKnob(app, MICS_SPEC, sideField(m), MIC_NAMES[micField(t, m)], where, fmt.pan, { key: `kit:${t.id}:side:${m}`, after: face.dirtyMics }))),
-    group('Toque humano', [D('humanTime', 'Tiempo', fmt.ms), D('humanVel', 'Fuerza', fmt.pct)]),
+    group('Capas propias', [X('ataque', 'Ataque', 'Un chasquido de la app encima del golpe: el mazo en el bombo, la baqueta en la caja.'), HAS_FLOOR.has(t.kind) && X('fondo', 'Fondo', 'Peso por debajo del golpe, afinado con la pieza.')].filter(Boolean)),
+    mics.length > 0 && group('La sala y los vecinos', [X('aplaste', 'Sala aplastada', 'La sala entera pasa por un compresor fuerte y suena detrás del golpe.'), X('corte', 'Cierre de la sala', 'Cierra la sala de golpe, como en las cajas de los ochenta.'), X('sangrado', 'Sangrado', 'Los micros de las otras piezas también oyen este golpe, y los bordones de la caja tiemblan.')]),
+    group('Toque humano', [D('humanTime', 'Tiempo', fmt.ms), D('humanVel', 'Fuerza', fmt.pct), X('vivo', 'Golpes vivos', 'Nunca se repite la misma toma seguida, y en los redobles se oyen las dos manos.')]),
     el('div', 'row-wrap', filePicker('Usar un sonido mío', (files) => own(files), { accept: 'audio/*', key: 'kit-own' }),
       d.sample && button('Quitar el sonido mío', () => edit('Quitar sonido propio', (x) => { x.drumParams.sample = null; }), { className: 'btn small', key: 'kit-own-off' })),
   ];

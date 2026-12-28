@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createControl } from '../js/control.js';
-import { SYNTH_PRESETS } from '../js/genres.js';
+import { SYNTH_PRESETS, setTrackPreset } from '../js/genres.js';
 import { assign, fromUnit, isDawPort, LEARNABLE, parse, resolve, sameDevice, takeover, toUnit, translate } from '../js/midimap.js';
 import { drumTracks, trackOf } from '../js/project.js';
 import { createFromTemplate } from '../js/templates.js';
@@ -107,7 +107,7 @@ test('faders move the volume without jumps, as one gesture', async () => {
   assert.equal(control.state().faders[0].trackId, app.project.tracks[8].id);
 });
 
-test('playing: keys, pads, wheels and pedal', async () => {
+test('playing: keys, pads, wheels and pedal', async (t) => {
   const { app, calls, plug, control } = desk();
   const port = plug('k', KEYS);
   await control.enable();
@@ -117,12 +117,19 @@ test('playing: keys, pads, wheels and pedal', async () => {
   assert.deepEqual(calls.splice(0), [['on', 37, 1, { track: drumTracks(app.project)[1].id, key: 'pad37' }], ['off', 37, { key: 'pad37' }]]);
   port.send(0xe0, 0x7f, 0x7f); port.send(0xe0, 0, 0x40); port.send(0xb0, 64, 127);
   assert.deepEqual(calls.splice(0), [['bend', 200], ['bend', 0], ['sustain', true]]);
+  // The vibrato follows the clock: with a real one, a busy computer gave it too few steps to measure. This one always gives them all.
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.timers.enable({ apis: ['setInterval'] });
   port.send(0xb0, 1, 127);
-  await new Promise((r) => setTimeout(r, 200));
+  for (let i = 0; i < 12; i++) { now += 16; t.mock.timers.tick(16); }
   port.send(0xb0, 1, 0);
+  t.mock.timers.tick(160);
   const depth = calls.filter((c) => c[0] === 'bend').map((c) => c[1]);
   assert.ok(depth.length > 4 && Math.max(...depth) > 15 && Math.max(...depth.map(Math.abs)) <= 45, String(depth));
   assert.equal(depth.at(-1), 0);
+  assert.equal(depth.length, 14, 'one at the start, one every 16 ms, one at the end and none after it');
+  assert.ok(Math.min(...depth) < -40 && Math.max(...depth) > 40, 'the whole depth, up and down');
 });
 
 test('buttons: transport once per press, tracks, sounds and the central knob', async () => {
@@ -205,4 +212,26 @@ test('hot-plug: new keyboards join, a lost one lets go of its notes, a chosen on
   assert.equal(app.ui.midi.input, 'k');
   control.select('all');
   assert.equal(control.state().ports.filter((p) => p.active).length, 3);
+});
+
+test('wheel and pressure move what a sound of the second engine says; other sounds keep the old vibrato', async () => {
+  const { app, calls, plug, control } = desk();
+  await control.enable();
+  const keys = plug('k', KEYS);
+  const t = app.project.tracks.find((x) => x.type === 'synth' && x.kind !== 'voice');
+  app.sel.track = t.id;
+  const now = () => trackOf(app.project, t.id).synth.craft;
+  setTrackPreset(t, 'neAutopista');
+  keys.send(0xb0, 1, 127);
+  assert.equal(now().wheel, 1);
+  keys.send(0xd0, 64);
+  assert.ok(Math.abs(now().press - 64 / 127) < 0.01);
+  keys.send(0xd0, 0);
+  assert.equal(now().press ?? 0, 0);
+  setTrackPreset(t, 'squareLead');
+  calls.length = 0;
+  keys.send(0xb0, 1, 127);
+  assert.equal(now(), undefined);
+  assert.ok(calls.some(([name]) => name === 'bend'), 'the usual vibrato');
+  keys.send(0xb0, 1, 0);
 });

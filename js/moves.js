@@ -40,7 +40,7 @@ export function setBaseValue(p, target, value) {
 export function movedTargets(before, now, hand) {
   const moved = [...now].filter(([id, v]) => before.has(id) && Math.abs(v - before.get(id)) > 1e-6);
   if (hand) return moved.filter(([id]) => id === hand);
-  return moved.filter(([id]) => !/\.m\d$/.test(id));
+  return moved.filter(([id]) => !/\.m\d+$/.test(id));
 }
 
 /** Write one pass of a movement on its curve: from the first touch to where the pass ended. */

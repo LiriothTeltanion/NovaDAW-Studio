@@ -5,11 +5,16 @@ import { SYNTHS } from '../../engines.js';
 import { takeToBuffer } from '../../store.js';
 import { sampleAudio } from '../../samples.js';
 import { MACROS, macroValue, specOf, USES } from '../../soundlab.js';
-import { turnMacro } from '../../macros.js';
+import { MORE, turnMacro } from '../../macros.js';
 import { clamp } from '../../util.js';
-import { el, fmt, knob, redraw } from '../controls.js';
+import { edit, el, fmt, knob, redraw } from '../controls.js';
 import { bringSamples, sampleById, useSample } from '../samples.js';
-import { envelope, wideKeys } from './parts.js';
+import { cabinet } from './cabinet.js';
+import { CABINET } from './cabinet-plan.js';
+import { chordKeys } from './chord-keys.js';
+import { finishing } from './finish.js';
+import { envelope } from './parts.js';
+import { relief } from './relief.js';
 import { registerPlugin, stage } from './window.js';
 
 const TAU = Math.PI * 2;
@@ -224,8 +229,8 @@ const DRAW = {
       const x = w / 2 + Math.cos(a) * d * w * 0.27;
       const z = h * 0.47 + Math.sin(a * 1.07) * d * h * 0.36;
       const beat = 0.5 + 0.5 * Math.sin(s.t * 1.7 + i * 1.3);
-      const r = h * (0.016 + y.blur * 0.085) * (0.7 + beat * 0.5 + s.level);
-      glow(g, x, z, r * 2, `hsl(${hue + (i % 9) * 9 - 30} 95% ${58 + y.color * 20}%)`, 0.3 + (1 - y.blur) * 0.4 + s.level * 0.3);
+      const r = h * (0.016 + y.blur * 0.085) * (0.7 + beat * 0.5 + s.level * 0.5);
+      glow(g, x, z, r * 2, `hsl(${hue + (i % 9) * 9 - 30} 95% ${58 + y.color * 20}%)`, 0.14 + (1 - y.blur) * 0.24 + s.level * 0.1);
       if (y.blur < 0.8) glow(g, x, z, 3.2, '#ffffff', (1 - y.blur) * (0.4 + beat * 0.6));
       glow(g, x, h * 0.93 + (h * 0.93 - z) * 0.06, r * 1.6, `hsl(${hue} 90% 60%)`, 0.05 + s.level * 0.08);
     }
@@ -302,6 +307,21 @@ const ZONE = {
   madera: [0.14, 0.1, 0.86, 0.76, 0], valvula: [0.043, 0.492, 0.955, 0.925, 0.01], cuerda: [0, 0, 1, 1, 0], niebla: [0, 0, 1, 1, 0],
   clasico: [0.083, 0.156, 0.92, 0.795, 0.03], garganta: [0, 0, 1, 1, 0], muestra: [0.22, 0.314, 0.784, 0.645, 0.015],
 };
+/** Controls drawn in the illustration that really turn: centre, radius in widths, and the control they move. */
+const SPOTS = {
+  neon: [[0.101, 0.912, 0.042, 'Calor'], [0.899, 0.912, 0.042, 'Espacio']],
+  // The rim of the speaker and the two lenses keep still: only their light moves. With a colour, the thing itself lights up.
+  grave: [[0.26, 0.493, 0.205, 'Calor', true]],
+  prisma: [[0.072, 0.29, 0.052, 'Eco', true], [0.062, 0.925, 0.06, 'Espacio', true]],
+  pliegue: [[0.048, 0.25, 0.045, 'Conjunto', '#5dffc0'], [0.945, 0.64, 0.045, 'Espacio', '#5dffc0']],
+  madera: [[0.062, 0.818, 0.05, 'Calor'], [0.101, 0.935, 0.05, 'Espacio']],
+  valvula: [[0.196, 0.28, 0.052, 'Calor', '#ff9a3a'], [0.4, 0.28, 0.052, 'Conjunto', '#ff9a3a'], [0.604, 0.28, 0.052, 'Eco', '#ff9a3a'], [0.804, 0.28, 0.052, 'Espacio', '#ff9a3a']],
+  niebla: [[0.09, 0.86, 0.06, 'Eco', '#ffb45e'], [0.91, 0.86, 0.06, 'Espacio', '#ffb45e']],
+};
+/** Where the keyboard drawn in the picture becomes seven chords. */
+const CHORDS = { neon: [0.2575, 0.868, 0.489, 0.13] };
+/** Where the light of the sound burns in each picture. */
+const LAMP = { neon: [0.5, 0.5], grave: [0.26, 0.49], prisma: [0.38, 0.44], pliegue: [0.5, 0.48], madera: [0.5, 0.45], valvula: [0.5, 0.33], cuerda: [0.716, 0.479], niebla: [0.5, 0.45], clasico: [0.5, 0.5], garganta: [0.513, 0.509], muestra: [0.5, 0.48] };
 const AROUND = {
   // The rings of the throat breathe with the voice.
   garganta(g, w, h, s, y, c, art) {
@@ -346,6 +366,20 @@ const AROUND = {
     });
     g.globalCompositeOperation = 'source-over';
   },
+  // The lamps blink at the pace of the two slow oscillators and the meter of the sound; the jacks catch their light.
+  clasico(g, w, h, s, y) {
+    const { lfo2Rate = 0.5 } = y.craft ?? {};
+    const beat = (rate, k) => 0.5 + 0.5 * Math.sin(s.t * TAU * rate + k);
+    g.globalCompositeOperation = 'lighter';
+    [0.4355, 0.5, 0.5635].forEach((x, i) => {
+      const up = i === 0 ? beat(y.lfoRate ?? 1, 0) : i === 1 ? beat(lfo2Rate, 1) : s.hit;
+      const low = clamp(s.level * 3 - i, 0, 1, 0);
+      glow(g, x * w, h * 0.056, w * 0.03, '#ffa63d', up * 0.95);
+      glow(g, x * w, h * 0.902, w * 0.03, '#ffa63d', low);
+      glow(g, x * w, h * 0.902, w * 0.09, '#ff8420', low * 0.4);
+    });
+    g.globalCompositeOperation = 'source-over';
+  },
   // The cone of the speaker really moves, and light runs along its ring.
   grave(g, w, h, s, y, c, art) {
     const [cx, cy, r] = [w * 0.26, h * 0.493, w * 0.171];
@@ -375,6 +409,71 @@ const AROUND = {
 
 const GRID = { madera: [13, (i) => 60 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21][i]], cuerda: [6, (i) => [40, 45, 50, 55, 59, 64][i]] };
 
+/** A handle over something drawn in the picture. */
+function spot(ctx, [x, y, r, name, fixed = false]) {
+  const macro = MORE.find((m) => m[0] === name) ?? MACROS[ctx.track().synth.engine ?? 'subtractive'].find((m) => m[0] === name);
+  const node = el('div', `spot${typeof fixed === 'string' ? ' lit' : ''}`);
+  Object.assign(node.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${r * 200}%` });
+  Object.assign(node, { tabIndex: 0, title: `${name}: arrastra arriba o abajo.` });
+  for (const [k, v] of [['role', 'slider'], ['aria-label', name], ['aria-valuemin', '0'], ['aria-valuemax', '100']]) node.setAttribute(k, v);
+  const say = () => { const v = Math.round(macroValue(ctx.track(), macro) * 100); node.dataset.say = `${name} ${v} %`; node.setAttribute('aria-valuenow', String(v)); };
+  const move = (d) => { ctx.live((t) => turnMacro(t, macro, clamp(macroValue(t, macro) + d, 0, 1, 0))); say(); };
+  node.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    node.focus({ preventScroll: true });
+    node.setPointerCapture(e.pointerId);
+    node.classList.add('held');
+    edit.begin(name);
+    let last = e.clientY - e.clientX;
+    const drag = (m) => { const now = m.clientY - m.clientX; move((last - now) / (m.shiftKey ? 900 : 170)); last = now; };
+    node.addEventListener('pointermove', drag);
+    node.addEventListener('lostpointercapture', () => { node.removeEventListener('pointermove', drag); node.classList.remove('held'); edit.finish(); }, { once: true });
+  });
+  node.addEventListener('keydown', (e) => {
+    const d = { ArrowUp: 0.04, ArrowRight: 0.04, ArrowDown: -0.04, ArrowLeft: -0.04 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    edit.begin(name);
+    move(d);
+    edit.finishSoon();
+  });
+  return { node, macro, say, x, y, r, fixed };
+}
+/** Turns a round piece of the picture to where its control is, with a rim of light as long as its value. */
+function turnSpot(g, w, h, { x, y, r, fixed }, art, value, color, s) {
+  const [cx, cy, d] = [x * w, y * h, r * w];
+  if (typeof fixed === 'string') {
+    g.globalCompositeOperation = 'lighter';
+    glow(g, cx, cy, d * 1.7, fixed, value * (0.5 + s.level * 0.35));
+    glow(g, cx, cy, d * 0.7, '#fff6de', value * (0.35 + s.level * 0.4));
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    return;
+  }
+  if (!fixed && art.complete && art.naturalWidth) {
+    g.save();
+    g.translate(cx, cy);
+    g.beginPath();
+    g.arc(0, 0, d * 0.94, 0, TAU);
+    g.clip();
+    g.rotate((value - 0.5) * 4.7);
+    g.drawImage(art, x * art.naturalWidth - r * art.naturalWidth, y * art.naturalHeight - r * art.naturalWidth, r * 2 * art.naturalWidth, r * 2 * art.naturalWidth, -d, -d, d * 2, d * 2);
+    g.restore();
+  }
+  g.lineCap = 'round';
+  for (const [wide, alpha] of fixed ? [[w * 0.024, 0.16], [w * 0.007, 0.95]] : [[d * 0.34, 0.16], [d * 0.12, 0.95]]) {
+    g.beginPath();
+    g.arc(cx, cy, d * 1.1, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.max(0.002, value)));
+    g.strokeStyle = color;
+    g.lineWidth = wide;
+    g.globalAlpha = alpha * (0.75 + s.level * 0.25);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
 function build(id, ctx) {
   const s = SYNTHS[id];
   const { app, track } = ctx;
@@ -384,10 +483,12 @@ function build(id, ctx) {
   const picture = Object.assign(new Image(), { className: 'plugin-picture', src: asset(`art/plugins/${id}.webp`), alt: '', draggable: false });
   picture.addEventListener('load', () => ctx.redraw(), { once: true });
   picture.addEventListener('error', () => picture.remove(), { once: true });
+  const spots = (SPOTS[id] ?? []).map((p) => spot(ctx, p));
   const screen = stage('plugin-screen', (g, w, h, st) => {
     const t = track();
     const [x, z, x1, z1, round] = zone;
     const [zw, zh] = [(x1 - x) * w, (z1 - z) * h];
+    for (const p of spots) turnSpot(g, w, h, p, picture, macroValue(t, p.macro), s.color, st);
     AROUND[id]?.(g, w, h, st, t.synth, s.color, picture.complete && picture.naturalWidth ? picture : null, t);
     g.save();
     g.beginPath();
@@ -398,14 +499,42 @@ function build(id, ctx) {
     g.restore();
   }, pads ? `Pantalla de ${s.name}. Arrastra: a los lados cambia ${pads[0][1].toLowerCase()}, arriba y abajo cambia ${pads[1][1].toLowerCase()}.` : `Pantalla de ${s.name}. Pulsa para tocar.`);
   const { canvas } = screen;
-  const note = el('p', 'plugin-hint', pads ? `Arrastra en la pantalla: ↔ ${pads[0][1]} · ↕ ${pads[1][1]}` : id === 'cuerda' ? 'Pasa el ratón por las cuerdas con el botón pulsado para rasguear.' : 'Pulsa las láminas para tocarlas.');
+  if (pads) {
+    // The picture is a control in two directions, for the keyboard too.
+    const say = () => { const t = track(); return pads.map(([key, name]) => `${name} ${Math.round(place(t, key) * 100)} %`).join(', '); };
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'slider');
+    canvas.setAttribute('aria-valuemin', '0');
+    canvas.setAttribute('aria-valuemax', '100');
+    const tell = () => { canvas.setAttribute('aria-valuenow', String(Math.round(place(track(), pads[0][0]) * 100))); canvas.setAttribute('aria-valuetext', say()); };
+    canvas.addEventListener('focus', tell);
+    canvas.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowUp: [1, 1], ArrowDown: [1, -1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const pad = pads[d[0]];
+      edit.begin(pad[1]);
+      ctx.live((t) => put(t, pad, clamp(place(t, pad[0]) + d[1] * (e.shiftKey ? 0.01 : 0.04), 0, 1, 0)));
+      edit.finishSoon();
+      tell();
+    });
+  }
+  const hint = (pads ? `Arrastra en la pantalla: ↔ ${pads[0][1]} · ↕ ${pads[1][1]}` : id === 'cuerda' ? 'Pasa el ratón por las cuerdas con el botón pulsado para rasguear.' : 'Pulsa las láminas para tocarlas.');
+  const bottom = finishing(ctx, { low: track().kind === 'bass' || id === 'grave' ? 24 : 36, hint });
+  const depth = relief(picture, { lamp: LAMP[id] });
   const macros = el('div', 'plugin-controls');
-  const keys = el('div', 'plugin-keys', wideKeys(ctx, { low: track().kind === 'bass' || id === 'grave' ? 24 : 36 }));
-  const shape = envelope(ctx, USES[s.engine]);
-  const more = el('div', 'plugin-more groups');
-  const extra = el('details', 'plugin-extra', el('summary', '', 'Todos los ajustes'), more);
-  ctx.body.append(el('div', 'plugin-front', el('div', 'plugin-view', picture, canvas), el('div', 'plugin-lower plugin-side', macros, shape?.node)), el('div', 'plugin-lower plugin-bottom', note, keys, extra));
+  const shape = envelope(ctx, USES[s.engine], CABINET[id] ? id : null);
+  const chords = CHORDS[id] && chordKeys(ctx, CHORDS[id]);
+  const pane = el('div', 'plugin-view', picture, depth?.canvas, canvas, ...spots.map((p) => p.node), chords?.node);
+  const side = el('div', 'plugin-lower plugin-side', macros, shape?.node);
+  const front = cabinet(id, ctx, side, macros, shape?.node, Boolean(depth));
+  ctx.body.append(el('div', 'plugin-front', pane, side), bottom.node);
+  pane.addEventListener('pointermove', (e) => { const r = pane.getBoundingClientRect(); depth?.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+  pane.addEventListener('pointerleave', () => depth?.point(null));
 
+  /** Where a setting is between its ends, 0–1. */
+  const place = (t, key) => { const [min, max] = specOf(s.engine, key); const v = key.startsWith('fx.') ? t.fx[key.slice(3)] : t.synth[key]; return clamp(LOG.has(key) && min > 0 ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min), 0, 1, 0); };
   const put = (t, [key], x) => {
     const [min, max] = specOf(s.engine, key);
     const v = LOG.has(key) && min > 0 ? min * (max / min) ** x : min + (max - min) * x;
@@ -444,13 +573,16 @@ function build(id, ctx) {
     canvas.addEventListener('lostpointercapture', () => canvas.removeEventListener('pointermove', move), { once: true });
   });
 
-  return { frame: (st) => { screen.frame(st); shape?.frame(st); }, render() {
+  return { frame: (st, still) => { depth?.frame(st, s.color, still); screen.frame(st); shape?.frame(st); front?.frame(st, still); }, close: () => depth?.close(), render() {
     shape?.render();
     const t = track();
     const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => turnMacro(y, m, x)) });
-    redraw(macros, MACROS[s.engine].map(macro), app.panels.dock.sound.actions(t));
-    if (extra.open) redraw(more, ...app.panels.dock.sound.details(t));
-    extra.ontoggle ??= () => ctx.redraw();
+    const knobs = MACROS[s.engine].map(macro);
+    const actions = app.panels.dock.sound.actions(t);
+    redraw(macros, front ? front.seat(knobs, actions) : [...knobs, actions]);
+    chords?.render();
+    bottom.render();
+    for (const p of spots) p.say();
     if (id === 'muestra' && t.synth.sample !== local.sample) {
       local.sample = t.synth.sample;
       local.shape = null;
@@ -463,4 +595,4 @@ function build(id, ctx) {
   } };
 }
 
-for (const id of Object.keys(DRAW)) registerPlugin(id, { title: SYNTHS[id].name, color: SYNTHS[id].color, width: 1180, height: 760, build: (ctx) => build(id, ctx) });
+for (const id of Object.keys(DRAW)) registerPlugin(id, { title: SYNTHS[id].name, color: SYNTHS[id].color, width: 1180, height: 850, build: (ctx) => build(id, ctx) });

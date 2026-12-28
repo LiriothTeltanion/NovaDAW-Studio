@@ -43,7 +43,7 @@ async function collect(dir) {
   for (const e of await readdir(join(ROOT, dir), { withFileTypes: true })) {
     const path = `${dir}/${e.name}`;
     if (e.isDirectory()) await collect(path);
-    else if (e.name.endsWith('.webp')) art[path] = (await readFile(join(ROOT, path))).toString('base64');
+    else if (/\.(webp|woff2)$/.test(e.name)) art[path] = (await readFile(join(ROOT, path))).toString('base64');
   }
 }
 await collect('art');
@@ -63,4 +63,4 @@ html = html.replace(/\s*<link rel="(manifest|apple-touch-icon)"[^>]*>/g, '')
   .replace(/<script type="module" src="[^"]+"><\/script>/, () => `<script>${safe(boot)}</script>\n<script>${safe(js)}</script>`);
 if (/import\.meta|src="js\//.test(html.replace(safe(boot), ''))) throw new Error('Something still points outside the file.');
 await writeFile(out, html, 'utf8');
-console.log(`${out}: ${((await stat(out)).size / 1024 / 1024).toFixed(1)} MB, ${Object.keys(art).length} pictures, modules: ${Object.keys(modules).join(', ') || 'none'}`);
+console.log(`${out}: ${((await stat(out)).size / 1024 / 1024).toFixed(1)} MB, ${Object.keys(art).length} pictures and typefaces, modules: ${Object.keys(modules).join(', ') || 'none'}`);

@@ -1,5 +1,6 @@
 // The user's own samples, shared by every song. The audio lives with the takes, so any song can use it by id;
 // here only what is needed to list and find it.
+import { fingerprint } from './likeness.js';
 import { getTake, putTake, newTakeId } from './store.js';
 
 export const SAMPLE_KINDS = [['golpe', 'Golpes'], ['bucle', 'Bucles'], ['nota', 'Notas'], ['voz', 'Voces'], ['efecto', 'Efectos']];
@@ -52,7 +53,7 @@ export async function addSample(take, more = {}) {
   const id = newTakeId();
   await putTake(id, { ...take, createdAt: new Date().toISOString() });
   const seconds = take.channels[0].length / take.sampleRate;
-  const meta = { id, name: take.name, seconds, kind: guessKind(take.name, seconds), bpm: bpmIn(take.name), at: Date.now(), fav: false, shape: outline(take.channels), ...more };
+  const meta = { id, name: take.name, seconds, kind: guessKind(take.name, seconds), bpm: bpmIn(take.name), at: Date.now(), fav: false, shape: outline(take.channels), print: fingerprint(take), ...more };
   await saveSample(meta);
   return meta;
 }

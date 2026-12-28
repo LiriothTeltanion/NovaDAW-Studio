@@ -62,7 +62,13 @@ export function listeningTools(app) {
     app.refresh();
   }
   const tools = [['mono', 'Mono'], ['dim', '−15 dB'], ['bass', 'Solo graves']];
+  const soft = app.ui.softSolo === true;
   return [
+    button('Solo suave', () => {
+      app.setUi({ softSolo: !soft });
+      app.audio?.graph.apply(app.project);
+      app.status(soft ? 'El solo vuelve a callar las demás pistas.' : 'Al pulsar S, las demás pistas quedan de fondo, 16 dB por debajo. Solo cambia lo que oyes.');
+    }, { className: 'btn small', key: 'listen-soft', pressed: soft, title: 'Al pulsar S en una pista, las demás se oyen de fondo' }),
     ...tools.map(([key, label]) => button(label, () => toggle(key), {
       className: 'btn small', key: 'listen-' + key, pressed: !!active[key], title: 'Solo en la escucha · ' + label,
     })),

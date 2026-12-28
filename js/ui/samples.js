@@ -5,6 +5,7 @@ import { addSample, bpmIn, forgetSample, hits, listSamples, SAMPLE_KINDS, sample
 import { button, checkbox, dialog, el, fmt, iconButton, menu, segmented, select, slider, textField } from './controls.js';
 import { filePicker } from './files.js';
 import { icon } from './icons.js';
+import { alike, fingerprint, placesOf, PRINT } from '../likeness.js';
 
 const AUDIO = /\.(wav|mp3|flac|ogg|oga|opus|m4a|aac|aif|aiff|webm)$/i;
 export const isAudioFile = (f) => f.type.startsWith('audio/') || AUDIO.test(f.name);
@@ -197,7 +198,7 @@ function sampleRow(app, s) {
   main.addEventListener('dblclick', () => sampleEditor(app, s));
   main.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-nova-sample', s.id); e.dataTransfer.effectAllowed = 'copy'; });
   const more = iconButton('dots', `Usar o editar «${s.name}»`, (e) => menu(e.currentTarget, [
-    { text: 'Recortar y editar', icon: 'scissors', run: () => sampleEditor(app, s) }, '-',
+    { text: 'Recortar y editar', icon: 'scissors', run: () => sampleEditor(app, s) }, { text: 'Buscar parecidos', icon: 'search', run: () => findAlike(app, s) }, '-',
     { text: 'Usar como golpe', icon: 'grid', run: () => useSample(app, s, 'golpe') }, { text: 'Tocarlo con el teclado', icon: 'keys', run: () => useSample(app, s, 'nota') }, { text: 'Ponerlo en el arreglo', icon: 'wave', run: () => useSample(app, s, 'audio') }, '-',
     { text: s.fav ? 'Quitar de favoritos' : 'Marcar como favorito', icon: 'heart', run: async () => { s.fav = !s.fav; await saveSample(s); reload(); } },
     { text: 'Quitar de la lista', icon: 'trash', danger: true, run: async () => { await forgetSample(s.id); await reload(); app.status(`«${s.name}» ya no está en la lista. Las canciones que lo usan siguen sonando.`); } },
@@ -205,7 +206,70 @@ function sampleRow(app, s) {
   return el('div', `sample-row${s.fav ? ' fav' : ''}`, main, more);
 }
 
-const view = { kind: 'todo', find: '' };
+const view = { kind: 'todo', find: '', map: false, like: null };
+
+/** Work out how each sample sounds, once. The ones brought in before this existed do it here. */
+async function listen(app) {
+  const missing = samplesNow().filter((s) => s.print === undefined || (s.print && s.print.v !== PRINT));
+  for (const [i, s] of missing.entries()) {
+    if (i % 8 === 0 && missing.length > 8) app.status(`Escuchando tus samples: ${i} de ${missing.length}…`);
+    const take = await sampleAudio(s.id).catch(() => null);
+    s.print = take ? fingerprint(take) : null;
+    await saveSample(s);
+    await new Promise((done) => setTimeout(done)); // let the window breathe
+  }
+  if (missing.length > 8) app.status(`${missing.length} samples escuchados.`, 'good');
+}
+async function findAlike(app, s) {
+  await listen(app);
+  if (!s.print) return app.status(`«${s.name}» está en silencio: no hay con qué compararlo.`, 'warn');
+  view.like = s.id;
+  for (const fn of shelf.watchers) fn();
+}
+
+const TINT = { golpe: '#ff8a5c', bucle: '#3ef0ff', nota: '#9dff6b', voz: '#ff7ab8', efecto: '#b18cff' };
+/** Samples as dots: dark to bright from left to right, long above and short below. */
+function soundMap(app, shown) {
+  const field = el('div', 'sound-map');
+  field.setAttribute('role', 'group');
+  field.setAttribute('aria-label', 'Mapa de tus sonidos. Los que se parecen están cerca. Flechas para ir al vecino, Intro para oírlo');
+  const dots = placesOf(shown.slice(0, 240));
+  const byId = new Map(shown.map((s) => [s.id, s]));
+  const say = el('p', 'sound-map-name', 'Pasa por encima o pulsa un punto.');
+  let on = dots.find((d) => d.id === view.like) ?? dots[0];
+  const nodes = new Map();
+  for (const d of dots) {
+    const s = byId.get(d.id);
+    const b = button('', () => { move(d); hearSample(app, s); }, { className: 'sound-dot', key: `dot:${d.id}`, label: `${s.name}, ${seconds(s.seconds)}` });
+    b.style.cssText = `left:${(4 + d.x * 92).toFixed(2)}%;bottom:${(5 + d.y * 90).toFixed(2)}%;--c:${TINT[s.kind]}`;
+    b.tabIndex = d === on ? 0 : -1;
+    b.draggable = true;
+    b.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-nova-sample', s.id); e.dataTransfer.effectAllowed = 'copy'; });
+    b.addEventListener('pointerenter', () => name(s));
+    b.addEventListener('focus', () => name(s));
+    b.addEventListener('contextmenu', (e) => { e.preventDefault(); findAlike(app, s); });
+    nodes.set(d.id, b);
+    field.append(b);
+  }
+  function name(s) {
+    say.replaceChildren(el('b', '', s.name), ` · ${seconds(s.seconds)}`);
+    const near = new Set(alike(s.print, shown, s.id).slice(0, 4).filter((x) => x.like > 0.35).map((x) => x.sample.id));
+    for (const [id, n] of nodes) { n.classList.toggle('near', near.has(id)); n.classList.toggle('here', id === s.id); }
+  }
+  function move(d) { nodes.get(on.id).tabIndex = -1; on = d; nodes.get(d.id).tabIndex = 0; }
+  field.addEventListener('keydown', (e) => {
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!way || !on) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // The nearest dot on that side; going sideways costs double.
+    const ahead = dots.filter((d) => d !== on && (d.x - on.x) * way[0] + (d.y - on.y) * way[1] > 0.005);
+    const cost = (d) => Math.abs((d.x - on.x) * way[0] + (d.y - on.y) * way[1]) + 2 * Math.abs((d.x - on.x) * way[1] + (d.y - on.y) * way[0]);
+    const to = ahead.sort((a, b) => cost(a) - cost(b))[0];
+    if (to) { move(to); nodes.get(to.id).focus(); }
+  });
+  return el('div', 'sound-map-box', el('div', 'sound-map-frame', field, el('span', 'axis x0', 'Oscuro'), el('span', 'axis x1', 'Brillante'), el('span', 'axis y1', 'Largo'), el('span', 'axis y0', 'Corto')), say);
+}
 /** The browser itself: it lives in the side panel and in the big window. */
 export function samplesPanel(app) {
   const box = el('div', 'samples');
@@ -217,11 +281,29 @@ export function samplesPanel(app) {
   const kinds = el('div', 'sample-kinds');
   const folder = filePicker('Carpeta', (files) => bringSamples(app, files), { multiple: true, key: 'smp-folder' });
   folder.querySelector('input').webkitdirectory = true;
+  const looks = el('div', 'sample-looks');
   function fill() {
     const all = samplesNow();
+    const base = view.like && all.find((s) => s.id === view.like);
+    if (!base) view.like = null;
     const words = view.find.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = all.filter((s) => (view.kind === 'todo' || (view.kind === 'fav' ? s.fav : s.kind === view.kind)) && words.every((w) => `${s.name} ${s.folder ?? ''}`.toLowerCase().includes(w)));
     kinds.replaceChildren(...[['todo', 'Todos'], ['fav', 'Favoritos'], ...SAMPLE_KINDS].map(([id, name]) => button(name, () => { view.kind = id; fill(); }, { className: 'chip', pressed: view.kind === id, key: `smpk:${id}` })));
+    looks.replaceChildren(...(base
+      ? [el('span', 'like-chip', icon('search', 14), el('span', '', 'Parecidos a ', el('b', '', base.name)), iconButton('close', 'Volver a la lista entera', () => { view.like = null; fill(); }, { key: 'like-off' }))]
+      : all.length > 3 ? [segmented([[false, 'Lista'], [true, 'Mapa']], view.map, async (v) => { if (v) await listen(app); view.map = v; fill(); }, 'Cómo ver tus samples')] : []));
+    if (base) {
+      const found = alike(base.print, all.filter((s) => view.kind === 'todo' || (view.kind === 'fav' ? s.fav : s.kind === view.kind)), base.id).filter((x) => x.like > 0.08).slice(0, 40);
+      const rows = found.map(({ sample, like }) => {
+        const row = sampleRow(app, sample);
+        const mark = el('span', 'like', `${Math.round(like * 100)} %`);
+        mark.style.setProperty('--v', like.toFixed(2));
+        row.querySelector('.sample-main').append(mark);
+        return row;
+      });
+      return list.replaceChildren(sampleRow(app, base), ...(rows.length ? rows : [el('p', 'hint', 'Nada se le parece por ahora. Trae más sonidos.')]));
+    }
+    if (view.map && shown.some((s) => s.print?.v === PRINT)) return list.replaceChildren(soundMap(app, shown));
     list.replaceChildren(...(shown.length ? shown.slice(0, 300).map((s) => sampleRow(app, s)) : [el('div', 'samples-empty', icon('wave', 30), el('b', '', all.length ? 'Ninguno coincide' : 'Trae tus sonidos'), el('p', 'muted', all.length ? 'Prueba con otra palabra u otro tipo.' : 'Suelta aquí audios o una carpeta entera. Se quedan en este equipo y están en todas tus canciones.'))]));
   }
   for (const type of ['dragover', 'dragleave', 'drop']) box.addEventListener(type, (e) => {
@@ -230,7 +312,7 @@ export function samplesPanel(app) {
     box.classList.toggle('drop', type === 'dragover');
     if (type === 'drop') { e.stopPropagation(); bringSamples(app, e.dataTransfer.files); }
   });
-  box.append(el('div', 'samples-top', filePicker('Subir samples', (files) => bringSamples(app, files), { accept: 'audio/*,.flac,.aif,.aiff,.opus', multiple: true, className: 'btn small accent', key: 'smp-add' }), folder), find, kinds, list);
+  box.append(el('div', 'samples-top', filePicker('Subir samples', (files) => bringSamples(app, files), { accept: 'audio/*,.flac,.aif,.aiff,.opus', multiple: true, className: 'btn small accent', key: 'smp-add' }), folder), find, looks, kinds, list);
   fill();
   const stop = watchSamples(() => (box.isConnected ? fill() : stop()));
   return box;

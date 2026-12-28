@@ -124,7 +124,7 @@ function plan(power) {
 }
 
 /** Drum lane of a style → a track: recorded piece when the kit has it, synthetic otherwise. */
-function drumTrack(lane, drums, volume) {
+export function drumTrack(lane, drums, volume) {
   const [first, second] = lane.split(':');
   const piece = second ?? first;
   for (const kit of [drums.kit, 'percusion-latina']) {
