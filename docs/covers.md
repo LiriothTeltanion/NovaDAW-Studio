@@ -26,15 +26,20 @@ A layered cover (`family: 'mix'`) is ten independent choices: meaning, compositi
 | File | What it holds |
 | --- | --- |
 | `js/cover/themes.js` | Words in Spanish, English and Hebrew, and the themes they speak of. Each theme has drawings for a literal, a metaphorical and an abstract picture. No network. |
-| `js/cover/symbols.js` | 135 drawings on a 100 × 100 grid, in four roles of colour. |
-| `js/cover/layouts.js` | 50 compositions, each with the principle behind it, the places and the kinds of music that suit it. |
+| `js/cover/names.js` | The things and the places that a title or the words name, and the drawing or composition that shows them. |
+| `js/cover/symbols.js` | 187 drawings on a 100 × 100 grid, in four roles of colour. |
+| `js/cover/layouts.js` | 50 printed compositions, each with the principle behind it, the places and the kinds of music that suit it. |
+| `js/cover/worlds.js` | 13 deep places (sea, mountains, dunes, wet street, room, above the clouds, under water, a planet, field, forest, studio, square, storm) with sky, distance, ground, shadow and reflection. |
+| `js/cover/solid.js` | Five materials (volume, stone, chrome, backlight, glass): the drawing becomes a height map and the light of the place falls on it. |
 | `js/cover/mix-paint.js` | 15 ways of printing, 18 places, 7 lights, 8 kinds of wear and 8 frames. |
 | `js/cover/mix.js` | What gets along with what (`agrees`), the choice with a seed (`mixFor`) and the sentence that explains it (`whyOf`). |
 | `js/cover/prompt.js`, `scripts/cover-engine.mjs` | The same reading of the song as an order for an image model on this computer, when there is one. |
 
+The literal cover always shows what the title names. When the title names nothing, or is only «Canción 4», it shows what the words repeat. Two things in one title make one picture: «Barrio de arena» is a building standing in the dunes. `whyOf` tells which word chose the drawing and which one the place. `tests/cover-names.test.js` checks a hundred titles in the three languages, and that three lyrics turn one song into three different places.
+
 The compositions come from principles of record design (scale, emptiness, repetition, one colour, an object out of place), never from a record. `tooClose` in `mix.js` vetoes the combinations of drawing, composition and colour that would remind people of a famous cover. Add to that list before adding a drawing that could complete one.
 
-The title can stand straight, bend, be cut, echo, climb, stand on its side or go behind the drawing. A drawing may only cover the lower 40 % of the letters, because people read the upper half. When no ink reaches a contrast of 4.5 the words get a printed label.
+The title can stand straight, bend, be cut, echo, climb, stand on its side or go behind the drawing. A drawing may only cover the lower 40 % of the letters, because people read the upper half. When no ink reaches a contrast of 4.5, a flat cover gets a clean line around the letters or a band from edge to edge, and a deep place gets darker or lighter towards the words. There are no boxes behind a title.
 
 ## Video
 

@@ -193,8 +193,21 @@ export const WORLDS = {
     const id = e.ids[0]; const plain = own(e, id); const R = Math.min(free * (plain ? 0.34 : 0.27), 210); const ly = plain ? hz - R * 1.25 : hz - R * 0.72;
     sky(s, q, hz, cx, ly); starry(s, q, hz * 0.8); disc(s, e, q, cx, ly, R); clouds(s, q, { top: hz - 190, bottom: hz - 60, lx: cx, ly, cover: -0.28, scale: 380, alpha: 0.75, z: 0.1 });
     water(s, e, q, hz, cx);
-    if (id === 'ola') { // The wave itself: a wall of water with light coming through its crest.
-      s.layer({ z: 0.3, sway: 0.15 }, (g) => { for (let i = 0; i < 5; i++) { const y = lerp(hz + 20, H * 0.99, i / 4); const line = []; for (let x = -30; x <= W + 30; x += 7) line.push([x, y - (0.5 + 0.5 * Math.sin(x / (120 + i * 44) + i * 2.3 + e.phase)) ** 2.4 * (44 + i * 40) - s.n.noise(x / 40, i) * 5]); fillUnder(g, s, line, sweep(g, [0, y - 90 - i * 30, 0, y + 120], [[0, mixHex(q.edge, s.c[3], 0.5)], [0.3, mixHex(s.c[2], q.near, 0.3)], [1, q.near]])); g.strokeStyle = rgba(mixHex(s.c[4], '#ffffff', 0.4), 0.85); g.lineWidth = 2 + i * 1.6; g.beginPath(); line.forEach((p, k) => g[k ? 'lineTo' : 'moveTo'](...p)); g.stroke(); } });
+    if (id === 'ola') { // The wave itself: it curls over the water, and the swell hides where it rises.
+      const wide = Math.min(W * 0.78, free * 1.05); const x = W * (0.5 + e.side * 0.08); const foot = floor(0.3); const y = seat(id, wide, foot);
+      const c = figure(e, q, id, wide, { sun: sunTo(x, y, cx, ly) });
+      s.layer({ z: 0.26, sway: 0.1 }, (g) => { mirror(g, s, c, id, x, foot - 6, wide, { alpha: 0.4 }); lay(g, c, x, y, wide); });
+      const ink = mixHex(q.near, s.c[1], 0.35); const foam = rgba(mixHex(s.c[4], '#ffffff', 0.5), 0.8);
+      for (let k = 0; k < 3; k++) {
+        const from = lerp(foot - wide * 0.03, H * 0.98, k / 2); const long = 150 + k * 90;
+        // Sharp crests and round valleys, as water has them.
+        const line = []; for (let u = -30; u <= W + 30; u += 6) { const w = Math.abs(Math.sin(u / long + k * 1.9 + e.phase)); line.push([u, from + w ** 0.75 * (16 + k * 18) + s.n.noise(u / 34, k * 5) * 4]); }
+        s.layer({ z: 0.32 + k * 0.06, sway: 0.16 + k * 0.05 }, (g) => {
+          fillUnder(g, s, line, sweep(g, [0, from, 0, from + 120 + k * 50], [[0, rgba(mixHex(ink, s.c[3], 0.3), k ? 0.94 : 0.8)], [1, rgba(ink, k ? 0.97 : 0.5)]]));
+          g.strokeStyle = foam; g.lineWidth = 1.4 + k; g.beginPath(); line.forEach((p, n) => g[n ? 'lineTo' : 'moveTo'](...p)); g.stroke();
+          g.fillStyle = foam; for (const [u, v] of line) if (s.r() < 0.3) { g.globalAlpha = s.r() * 0.7; g.beginPath(); g.arc(u + (s.r() - 0.5) * 20, v - s.r() * 9 + 3, 0.8 + s.r() * (1.4 + k), 0, TAU); g.fill(); } g.globalAlpha = 1;
+        });
+      }
       return;
     }
     if (plain) return;
@@ -204,7 +217,7 @@ export const WORLDS = {
   }],
   cordillera: ['Entre montañas', 'Lo lejano se borra, lo cercano pesa', { place: 'arriba abajo', scenes: '', sense: 'lm', deep: 1, likes: 'ambient metal orquesta rock mundo soul', kin: 'bosque tierra frio noche animal cielo soledad montana niebla libertad', own: 'montana pino luna lunallena sol' }, (s, e) => {
     const q = hourOf(s, e); const { W, H, hz, cx, top, free } = plan(s, e, 0.78);
-    const id = e.ids[0]; const plain = own(e, id); const lx = plain ? cx : W * (0.5 - e.side * 0.16); const ly = top + free * 0.3; const giant = !plain && e.r() < 0.55;
+    const id = e.ids[0]; const plain = own(e, id); const lx = plain ? cx : W * (0.5 - e.side * 0.16); const ly = top + free * 0.3; const giant = !plain && e.r() < 0.55 && !(e.light && tallOf(id) < 0.8);
     sky(s, q, hz, lx, ly, 0.2); starry(s, q, hz * 0.7); disc(s, e, q, lx, ly, plain ? 128 : 78);
     const size = giant ? Math.min(free * 1.02, W * 0.76) / Math.max(0.6, tallOf(id)) : Math.min(W * 0.36, free * 0.56) / Math.max(0.6, tallOf(id));
     const gx = giant ? W * (0.5 + e.side * 0.06) : W * (0.5 + e.side * 0.17);

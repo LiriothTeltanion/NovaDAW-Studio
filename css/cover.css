@@ -42,7 +42,10 @@
 .cover-right { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; border-inline-start: 1px solid var(--edge); background: color-mix(in srgb, var(--raised) 60%, transparent); }
 .cover-panel { overflow: auto; padding: 4px 20px 18px; scrollbar-gutter: stable; }
 .cover-panel > .segmented { position: sticky; top: 0; z-index: 2; display: flex; background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.cover-panel > .segmented .seg { flex: 1 1 auto; padding-inline: 8px; }
+.cover-panel { container-type: inline-size; }
+.cover-panel > .segmented .seg { flex: 1 1 auto; min-width: 0; padding-inline: 5px; gap: 5px; }
+.cover-panel > .segmented .seg svg { width: 15px; height: 15px; }
+@container (max-width: 510px) { .cover-panel > .segmented .seg svg { display: none; } }
 .cover-pane { display: grid; gap: 12px; padding-top: 14px; }
 .cover-pane h3 { margin: 6px 0 -4px; font-size: 1em; }
 .cover-pane p { margin: 0; }
