@@ -1,5 +1,6 @@
 // Dialog to open a project of FL Studio or Cubase: what would play each track, the audio files it
 // asks for, and an honest report. The report comes from a trial run, so it says what will happen.
+import { AUDIO_ACCEPT, decodeSound } from '../audio/decode.js';
 import { songRows, songFiles, matchFiles, buildSong } from '../import/to-project.js';
 import { MAX_FILE } from '../import/neutral.js';
 import { describeProject, reportText } from '../import/report.js';
@@ -95,7 +96,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
       drawAudio();
       try {
         if (f.size > MAX_AUDIO) throw new Error('size');
-        const sound = await ctx.decodeAudioData(await f.arrayBuffer());
+        const sound = await decodeSound(ctx, f);
         const channels = Array.from({ length: Math.min(2, sound.numberOfChannels) }, (_, c) => sound.getChannelData(c).slice());
         const take = { id: newTakeId(), name: f.name.replace(/\.\w+$/, '').slice(0, 60), seconds: channels[0].length / sound.sampleRate };
         takes.set(key, { take, data: { sampleRate: sound.sampleRate, channels, name: take.name, createdAt: Date.now() } });
@@ -121,7 +122,7 @@ export async function projectDialog(app, file, { onOpen, onError = (text) => app
     note.setAttribute('role', 'status');
     audio.replaceChildren(...[
       el('div', 'pi-line', el('h3', '', left.length ? `Audios que faltan: ${left.length} de ${files.length}` : 'Audios: están todos'),
-        el('span', 'spacer'), filePicker('Elegir archivos', bring, { accept: 'audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aif,.aiff', multiple: true, className: 'btn', key: 'pi-files' }), folder),
+        el('span', 'spacer'), filePicker('Elegir archivos', bring, { accept: AUDIO_ACCEPT, multiple: true, className: 'btn', key: 'pi-files' }), folder),
       el('p', 'hint', 'El navegador no puede entrar solo en tu disco. Elige los archivos o su carpeta y los reconozco por el nombre.'),
       note,
       left.length > 0 && Object.assign(el('ul', 'pi-files', ...left.slice(0, 60).map((f) => {

@@ -7,6 +7,8 @@ import { packSong } from '../songfile.js';
 import { getVersion, listVersions } from '../store.js';
 import { clock, slug } from '../util.js';
 import { makeZip } from '../zip.js';
+import { FORMATS } from '../audio/formats.js';
+import { soundChoices } from './sound-choices.js';
 import { button, checkbox, dialog, el, fmt, segmented, select, slider } from './controls.js';
 import { download, megabytes } from './files.js';
 import { coverThumb } from './cover-thumb.js';
@@ -69,8 +71,7 @@ export function exportDialog(app) {
   }
 
   const mix = () => work('Mezclando', async () => {
-    const bits = app.ui.exportBits;
-    const r = await exportMix(p, { ...options(), bits, format: app.ui.exportFormat });
+    const r = await exportMix(p, { ...options(), ...soundChoices.read(app, app.ui.exportFormat), format: app.ui.exportFormat });
     const name = `${fileBase(p)}${state.range === 'song' ? '' : state.range === 'loop' ? '-bucle' : `-patron-${p.currentPattern}`}.${r.ext}`;
     download(r.bytes, name, r.type);
     report.replaceChildren(
@@ -82,7 +83,7 @@ export function exportDialog(app) {
     return `${name}, ${megabytes(r.bytes.byteLength)}.`;
   });
   const stems = () => work('Separando pistas', async () => {
-    const files = await exportStems(p, options());
+    const files = await exportStems(p, { ...options(), ...soundChoices.read(app, app.ui.exportStems), format: app.ui.exportStems });
     const blob = makeZip(files);
     download(blob, `${fileBase(p)}-pistas.zip`);
     return `${files.length} pistas en un zip, ${megabytes(blob.size)}.`;
@@ -106,16 +107,21 @@ export function exportDialog(app) {
     body.replaceChildren(
       el('div', 'row-wrap',
         segmented([hasSong && ['song', `Canción (${clock(songSeconds(p))})`], hasSong && ['loop', 'Solo el bucle'], ['pattern', `Patrón ${p.currentPattern}`]].filter(Boolean), state.range, (v) => { state.range = v; draw(); }, 'Qué exportar'),
-        select({ label: 'Calidad', className: 'inline', options: [[24, '24 bits (para seguir trabajando)'], [16, '16 bits (compatible con todo)']], value: app.ui.exportBits, onChange: (v) => { app.ui.exportBits = Number(v); app.saveUi(); } })),
+        el('span', 'spacer'), button('Convertir audio suelto', () => { d.close(); app.run.convert(); }, { className: 'btn small', icon: 'wave', key: 'exp:convert' })),
       (() => {
         const chosen = MIX_FORMATS.find(([id]) => id === app.ui.exportFormat) ?? MIX_FORMATS[0];
         const row = card('wave', 'Mezcla final', chosen[2] + (p.cover ? ' Lleva dentro la carátula, el título y el artista.' : ''), `Exportar ${chosen[0] === 'light' ? 'ligero' : chosen[1]}`, mix);
-        row.children[1].append(segmented(MIX_FORMATS.map(([id, name]) => [id, name]), chosen[0], (v) => { app.ui.exportFormat = v; app.saveUi(); draw(); body.querySelector(`[data-key="seg:Formato de la mezcla:${v}"]`)?.focus(); }, 'Formato de la mezcla'));
+        row.children[1].append(segmented(MIX_FORMATS.map(([id, name]) => [id, name]), chosen[0], (v) => { app.ui.exportFormat = v; app.saveUi(); draw(); body.querySelector(`[data-key="seg:Formato de la mezcla:${v}"]`)?.focus(); }, 'Formato de la mezcla'), soundChoices(app, chosen[0], draw, 'exp'));
         row.classList.add('has-formats');
         return row;
       })(),
       el('div', 'export-row', p.cover ? coverThumb(p.cover) : icon('image', 24), el('div', '', el('h3', '', 'Carátula'), el('p', 'muted', 'Imagen para tiendas y redes hecha a partir de tu canción, también animada.')), button(p.cover ? 'Abrir la carátula' : 'Crear carátula', () => { d.close(); app.run.cover(); }, { className: 'btn', disabled: state.busy, key: 'exp:cover' })),
-      card('faders', 'Una pista por archivo', 'WAV de 24 bits alineados, sin el máster.', 'Exportar pistas', stems, state.range === 'pattern' || !hasSong),
+      (() => {
+        const row = card('faders', 'Una pista por archivo', 'Todas empiezan en el mismo punto y van sin el máster. Usan la calidad elegida arriba.', 'Exportar pistas', stems, state.range === 'pattern' || !hasSong);
+        row.children[1].append(segmented(FORMATS.filter(([id]) => id !== 'light').map(([id, name]) => [id, name]), app.ui.exportStems, (v) => { app.ui.exportStems = v; app.saveUi(); draw(); body.querySelector(`[data-key="seg:Formato de las pistas:${v}"]`)?.focus(); }, 'Formato de las pistas'));
+        row.classList.add('has-formats');
+        return row;
+      })(),
       card('route', 'Abrir en Cubase, Studio One o Bitwig', 'Un archivo DAWproject con el tempo, las secciones, cada pista en su sitio y sus notas en una pista silenciada.', 'Crear proyecto', dawproject, state.range !== 'song'),
       card('share', 'Seguir en FL Studio o a mano', 'Pistas, MIDI con marcadores, mezcla de referencia, letra y una guía de importación.', 'Crear paquete', pack, state.range !== 'song'),
       card('keys', 'Solo MIDI', 'Notas, tempo, tonalidad, marcadores y letra.', 'Exportar MIDI', () => { download(projectToMidi(p, songSteps(p)), `${fileBase(p)}.mid`, 'audio/midi'); text.textContent = 'MIDI guardado en tu carpeta de descargas.'; }, !hasSong),

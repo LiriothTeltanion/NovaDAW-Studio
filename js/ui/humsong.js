@@ -1,5 +1,6 @@
 // «Tararear y crear música»: sing something, see it as notes, give it to an instrument and grow a band around it.
 // Four steps over one lit stage. Nothing touches the open song until the last button.
+import { decodeSound } from '../audio/decode.js';
 import { placeTake } from '../arrange.js';
 import { extractSegment } from '../audio/recorder.js';
 import { fetchZones, libraryEntry } from '../library/bank.js';
@@ -280,11 +281,11 @@ export function humSongDialog(app) {
 
   async function fromFile(file) {
     try {
-      const audio = await app.ensureAudio().ctx.decodeAudioData(await file.arrayBuffer());
+      const audio = await decodeSound(app.ensureAudio().ctx, file);
       await take(fromBuffer(audio, file.name.replace(/\.\w+$/, '')));
-    } catch {
+    } catch (err) {
       s.phase = 'idle';
-      s.error = `No pude leer «${file.name}». Prueba con WAV, MP3, FLAC, OGG o M4A.`;
+      s.error = `No pude leer «${file.name}». ${err.message}`;
       draw();
     }
   }

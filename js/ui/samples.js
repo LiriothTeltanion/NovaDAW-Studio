@@ -1,4 +1,5 @@
 // Samples: bring them in, look at their wave, trim them, cut a loop into pads and use them in the song.
+import { AUDIO_ACCEPT, decodeSound, FORMAT_LIST, isSoundFile } from '../audio/decode.js';
 import { emptyPattern, makeTrack, MAX_TRACKS, trackOf } from '../project.js';
 import { takeToBuffer } from '../store.js';
 import { addSample, bpmIn, forgetSample, hits, listSamples, SAMPLE_KINDS, sampleAudio, saveSample, shaped } from '../samples.js';
@@ -7,8 +8,7 @@ import { filePicker } from './files.js';
 import { icon } from './icons.js';
 import { alike, fingerprint, placesOf, PRINT } from '../likeness.js';
 
-const AUDIO = /\.(wav|mp3|flac|ogg|oga|opus|m4a|aac|aif|aiff|webm)$/i;
-export const isAudioFile = (f) => f.type.startsWith('audio/') || AUDIO.test(f.name);
+export const isAudioFile = isSoundFile;
 const seconds = (s) => (s < 10 ? `${s.toFixed(2)} s` : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
 
 /** Shared state: the list is read once and every panel that shows it is told when it changes. */
@@ -19,14 +19,14 @@ export const samplesNow = () => { if (!shelf.list) reload(); return shelf.list ?
 
 export async function bringSamples(app, files) {
   const list = [...files].filter(isAudioFile);
-  if (!list.length) return app.status('Ahí no hay audio. Usa WAV, MP3, FLAC, OGG, M4A o AIFF.', 'warn');
+  if (!list.length) return app.status(`Ahí no hay audio. La app lee ${FORMAT_LIST}.`, 'warn');
   const { ctx } = app.ensureAudio();
   const added = [];
   const failed = [];
   for (const [i, file] of list.entries()) {
     if (list.length > 3) app.status(`Trayendo samples: ${i + 1} de ${list.length}…`);
     try {
-      const audio = await ctx.decodeAudioData(await file.arrayBuffer());
+      const audio = await decodeSound(ctx, file);
       const channels = Array.from({ length: Math.min(2, audio.numberOfChannels) }, (_, c) => audio.getChannelData(c).slice());
       const name = file.name.replace(/\.\w+$/, '').slice(0, 60);
       const folder = file.webkitRelativePath?.split('/').slice(0, -1).at(-1);
@@ -312,7 +312,7 @@ export function samplesPanel(app) {
     box.classList.toggle('drop', type === 'dragover');
     if (type === 'drop') { e.stopPropagation(); bringSamples(app, e.dataTransfer.files); }
   });
-  box.append(el('div', 'samples-top', filePicker('Subir samples', (files) => bringSamples(app, files), { accept: 'audio/*,.flac,.aif,.aiff,.opus', multiple: true, className: 'btn small accent', key: 'smp-add' }), folder), find, looks, kinds, list);
+  box.append(el('div', 'samples-top', filePicker('Subir samples', (files) => bringSamples(app, files), { accept: AUDIO_ACCEPT, multiple: true, className: 'btn small accent', key: 'smp-add' }), folder), find, looks, kinds, list);
   fill();
   const stop = watchSamples(() => (box.isConnected ? fill() : stop()));
   return box;

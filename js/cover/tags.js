@@ -44,6 +44,13 @@ function tagWav(bytes, tags) {
   return out;
 }
 
+function tagAiff(bytes, tags) {
+  const tag = id3(tags);
+  const out = join(bytes, ascii('ID3 '), be32(tag.length), tag, new Uint8Array(tag.length % 2));
+  out.set(be32(out.length - 8), 4);
+  return out;
+}
+
 function tagMp3(bytes, tags) {
   let from = 0;
   if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) from = 10 + ((bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9]) + (bytes[5] & 16 ? 10 : 0);
@@ -79,6 +86,7 @@ export function tagAudio(data, tags) {
   const head = String.fromCharCode(...bytes.subarray(0, 4));
   if (head === 'RIFF') return tagWav(bytes, tags);
   if (head === 'fLaC') return tagFlac(bytes, tags);
+  if (head === 'FORM') return tagAiff(bytes, tags);
   if (head.startsWith('ID3') || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)) return tagMp3(bytes, tags);
   return bytes;
 }

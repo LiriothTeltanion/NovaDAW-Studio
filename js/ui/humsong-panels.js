@@ -1,4 +1,5 @@
 // What each step of «Tararear y crear música» offers under the stage. Each panel returns { body, head?, chords? }.
+import { AUDIO_ACCEPT } from '../audio/decode.js';
 import { choicesFor, FORMS, LAYER_IDS, LAYERS, layersOf, singers, STYLES, styleOf, SYNTH_FAMILIES, synthSingers, VOICES } from '../humsong.js';
 import { EAR } from '../humsong/listen.js';
 import { forget, MOST, MOUTH, readMouth, taught } from '../humsong/mouth.js';
@@ -40,7 +41,7 @@ const words = (list) => (v) => list[Math.min(list.length - 1, Math.floor(v * lis
 
 export function voicePanel(c) {
   const { app, s } = c;
-  const files = filePicker('Elegir un archivo', ([f]) => c.fromFile(f), { accept: 'audio/*,.wav,.mp3,.flac,.ogg,.m4a,.webm', className: 'btn', name: 'folder', key: 'hs-file' });
+  const files = filePicker('Elegir un archivo', ([f]) => c.fromFile(f), { accept: AUDIO_ACCEPT, className: 'btn', name: 'folder', key: 'hs-file' });
   const takes = app.project.pool.slice(-40).reverse();
   const list = el('div', 'hs-takes');
   const row = (name, detail, art, read) => {

@@ -1,4 +1,5 @@
 // «Opciones»: one window with every preference of the studio, by pages and with a search box.
+import { FORMATS, MP3_CHOICES } from '../audio/formats.js';
 import { engines } from '../ai.js';
 import { CATALOG, libraryEntries, setLibraryMemory, studioSounds, useStudioSounds } from '../library/bank.js';
 import { FAMILIES, STYLES } from '../styles.js';
@@ -161,7 +162,12 @@ export function optionsDialog(app, first = 'look') {
       row('De dónde salen los sonidos', 'Grabaciones de Versilian Studios y Karoryfer Samples, dominio público (CC0). Puedes usarlas en cualquier canción.', null),
     ],
     export: () => [
-      pick('Calidad del WAV', '24 bits para seguir trabajando; 16 si alguien te lo pide.', 'exportBits', [[24, '24 bits'], [16, '16 bits']], Number),
+      pick('Formato de la mezcla', 'El que sale elegido al abrir «Exportar».', 'exportFormat', FORMATS.map(([id, name]) => [id, name])),
+      pick('Formato de las pistas sueltas', 'Para mandar cada instrumento por separado.', 'exportStems', FORMATS.filter(([id]) => id !== 'light').map(([id, name]) => [id, name])),
+      pick('Calidad sin pérdida', '24 bits para seguir trabajando; 16 si alguien te lo pide; 32 flotante solo en WAV.', 'exportBits', [[24, '24 bits'], [16, '16 bits'], [32, '32 bits']], Number),
+      pick('Frecuencia', '48 kHz es la del estudio; 44,1 la de los discos.', 'exportRate', [[48000, '48 kHz'], [44100, '44,1 kHz']], Number),
+      pick('Tamaño del MP3', 'Más kbps, más limpio y más grande.', 'exportKbps', MP3_CHOICES.map(([k]) => [k, String(k)]), Number),
+      row('Convertir audio suelto', 'Pasa archivos de un formato a otro sin tocar la canción.', button('Convertir', leave(app.run.convert), { icon: 'wave' })),
       row('Sacar la canción', 'Mezcla, pistas, MIDI, letra o un proyecto para Cubase, Studio One y Bitwig.', button('Exportar', leave(app.run.export), { icon: 'share', className: 'btn accent' })),
     ],
     ai: () => {

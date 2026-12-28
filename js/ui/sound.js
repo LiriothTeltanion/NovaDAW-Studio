@@ -1,3 +1,4 @@
+import { AUDIO_ACCEPT } from '../audio/decode.js';
 import { mixEditor } from './mix-editor.js';
 // Sound panel: the instrument rack, the sounds of each instrument, its controls and the insert effects.
 import { asset } from '../assets.js';
@@ -422,7 +423,7 @@ export function soundPanel(app) {
         select({ label: 'Pista', className: 'inline', key: 'snd-track', options: app.project.tracks.map((x) => [x.id, x.name]), value: t.id, onChange: (v) => app.selectTrack(v) }),
         playable && select({ label: 'Sonido', className: 'inline', key: 'snd-preset', options: soundOptions(app.ui, invented.get(t.id)?.name ?? looseName(t)), value: soundName(app.ui, t.preset) ? t.preset : '', onChange: (v) => { if (v) load(t, v); } }),
         t.type !== 'audio' && button('Probar', () => (t.type === 'drum' ? app.audition(t.id, 60, 0.9) : hear(t.id, vocal ? 1.2 : 0.7)), { className: 'btn small', icon: 'play', key: 'snd-try' }),
-        t.type !== 'audio' && !vocal && filePicker('Usar un sonido mío', (files) => ownSample(files, t), { accept: 'audio/*' }));
+        t.type !== 'audio' && !vocal && filePicker('Usar un sonido mío', (files) => ownSample(files, t), { accept: AUDIO_ACCEPT }));
       const body = vocal ? voice(t) : t.type === 'synth' ? synth(t) : t.type === 'drum' ? drum(t) : [];
       const editor = t.type === 'synth' && EDITORS[t.synth.engine]?.(app, t.id);
       const groups = el('div', 'groups', ...[...body, effects(t), pluginEffects(app, t)].filter(Boolean));

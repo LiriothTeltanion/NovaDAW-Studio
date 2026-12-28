@@ -1,4 +1,5 @@
 // Arrangement: track headers, section ruler with the energy skyline, clips, loop and playhead.
+import { isSoundFile } from '../audio/decode.js';
 import { applySound } from '../soundlab.js';
 import { trackWith } from './explorer.js';
 import { sampleById, useSample } from './samples.js';
@@ -541,7 +542,7 @@ export function timeline(app, root) {
       lane.addEventListener('dragleave', () => lane.classList.remove('drop'));
       lane.addEventListener('drop', (e) => {
         const midi = [...e.dataTransfer.files].find(isMidiFile);
-        const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith('audio/') && !isMidiFile(f));
+        const files = [...e.dataTransfer.files].filter((f) => isSoundFile(f) && !isMidiFile(f));
         e.preventDefault();
         lane.classList.remove('drop');
         const sample = sampleById(e.dataTransfer.getData('text/x-nova-sample'));
