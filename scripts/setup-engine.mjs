@@ -52,6 +52,8 @@ acestep-5Hz-lm-1.7B/vocab.json|2776833|git:4783fe10ac3adce15ac8f358ef5462739852c
 const HEAR = [['config.json', 2394, 'git:75336feae814999bae6ccccdecf177639ffc6f9d'], ['model.bin', 3087284237, '69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1'],
   ['preprocessor_config.json', 340, 'git:931c77a740890c46365c7ae0c9d350ba3cca908f'], ['tokenizer.json', 2480617, 'git:3a5e2ba63acdcac9a19ba56cf9bd27f185bfff61'], ['vocabulary.json', 1068114, 'git:0adcd01e7c237205d593b707e66dd5d7bc785d2d'],
 ].map(([name, bytes, hash]) => ({ name: `oído/${name}`, bytes, hash, url: `https://huggingface.co/Systran/faster-whisper-large-v3/resolve/edaa852ec7e145841d8ffdb056a99866b5f0a478/${name}`, to: `modelo-oido/${name}` }));
+/** The set that was tried together: a newer «av» no longer opens files the way faster-whisper asks. */
+const HEAR_PARTS = ['faster-whisper==1.2.1', 'ctranslate2==4.8.5', 'av==15.1.0', 'onnxruntime==1.31.1', 'tokenizers==0.23.3', 'huggingface-hub==2.4.0', 'numpy==2.5.4'];
 const UV = { name: 'uv 0.14.0', bytes: 15809813, hash: '4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f', url: 'https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip', to: 'downloads/uv.zip' };
 const OLLAMA = { name: 'Ollama 0.40.26', bytes: 1812044673, hash: '29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891', url: 'https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip', to: 'downloads/ollama.zip' };
 
@@ -235,7 +237,7 @@ const INSTALL = {
     say('Instalando Python y faster-whisper');
     const site = join(kit, 'oido-python');
     const python = await uv.python();
-    await uv.run(['pip', 'install', '--python', python, '--target', site, 'faster-whisper==1.2.1', 'ctranslate2==4.8.5', ...(have.gpu ? ['nvidia-cublas-cu12==12.9.2.10', 'nvidia-cudnn-cu12==9.27.0.42'] : [])]);
+    await uv.run(['pip', 'install', '--python', python, '--target', site, ...HEAR_PARTS, ...(have.gpu ? ['nvidia-cublas-cu12==12.9.2.10', 'nvidia-cudnn-cu12==9.27.0.42'] : [])]);
     return { hear: { python, packages: site, model: join(kit, 'modelo-oido'), device: have.gpu ? 'cuda' : 'cpu' } };
   },
 };
