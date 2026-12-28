@@ -1,4 +1,4 @@
-// Turns the CMU Pronouncing Dictionary (BSD licence, see js/engine/data/LICENSE-cmudict.txt) into the small table the
+// Turns the CMU Pronouncing Dictionary (BSD licence, see js/engine/LICENSE-cmudict.txt) into the small table the
 // lyric tools read: words grouped by how they end and where they are stressed.
 // Usage: node scripts/build-rhymes.mjs <cmudict.dict> <LICENSE>
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
@@ -8,7 +8,7 @@ if (!source || !licence) {
   console.error('Usage: node scripts/build-rhymes.mjs <cmudict.dict> <LICENSE>');
   process.exit(1);
 }
-const out = new URL('../js/engine/data/', import.meta.url);
+const out = new URL('../js/engine/', import.meta.url);
 const groups = new Map();
 let kept = 0;
 for (const line of (await readFile(source, 'utf8')).split('\n')) {

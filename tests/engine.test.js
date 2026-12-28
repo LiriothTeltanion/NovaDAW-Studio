@@ -428,3 +428,13 @@ test('the installer continues a cut download, and never keeps a file that is not
     assert.deepEqual(JSON.parse(await readFile(join(root, 'nova-engines.json'), 'utf8')), { music: { launcher: 'x', python: 'y' }, otro: 1 });
   } finally { server.closeAllConnections(); server.close(); await rm(root, { recursive: true, force: true }); }
 });
+
+test('the English pronunciation table and its licence are part of the repository', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  let listed;
+  try { listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'js/engine'], { cwd: root, encoding: 'utf8' }); } catch { return; } // a copy without Git
+  if (!listed) return;
+  for (const file of ['js/engine/english-sounds.txt', 'js/engine/LICENSE-cmudict.txt']) assert.ok(listed.includes(file), file);
+});

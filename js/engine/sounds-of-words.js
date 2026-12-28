@@ -9,7 +9,7 @@ let english = null; // word → { tail, stress }
 /** Read the English table. `text` lets tests and the server hand it over; the page fetches it. */
 export async function loadEnglish(text = null) {
   if (english) return true;
-  const url = new URL('./data/english-sounds.txt', import.meta.url);
+  const url = new URL('./english-sounds.txt', import.meta.url);
   let raw = text;
   if (!raw) try {
     raw = url.protocol === 'file:' ? await (await import('node:fs/promises')).readFile(url, 'utf8') : await fetch(url).then((r) => (r.ok ? r.text() : null));
