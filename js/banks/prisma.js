@@ -23,7 +23,7 @@ add('prGota2', 'pluck', 'Lluvia en el toldo', 'lo-fi · ambient · corto · suav
 add('prSantuario', 'bells', 'Santuario', 'cine · ambient · largo · brillante', 'Campana inarmónica en una nave grande. Una nota por compás basta.',
   { ...OPEN, ratio: 2.76, index: 0.3, indexDecay: 2.2, indexHold: 0.05, ratio2: 5.4, mix2: 0.35, cutoff: 12000, attack: 0.002, decay: 2, sustain: 0, release: 2.4, detune: 9, width: 0.7 },
   { velTone: 0.7, uni: 2, uniWide: 0.6, fx: { room: 0.55, roomType: 'catedral', roomSize: 6.5, roomTone: 0.6 } });
-add('prCajaMusica', 'bells', 'Caja de música', 'pop · lo-fi · suave · corto', 'Lengüetas pequeñas con un poco de cuerda gastada.',
+add('prCajaMusica', 'bells', 'Cajita de cuerda', 'pop · lo-fi · suave · corto', 'Lengüetas pequeñas con un poco de cuerda gastada.',
   { ...OPEN, ratio: 4, index: 0.1, indexDecay: 0.3, indexHold: 0, ratio2: 11, mix2: 0.12, cutoff: 8500, attack: 0.002, decay: 0.8, sustain: 0, release: 0.7, detune: 5, width: 0.3 },
   { drift: 0.8, lfo2Wave: 'random', lfo2Rate: 0.8, mods: [route('lfo2>pitch', 0.05)], fx: { warm: 0.35, warmTone: 0.4, room: 0.22, roomType: 'sala', roomSize: 1.4 } });
 add('prSirena', 'lead', 'Sirena de cromo', 'synthwave · pop · brillante · expresivo', 'Lead metálico cantable: la presión lo endurece, la rueda le da vibrato.',

@@ -13,6 +13,7 @@ import { envelopeGraph } from '../envelope.js';
 import { LAYER_COLORS, light, orbitAt, ball } from '../faces-fm.js';
 import { horizontePanel, layerName } from '../horizonte.js';
 import { operadorPanel, pickAlgorithm } from '../operador.js';
+import { cabinet } from './cabinet.js';
 import { finishing } from './finish.js';
 import { relief } from './relief.js';
 import { registerPlugin, stage } from './window.js';
@@ -41,16 +42,17 @@ function frame(id, ctx, { draw, label, hint, over, side, editor }) {
   const pane = el('div', 'plugin-view', picture, depth?.canvas, screen.canvas, over);
   pane.addEventListener('pointermove', (e) => { const r = pane.getBoundingClientRect(); depth?.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   pane.addEventListener('pointerleave', () => depth?.point(null));
-  ctx.body.append(el('div', 'plugin-front', pane, el('div', 'plugin-lower plugin-side', macros, own)),
-    bottom.node);
+  const panel = el('div', 'plugin-lower plugin-side', macros, own);
+  const front = cabinet(id, ctx, panel, macros, own);
+  ctx.body.append(el('div', 'plugin-front', pane, panel), bottom.node);
   return {
     canvas: screen.canvas,
-    frame: (st, still) => { depth?.frame(st, SYNTHS[id].color, still); screen.frame(st); },
+    frame: (st, still) => { depth?.frame(st, SYNTHS[id].color, still); screen.frame(st); front?.frame(st, still); },
     close: () => depth?.close(),
     render() {
       const t = track();
       const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => turnMacro(y, m, x)) });
-      redraw(macros, MACROS[id].map(macro), app.panels.dock.sound.actions(t));
+      redraw(macros, front.seat(MACROS[id].map(macro), app.panels.dock.sound.actions(t)));
       redraw(own, ...side(t));
       bottom.render();
     },

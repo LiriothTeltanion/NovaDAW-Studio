@@ -3,11 +3,11 @@
 import { algorithmMatrix, ALGORITHMS, defaultOp } from './operador.js';
 
 /** One operator: tuning, level, envelope [attack, decay, level, decay, sustain level, release] and extras. */
-const op = (ratio, level, [a, d1, l2, d2, l3, r], extra = {}) => defaultOp({ ratio, level, env: { t: [a, d1, d2, r], l: [1, l2, l3, 0] }, ...extra });
-const hz = (freq, level, env, extra = {}) => op(1, level, env, { fixed: true, hz: freq, ...extra });
+export const op = (ratio, level, [a, d1, l2, d2, l3, r], extra = {}) => defaultOp({ ratio, level, env: { t: [a, d1, d2, r], l: [1, l2, l3, 0] }, ...extra });
+export const hz = (freq, level, env, extra = {}) => op(1, level, env, { fixed: true, hz: freq, ...extra });
 const off = defaultOp();
 /** A patch on a classic algorithm. `links` adds or changes connections: [[from, to, amount]…]. */
-function patch(algorithm, feedback, ops, { pitch, links = [] } = {}) {
+export function patch(algorithm, feedback, ops, { pitch, links = [] } = {}) {
   const mat = algorithmMatrix(algorithm, feedback);
   for (const [a, b, amount] of links) mat[a - 1][b - 1] = amount;
   const { carriers } = ALGORITHMS[algorithm - 1];
@@ -20,9 +20,9 @@ const OPEN = { cutoff: 14000, envAmount: 0, attack: 0.003, decay: 0.3, sustain: 
 const sound = (cat, name, fm, synth = {}) => ({ name, cat, synth: { engine: 'operador', ...OPEN, ...synth, fm } });
 
 // Envelopes used by several sounds.
-const ring = (d, r = 0.3) => [0.001, d * 0.35, 0.86, d, 0, r];
-const tick = (d) => [0.001, d * 0.4, 0.7, d, 0, d];
-const hold = (a = 0.005, r = 0.2) => [a, 0.4, 0.97, 1, 0.95, r];
+export const ring = (d, r = 0.3) => [0.001, d * 0.35, 0.86, d, 0, r];
+export const tick = (d) => [0.001, d * 0.4, 0.7, d, 0, d];
+export const hold = (a = 0.005, r = 0.2) => [a, 0.4, 0.97, 1, 0.95, r];
 
 export const OPERADOR_PRESETS = {
   // Electric pianos and keys

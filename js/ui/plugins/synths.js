@@ -9,6 +9,8 @@ import { MORE, turnMacro } from '../../macros.js';
 import { clamp } from '../../util.js';
 import { edit, el, fmt, knob, redraw } from '../controls.js';
 import { bringSamples, sampleById, useSample } from '../samples.js';
+import { CABINET, cabinet } from './cabinet.js';
+import { chordKeys } from './chord-keys.js';
 import { finishing } from './finish.js';
 import { envelope } from './parts.js';
 import { relief } from './relief.js';
@@ -309,6 +311,8 @@ const SPOTS = {
   neon: [[0.101, 0.912, 0.042, 'Calor'], [0.899, 0.912, 0.042, 'Espacio']],
 };
 /** Where the light of the sound burns in each picture. */
+/** Where the keyboard drawn in the picture becomes seven chords. */
+const CHORDS = { neon: [0.2575, 0.868, 0.489, 0.13] };
 const LAMP = { neon: [0.5, 0.5], grave: [0.26, 0.49], prisma: [0.38, 0.44], pliegue: [0.5, 0.48], madera: [0.5, 0.45], valvula: [0.5, 0.33], cuerda: [0.716, 0.479], niebla: [0.5, 0.45], clasico: [0.5, 0.5], garganta: [0.513, 0.509], muestra: [0.5, 0.48] };
 const AROUND = {
   // The rings of the throat breathe with the voice.
@@ -490,9 +494,12 @@ function build(id, ctx) {
   const bottom = finishing(ctx, { low: track().kind === 'bass' || id === 'grave' ? 24 : 36, hint });
   const depth = relief(picture, { lamp: LAMP[id] });
   const macros = el('div', 'plugin-controls');
-  const shape = envelope(ctx, USES[s.engine]);
-  const pane = el('div', 'plugin-view', picture, depth?.canvas, canvas, ...spots.map((p) => p.node));
-  ctx.body.append(el('div', 'plugin-front', pane, el('div', 'plugin-lower plugin-side', macros, shape?.node)), bottom.node);
+  const shape = envelope(ctx, USES[s.engine], CABINET[id] ? id : null);
+  const chords = CHORDS[id] && chordKeys(ctx, CHORDS[id]);
+  const pane = el('div', 'plugin-view', picture, depth?.canvas, canvas, ...spots.map((p) => p.node), chords?.node);
+  const side = el('div', 'plugin-lower plugin-side', macros, shape?.node);
+  const front = cabinet(id, ctx, side, macros, shape?.node);
+  ctx.body.append(el('div', 'plugin-front', pane, side), bottom.node);
   pane.addEventListener('pointermove', (e) => { const r = pane.getBoundingClientRect(); depth?.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   pane.addEventListener('pointerleave', () => depth?.point(null));
 
@@ -536,11 +543,14 @@ function build(id, ctx) {
     canvas.addEventListener('lostpointercapture', () => canvas.removeEventListener('pointermove', move), { once: true });
   });
 
-  return { frame: (st, still) => { depth?.frame(st, s.color, still); screen.frame(st); shape?.frame(st); }, close: () => depth?.close(), render() {
+  return { frame: (st, still) => { depth?.frame(st, s.color, still); screen.frame(st); shape?.frame(st); front?.frame(st, still); }, close: () => depth?.close(), render() {
     shape?.render();
     const t = track();
     const macro = (m, i) => knob({ label: m[0], min: 0, max: 1, value: macroValue(t, m), def: macroValue(t, m), format: fmt.pct, key: `plug:${t.id}:${i}`, onInput: (x) => ctx.live((y) => turnMacro(y, m, x)) });
-    redraw(macros, MACROS[s.engine].map(macro), app.panels.dock.sound.actions(t));
+    const knobs = MACROS[s.engine].map(macro);
+    const actions = app.panels.dock.sound.actions(t);
+    redraw(macros, front ? front.seat(knobs, actions) : [...knobs, actions]);
+    chords?.render();
     bottom.render();
     for (const p of spots) p.say();
     if (id === 'muestra' && t.synth.sample !== local.sample) {

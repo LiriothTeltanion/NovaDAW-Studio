@@ -1,6 +1,6 @@
 // The part every instrument window shares: the effects of the sound as small controls, the two wheels beside the
 // keyboard and the ordered pages with everything else.
-import { CRAFTED, isCrafted } from '../../craft.js';
+import { CRAFTED, isCrafted, setMotor } from '../../craft.js';
 import { macroValue, MORE, offered, turnMacro } from '../../macros.js';
 import { clamp } from '../../util.js';
 import { craftTabs } from '../craft-panel.js';
@@ -53,6 +53,17 @@ function strip(ctx, macro, { back = false, hint }) {
 export function finishing(ctx, { low, hint, title = 'Todos los ajustes', editor }) {
   const { app, track } = ctx;
   const state = { page: 'sonido' };
+  // What the new engine had, so that going to the classic one and back compares the two without losing anything.
+  let kept = null;
+  const swap = () => {
+    const t = track();
+    const on = isCrafted(t.synth);
+    if (on) kept = { id: t.id, preset: t.preset, craft: structuredClone(t.synth.craft) };
+    const back = !on && kept?.id === t.id && kept.preset === t.preset ? kept.craft : null;
+    ctx.commit(on ? 'Sonido clásico' : 'Sonido nuevo', (x) => { setMotor(x.synth, !on); if (back) x.synth.craft = { ...structuredClone(back), fx: x.synth.craft.fx ?? undefined }; if (x.synth.craft && !x.synth.craft.fx) delete x.synth.craft.fx; });
+    ctx.hear();
+    app.status(on ? 'Suena como en las versiones de siempre. Pulsa otra vez para volver al nuevo.' : 'Suena con el motor nuevo. Pulsa otra vez para volver al clásico.', 'good');
+  };
   const effects = el('div', 'finish-row');
   const wheel = strip(ctx, WHEEL, { hint: 'Rueda de modulación. Hace lo que diga la página «Modulación».' });
   const press = strip(ctx, PRESS, { back: true, hint: 'Presión sobre la tecla. Vuelve a cero al soltar.' });
@@ -68,7 +79,9 @@ export function finishing(ctx, { low, hint, title = 'Todos los ajustes', editor 
     wheels.hidden = !on;
     if (on) { wheel.show(); press.show(); }
     redraw(effects, ...[WARM, WIDE, ECHO, ROOM, LIFE].filter((m) => offered(t, m)).map((m) => small(t, m)),
-      CRAFTED.includes(t.synth.engine ?? 'subtractive') && button(on ? 'Motor 2' : 'Motor 1', () => this.open('motor'), { className: `chip engine-chip${on ? ' on' : ''}`, key: `engine:${t.id}`, title: on ? 'Este sonido usa el motor 2. Ver sus ajustes.' : 'Este sonido usa el motor de siempre. Ver qué añade el 2.' }));
+      CRAFTED.includes(t.synth.engine ?? 'subtractive') && button('', swap, { className: `btn engine-chip${on ? ' on' : ''}`, key: `engine:${t.id}`, pressed: on, label: on ? 'Sonido nuevo. Volver al clásico' : 'Sonido clásico. Pasar al nuevo', title: on ? 'Sonido nuevo: cada nota sale un poco distinta, tocar más fuerte abre el brillo y hay filtros, modulación, rueda y presión. Pulsa para oír el clásico; puedes volver sin perder nada.' : 'Sonido clásico: suena exactamente como en las versiones anteriores. Pulsa para oír el nuevo: notas más vivas, filtros con carácter, modulación, rueda y presión.' }));
+    const chip = effects.querySelector('.engine-chip');
+    chip?.append(el('i', 'engine-lever'), el('span', '', el('b', '', on ? 'Sonido nuevo' : 'Sonido clásico'), el('small', '', on ? 'volver al clásico' : 'pasar al nuevo')));
     if (extra.open) redraw(more, ...craftTabs(app, t, state, () => [...(editor?.(t) ?? []), ...app.panels.dock.sound.details(t)], () => ctx.redraw()));
   } };
 }

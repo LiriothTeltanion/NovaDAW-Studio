@@ -4,7 +4,7 @@ import { bank, route } from './kit.js';
 const [sounds, add] = bank('pliegue');
 export default sounds;
 
-add('plMandibula', 'bass', 'Mandíbula', 'darksynth · metalcore · agresivo · con movimiento', 'La tabla mastica a corcheas; la rueda abre la boca del todo.',
+add('plMandibula', 'bass', 'Quijada', 'darksynth · metalcore · agresivo · con movimiento', 'La tabla mastica a corcheas; la rueda abre la boca del todo.',
   { table: 'metal', voices: 3, spread: 0.18, morph: 0.3, morphEnv: 0.2, morphTime: 0.2, cutoff: 1500, resonance: 3.5, envAmount: 0.25, filterDecay: 0.15, drive: 0.5, attack: 0.003, decay: 0.3, sustain: 0.85, release: 0.06, width: 0.3, sub: 0.45 },
   { filter: 'escalera', push: 0.45, solo: true, lfo2Sync: '1/8', lfo2Wave: 'triangle', mods: [route('lfo2>shape', 0.7), route('rueda>cutoff', 0.6)], fx: { warm: 0.45, warmType: 'valvula' } });
 add('plElastico', 'bass', 'Goma', 'house · pop · corto · con movimiento', 'Bajo elástico: la onda se dobla en el ataque y vuelve.',

@@ -3,11 +3,11 @@ import { NOVA_LEVELS } from './sound-levels.js';
 import { defaultMove } from './horizonte.js';
 
 const OPEN = { cutoff: 14000, envAmount: 0, attack: 0.003, decay: 0.3, sustain: 1, release: 1.5, velSens: 0.2 };
-const circle = (orbitSize, orbitRate, over = {}) => ({ orbitShape: 'circulo', orbitSize, orbitRate, ...over });
-const move = (target, shape, rate, depth, over = {}) => defaultMove({ target, shape, rate, depth, ...over });
+export const circle = (orbitSize, orbitRate, over = {}) => ({ orbitShape: 'circulo', orbitSize, orbitRate, ...over });
+export const move = (target, shape, rate, depth, over = {}) => defaultMove({ target, shape, rate, depth, ...over });
 
 /** Layer from a factory sound: how it sits in the mix, and what changes in the sound itself. */
-const layerOf = (presets, id, place = {}, change = {}) => {
+export const layerOf = (presets, id, place = {}, change = {}) => {
   const { synth } = presets[id];
   // Four layers are already thick: two or three stacked voices in each are enough, at less than half the work.
   const voices = synth.voices ? { voices: Math.min(synth.engine === 'operador' ? 2 : 3, synth.voices) } : {};

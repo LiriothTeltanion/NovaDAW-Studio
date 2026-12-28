@@ -36,7 +36,7 @@ function hands(app, id) {
 
 /** Offer to switch to the second engine, for the pages that need it. */
 function invite(app, id, why) {
-  return el('div', 'craft-invite', el('p', '', why), button('Pasar este sonido al motor 2', () => { app.commit('Motor 2', (p) => setMotor(trackOf(p, id).synth, true)); app.status('Este sonido usa ahora el motor 2. En la página «Motor» puedes volver al de antes.', 'good'); }, { className: 'btn accent', key: `craft-on:${id}` }));
+  return el('div', 'craft-invite', el('p', '', why), button('Pasar al sonido nuevo', () => { app.commit('Sonido nuevo', (p) => setMotor(trackOf(p, id).synth, true)); app.status('Suena con el motor nuevo. En la página «Motor» puedes volver al clásico.', 'good'); }, { className: 'btn accent', key: `craft-on:${id}` }));
 }
 
 // ---------- modulation: a patch bay whose cables can be dragged ----------
@@ -130,7 +130,7 @@ const freePair = (mods) => { for (const from of ['lfo2', 'rueda', 'fuerza', 'pre
 
 function modulation(app, id) {
   const h = hands(app, id);
-  if (!isCrafted(h.now())) return [invite(app, id, 'Aquí conectas qué mueve qué: un segundo LFO, otra envolvente, la fuerza, la rueda o la presión de tus dedos. Lo toca el motor 2. El sonido cambia un poco al pasar: tiene deriva y responde más a la fuerza.')];
+  if (!isCrafted(h.now())) return [invite(app, id, 'Aquí conectas qué mueve qué: un segundo LFO, otra envolvente, la fuerza, la rueda o la presión de tus dedos. Hace falta el sonido nuevo. El sonido cambia un poco al pasar: tiene deriva y responde más a la fuerza.')];
   const synced = craftOf(h.now()).lfo2Sync !== 'libre';
   return [
     el('div', 'patch', el('p', 'hint', 'Tira un cable de un origen a lo que quieres mover. El grosor es la cantidad.'), patchbay(app, id, h)),
@@ -171,8 +171,8 @@ function motor(app, id) {
   const c = craftOf(s);
   const engine = s.engine ?? 'subtractive';
   const strings = ['guitar', 'pluck'].includes(engine);
-  const choice = segmented([[1, 'Motor 1', null, 'El de siempre'], [2, 'Motor 2', null, 'Con vida']], on ? 2 : 1, (v) => app.commit(v === 2 ? 'Motor 2' : 'Motor 1', (p) => setMotor(h.sound(p), v === 2)), 'Motor del sonido');
-  const head = el('section', 'motor-head', choice, el('p', 'hint', on ? 'Motor 2: cada nota nace distinta, la fuerza abre el sonido y el filtro satura sin aristas. Volver al 1 borra lo que hayas puesto en esta página y en «Modulación»; deshacer lo devuelve.' : 'Motor 1: suena igual que siempre. El 2 añade deriva, filtros con carácter, modulación y respuesta de los dedos. Tus canciones no cambian solas: lo eliges tú, sonido a sonido.'));
+  const choice = segmented([[1, 'Clásico', null, 'Suena como en las versiones anteriores'], [2, 'Nuevo', null, 'Notas vivas, filtros y modulación']], on ? 2 : 1, (v) => app.commit(v === 2 ? 'Sonido nuevo' : 'Sonido clásico', (p) => setMotor(h.sound(p), v === 2)), 'Motor del sonido');
+  const head = el('section', 'motor-head', choice, el('p', 'hint', on ? 'Nuevo: cada nota sale un poco distinta, tocar más fuerte abre el brillo y el filtro satura sin aristas. Volver al clásico borra lo que hayas puesto en esta página y en «Modulación»; deshacer lo devuelve.' : 'Clásico: suena igual que siempre. El nuevo añade deriva, filtros con carácter, modulación y respuesta de los dedos. Tus canciones no cambian solas: lo eliges tú, sonido a sonido.'));
   if (!on) return [head];
   const hasFilter = !strings && engine !== 'vocal';
   const filters = hasFilter && el('div', 'filters', ...FILTERS.map((f) => { const b = button('', () => app.commit('Filtro', (p) => writeCraft(h.sound(p), 'craft.filter', f === 'limpio' ? undefined : f)), { className: 'filter-card', pressed: c.filter === f, key: `flt:${f}`, label: `${FILTER_TEXT[f][0]}. ${FILTER_TEXT[f][1]}` }); b.append(curve(f), el('b', '', FILTER_TEXT[f][0]), el('small', '', FILTER_TEXT[f][1])); return b; }));
