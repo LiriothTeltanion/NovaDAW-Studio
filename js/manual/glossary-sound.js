@@ -134,4 +134,13 @@ export const SOUND_TERMS = [
   ['version', 'Versión', 'estudio', 'Una foto de tu canción en un momento.', 'Mira [[versiones]].', ['proyecto'], 'version snapshot backup'],
   ['atajo', 'Atajo', 'estudio', 'Una tecla que hace el trabajo de tres clics.', 'Mira [[atajos]].', [], 'shortcut hotkey'],
   ['local', 'Local', 'estudio', 'Que ocurre en tu equipo y no sale de él.', 'Tus canciones, tus samples y tus grabaciones se quedan aquí.', ['proyecto'], 'offline local privacidad privacy'],
+  // ---------- scenes, movement and delivery ----------
+  ['escena-g', 'Escena', 'mezcla', 'Un grupo de trozos, uno por pista, que se lanzan juntos.', 'Un verso entero con un solo botón. Mira [[escenas|Escenas]].', [], 'scene session view clip launcher'],
+  ['modulador', 'Modulador', 'sintesis', 'Algo que mueve un mando por ti, a ritmo.', 'Una onda lenta sobre el brillo de un colchón. Está en [[movimiento|Movimiento]].', ['armonicos'], 'modulator modulation'],
+  ['cadena-efectos', 'Cadena de efectos', 'mezcla', 'Varios efectos seguidos que se guardan y se usan como uno solo.', 'Corte de graves, compresor y un poco de sala para una voz. Mira [[cadenas|Cadenas]].', ['ecualizador-g'], 'fx chain rack'],
+  ['cent-g', 'Cent', 'mezcla', 'La centésima parte de un semitono. Con ella se mide lo desafinada que está una nota.', 'Menos de 10 casi nadie lo oye; 30 ya molesta. Mira [[afinar|Afinar y encajar la voz]].', [], 'cents pitch tuning'],
+  ['pulso-g', 'Pulso propio', 'mezcla', 'Lo que una pista se adelanta o se atrasa respecto a la rejilla.', 'Una caja 10 ms tarde. Mira [[pulso|Pulso]].', ['swing'], 'pocket groove track delay'],
+  ['sin-perdida', 'Sin pérdida', 'mezcla', 'Un archivo que ocupa menos y al abrirlo devuelve exactamente el mismo sonido.', 'FLAC lo es; el formato Ligero no. Mira [[exportar|Exportar]].', [], 'lossless flac wav'],
+  ['pico-real', 'Pico real', 'mezcla', 'El punto más alto del sonido, contando lo que aparece entre una muestra y otra.', 'Se mide en dBTP. Mira [[sonoridad|Sonoridad]].', [], 'true peak dbtp intersample'],
+  ['normalizacion-g', 'Normalización de volumen', 'mezcla', 'Lo que hace una plataforma para que todas las canciones suenen igual de fuerte.', 'Por eso aplastar la mezcla no la hace sonar más alta.', ['pico-real'], 'loudness normalization'],
 ];

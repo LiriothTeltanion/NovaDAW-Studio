@@ -192,6 +192,26 @@ export function pasteCurves(curves, copied, at, length) {
 
 // ---------- typed values ----------
 
+/**
+ * The same curve, higher, wilder or later, without drawing it again.
+ * lift: decibels on a volume, share of the range elsewhere. spread: 1 as it is, 0 flat, 2 twice as wide.
+ * shift: steps. span: [start, end] to touch only a stretch; what is outside stays as it sounded.
+ */
+export function retouch(target, points, { lift = 0, spread = 1, shift = 0, span = null } = {}) {
+  if (!points.length || (!lift && spread === 1 && !shift)) return points;
+  const { param } = parseTarget(target);
+  const inside = span ? cutCurve(cutCurve(points, span[0]), span[1]).filter((q) => q.step >= span[0] && q.step <= span[1]) : points;
+  const middle = inside.reduce((sum, q) => sum + q.value, 0) / inside.length;
+  const move = (v) => {
+    const wide = clamp(middle + (v - middle) * spread, 0, 1);
+    return clamp(param === 'volume' ? norm(param, denorm(param, wide) * 10 ** (lift / 20)) : wide + lift, 0, 1);
+  };
+  const next = inside.map((q) => ({ ...q, step: Math.max(0, tick(q.step + shift)), value: move(q.value) }));
+  if (!span) return tidy(next);
+  const edge = (step) => ({ step, value: curveValue(next, step), shape: 'line' });
+  return replaceStretch(points, [edge(span[0]), ...next.filter((q) => q.step > span[0] && q.step < span[1]), edge(span[1])], ...span);
+}
+
 /** Read what someone types for a parameter («-6 dB», «der 20», «1,2 kHz», «40 %»). Normalised value, or null. */
 export function parseValue(target, text) {
   const { param } = parseTarget(target);

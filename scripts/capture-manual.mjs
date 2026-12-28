@@ -206,6 +206,44 @@ add('abrir-proyecto', async () => { await choose(() => run('importProject'), inv
 add('traer-midi', async () => { await choose(() => run('importMidi'), await inventedMidi()); }, DIALOG, ['dialog .segmented', '.midi-art']);
 add('mezclador', () => dock('mixer', { dockHeight: 470 }), DOCK, ['[data-key^="fader:"]', '[data-key^="eq-"]', '[data-key^="mm:"]', key('mix-groups'), '[data-key^="listen-"]', key('eq-master')]);
 add('ecualizador', async () => { await pick(SYNTH); await dock('mixer'); await page.evaluate(() => { const { app } = window.__novaDaw; document.querySelector(`[data-key="eq-${app.sel.track}"]`).click(); }); await wait(300); }, DIALOG, [['.eq-plot', 'c'], '.mix-bands', key('full-comp'), key('duck-source')]);
+add('escenas', async () => {
+  await dock('scenes', { dockHeight: 470 });
+  await click(key('scenes-build'));
+  await page.locator('.scene-go').nth(1).click();
+  await wait(900);
+  await page.locator('.scene-go').nth(3).click();
+  await wait(250);
+}, DOCK, ['.scene-go:not(.queued):not(.playing)', '.pad.leaving', '.scenes-bar .segmented', key('scenes-flow'), key('scenes-play')]);
+add('movimiento', async () => { await pick("t.kind === 'pad'"); await run('movement'); await click(key('mod-idea:open')); await click(key('mod-idea:gate')); await page.evaluate(() => { document.querySelector('.movement .dialog-body').scrollTop = 0; }); }, DIALOG, ['.mod-head .segmented', '.mod-scope', key('mod-rate:0'), '.mod-cable', key('mod-add:0')]);
+add('pulso', async () => { await run('pocket'); await click(key('feel:behind')); await click(key('feel:breathe')); }, DIALOG, [key('feel:breathe'), '.pocket-row.own .pocket-lane', '.pocket-row.own [data-key^="pocket-swing:"]', '.pocket-row.own [data-key^="pocket-late:"]']);
+const tuning = async () => { await voice(); await chooseVoice(); await run('tuner'); await page.waitForFunction(() => /notas$/.test(document.querySelector('.tuner-card.one h3')?.textContent ?? ''), null, { timeout: 30000 }); await page.focus('.tuner-board'); };
+add('afinar', async () => { await tuning(); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight'); await wait(300); }, DIALOG, ['.tuner-board', '.tuner-card.one', key('tuner-go'), key('tuner-hear'), '.tuner-foot .segmented']);
+add('segunda-voz', async () => { await tuning(); await click(key('tuner-go')); await click(key('tuner-place')); await page.evaluate(() => { document.querySelector('.tuner-voices').scrollIntoView({ block: 'end' }); }); await wait(300); }, DIALOG, ['.tuner-board', '.tuner-voices']);
+add('traer-pistas', async () => {
+  await page.evaluate(async () => { const { saveSong } = await import('/js/store.js'); const { createFromTemplate } = await import('/js/templates.js'); const { normalizeProject } = await import('/js/project.js'); await saveSong(normalizeProject(createFromTemplate('reggaeton'))); });
+  await run('merge');
+  await page.locator('.merge-song', { hasText: 'Reguetón' }).first().click();
+  await wait(400);
+  for (const i of [5, 6]) await page.locator('.merge-track').nth(i).click();
+  await wait(300);
+}, DIALOG, ['.merge-from', '.merge-track.on', `label:has(${key('merge-key')})`, '.merge-foot .segmented', key('merge-go')]);
+add('cadenas', async () => { await pick("t.kind === 'bass'"); await run('chains'); await click(key('chain:anchor')); }, DIALOG, ['.chain-face', key('chain-amount'), '.chain-try .segmented', key('chain-keep'), key('chain-save'), '.chain-card']);
+add('mezclas', async () => { await run('mixes'); await page.locator(key('mix-name')).fill('Noche ancha'); await click(key('mix-save')); await click('.chain-card'); }, DIALOG, ['.chain-card', key('mix-part:level'), '.mix-match .segmented', key('mix-take')]);
+add('sonoridad', async () => { await run('loudness'); await page.waitForSelector('.loud-dial', { timeout: 120000 }); await wait(300); }, DIALOG, ['.loud-dial', '.loud-fact', '.loud-chart', '.loud-card']);
+add('historial', async () => {
+  await page.evaluate(() => { const { app } = window.__novaDaw; app.commit('Cambiar tempo', (p) => { p.bpm = 96; }); app.commit('Silenciar pista', (p) => { p.tracks[4].mixer.mute = true; }); app.run.undo(); app.run.undo(); app.commit('Subir el bajo', (p) => { p.tracks.find((t) => t.kind === 'bass').mixer.volume = 0.9; }); });
+  await run('history');
+}, DIALOG, ['.history-steps button, .history-step', '.history-paths button']);
+add('mapa-samples', async () => {
+  await samples();
+  await reset();
+  await run('samples');
+  await page.locator(`dialog ${key('smp-add')} input, dialog input${key('smp-add')}, dialog label:has(${key('smp-add')}) input`).first().setInputFiles(invented.shelf().map(file));
+  await page.waitForFunction(() => document.querySelectorAll('dialog .sample-row').length > 20);
+  await click(`dialog ${key('seg:Cómo ver tus samples:true')}`);
+  await wait(900);
+  await page.locator('dialog .sound-dot').nth(4).hover();
+}, DIALOG, ['.sample-looks .segmented', '.sound-dot.here']);
 add('master', () => dock('mixer', { dockHeight: 470 }), '.strip.master, .strip:last-child', [key('fader:master'), key('limiter'), key('eq-master')]);
 add('exportar', () => run('export'), DIALOG, ['[data-key^="seg:Qué exportar"]', key('exp:wave'), key('exp:faders'), key('exp:route')]);
 add('versiones', async () => { await run('versions'); await page.locator('dialog .text').first().fill('Antes de cambiar el coro'); await click('dialog .btn.accent'); await wait(500); await page.locator('dialog .text').first().fill('Con la voz doblada').catch(() => run('versions')); await wait(300); }, DIALOG, ['.text', '[data-key^="compare:"]', '.version .btn:last-child']);

@@ -69,6 +69,8 @@ export function audible(p, t) {
   if (t.mixer.solo || g?.mixer.solo) return true;
   return !p.tracks.some((x) => x.mixer.solo && !isFrozen(p, x)) && !groupsOf(p).some((x) => x.mixer.solo && p.tracks.some((y) => y.group === x.id));
 }
+/** Level of a track while others are soloed: 0, or `rest` when the listener wants the others in the background. */
+export const heardLevel = (p, t, rest = 0) => (audible(p, t) ? 1 : muted(p, t) ? 0 : rest);
 /** Muted by its own button or by its group's, whatever is soloed. */
 export const muted = (p, t) => t.mixer.mute || Boolean(groupById(p, t.group)?.mixer.mute);
 

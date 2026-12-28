@@ -13,6 +13,7 @@ export function legacySettings(previous) {
   integer('latencyMs', 0, 400);
   integer('seed', 0, 2147483647);
   if ([16, 24].includes(previous.exportBits)) next.exportBits = previous.exportBits;
+  if (['wav', 'flac', 'light'].includes(previous.exportFormat)) next.exportFormat = previous.exportFormat;
   if (['L', 'R', 'LR'].includes(previous.inputChannel)) next.inputChannel = previous.inputChannel;
   if (typeof previous.idea === 'string') next.idea = previous.idea.slice(0, 4000);
   const parts = ['drums', 'bass', 'arp', 'pad', 'voice'];

@@ -65,6 +65,34 @@ function truePeak(channels) {
   return out;
 }
 
+/**
+ * How loudness moves along the song: short-term value (3 s) ten times a second, loudness range
+ * (EBU Tech 3342: relative gate at −20 LU, 10th to 95th percentile) and the loudest moment.
+ */
+export function loudnessCurve(channels, sampleRate) {
+  const slices = channels.map((d) => sliceEnergy(d, sampleRate));
+  const size = slices[0].length;
+  const window = Math.min(30, size);
+  const curve = new Float32Array(Math.max(0, size - window + 1));
+  let sum = 0;
+  for (let i = 0; i < size; i++) {
+    for (const s of slices) sum += s[i] - (i >= window ? s[i - window] : 0);
+    if (i >= window - 1) curve[i - window + 1] = toLufs(Math.max(1e-12, sum / window));
+  }
+  const loud = [...curve].filter((v) => v > -70);
+  let range = 0;
+  let loudest = 0;
+  if (loud.length) {
+    const gate = toLufs(loud.reduce((a, v) => a + 10 ** ((v + 0.691) / 10), 0) / loud.length) - 20;
+    const kept = loud.filter((v) => v > gate).sort((a, b) => a - b);
+    const at = (q) => kept[Math.min(kept.length - 1, Math.round(q * (kept.length - 1)))];
+    range = kept.length ? at(0.95) - at(0.1) : 0;
+    curve.forEach((v, i) => { if (v > curve[loudest]) loudest = i; });
+  }
+  // Each value belongs to the middle of its window.
+  return { curve, perSecond: 10, offset: window / 20, range, top: curve[loudest] ?? -Infinity, topAt: (loudest + window / 2) / 10 };
+}
+
 /** @param {Float32Array[]} channels @returns {{ lufs: number, peakDb: number }} −Infinity when silent */
 export function measureLoudness(channels, sampleRate) {
   const slices = channels.map((d) => sliceEnergy(d, sampleRate));

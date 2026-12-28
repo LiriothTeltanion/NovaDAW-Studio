@@ -170,3 +170,11 @@ test('reference: matched by lowering the louder one, and never part of the song 
   assert.equal(normalizeReference({ take: '../x' }), null);
   assert.deepEqual([referenceAt(p.reference, 10), referenceAt(p.reference, 85), referenceAt(p.reference, -30)], [30, 5, 90]);
 });
+
+test('soft solo: the others stay in the background, what is muted stays silent', () => {
+  const p = createEmptyProject();
+  track(p, 'bass').mixer.solo = true;
+  track(p, 'pad').mixer.mute = true;
+  const at = (id, rest) => groups.heardLevel(p, track(p, id), rest);
+  assert.deepEqual([at('bass', 0.16), at('kick', 0.16), at('pad', 0.16), at('kick')], [1, 0.16, 0, 0]);
+});
