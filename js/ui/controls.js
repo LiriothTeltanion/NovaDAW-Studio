@@ -291,7 +291,10 @@ export function menu(anchor, items, { className = '' } = {}) {
       node.append(b);
     }
   }
-  document.body.append(node);
+  // An open dialog makes the rest of the page deaf: its menus have to live inside, lifted over it.
+  const host = anchor instanceof Element && anchor.closest('dialog[open]');
+  (host || document.body).append(node);
+  if (host && node.showPopover) { node.popover = 'manual'; node.showPopover(); }
   const rect = anchor instanceof Element ? anchor.getBoundingClientRect() : { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y };
   const { width, height } = node.getBoundingClientRect();
   node.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - width - 8))}px`;

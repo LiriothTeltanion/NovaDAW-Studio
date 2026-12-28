@@ -81,7 +81,9 @@ export function mixerPanel(app) {
       scroll.dataset.scroll = 'mixer';
       redraw(root, el('div', 'mix-bar',
         button('Grupos', (e) => groupMenu(app, e.currentTarget), { className: 'btn small', icon: 'plus', key: 'mix-groups' }),
-        button('EQ y dinámica · ' + trackOf(p, app.sel.track).name, () => mixEditor(app, app.sel.track), { className: 'btn small', icon: 'curve', key: 'mix-edit' }), ...listeningTools(app)),
+        button('EQ y dinámica · ' + trackOf(p, app.sel.track).name, () => mixEditor(app, app.sel.track), { className: 'btn small', icon: 'curve', key: 'mix-edit' }),
+        button('Cadenas', () => app.run.chains(), { className: 'btn small', icon: 'route', key: 'mix-chains', title: 'Efectos listos para la pista elegida, los tuyos y mezclas enteras' }),
+        button('Sonoridad', () => app.run.loudness(), { className: 'btn small', icon: 'wave', key: 'mix-loudness', title: 'Mide la mezcla y mira qué hará cada plataforma con ella' }), ...listeningTools(app)),
         el('div', 'mixer-wrap', scroll, master(p)));
     },
   };

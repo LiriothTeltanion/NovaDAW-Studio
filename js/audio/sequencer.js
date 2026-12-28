@@ -1,10 +1,13 @@
 // Scheduling: pattern loop, timeline, automation lanes, audio regions, metronome and count-in.
 // The same scheduleStep serves the live transport and the offline renderer, and every event seeds
 // its own randomness, so what plays live is what gets exported.
+import { pocketShift } from '../pocket.js';
 import { baseValue, denorm, isSynthAutoParam, parseTarget, patternSteps, songSteps, STEPS_PER_BAR } from '../project.js';
-import { curveWrites, curveValue } from '../curves.js';
+import { curveWrites } from '../curves.js';
 import { macroOf, macroValue, movesInside, onTrack, valueOf, withMacros } from '../macros.js';
+import { cablesOf, listener, moveWrites, restingAt } from '../modulators.js';
 import { rand, seedAudio } from '../rand.js';
+import { spansAt } from '../spans.js';
 import { voiceCost } from '../strain.js';
 import { detailOf, stepSounds } from '../stepdetail.js';
 import { stepSeconds } from '../util.js';
@@ -21,31 +24,12 @@ import { prepareLibrary } from '../library/bank.js';
 import { bounceSong, rangeSeconds, trimRender } from '../bounce.js';
 import { playPlugins, pluginTurns, preparePlugins, setDryRenderer } from '../vst/playback.js';
 
+export { spansAt };
 const LOOKAHEAD = 0.12;
 const TICK_MS = 25;
 
 export function swingOffset(step, swing, sps) {
   return step % 2 === 1 ? swing * sps : 0;
-}
-
-/** What each track plays at a step: its pattern, the step inside it and how much of the clip is left. */
-export function spansAt(p, mode, step) {
-  const out = [];
-  if (mode === 'pattern') {
-    const pattern = p.patterns[p.currentPattern];
-    const local = step % patternSteps(pattern);
-    for (const t of p.tracks) if (t.type !== 'audio') out.push({ track: t, pattern, local, left: Infinity });
-    out.push({ track: null, pattern, local, left: Infinity });
-    return out;
-  }
-  for (const c of p.clips) {
-    if (c.mute || step < c.start || step >= c.start + c.length || c.takes) continue;
-    const pattern = p.patterns[c.pattern];
-    const track = c.track === 'master' ? null : p.tracks.find((t) => t.id === c.track);
-    if (!pattern || track === undefined) continue;
-    out.push({ track, pattern, local: (step - c.start + c.offset) % patternSteps(pattern), left: c.start + c.length - step });
-  }
-  return out;
 }
 
 // Notes in the air on tracks whose big controls move, to take them along: graph → track → voices.
@@ -145,35 +129,61 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     (sweeps[t.id] ??= []).push([param, writes]);
     return true;
   };
+  // Modulators push from wherever a lane, a curve or the resting control leaves each target.
+  const grid = time - swingOffset(step, p.swing, sps);
+  const cables = cablesOf(p);
+  const hear = cables && listener(p, mode);
+  const drive = (target, writes) => {
+    const own = cables?.get(target);
+    if (own) cables.delete(target);
+    return own && !touched?.has(target) ? moveWrites(own, writes, step, hear, parseTarget(target).param) : writes;
+  };
   for (const { track, pattern, local } of spans) {
     for (const lane of pattern.automation) {
       const { owner, param } = parseTarget(lane.target);
       if (owner !== (track?.id ?? 'master') || active.has(lane.target)) continue;
       active.add(lane.target);
-      const value = denorm(param, lane.values[local]);
+      const writes = drive(lane.target, [[0, lane.values[local]]]);
+      const value = denorm(param, writes[0][1]);
       if (track && isSynthAutoParam(param)) (overrides[owner] ??= {})[param] = value;
-      else if (!macro(track, param, [[0, value]])) {
+      else if (!macro(track, param, writes)) {
         graph.automate(lane.target, value, time);
+        for (const [x, moved] of writes.slice(1)) graph.automate(lane.target, denorm(param, moved), time + x * sps);
         graph.driven.add(lane.target);
         automated.add(lane.target);
       }
     }
   }
   // Curves of the song: a pattern lane wins while its clip plays. They follow the grid, not the swing.
-  const grid = time - swingOffset(step, p.swing, sps);
   for (const { target, points } of mode === 'song' ? p.curves : []) {
     if (active.has(target)) continue;
     const { owner, param } = parseTarget(target);
     const owned = owner !== 'master' && p.tracks.find((t) => t.id === owner);
     if (touched?.has(target)) continue;
     active.add(target);
-    if (macro(owned, param, curveWrites(points, step))) continue;
+    const writes = drive(target, curveWrites(points, step));
+    if (macro(owned, param, writes)) continue;
     if (owner !== 'master' && isSynthAutoParam(param)) {
-      (overrides[owner] ??= {})[param] = denorm(param, curveValue(points, step));
+      (overrides[owner] ??= {})[param] = denorm(param, writes[0][1]);
       continue;
     }
     const first = !automated.has(target);
-    for (const [x, value] of curveWrites(points, step)) graph.automate(target, denorm(param, value), grid + x * sps, first && x === 0);
+    for (const [x, value] of writes) graph.automate(target, denorm(param, value), grid + x * sps, first && x === 0);
+    graph.driven.add(target);
+    automated.add(target);
+  }
+  // Controls that only their modulators move.
+  for (const target of [...(cables?.keys() ?? [])]) {
+    if (touched?.has(target)) continue;
+    const { owner, param } = parseTarget(target);
+    if (only && !only.has(owner)) continue;
+    const t = p.tracks.find((x) => x.id === owner);
+    const writes = drive(target, [[0, restingAt(p, target)]]);
+    active.add(target);
+    if (macro(t, param, writes)) continue;
+    if (isSynthAutoParam(param)) { (overrides[owner] ??= {})[param] = denorm(param, writes[0][1]); continue; }
+    const first = !automated.has(target);
+    for (const [x, value] of writes) graph.automate(target, denorm(param, value), grid + x * sps, first && x === 0);
     graph.driven.add(target);
     automated.add(target);
   }
@@ -201,7 +211,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     if (t.type === 'drum') {
       const shift = detailOf(pattern, t.id, local)?.shift ?? 0;
       // An early hit was already scheduled together with the step before it.
-      if (shift >= 0 || fresh) playStep(ctx, graph, p, { t, index, plays, pattern, local, step, time: time + Math.max(0, shift) * sps, sps, only, buffers, mode });
+      if (shift >= 0 || fresh) playStep(ctx, graph, p, { t, index, plays, pattern, local, step, time: time + pocketShift(p, t, step, sps) + Math.max(0, shift) * sps, sps, only, buffers, mode });
       continue;
     }
     const notes = plays && pattern.notes[t.id];
@@ -215,7 +225,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
       if (frozen(t, step + Math.floor(into))) return;
       seedAudio(seedFor(index, step, i));
       const length = Math.min(starts ? n.length : n.step + n.length - local, left - Math.max(0, into));
-      const at = time + Math.max(0, into) * sps;
+      const at = time + pocketShift(p, t, step, sps) + Math.max(0, into) * sps;
       const voice = playSynthNote(ctx, synth, n.pitch, at, Math.max(0.05, length * gate) * sps, n.velocity, graph.input(t.id), n.syl, buffers, n.x);
       if (synth.moving?.length) hold(graph, t.id, voice, synth, at);
     });
@@ -232,7 +242,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     const at = time + sps + swingOffset(next, p.swing, sps) - swingOffset(step, p.swing, sps);
     for (const { track: t, pattern, local } of spansAt(p, mode, next)) {
       const shift = t?.type === 'drum' ? detailOf(pattern, t.id, local)?.shift ?? 0 : 0;
-      if (shift < 0) playStep(ctx, graph, p, { t, index: p.tracks.indexOf(t), plays: !only || only.has(t.id), pattern, local, step: next, time: at + shift * sps, sps, only, buffers, mode });
+      if (shift < 0) playStep(ctx, graph, p, { t, index: p.tracks.indexOf(t), plays: !only || only.has(t.id), pattern, local, step: next, time: at + pocketShift(p, t, next, sps) + shift * sps, sps, only, buffers, mode });
     }
   }
 
@@ -244,7 +254,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     const owner = p.tracks.find((t) => t.id === c.track);
     if (frozen(owner, c.start) || (owner && pluginTurns(p, owner, mode))) continue;
     // Regions follow the grid, not the swing: a voice take must not be pushed late.
-    const voice = playRegion(ctx, p, c, buffers, time - swingOffset(step, p.swing, sps), sps, graph.input(c.track), (step - c.start) * sps);
+    const voice = playRegion(ctx, p, c, buffers, time - swingOffset(step, p.swing, sps) + (owner?.pocket?.late ?? 0), sps, graph.input(c.track), (step - c.start) * sps);
     if (voice) onRegion?.(voice);
   }
 }
@@ -255,6 +265,7 @@ export class Transport {
     Object.assign(this, { ctx, graph, getProject, getBuffers, onStep, onEnd });
     this.playing = false;
     this.recording = null; // id of the audio track being recorded
+    this.before = null; // told each step just before it is scheduled, with its time (scenes)
     this.touched = new Set(); // targets whose curve waits because a hand is on the control
     this.cycle = null; // { start, end, onLap(time) } while recording lap after lap
     this.position = null;
@@ -317,6 +328,7 @@ export class Transport {
 
   tick() {
     while (this.playing && this.nextTime < this.ctx.currentTime + LOOKAHEAD) {
+      this.before?.(this.step, this.nextTime);
       const p = this.getProject();
       const sps = stepSeconds(p.bpm);
       if (this.mode === 'pattern') {

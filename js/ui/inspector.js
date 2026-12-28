@@ -12,6 +12,7 @@ import { iconChoices, trackArt } from './icons.js';
 import { fxKnob, MIX, mixerKnob } from './params.js';
 import { tempoPanel } from './tempo.js';
 import { KEY_SOLFEGE } from '../theory.js';
+import { tunerDialog } from './tuner.js';
 import { looseName } from './vst.js';
 
 const ICON_NAMES = { snap: 'Chasquido', conga: 'Congas', tambourine: 'Pandereta', drummachine: 'Caja de ritmos', sub: 'Subgrave', ukulele: 'Ukelele', piano: 'Piano', organ: 'Órgano', accordion: 'Acordeón', synth: 'Sintetizador', choir: 'Coro', marimba: 'Marimba', kalimba: 'Kalimba', steelpan: 'Pailas', flute: 'Flauta', trumpet: 'Trompeta', megaphone: 'Megáfono', wave: 'Onda', cassette: 'Casete', vinyl: 'Vinilo', whistle: 'Silbato', star: 'Estrella', moon: 'Luna', sun: 'Sol', bolt: 'Rayo', flame: 'Llama', heart: 'Corazón', ghost: 'Fantasma', robot: 'Robot' };
@@ -62,6 +63,7 @@ export function inspector(app, root) {
       t.tuning && tuningPanel(t),
       button('Abrir instrumento', () => app.panels.windows.show(t.id), { className: 'btn small accent', icon: 'keys', key: 'open-plugin' }),
       button('Todo el sonido', () => app.setUi({ dockTab: 'sound', dockOpen: true }), { className: 'btn small', icon: 'gear', key: 'open-sound' }),
+      button(t.mods?.length ? `Movimiento · ${t.mods.length}` : 'Movimiento', () => app.run.movement(), { className: 'btn small', icon: 'curve', key: 'open-movement', title: 'Mandos que se mueven solos, a ritmo' }),
     );
   }
 
@@ -93,6 +95,7 @@ export function inspector(app, root) {
       el('div', 'row-wrap',
         checkbox({ label: 'Al revés', checked: c.reverse, key: 'clip-reverse', onChange: (v) => app.commit('Invertir toma', (q) => { get(q).reverse = v; }) }),
         checkbox({ label: 'Silenciada', checked: c.mute, key: 'clip-mute', onChange: (v) => app.commit('Silenciar clip', (q) => { get(q).mute = v; }) })),
+      button(c.fix ? 'Afinar y encajar (con arreglos)' : 'Afinar y encajar', () => tunerDialog(app, c.id), { className: 'btn', icon: 'mic', key: 'clip-tuner', disabled: !buffer, title: 'Cada nota de la voz sobre su tecla y cada sonido en su compás' }),
     ), tempoPanel(app, c)];
   }
 
