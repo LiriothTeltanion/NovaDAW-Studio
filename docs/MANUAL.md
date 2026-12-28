@@ -7,14 +7,14 @@ Para quien toca, canta o tararea y nunca ha usado un estudio en el ordenador. Es
 ## Índice
 
 - **Primeros pasos.** [Tu primera canción en diez minutos](#primera-cancion) · [La pantalla y sus partes](#pantalla) · [Guardar sin perder nada](#guardar) · [Equivocarse sin miedo](#deshacer) · [Espacios de trabajo](#espacios) · [Dónde están las Opciones](#donde-opciones) · [Opciones, página por página](#opciones)
-- **Escribir música.** [La barra de menú](#menu) · [Reproducir, bucle y metrónomo](#transporte) · [Tempo, swing y tonalidad](#tempo-tono) · [El arreglo: tu canción de izquierda a derecha](#arreglo) · [Mover, copiar y cortar clips](#clips) · [Patrones: escribir una vez, usar muchas](#patrones) · [Secciones: intro, verso, coro…](#secciones) · [El carril de acordes](#acordes) · [Canales: el ritmo por pasos](#canales) · [Piano roll: dibujar notas](#piano-roll) · [Carácter por nota](#caracter) · [Retocar: ajustar, arpegiar, rasguear](#retocar) · [Letra, sílabas y rimas](#letra) · [Automatización: mandos que se mueven solos](#automatizacion)
+- **Escribir música.** [La barra de menú](#menu) · [Reproducir, bucle y metrónomo](#transporte) · [Tempo, swing y tonalidad](#tempo-tono) · [El arreglo: tu canción de izquierda a derecha](#arreglo) · [Mover, copiar y cortar clips](#clips) · [Patrones: escribir una vez, usar muchas](#patrones) · [Secciones: intro, verso, coro…](#secciones) · [El carril de acordes](#acordes) · [Canales: el ritmo por pasos](#canales) · [Piano roll: dibujar notas](#piano-roll) · [Carácter por nota](#caracter) · [Retocar: ajustar, arpegiar, rasguear](#retocar) · [Letra, sílabas y rimas](#letra) · [Automatización: mandos que se mueven solos](#automatizacion) · [Movimiento: que algo respire a ritmo](#movimiento)
 - **Sonidos e instrumentos.** [El panel Sonido](#sonido) · [Ventanas de instrumento](#ventanas) · [Neón: acordes enormes](#neon) · [Grave: bajos que se sienten](#grave) · [Prisma: cristal y metal](#prisma) · [Pliegue: ondas que cambian de forma](#pliegue) · [Madera: láminas y campanas](#madera) · [Válvula: guitarra con amplificador](#valvula) · [Cuerda: guitarra punteada](#cuerda) · [Niebla: colchones y atmósferas](#niebla) · [Clásico: el sintetizador de siempre](#clasico) · [Garganta: una voz que canta tu letra](#garganta) · [Tu sonido: un instrumento hecho con tu audio](#muestra) · [Sonoteca: músicos grabados](#sonoteca) · [Operador: seis ondas que se empujan](#operador) · [Horizonte: cuatro capas en órbita](#horizonte) · [Sonidos de batería](#baterias) · [La batería completa](#ventana-bateria) · [El explorador](#explorador) · [Samples: tus propios sonidos](#samples) · [Traer librerías propias](#librerias) · [Tus VST instalados](#vst)
-- **Grabar y tocar.** [Grabar voz, guitarra o lo que quieras](#grabar) · [Grabar en vueltas y combinar tomas](#tomas) · [Latencia y auriculares](#latencia) · [Ajustar una grabación](#clip-audio) · [Teclado MIDI y Arturia](#teclado-midi)
+- **Grabar y tocar.** [Grabar voz, guitarra o lo que quieras](#grabar) · [Grabar en vueltas y combinar tomas](#tomas) · [Latencia y auriculares](#latencia) · [Ajustar una grabación](#clip-audio) · [Teclado MIDI y Arturia](#teclado-midi) · [Escenas: tocar la canción por partes](#escenas)
 - **Crear con ayuda.** [Generar: que la app proponga](#generar) · [Orquesta y banda grabada](#orquesta) · [Letra y audio con generadores de tu equipo](#ia-local) · [Pasar un tarareo a notas](#tarareo) · [De un tarareo a una canción](#tarareo-cancion)
 - **Traer y convertir.** [Abrir proyectos de FL Studio y Cubase](#fl-cubase) · [Traer un archivo MIDI](#midi-archivo) · [Pasar una pista a audio](#bounce)
-- **Mezclar y terminar.** [El mezclador](#mezclador) · [Ecualizar y comprimir una pista](#ecualizador) · [Hueco al bombo (sidechain)](#hueco) · [Grupos: tratar varias pistas como una](#grupos) · [El máster y el volumen final](#master) · [Exportar](#exportar) · [Versiones: volver a ayer](#versiones) · [Atajos de teclado](#atajos) · [Hacerlo tuyo](#personalizar) · [Terminar la canción](#terminar) · [Cuando algo no va](#problemas)
+- **Mezclar y terminar.** [El mezclador](#mezclador) · [Ecualizar y comprimir una pista](#ecualizador) · [Cadenas de efectos y mezclas guardadas](#cadenas) · [Hueco al bombo (sidechain)](#hueco) · [Grupos: tratar varias pistas como una](#grupos) · [El máster y el volumen final](#master) · [Sonoridad: cómo sonará en cada plataforma](#sonoridad) · [Exportar](#exportar) · [Versiones: volver a ayer](#versiones) · [Historial: cada paso y los caminos que dejaste](#historial) · [Atajos de teclado](#atajos) · [Hacerlo tuyo](#personalizar) · [Terminar la canción](#terminar) · [Cuando algo no va](#problemas)
 - [Recetas](#recetas) (29)
-- [Glosario](#glosario) (240 palabras)
+- [Glosario](#glosario) (245 palabras)
 
 # Primeros pasos
 
@@ -922,13 +922,57 @@ Donde un patrón lleva su propia línea, manda la del patrón. La curva lo avisa
 
 *En la app: botón «Llévame allí: Grabar mandos».*
 
+<a id="movimiento"></a>
+
+## 22. Movimiento: que algo respire a ritmo
+
+Hasta cuatro motores por pista que mueven sus mandos sin que dibujes nada: una onda, dieciséis pasos, un azar controlado u otra pista que manda.
+
+**Cuándo usarlo.** Si un sonido largo se queda quieto, o quieres un corte a ritmo.
+
+### Poner el primero
+
+![La ventana Movimiento con dos motores.](../art/manual/movimiento.webp)
+
+*En la imagen: Tipo de motor · El dibujo · Velocidad · Cuánto mueve cada mando · Conectar otro mando.*
+
+1. Elige la pista y pulsa `Mayús + V`, o «Movimiento» en su ficha.
+2. Pulsa una de las ideas: «Respirar», «Pasear», «Puerta»…
+3. Dale a «Oírlo». El punto del dibujo te dice por dónde va.
+4. Mueve la cantidad de cada mando en «Mueve». Hacia la izquierda, al revés.
+
+*En la app: botón «Llévame allí: Movimiento».*
+
+### Los cuatro motores
+
+El azar sale igual cada vez que reproduces y al exportar. Si no te gusta, pulsa el dado.
+
+| Motor | Qué hace | Para |
+| --- | --- | --- |
+| Onda | Va y viene con la forma que elijas. | Filtros que se abren, paneo que pasea. |
+| Pasos | Dieciséis alturas que dibujas. | Cortar un colchón a ritmo. |
+| Azar | Cambia solo, despacio o a saltos. | Que un bucle no canse. |
+| Escucha | Sigue los golpes o notas de otra pista. | Dejar sitio al bombo o a la voz guía. |
+
+### Conectar más
+
+Un motor mueve hasta cuatro mandos. Elige otro en «Conectar a…». El arco de color de cada mando es el recorrido, y la aguja, dónde está ahora.
+
+> **Un truco.** Dos ondas lentas de distinta duración sobre el brillo y el paneo suenan vivas durante minutos.
+
+> **Error típico.** Mover tres cosas a la vez y mucho. Con un 20 % ya se nota.
+
+### Con tus curvas
+
+Se suma a lo que ya haga la [automatización](#automatizacion): la curva pone el sitio y el movimiento tiembla alrededor. «Escucha» funciona aunque la otra pista esté callada, pero no con pistas de audio.
+
 # Sonidos e instrumentos
 
 Cada instrumento, la batería y tus propios sonidos.
 
 <a id="sonido"></a>
 
-## 22. El panel Sonido
+## 23. El panel Sonido
 
 Donde eliges qué instrumento toca una pista y cómo suena. Tiene una lista de sonidos listos y todos los mandos para cambiarlos.
 
@@ -969,7 +1013,7 @@ Donde eliges qué instrumento toca una pista y cómo suena. Tiene una lista de s
 
 <a id="ventanas"></a>
 
-## 23. Ventanas de instrumento
+## 24. Ventanas de instrumento
 
 Cada pista puede abrir su instrumento en una ventana que flota encima de todo, para tocar sus mandos sin perder de vista el arreglo.
 
@@ -1006,7 +1050,7 @@ Cada pista puede abrir su instrumento en una ventana que flota encima de todo, p
 
 <a id="neon"></a>
 
-## 24. Neón: acordes enormes
+## 25. Neón: acordes enormes
 
 Hasta siete copias de la misma onda, un poco desafinadas entre sí. Suena ancho y brillante.
 
@@ -1037,7 +1081,7 @@ Hasta siete copias de la misma onda, un poco desafinadas entre sí. Suena ancho 
 
 <a id="grave"></a>
 
-## 25. Grave: bajos que se sienten
+## 26. Grave: bajos que se sienten
 
 Un bajo hondo con un golpe al principio, suciedad opcional y notas que resbalan de una a otra.
 
@@ -1068,7 +1112,7 @@ Un bajo hondo con un golpe al principio, suciedad opcional y notas que resbalan 
 
 <a id="prisma"></a>
 
-## 26. Prisma: cristal y metal
+## 27. Prisma: cristal y metal
 
 Una onda empuja a otra. De ahí salen campanas, pianos eléctricos y bajos con mordida.
 
@@ -1099,7 +1143,7 @@ Una onda empuja a otra. De ahí salen campanas, pianos eléctricos y bajos con m
 
 <a id="pliegue"></a>
 
-## 27. Pliegue: ondas que cambian de forma
+## 28. Pliegue: ondas que cambian de forma
 
 Recorre una tabla de ondas mientras suena, como quien pasa páginas. La nota no es igual al principio que al final.
 
@@ -1137,7 +1181,7 @@ Recorre una tabla de ondas mientras suena, como quien pasa páginas. La nota no 
 
 <a id="madera"></a>
 
-## 28. Madera: láminas y campanas
+## 29. Madera: láminas y campanas
 
 Imita algo golpeado con una maza: marimba, vibráfono, kalimba, pailas, vidrio, campana o balafón.
 
@@ -1168,7 +1212,7 @@ Imita algo golpeado con una maza: marimba, vibráfono, kalimba, pailas, vidrio, 
 
 <a id="valvula"></a>
 
-## 29. Válvula: guitarra con amplificador
+## 30. Válvula: guitarra con amplificador
 
 Una cuerda virtual que entra en un amplificador. De ahí salen riffs apretados y solistas que cantan.
 
@@ -1199,7 +1243,7 @@ Una cuerda virtual que entra en un amplificador. De ahí salen riffs apretados y
 
 <a id="cuerda"></a>
 
-## 30. Cuerda: guitarra punteada
+## 31. Cuerda: guitarra punteada
 
 Una cuerda pulsada, de nailon o de acero, que se apaga sola como una de verdad.
 
@@ -1230,7 +1274,7 @@ Una cuerda pulsada, de nailon o de acero, que se apaga sola como una de verdad.
 
 <a id="niebla"></a>
 
-## 31. Niebla: colchones y atmósferas
+## 32. Niebla: colchones y atmósferas
 
 Nubes de sonido que entran despacio: coro, cuerdas, cristal, abismo o aire.
 
@@ -1261,7 +1305,7 @@ Nubes de sonido que entran despacio: coro, cuerdas, cristal, abismo o aire.
 
 <a id="clasico"></a>
 
-## 32. Clásico: el sintetizador de siempre
+## 33. Clásico: el sintetizador de siempre
 
 Dos ondas, un filtro y una envolvente. Con eso se han hecho cincuenta años de discos.
 
@@ -1299,7 +1343,7 @@ Dos ondas, un filtro y una envolvente. Con eso se han hecho cincuenta años de d
 
 <a id="garganta"></a>
 
-## 33. Garganta: una voz que canta tu letra
+## 34. Garganta: una voz que canta tu letra
 
 Una voz sintética que canta sílabas en español, una por nota. Vive en la pista **Voz guía**.
 
@@ -1330,7 +1374,7 @@ Una voz sintética que canta sílabas en español, una por nota. Vive en la pist
 
 <a id="muestra"></a>
 
-## 34. Tu sonido: un instrumento hecho con tu audio
+## 35. Tu sonido: un instrumento hecho con tu audio
 
 Coge un sonido tuyo y lo reparte por el teclado. Una botella, una voz o un acorde se vuelven instrumento.
 
@@ -1361,7 +1405,7 @@ Coge un sonido tuyo y lo reparte por el teclado. Una botella, una voz o un acord
 
 <a id="sonoteca"></a>
 
-## 35. Sonoteca: músicos grabados
+## 36. Sonoteca: músicos grabados
 
 Cuarenta y siete instrumentos grabados nota a nota a músicos reales: cuerdas, vientos, pianos, láminas, guitarras, bajos y baterías.
 
@@ -1429,7 +1473,7 @@ La versión instalada puede tocar las grabaciones de 24 bits: «Opciones», «Au
 
 <a id="operador"></a>
 
-## 36. Operador: seis ondas que se empujan
+## 37. Operador: seis ondas que se empujan
 
 Un sintetizador de seis operadores. Unos se oyen y otros solo empujan a sus vecinos para darles color.
 
@@ -1468,7 +1512,7 @@ Un sintetizador de seis operadores. Unos se oyen y otros solo empujan a sus veci
 
 <a id="horizonte"></a>
 
-## 37. Horizonte: cuatro capas en órbita
+## 38. Horizonte: cuatro capas en órbita
 
 Cuatro sonidos, uno en cada planeta, y un punto de luz que viaja entre ellos. El timbre cambia mientras suena.
 
@@ -1497,7 +1541,7 @@ Abre «Editor completo y efectos». Cada capa tiene su sonido, su filtro, su afi
 
 <a id="baterias"></a>
 
-## 38. Sonidos de batería
+## 39. Sonidos de batería
 
 Cada pieza de la batería es una pista. Puedes ponerle una pieza grabada a un batería real o una sintetizada.
 
@@ -1539,7 +1583,7 @@ Cada pieza de la batería es una pista. Puedes ponerle una pieza grabada a un ba
 
 <a id="ventana-bateria"></a>
 
-## 39. La batería completa
+## 40. La batería completa
 
 Todas tus pistas de batería juntas en un kit dibujado: lo tocas, cambias sus piezas, mueves los micrófonos y eliges ritmos por estilo.
 
@@ -1592,7 +1636,7 @@ Todas tus pistas de batería juntas en un kit dibujado: lo tocas, cambias sus pi
 
 <a id="explorador"></a>
 
-## 40. El explorador
+## 41. El explorador
 
 Un panel al lado del arreglo con todos los instrumentos y todos tus samples, para oírlos y arrastrarlos.
 
@@ -1617,7 +1661,7 @@ Un panel al lado del arreglo con todos los instrumentos y todos tus samples, par
 
 <a id="samples"></a>
 
-## 41. Samples: tus propios sonidos
+## 42. Samples: tus propios sonidos
 
 Tu cajón de audios: golpes, bucles, notas, voces y efectos. Se guardan en este navegador y sirven en todas tus canciones.
 
@@ -1647,6 +1691,19 @@ Tu cajón de audios: golpes, bucles, notas, voces y efectos. Se guardan en este 
 3. «Al revés» le da la vuelta y «Subir al máximo» le da todo el volumen sin romperlo.
 4. Elige qué hacer con él: «Como golpe», «Tocarlo con el teclado» o «En el arreglo».
 
+### Encontrar uno que se parezca
+
+Compara el sonido, no el nombre ni el volumen. Todo pasa en tu ordenador. La primera vez escucha tu colección entera y puede tardar un poco.
+
+![El mapa de samples: cada punto es un sonido.](../art/manual/mapa-samples.webp)
+
+*En la imagen: Lista o mapa · Un sonido.*
+
+1. En los tres puntos de un sample pulsa «Buscar parecidos».
+2. Sale una lista ordenada con un tanto por ciento. Pulsa cada uno para oírlo.
+3. O pasa de «Lista» a «Mapa»: los oscuros a la izquierda, los brillantes a la derecha, los largos arriba.
+4. Pulsa un punto para oírlo y arrástralo a una pista para usarlo.
+
 ### Repartir un bucle en pads
 
 1. Abre un bucle y mueve «Sensibilidad a los golpes» hasta que haya una marca en cada golpe.
@@ -1659,7 +1716,7 @@ Tu cajón de audios: golpes, bucles, notas, voces y efectos. Se guardan en este 
 
 <a id="librerias"></a>
 
-## 42. Traer librerías propias
+## 43. Traer librerías propias
 
 Convierte una carpeta de grabaciones en un instrumento que puedes tocar.
 
@@ -1682,7 +1739,7 @@ Convierte una carpeta de grabaciones en un instrumento que puedes tocar.
 
 <a id="vst"></a>
 
-## 43. Tus VST instalados
+## 44. Tus VST instalados
 
 La versión instalada en Windows puede tocar los plugins VST3 que ya tienes en tu equipo, dentro de una pista.
 
@@ -1717,7 +1774,7 @@ Voz, guitarra, tomas y teclado MIDI.
 
 <a id="grabar"></a>
 
-## 44. Grabar voz, guitarra o lo que quieras
+## 45. Grabar voz, guitarra o lo que quieras
 
 Graba un micrófono o una guitarra encima de tu canción. Cada intento se guarda aparte y luego eliges lo mejor.
 
@@ -1767,7 +1824,7 @@ Con el micrófono abierto y «Guardar siempre el último minuto» marcado, pulsa
 
 <a id="tomas"></a>
 
-## 45. Grabar en vueltas y combinar tomas
+## 46. Grabar en vueltas y combinar tomas
 
 Repite un trozo mientras cantas y guarda cada vuelta. Después montas la toma perfecta con lo mejor de cada una.
 
@@ -1800,7 +1857,7 @@ Repite un trozo mientras cantas y guarda cada vuelta. Después montas la toma pe
 
 <a id="latencia"></a>
 
-## 46. Latencia y auriculares
+## 47. Latencia y auriculares
 
 La latencia es el tiempo que tarda tu voz en entrar, pasar por el ordenador y quedar grabada. La app lo mide y lo descuenta.
 
@@ -1825,7 +1882,7 @@ Si tu interfaz tiene escucha directa, enciéndela y deja apagado «Oírme con lo
 
 <a id="clip-audio"></a>
 
-## 47. Ajustar una grabación
+## 48. Ajustar una grabación
 
 Cada clip de audio tiene su ficha: volumen, recorte, fundidos, tempo y tono. Nada de esto cambia el archivo grabado.
 
@@ -1862,7 +1919,7 @@ Cada clip de audio tiene su ficha: volumen, recorte, fundidos, tempo y tono. Nad
 
 <a id="teclado-midi"></a>
 
-## 48. Teclado MIDI y Arturia
+## 49. Teclado MIDI y Arturia
 
 Toca con un teclado de verdad y mueve la mezcla con sus mandos. Para el KeyLab MkII los mandos ya vienen asignados.
 
@@ -1906,13 +1963,76 @@ Las teclas de la fila central del ordenador son las blancas y las de la fila de 
 
 > **Error típico.** Tener abierto otro programa de música que ya usa el teclado. En Windows, a veces solo uno puede recibir sus notas: cierra el otro.
 
+<a id="escenas"></a>
+
+## 50. Escenas: tocar la canción por partes
+
+Una mesa de luces. Cada columna es una parte de la canción y cada fila una pista: las pulsas en el orden que quieras y todo entra a tiempo.
+
+**Cuándo usarlo.** Cuando tienes buenos trozos y no sabes en qué orden van. También para tocar en directo.
+
+### Empezar
+
+![La mesa de escenas con una parte sonando y otra esperando.](../art/manual/escenas.webp)
+
+*En la imagen: Lanzar una escena entera · Una celda sonando · Cuándo entra lo que pulsas · Que avancen solas · Parar y ver lo que has tocado.*
+
+1. Pulsa `Mayús + E`, o la pestaña «Escenas» del panel de abajo.
+2. Pulsa «Montar escenas con mi canción». Sale una por cada parte distinta de tu arreglo.
+3. Pulsa el botón redondo de una escena. Empieza a sonar.
+4. Pulsa otra: parpadea hasta que llega su momento y entonces entra.
+
+*En la app: botón «Llévame allí: Escenas».*
+
+### Celdas sueltas
+
+Con el botón derecho eliges otro patrón o «Seguir con lo que suene», para que un cambio de escena no toque esa pista.
+
+| Pulsas… | Y pasa |
+| --- | --- |
+| Una celda apagada | Esa pista cambia a esa parte. Las demás siguen. |
+| La que está sonando | Se calla. |
+| Una que parpadea | Se arrepiente: ya no entra. |
+| Un hueco vacío | La pista calla. Con todo parado, eliges qué suena ahí. |
+
+### Cuándo entra
+
+«Entra» decide la espera: «Ya», «Al tiempo», «Al compás», cada dos o cada cuatro compases. «Al compás» es la que mejor suena casi siempre.
+
+### Que avance sola
+
+«Avance solo» lo hace con todas de una vez. Si pulsas tú, mandas tú.
+
+1. Pulsa el engranaje de una escena.
+2. En «Dura» pon sus compases.
+3. En «Y después» elige: pasar a la siguiente, saltar a otra al azar, volver a la primera o callar todo.
+
+### Convertirlo en el arreglo
+
+1. Toca. Todo se va apuntando, no hay que grabar nada.
+2. Pulsa «Parar». Aparece tu interpretación dibujada.
+3. «Oírla» para escucharla entera.
+4. «Añadir al final del arreglo» la pone detrás de lo que ya tienes. «Que sea el arreglo» la pone en su lugar y guarda antes una versión.
+
+> **Un truco.** Haz tres pasadas sin pensar y quédate con la mejor. El orden que sale tocando suele ser mejor que el que sale dibujando.
+
+> **Error típico.** Lanzar todo a la vez desde el principio. Empieza con una sola celda y ve sumando.
+
+### Teclas
+
+Dentro de la mesa: las flechas te mueven, `Intro` lanza y del `1` al `9` lanzas una escena entera.
+
+### Lo que no hace
+
+Las pistas con un instrumento VST callan aquí, porque su sonido se prepara de antemano. Suenan al pasar la interpretación al arreglo.
+
 # Crear con ayuda
 
 Que la app proponga y tú decidas.
 
 <a id="generar"></a>
 
-## 49. Generar: que la app proponga
+## 51. Generar: que la app proponga
 
 Escribe por ti baterías, bajos, acordes y melodías de más de cien estilos, en tu tono y a tu tempo. Salen notas normales que puedes cambiar.
 
@@ -1947,7 +2067,7 @@ En el menú **Archivo**, «Ideas para una canción», escribe algo como «balada
 
 <a id="orquesta"></a>
 
-## 50. Orquesta y banda grabada
+## 52. Orquesta y banda grabada
 
 La orquesta lee tus acordes y escribe cuerdas, vientos, arpa y timbales alrededor. La banda cambia tus sintes por músicos grabados.
 
@@ -1976,7 +2096,7 @@ La orquesta lee tus acordes y escribe cuerdas, vientos, arpa y timbales alrededo
 
 <a id="ia-local"></a>
 
-## 51. Letra y audio con generadores de tu equipo
+## 53. Letra y audio con generadores de tu equipo
 
 Si tienes generadores instalados en tu PC, la app los usa para escribir borradores de letra y bocetos de audio. Nada sale de tu equipo.
 
@@ -2001,7 +2121,7 @@ Con un generador de música local en marcha, «Componer» crea un boceto a tu te
 
 <a id="tarareo"></a>
 
-## 52. Pasar un tarareo a notas
+## 54. Pasar un tarareo a notas
 
 Graba una melodía con la boca y conviértela en notas que toca cualquier instrumento.
 
@@ -2027,7 +2147,7 @@ Graba una melodía con la boca y conviértela en notas que toca cualquier instru
 
 <a id="tarareo-cancion"></a>
 
-## 53. De un tarareo a una canción
+## 55. De un tarareo a una canción
 
 Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone acordes y arma la canción con músicos grabados.
 
@@ -2085,7 +2205,7 @@ Proyectos de otros programas, MIDI y audio.
 
 <a id="fl-cubase"></a>
 
-## 54. Abrir proyectos de FL Studio y Cubase
+## 56. Abrir proyectos de FL Studio y Cubase
 
 Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, patrones, arreglo, automatización y audio que encuentre.
 
@@ -2119,7 +2239,7 @@ Lee archivos `.flp` y `.cpr` y los convierte en una canción de aquí: notas, pa
 
 <a id="midi-archivo"></a>
 
-## 55. Traer un archivo MIDI
+## 57. Traer un archivo MIDI
 
 Un archivo `.mid` lleva notas, no sonido. Aquí se convierte en pistas con instrumentos de verdad.
 
@@ -2144,7 +2264,7 @@ Un archivo `.mid` lleva notas, no sonido. Aquí se convierte en pistas con instr
 
 <a id="bounce"></a>
 
-## 56. Pasar una pista a audio
+## 58. Pasar una pista a audio
 
 Convierte una pista de notas en una grabación, para cortarla, darle la vuelta o ahorrar trabajo al ordenador.
 
@@ -2169,7 +2289,7 @@ Equilibrio, volumen, exportar y no perder nada.
 
 <a id="mezclador"></a>
 
-## 57. El mezclador
+## 59. El mezclador
 
 Una tira por pista con su volumen, su lugar entre izquierda y derecha, su tono y su cantidad de efecto.
 
@@ -2208,11 +2328,11 @@ Una tira por pista con su volumen, su lugar entre izquierda y derecha, su tono y
 
 ### Escuchar de otra manera
 
-La barra de arriba del mezclador tiene tres pruebas: «Mono», para saber si algo desaparece en un móvil; «−15 dB», para mezclar en voz baja; y «Solo graves», para oír la pelea entre bombo y bajo.
+La barra de arriba del mezclador tiene tres pruebas: «Mono», para saber si algo desaparece en un móvil; «−15 dB», para mezclar en voz baja; y «Solo graves», para oír la pelea entre bombo y bajo. Con «Solo suave», al pulsar S las demás pistas no se callan: se quedan de fondo, para juzgar una sin perder el sitio que ocupa.
 
 <a id="ecualizador"></a>
 
-## 58. Ecualizar y comprimir una pista
+## 60. Ecualizar y comprimir una pista
 
 El ecualizador sube o baja zonas del sonido, de graves a agudos. El compresor acerca lo flojo a lo fuerte.
 
@@ -2256,9 +2376,57 @@ El ecualizador sube o baja zonas del sonido, de graves a agudos. El compresor ac
 
 *En la app: botón «Llévame allí: el compresor de la pista».*
 
+<a id="cadenas"></a>
+
+## 61. Cadenas de efectos y mezclas guardadas
+
+Efectos ya combinados que pruebas de un clic, los tuyos para usarlos en cualquier canción, y mezclas enteras que viajan de una a otra.
+
+**Cuándo usarlo.** Para partir de algo que ya suena, y para que tus canciones se parezcan entre sí.
+
+### Probar una
+
+![La ventana de cadenas con una probándose en el bajo.](../art/manual/cadenas.webp)
+
+*En la imagen: La pedalera de la pista · Cantidad · Antes y ahora · Quedártela · Guardar la tuya · Una cadena.*
+
+1. Elige una pista y pulsa `Mayús + F`.
+2. Arriba salen las pensadas para ese tipo de pista. Pulsa una y dale a «Oírlo».
+3. Mueve «Cantidad» hasta que se note sin molestar.
+4. Pasa de «Antes» a «Ahora» con los ojos cerrados.
+5. «Quedármela», o cierra y todo queda como estaba.
+
+> **Un truco.** Prueba al 40 % antes que al 100 %. Casi siempre basta.
+
+*En la app: botón «Llévame allí: las cadenas de efectos».*
+
+### Guardar la tuya
+
+Lleva efectos, tono, compresor, reverb y eco. No toca el volumen ni el sitio de la pista. Los efectos VST tampoco.
+
+1. Deja la pista como te gusta.
+2. Escribe un nombre y pulsa «Guardar la de esta pista».
+3. La tendrás en «Tuyas», en todas tus canciones.
+
+### Llevar una mezcla entera a otra canción
+
+![Una mezcla guardada y sus parejas en la canción abierta.](../art/manual/mezclas.webp)
+
+*En la imagen: La mezcla guardada · Qué traer · Comparar · Ponerla.*
+
+1. En la canción que suena bien, abre «Mezclas enteras», ponle nombre y guárdala.
+2. Abre la otra canción y elige esa mezcla.
+3. Mira las parejas: qué pista recibe la mezcla de cuál.
+4. Marca qué quieres traer y compara «Tu mezcla» con la guardada.
+5. Pulsa «Ponerla». `Ctrl + Z` la quita.
+
+> **Error típico.** Traer también el máster a una canción más suave. Viene apagado por eso: enciéndelo solo si las dos piden lo mismo.
+
+*En la app: botón «Llévame allí: las mezclas guardadas».*
+
 <a id="hueco"></a>
 
-## 59. Hueco al bombo (sidechain)
+## 62. Hueco al bombo (sidechain)
 
 Una pista se aparta un instante cada vez que suena otra. Lo típico: el bajo se agacha cuando golpea el bombo.
 
@@ -2288,7 +2456,7 @@ La música baja un poco solo mientras se canta, y vuelve sola en los silencios.
 
 <a id="grupos"></a>
 
-## 60. Grupos: tratar varias pistas como una
+## 63. Grupos: tratar varias pistas como una
 
 Un grupo junta pistas en un solo fader, con su propio ecualizador, compresor y efectos.
 
@@ -2308,7 +2476,7 @@ Un grupo junta pistas en un solo fader, con su propio ecualizador, compresor y e
 
 <a id="master"></a>
 
-## 61. El máster y el volumen final
+## 64. El máster y el volumen final
 
 La última tira: lo que hagas ahí afecta a toda la canción.
 
@@ -2351,9 +2519,51 @@ La referencia no se guarda en la canción ni sale al exportar.
 
 *En la app: botón «Llévame allí: la canción de referencia».*
 
+<a id="sonoridad"></a>
+
+## 65. Sonoridad: cómo sonará en cada plataforma
+
+Mide tu mezcla sin exportarla y te dice qué hará con ella cada plataforma: si la baja, si la sube y cuánto.
+
+**Cuándo usarlo.** Con la mezcla terminada y antes de subirla.
+
+### Medir
+
+![La ventana Sonoridad con la medida de una canción.](../art/manual/sonoridad.webp)
+
+*En la imagen: Sonoridad media · Pico real · Cómo sube y baja · Qué hará una plataforma.*
+
+1. Pulsa `Mayús + L`, o «Sonoridad» en el mezclador.
+2. Espera: mezcla la canción entera en silencio. Tarda más cuanto más larga es.
+3. Mira el número grande: es la sonoridad media, en LUFS.
+4. Pulsa una plataforma para ver qué hará, y «Oír lo más fuerte» para escucharla a ese volumen.
+
+*En la app: botón «Llévame allí: Sonoridad».*
+
+### Qué dice cada cosa
+
+| Dato | Cómo leerlo |
+| --- | --- |
+| Media | Más cerca de cero, más fuerte. −14 es la cifra que usan varias plataformas. |
+| Pico real | El punto más alto, contando lo que aparece entre muestra y muestra. Mejor por debajo de −1, o de −2 si la mezcla va fuerte. |
+| Variación | La distancia entre lo suave y lo fuerte. Menos de 4 es muy pareja. |
+| El dibujo | Cómo sube y baja por secciones. El coro debería asomar. |
+
+### Acercarla
+
+«Acercarla a…» mueve solo el empuje y el volumen del máster, midiendo cada prueba. Es un paso de deshacer.
+
+> **Un truco.** Una balada puede quedarse en −18. Si la subes a la fuerza pierdes justo lo que la hace íntima.
+
+> **Error típico.** Aplastarla para ganar volumen. La plataforma la bajará igual y solo quedará aplastada.
+
+### De dónde salen las cifras
+
+Spotify publica las suyas. Las de Apple Music y Tidal vienen de una guía de masterización de 2025. Las de YouTube, Amazon y Deezer son aproximadas, y la ventana lo dice.
+
 <a id="exportar"></a>
 
-## 62. Exportar
+## 66. Exportar
 
 Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como proyecto para otro programa.
 
@@ -2394,7 +2604,7 @@ Saca tu canción de la app: como audio, por pistas separadas, como MIDI o como p
 
 <a id="versiones"></a>
 
-## 63. Versiones: volver a ayer
+## 67. Versiones: volver a ayer
 
 Fotos de tu canción en distintos momentos. Puedes compararlas de oído y recuperar cualquiera.
 
@@ -2417,9 +2627,37 @@ Fotos de tu canción en distintos momentos. Puedes compararlas de oído y recupe
 
 *En la app: botón «Llévame allí: las versiones».*
 
+<a id="historial"></a>
+
+## 68. Historial: cada paso y los caminos que dejaste
+
+La lista de todo lo que has hecho desde que abriste la canción. Pulsas un paso y vuelves ahí.
+
+**Cuándo usarlo.** Cuando hace veinte minutos sonaba mejor y no sabes qué cambió.
+
+### Volver a un punto
+
+![El historial con los pasos y un camino que quedó atrás.](../art/manual/historial.webp)
+
+*En la imagen: Un paso · Un camino que dejaste.*
+
+1. Pulsa `Ctrl + H`, o menú **Editar**, «Historial».
+2. Elige un paso. Ves el dibujo de cómo estaba la canción y qué ha cambiado, en palabras.
+3. Pulsa el botón para volver ahí. Lo de después sigue en la lista hasta que hagas otra cosa.
+
+*En la app: botón «Llévame allí: el historial».*
+
+### Los caminos que dejaste
+
+Si deshaces y sigues por otro lado, lo anterior no se pierde: queda como un camino aparte. «Tomar este camino» te lo devuelve, y lo de ahora queda a un `Ctrl + Z`.
+
+> **Un truco.** Prueba dos coros distintos sin duplicar nada: haz uno, deshaz, haz el otro y salta entre los dos.
+
+> **Error típico.** Contar con él para mañana. El historial se borra al cerrar la app: lo que quieras conservar, guárdalo en [Versiones](#versiones).
+
 <a id="atajos"></a>
 
-## 64. Atajos de teclado
+## 69. Atajos de teclado
 
 Las teclas que más tiempo ahorran. Todas se pueden cambiar.
 
@@ -2461,7 +2699,7 @@ Las teclas que más tiempo ahorran. Todas se pueden cambiar.
 
 <a id="personalizar"></a>
 
-## 65. Hacerlo tuyo
+## 70. Hacerlo tuyo
 
 Colores, tamaño, fondo, transparencia, disposición, atajos y sonidos propios. Dos minutos bien gastados.
 
@@ -2496,7 +2734,7 @@ En «Guardado y espacio» puedes guardar tus opciones en un archivo y traerlas e
 
 <a id="terminar"></a>
 
-## 66. Terminar la canción
+## 71. Terminar la canción
 
 La app sigue ocho señales de que una canción está lista y te dice cuál toca ahora.
 
@@ -2529,7 +2767,7 @@ La app sigue ocho señales de que una canción está lista y te dice cuál toca 
 
 <a id="problemas"></a>
 
-## 67. Cuando algo no va
+## 72. Cuando algo no va
 
 Lo que falla más a menudo y cómo se arregla.
 
@@ -3850,6 +4088,10 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 
 **Modulación.** Que un mando se mueva solo, empujado por otra cosa. *Aquí:* Un LFO modula; una curva automatiza. Va con [LFO](#lfo), [Automatización](#automatizacion-g).
 
+<a id="modulador"></a>
+
+**Modulador.** Algo que mueve un mando por ti, a ritmo. *Aquí:* Una onda lenta sobre el brillo de un colchón. Está en [Movimiento](#movimiento). Va con [Armónicos](#armonicos).
+
 <a id="operador-g"></a>
 
 **Operador.** En la síntesis FM, cada una de las ondas, con su propia envolvente. *Aquí:* El instrumento [Operador: seis ondas que se empujan](#operador) tiene seis. Va con [Síntesis FM](#fm), [Algoritmo FM](#algoritmo).
@@ -3946,6 +4188,10 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 
 **Barro.** Demasiada energía entre 200 y 400 Hz. Todo suena gordo y nada se entiende. *Aquí:* Receta: [Quitar el barro](#r-barro). Va con [Ecualizador](#ecualizador-g), [Filtro paso alto](#paso-alto).
 
+<a id="cadena-efectos"></a>
+
+**Cadena de efectos.** Varios efectos seguidos que se guardan y se usan como uno solo. *Aquí:* Corte de graves, compresor y un poco de sala para una voz. Mira [Cadenas](#cadenas). Va con [Ecualizador](#ecualizador-g).
+
 <a id="chorus-g"></a>
 
 **Chorus.** Copias que se desafinan solas. Ensancha y da aire de los ochenta. *Aquí:* En los efectos de cada pista. Va con [Desafinar para engordar](#desafinar), [Estéreo](#estereo).
@@ -3987,6 +4233,10 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 <a id="envio"></a>
 
 **Envío.** Mandar una parte de una pista a un efecto común. *Aquí:* Los mandos «Reverb» y «Eco» de cada tira son envíos. Va con [Reverb](#reverb), [Grupo](#grupo).
+
+<a id="escena-g"></a>
+
+**Escena.** Un grupo de trozos, uno por pista, que se lanzan juntos. *Aquí:* Un verso entero con un solo botón. Mira [Escenas](#escenas).
 
 <a id="estereo"></a>
 
@@ -4048,6 +4298,10 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 
 **Mono.** Todo sumado en un solo canal, como en muchos móviles y altavoces. *Aquí:* El botón «Mono» del mezclador. Si algo desaparece, hay un problema de fase. Va con [Fase](#fase), [Estéreo](#estereo).
 
+<a id="normalizacion-g"></a>
+
+**Normalización de volumen.** Lo que hace una plataforma para que todas las canciones suenen igual de fuerte. *Aquí:* Por eso aplastar la mezcla no la hace sonar más alta. Va con [Pico real](#pico-real).
+
 <a id="pan"></a>
 
 **Paneo.** Dónde se oye algo entre la izquierda y la derecha. *Aquí:* Bombo, bajo y voz al centro; lo demás, reparte. Va con [Estéreo](#estereo), [Mono](#mono).
@@ -4057,6 +4311,10 @@ Una carpeta que cualquier persona puede abrir y entender. *5 minutos.* **Necesit
 <a id="pico"></a>
 
 **Pico.** El punto más alto de una señal, aunque dure un instante. *Aquí:* El limitador lo deja en −1 dB. Va con [Saturar la entrada](#saturar), [Limitador](#limitador), [LUFS](#lufs).
+
+<a id="pico-real"></a>
+
+**Pico real.** El punto más alto del sonido, contando lo que aparece entre una muestra y otra. *Aquí:* Se mide en dBTP. Mira [Sonoridad](#sonoridad).
 
 <a id="ratio"></a>
 

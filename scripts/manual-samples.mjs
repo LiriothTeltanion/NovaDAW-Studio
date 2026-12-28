@@ -43,6 +43,18 @@ const samples = () => [
   wav('Lluvia en la ventana.wav', 3, () => noise() * 0.22 * (0.6 + 0.4 * noise())),
 ];
 
+/** A fuller shelf for the map: families of sounds that should end up close to each other. */
+const shelf = () => {
+  const drum = (names, make) => names.map((name, i) => make(`${name}.wav`, i));
+  return [
+    ...drum(['Bombo hondo', 'Bombo seco', 'Bombo largo', 'Bombo redondo'], (name, i) => wav(name, 0.4 + 0.1 * i, (t) => hit(t, 0, 6 + i * 2) * sine(42 + i * 7 + 80 * hit(t, 0, 30), t))),
+    ...drum(['Caja de sala', 'Caja seca', 'Aro', 'Caja rota'], (name, i) => wav(name, 0.3 + 0.06 * i, (t) => hit(t, 0, 13 + i * 3) * (0.5 * sine(180 + i * 40, t) + noise() * 0.5))),
+    ...drum(['Charles fino', 'Pandereta', 'Platillo', 'Chispa'], (name, i) => wav(name, 0.12 + 0.2 * i, (t) => hit(t, 0, 50 - i * 11) * (sine(6400 + i * 500, t) * 0.4 + noise() * 0.3))),
+    ...drum(['Colchón frío', 'Coro lejano', 'Marea', 'Cuerda larga'], (name, i) => wav(name, 2 + 0.6 * i, (t) => 0.3 * Math.min(1, t * 2) * (sine(110 * (i + 1), t) + 0.4 * sine(221 * (i + 1), t)))),
+    ...drum(['Bucle de calle 92 bpm', 'Bucle roto 140 bpm', 'Bucle lento 70 bpm'], (name, i) => wav(name, 2.4, (t) => hit(t % (0.2 + 0.08 * i), 0, 18 + i * 4) * (0.6 * sine(60 + i * 60, t) + noise() * 0.35))),
+  ];
+};
+
 // ---------- an FL Studio project written byte by byte ----------
 const le = (n, v) => Array.from({ length: n }, (_, i) => Math.floor(v / 2 ** (8 * i)) & 255);
 const utf16 = (t) => [...t].flatMap((c) => le(2, c.charCodeAt(0))).concat(0, 0);
@@ -71,4 +83,4 @@ function flp() {
   const word = (t) => [...t].map((c) => c.charCodeAt(0));
   return { name: 'Luces de invierno.flp', type: 'application/octet-stream', bytes: Buffer.from([...word('FLhd'), ...le(4, 6), ...le(2, 0), ...le(2, channels.length), ...le(2, 96), ...word('FLdt'), ...le(4, body.length), ...body]) };
 }
-export const invented = { sung, samples, flp };
+export const invented = { sung, samples, shelf, flp };
