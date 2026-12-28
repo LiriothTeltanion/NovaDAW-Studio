@@ -90,7 +90,7 @@ const years = (s) => `${isLoose(s) ? 'hacia ' : ''}${yearText(s.from)} – ${s.t
 export function subtitle(kind, x) {
   if (kind === 'style') return `${PLACES[x.place][0]} · ${years(x)}`;
   if (kind === 'method') return `${METHOD_FAMILIES[x.family]} · ${x.when}`;
-  return `${PLACES[x.place][0]} · ${KINDS[kind].families[x.family]}`;
+  return [...new Set([PLACES[x.place][0], KINDS[kind].families[x.family]])].join(' · ');
 }
 
 const fact = (name, value) => value && el('div', 'at-fact', el('dt', '', name), el('dd', '', value));

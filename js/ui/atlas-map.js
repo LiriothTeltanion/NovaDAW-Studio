@@ -54,13 +54,13 @@ export function atlasMap({ onPlace }) {
     cancelAnimationFrame(motion);
     const from = { ...view };
     const target = clampView({ ...to });
-    names(target.w);
+    names(target);
     if (still()) { view = target; return apply(); }
     const t0 = performance.now();
     const step = (t) => { const k = Math.min(1, (t - t0) / 700); const e = 1 - (1 - k) ** 3; for (const p of ['x', 'y', 'w', 'h']) view[p] = from[p] + (target[p] - from[p]) * e; apply(); if (k < 1 && root.isConnected) motion = requestAnimationFrame(step); };
     motion = requestAnimationFrame(step);
   }
-  const zoom = (k, at = [view.x + view.w / 2, view.y + view.h / 2], smooth = true) => { const w = Math.min(WHOLE.w, Math.max(150, view.w * k)); const r = w / view.w; const to = clampView({ x: at[0] - (at[0] - view.x) * r, y: at[1] - (at[1] - view.y) * r, w, h: 0 }); if (smooth) go(to); else { cancelAnimationFrame(motion); view = to; apply(); names(view.w); } };
+  const zoom = (k, at = [view.x + view.w / 2, view.y + view.h / 2], smooth = true) => { const w = Math.min(WHOLE.w, Math.max(150, view.w * k)); const r = w / view.w; const to = clampView({ x: at[0] - (at[0] - view.x) * r, y: at[1] - (at[1] - view.y) * r, w, h: 0 }); if (smooth) go(to); else { cancelAnimationFrame(motion); view = to; apply(); names(view); } };
   const point = (e) => { const m = root.getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; };
   root.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.18 : 0.85, point(e), false); }, { passive: false });
   let drag = null;
@@ -79,21 +79,22 @@ export function atlasMap({ onPlace }) {
   let named = null; // what the names on the map are about
   const ruler = document.createElement('canvas').getContext('2d');
   /**
-   * Write the names for a view `width` units wide. Each one is measured and goes over its dot, under it or nowhere:
+   * Write the names for a view. They stay inside its sides. Each one is measured and goes over its dot, under it or nowhere:
    * a name on top of another cannot be read, and the lit dot already marks the place.
    */
-  function names(width) {
+  function names(v) {
     if (!named) return;
-    const k = width / WHOLE.w;
+    const k = v.w / WHOLE.w;
     const s = Number(root.style.getPropertyValue('--s') || 1);
     const family = getComputedStyle(root).fontFamily || 'sans-serif';
     const taken = [];
     const write = (p, main) => {
-      const [a, b] = spot(p);
+      const [dot, b] = spot(p);
       const words = (main && named.text) || PLACES[p][0];
       const size = (main ? 23 : 15) * k * s;
       ruler.font = `${main ? 740 : 560} 100px ${family}`;
       const half = (ruler.measureText(words).width / 100) * size * 0.5 + 5 * k;
+      const a = Math.max(v.x + half, Math.min(v.x + v.w - half, dot));
       const over = b - (main ? 14 : 9) * k;
       const under = b + 9 * k + size * 0.8;
       for (const base of main ? [over] : [over, under]) {
@@ -113,12 +114,12 @@ export function atlasMap({ onPlace }) {
     if (!root.clientWidth || !root.clientHeight) return;
     root.style.setProperty('--s', Math.min(1.7, Math.max(1, 720 / root.clientWidth)).toFixed(2)); // names stay readable in a small map
     const next = root.clientHeight / root.clientWidth;
-    if (Math.abs(next - tall) < 0.004) return names(view.w);
+    if (Math.abs(next - tall) < 0.004) return names(view);
     tall = next;
     cancelAnimationFrame(motion);
     view = clampView(aim ? frame(aim) : { ...view });
     apply();
-    names(view.w);
+    names(view);
   }).observe(root);
   /** The view that holds some spots with air around them. */
   function frame(spots) {
@@ -164,7 +165,7 @@ export function atlasMap({ onPlace }) {
     const spots = [[x, y], ...from.map(spot), ...to.map(spot)];
     const others = [...new Set([...from, ...to])].filter((p) => p !== place);
     named = { others, place, text, ping: svg('circle', { cx: x, cy: y, r: 7, class: 'ping' }) };
-    names(view.w);
+    names(view);
     if (!move) return;
     aim = spots;
     go(frame(spots));
