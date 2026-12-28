@@ -24,6 +24,13 @@ import { bars, core, HUES, ghostTakes, takeDisc, verseArt } from './motor-art.js
 const LANGS = [['es', 'Español'], ['en', 'English'], ['he', 'עברית']];
 const ROOMS = [['letra', 'Letra', 'lyrics'], ['cancion', 'Canción', 'wave'], ['tomas', 'Tomas', 'star'], ['turno', 'Turno', 'clock']];
 const HOWS = [['otra', 'De otra manera'], ['concreto', 'Más concreto'], ['intimo', 'Más íntimo'], ['corto', 'Más corto'], ['largo', 'Más largo'], ['rima', 'Que rime mejor']];
+const HEBREW = 'El hebreo está en pruebas. El modelo inventa o escribe mal algunas palabras y la nota no lo detecta: lee cada verso antes de usarlo.';
+// What happens next while a job waits, by the reason it gives.
+const AFTER = {
+  card: 'Empezará solo en cuanto la suelte. Puedes seguir trabajando o cerrar la página: el turno no se pierde.',
+  memory: 'Empezará solo cuando haya sitio. Para ayudar, cierra otro programa pesado o algunas pestañas del navegador.',
+  studio: 'Empezará solo al cerrarlo.',
+};
 const VOICES = [['', 'La que elija'], ['female vocal', 'De mujer'], ['male vocal', 'De hombre'], ['female and male vocals', 'A dúo'], ['choir vocals', 'Coro']];
 const KEPT = 'nova-daw-motor';
 const TASK = { song: 'Canción nueva', cover: 'Guiada', repaint: 'Tramo nuevo' };
@@ -117,12 +124,16 @@ export function motorStage(app) {
 
   function openLyric(job) {
     const r = job.result;
-    draft = { job: job.id, title: r.idea.title, idea: r.idea, lang: r.lang, model: r.model, score: r.score, sections: r.sections.map((s) => ({ label: s.label, chorus: s.chorus, targets: s.targets, lines: [...s.lines], others: s.others.map((o) => o.lines) })) };
+    draft = { job: job.id, title: r.idea.title, idea: r.idea, lang: r.lang, model: r.model, score: r.score, scale: r.scale ?? null, sections: r.sections.map((s) => ({ label: s.label, chorus: s.chorus, targets: s.targets, lines: [...s.lines], made: [...s.lines], sense: s.sense ?? null, others: s.others.map((o) => o.lines) })) };
     Object.assign(ui, { room: 'letra', line: null, word: null, tool: null });
     save();
     draw();
   }
-  const measure = (s) => measureLyric(s.lines, { lang: draft.lang, targets: s.targets, phrases: form.melody ? melodyPhrases(track(), s.label) : [], chorus: s.chorus });
+  const measure = (s) => measureLyric(s.lines, { lang: draft.lang, targets: s.targets, phrases: form.melody ? melodyPhrases(track(), s.label) : [], chorus: s.chorus, hook: s.chorus ? draft.idea.hook ?? '' : '',
+    // How natural a sentence sounds was heard by the model when it wrote it: it only holds for lines nobody touched.
+    sense: s.sense && s.lines.map((l, i) => (l === s.made?.[i] ? s.sense[i] ?? null : null)), scale: draft.scale ?? null });
+  /** Who wrote a line: the model, or the person. Drafts from before this was kept count as the model's. */
+  const mine = (s, i) => Boolean(s.made) && !s.made.includes(s.lines[i]) && !s.offered?.includes(s.lines[i]) && !s.others.some((o) => o.includes(s.lines[i]));
 
   async function reline(how) {
     const { s: si, l: at } = ui.line;
@@ -141,9 +152,10 @@ export function motorStage(app) {
     ui.tool = job ? { kind: what, job: job.id } : null;
     draw();
   }
-  function setLine(text) {
+  function setLine(text, fromModel = false) {
     const { s, l } = ui.line;
     draft.sections[s].lines[l] = text;
+    if (fromModel) (draft.sections[s].offered ??= []).push(text);
     save();
     draw();
   }
@@ -152,7 +164,10 @@ export function motorStage(app) {
       for (const s of draft.sections) {
         const text = s.lines.join('\n');
         const page = p.lyricBook.find((l) => l.label === s.label);
-        if (!page) { p.lyricBook.push({ id: uid('l'), label: s.label, lang: draft.lang, text, note: '' }); continue; }
+        const own = s.lines.filter((_, i) => mine(s, i)).length;
+        const note = `Letra escrita con el Motor Nova (${draft.model ?? 'modelo local'})${own ? `; ${plural(own, 'verso tuyo', 'versos tuyos')}` : ''}.`;
+        if (!page) { p.lyricBook.push({ id: uid('l'), label: s.label, lang: draft.lang, text, note }); continue; }
+        if (!page.note) page.note = note;
         // What was already written stays: the new words go below it.
         if (!page.text.includes(text)) page.text = page.text.trim() ? `${page.text.trimEnd()}\n\n${text}` : text;
         page.lang = draft.lang;
@@ -192,7 +207,9 @@ export function motorStage(app) {
       const mark = el('span', `mt-rhyme${marks[i].alone ? ' alone' : ''}`, marks[i].letter);
       mark.style.setProperty('--c', marks[i].color);
       mark.title = marks[i].alone ? 'Verso suelto' : `Rima ${marks[i].letter}`;
-      const row = el('div', `mt-row${open ? ' open' : ''}`, mark, input, pips, el('small', r.wanted && Math.abs(r.syllables - r.wanted) > 1 ? 'off' : '', `${r.sure ? '' : '≈'}${r.syllables}`));
+      const by = el('span', `mt-by${mine(s, i) ? ' mine' : ''}`, mine(s, i) ? 'Tuyo' : 'Máquina');
+      const again = iconButton('dice', `Pedir otra vez el verso ${i + 1} de ${s.label}`, () => { Object.assign(ui, { line: { s: si, l: i }, word: null, tool: null }); reline('otra'); }, { key: `re:${si}:${i}`, disabled: Boolean(ui.busy) });
+      const row = el('div', `mt-row${open ? ' open' : ''}`, mark, input, pips, by, el('small', r.wanted && Math.abs(r.syllables - r.wanted) > 1 ? 'off' : '', `${r.sure ? '' : '≈'}${r.syllables}`), again);
       return el('div', '', row, r.faults.length > 0 && !open && el('p', 'mt-fault', r.faults[0].text), open && lineTools(s, i, r));
     });
     const others = s.others.length > 0 && el('div', 'row-wrap', ...s.others.map((o, k) => button(`Otra versión ${k + 1}`, () => { s.others[k] = s.lines; s.lines = o; Object.assign(ui, { line: null, tool: null }); save(); draw(); }, { className: 'btn small', icon: 'undo', title: `${o.join(' / ')}`, key: `oth:${si}:${k}` })));
@@ -204,12 +221,13 @@ export function motorStage(app) {
     const kids = [el('div', 'row-wrap', ...HOWS.map(([id, name]) => button(name, () => reline(id), { className: 'btn small', key: `how:${id}`, disabled: Boolean(ui.busy) })))];
     const words = s.lines[i].split(/\s+/).filter(Boolean);
     kids.push(el('div', 'mt-words', ...words.map((w, k) => button(w, () => { ui.word = w; draw(); }, { className: 'mt-word', pressed: (ui.word ?? words.at(-1)) === w, key: `w:${k}` })), button('Rimas', () => reword('rimas'), { className: 'btn small', key: 'w-rh' }), button('Otra palabra', () => reword('sinonimos'), { className: 'btn small', key: 'w-sy' })));
+    if (mine(s, i) && s.made[i]) kids.push(el('div', 'row-wrap', button('Volver al de la máquina', () => setLine(s.made[i]), { className: 'btn small', icon: 'undo', key: 'mt-back', title: s.made[i] })));
     if (r.faults.length) kids.push(el('p', 'mt-fault', r.faults.map((f) => f.text).join('. ')));
     if (job && ['waiting', 'running'].includes(job.state)) kids.push(waitRow(job));
     if (job?.state === 'error') kids.push(el('p', 'gen-error', job.error));
     if (job?.state === 'done') {
       const x = job.result;
-      if (x.what === 'linea') kids.push(el('div', 'mt-options', ...x.options.map((o, k) => { const b = button('', () => { setLine(o.text); }, { className: 'mt-option', key: `op:${k}` }); const t = el('span', '', o.text); t.dir = 'auto'; b.append(t, el('small', '', `${o.syllables} síl. · ${o.score}${o.score > x.before ? ` (+${o.score - x.before})` : ''}`)); return b; })));
+      if (x.what === 'linea') kids.push(el('div', 'mt-options', ...x.options.map((o, k) => { const b = button('', () => { setLine(o.text, true); }, { className: 'mt-option', key: `op:${k}` }); const t = el('span', '', o.text); t.dir = 'auto'; b.append(t, el('small', '', `${o.syllables} síl. · ${o.score}${o.score > x.before ? ` (+${o.score - x.before})` : ''}`)); return b; })));
       else kids.push(el('div', 'mt-options words', ...x.words.map((w, k) => button(w.word, () => { const old = ui.word ?? words.at(-1); const now_ = s.lines[i].split(/(\s+)/); const at = now_.lastIndexOf(old); if (at >= 0) { now_[at] = w.word + (old.match(/[.,;:!?…]+$/)?.[0] ?? ''); ui.word = now_[at]; setLine(now_.join('')); } }, { className: `mt-word${w.full ? ' full' : ''}`, title: w.full ? 'Rima entera' : w.full === false ? 'Rima de vocales' : `${w.syllables} sílabas`, key: `ow:${k}` }))), x.what === 'sinonimos' ? el('p', 'hint', 'Las propone el modelo: comprueba que digan lo que quieres.') : el('p', 'hint', 'Comprobadas por su sonido. Las marcadas riman enteras.'));
       if (!(x.options ?? x.words).length) kids.push(el('p', 'hint', 'No salió ninguna que encaje. Prueba con otra palabra.'));
     }
@@ -240,8 +258,10 @@ export function motorStage(app) {
       el('div', 'mt-field', el('span', 'row', 'Cuidado'), segmented([['rapido', 'Un borrador'], ['cuidado', 'Con calma']], form.care, (v) => { form.care = v; save(); draw(); }, 'Cuidado')),
       hasContext(context) && el('p', 'hint', `Tendrá en cuenta: ${contextForWords(context).split('\n')[0]}`),
       el('div', 'row-wrap', button(draft ? 'Escribir otra' : 'Escribir la letra', write, { className: 'btn accent', icon: 'lyrics', key: 'mt-write', disabled: line.state !== 'ready' || Boolean(ui.busy) || !writer })),
-      el('p', 'hint', writer ? `La escribe ${writer.name}, en este PC y sin conexión.` : line.info?.ollama === false ? 'Falta Ollama abierto, el programa que ejecuta el modelo de letra.' : line.info ? 'Ollama no tiene ningún modelo instalado.' : ''),
+      el('p', 'hint', writer ? `La escribe ${writer.name}, en este PC y sin conexión.` : ''),
       ui.error && el('p', 'gen-error', ui.error));
+    if (lang() === 'he') left.append(el('p', 'mt-trial', HEBREW));
+    if (line.info && !writer) left.append(needs(line.info.ollama === false ? 'Falta Ollama, el programa que ejecuta el modelo de letra. Si ya lo tienes, ábrelo.' : 'Ollama está abierto, pero no tiene ningún modelo.', 'letra', 'Mientras, puedes escribir en el cuaderno de letras: las rimas, las sílabas y los acentos funcionan sin modelo.'));
     const right = el('div', 'mt-sheet');
     right.dataset.scroll = 'mt-sheet';
     right.append(...waiting.map((j) => waitCard(j)));
@@ -250,18 +270,27 @@ export function motorStage(app) {
       if (draft.lang === 'en') loadEnglish();
       const measures = draft.sections.map(measure);
       const total = Math.round(measures.reduce((s, m, i) => s + m.score * (draft.sections[i].chorus ? 2 : 1), 0) / draft.sections.reduce((s, x) => s + (x.chorus ? 2 : 1), 0));
-      const parts = Object.fromEntries(Object.keys(MEASURES).map((k) => [k, measures.reduce((s, m) => s + m.parts[k], 0) / measures.length]));
+      const parts = Object.fromEntries(Object.keys(MEASURES).map((k) => { const has = measures.filter((m) => Number.isFinite(m.parts[k])); return [k, has.length ? has.reduce((s, m) => s + m.parts[k], 0) / has.length : NaN]; }));
+      const all = draft.sections.reduce((n, s) => n + s.lines.length, 0), own = draft.sections.reduce((n, s) => n + s.lines.filter((_, i) => mine(s, i)).length, 0);
       const text = el('p', '', draft.idea.story);
       text.dir = 'auto';
       right.append(el('header', 'mt-title', el('div', '', el('h3', '', draft.title), text, el('p', 'hint', `Elegida entre ${draft.sections[0]?.others.length + 1} versiones de cada parte. Pulsa un verso para cambiarlo.`)), el('div', 'mt-total', el('b', '', String(total)), el('small', '', 'de 100')), bars(parts, MEASURES)),
+        el('div', 'mt-made', icon('spark', 20), el('p', '', `La ha escrito una máquina: ${draft.model ?? 'un modelo local'}, en este PC. ${own ? `${plural(own, 'verso es tuyo', 'versos son tuyos')} de ${all}.` : `De momento, los ${all} versos son suyos.`} Escribe encima de cualquiera, o pulsa el dado para pedir otro.`)),
+        draft.lang === 'he' && el('p', 'mt-trial', HEBREW),
         ...draft.sections.map(sheetSection),
-        el('p', 'hint', 'La nota mide sílabas, rimas, acentos, tópicos y repeticiones. No mide si la letra emociona ni si una frase suena rara: eso lo decides tú.'),
+        el('p', 'hint', `La nota mide sílabas, rimas, acentos, tópicos y repeticiones${Number.isFinite(parts.sense) ? ', y lo natural que suena cada frase' : '. No mide si una frase suena rara'}. Tampoco sabe si la letra emociona: eso lo decides tú.`),
         el('div', 'mt-foot', button('Usar en mi canción', keepLyric, { className: 'btn accent', icon: 'check', key: 'mt-keep' }), button('Cantarla', () => { keepLyric(); song.sing = true; ui.room = 'cancion'; save(); draw(); }, { icon: 'mic', key: 'mt-sing' }), button('Cerrar esta letra', () => { draft = null; save(); draw(); }, { className: 'btn', key: 'mt-close' })));
     } else if (!waiting.length) right.append(emptyNote(verseArt(), 'Aquí aparecerá tu letra', 'Primero busca varias ideas, luego el estribillo y después las estrofas. De cada parte escribe varias versiones y se queda con la que mejor canta.'));
     if (done.length > 1 || (done.length && !draft)) right.append(el('div', 'mt-past', el('h4', '', 'Letras anteriores'), ...done.slice(0, 8).map((j) => button(j.result.idea.title, () => openLyric(j), { className: 'art-chip', pressed: draft?.job === j.id, title: ago(j.ended), key: `past:${j.id}` }))));
     return el('div', 'mt-room letra', left, right);
   }
 
+  /** Something is not installed: what, how to get it and what works meanwhile. */
+  function needs(what, part, meanwhile) {
+    const order_ = `node scripts/setup-engine.mjs --install ${part}`;
+    return el('div', 'mt-need', el('h4', '', what), el('p', '', 'Abre una terminal en la carpeta de Nova DAW y escribe esto. Primero te dice el nombre, la licencia y el tamaño, y no descarga nada sin tu sí.'), el('code', '', order_),
+      el('div', 'row-wrap', button('Copiar la orden', () => navigator.clipboard.writeText(order_).then(() => say('Orden copiada.'), () => say('Selecciónala y cópiala con Ctrl+C.', 'bad')), { className: 'btn small', icon: 'copy', key: `need:${part}` }), button('Volver a mirar', () => readEngine().then(draw), { className: 'btn small', key: `look:${part}` })), el('p', 'hint', meanwhile));
+  }
   const emptyNote = (art, title, text) => el('div', 'mt-empty', art, el('h3', '', title), el('p', '', text));
 
   // ---------- a new song ----------
@@ -323,7 +352,7 @@ export function motorStage(app) {
           el('div', 'mt-field', el('span', 'row', track().sections.length ? 'Secciones de tu canción' : 'Una estructura habitual, porque la canción aún está vacía'), strip),
           ...o.problems.map((x) => el('p', 'mt-fault', x)),
           song.mode === 'song' && el('p', 'hint', 'Los acordes exactos no se pueden pedir por escrito a este modelo. Si quieres los tuyos, usa tu canción como guía.'),
-          kind === null && el('p', 'gen-error', 'Este PC no tiene el generador de audio. En la terminal, «node scripts/setup-engine.mjs» explica qué falta. La letra y las partes con notas funcionan sin él.'),
+          kind === null && needs('Este PC no tiene el generador de audio.', 'musica', 'Necesita una gráfica NVIDIA con 8 GB libres. Sin él siguen funcionando la letra y el compositor de notas de la app.'),
           kind === 'sketch' && el('p', 'hint', 'Este PC usa el lanzador antiguo: solo canciones nuevas y de dos minutos como mucho.'),
           line.info?.busy && el('p', 'mt-wait', icon('clock'), el('span', '', `${line.info.busy.text} Tu pedido esperará su turno solo, aunque cierres la página.`)),
           el('div', 'row-wrap', button(song.takes === 1 ? 'Crear la canción' : `Crear ${song.takes} tomas`, compose, { className: 'btn accent big', icon: 'spark', key: 'mt-compose', disabled: line.state !== 'ready' || !kind || Boolean(ui.busy) || !on.size || o.seconds > LIMITS.most })),
@@ -462,7 +491,7 @@ export function motorStage(app) {
     const bar = el('progress');
     if (j.state === 'running' && p !== null) { bar.max = 1; bar.value = p; }
     if (j.state === 'waiting') bar.hidden = true;
-    return el('div', 'mt-waiting', bar, el('span', '', j.state === 'running' ? [j.progress?.step, j.progress?.note].filter(Boolean).join(' · ') : j.waiting?.text ?? `En la cola, puesto ${j.place}`), button(j.state === 'running' ? 'Parar' : 'Quitar', () => cancel(j.id).catch((e) => { ui.error = e.message; draw(); }), { className: 'btn small', key: `stop:${j.id}` }));
+    return el('div', 'mt-waiting', bar, el('span', '', j.state === 'running' ? [j.progress?.step, j.progress?.note].filter(Boolean).join(' · ') : j.waiting?.text ?? `En la cola, puesto ${j.place}`), j.state === 'waiting' && j.waiting?.code && el('small', '', AFTER[j.waiting.code] ?? 'Empezará solo cuando se pueda.'), button(j.state === 'running' ? 'Parar' : 'Quitar', () => cancel(j.id).catch((e) => { ui.error = e.message; draw(); }), { className: 'btn small', key: `stop:${j.id}` }));
   }
   function waitCard(j) {
     const c = el('div', 'mt-job', core({ state: j.state === 'running' ? 'work' : 'wait', progress: j.state === 'running' ? j.progress?.fraction ?? null : null, size: 62 }), el('div', '', el('b', '', `${KIND[j.kind]}: ${j.title}`), j.state === 'running' && el('small', '', `Empezó ${ago(j.started)}${j.way ? `, en ${j.way}` : ''}`), waitRow(j)));

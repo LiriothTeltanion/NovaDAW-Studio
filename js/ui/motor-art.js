@@ -86,7 +86,7 @@ export function bars(parts, names) {
   const box = document.createElement('dl');
   box.className = 'mt-bars';
   for (const [k, name] of Object.entries(names)) {
-    if (!(k in parts)) continue;
+    if (!Number.isFinite(parts[k])) continue;
     const v = Math.round(100 * Math.max(0, Math.min(1, parts[k])));
     const row = document.createElement('div');
     const dt = document.createElement('dt'), dd = document.createElement('dd'), i = document.createElement('i');

@@ -206,7 +206,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     try {
       if (job.params.lang && ask.sense) ask.scale = { [job.params.lang]: await scaleOf(ask, model, job.params.lang, tools) };
       const out = await work(ask, past);
-      return { ...out, model, where: tools.way.name, stats: ask.stats ?? null };
+      return { ...out, model, ...(ask.scale && { scale: ask.scale[job.params.lang] ?? null }), where: tools.way.name, stats: ask.stats ?? null };
     } finally {
       if (onCard) await unload(model);
     }
