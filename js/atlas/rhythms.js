@@ -80,7 +80,7 @@ reel|Reel|europa|escocia|4|100-120|12|europa|low:X...x...;high:..x...x.|4+4|a|ge
 buleria|Bulería|flamenco|andalucia|2|190-260|0|flamenco|low:X.....x.....x...x...x...;high:..x.x...x.x...x...x...x.|3+3+2+2+2|a|flamenco|Doce tiempos con acentos en 12, 3, 6, 8 y 10.
 solea|Soleá|flamenco|andalucia|2|90-120|0|flamenco|low:....X.....X...X...X...X.;high:x.x...x.x...x...x...x...|3+3+2+2+2|a|flamenco|Los mismos doce, lentos, contados desde el uno: acentos en 3, 6, 8, 10 y 12.
 tangoflam|Tangos flamencos|flamenco|andalucia|4|75-100|0|flamenco|low:....X.x.X...X...;high:..x...x...x...x.|4+4|m|flamenco|Cuatro tiempos con el primero callado.
-swing|Swing|popular|nuevaorleans|4|120-220|55|bateria|ride:X...x..xX...x..x;high:....o.......o...;low:x...x...x...x...|4+4+4+4|a|general|La corchea no es recta ni es tresillo exacto: cambia con la velocidad.
+swing|Swing|popular|nuevaorleans|3|120-220|0|bateria|ride:X..x.xX..x.x;high:...o.....o..;low:x..x..x..x..|3+3+3+3|a|general|La corchea no es recta ni es tresillo exacto: cambia con la velocidad.
 secondline|Second line|popular|nuevaorleans|4|90-115|30|bateria|low:X..x..x...x.x...;high:x.xx.xx.x.xXx.xx|3+3+4+2+4|m|general|Desfile de Nueva Orleans: una clave caribeña con botas de marcha.
 shuffle|Shuffle|popular|misisipi|3|90-140|0|bateria|low:X..x..X..x..;high:...X.....X..;ride:x.xx.xx.xx.x|3+3+3+3|a|general|Cada tiempo partido en tres con el de en medio callado.
 backbeat|Backbeat de rock|popular|tennessee|4|100-150|0|bateria|low:X.......X.x.....;high:....X.......X...;ride:x.x.x.x.x.x.x.x.|4+4+4+4|a|general|Caja en el dos y el cuatro.

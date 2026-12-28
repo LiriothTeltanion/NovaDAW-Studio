@@ -49,6 +49,15 @@ export const stylesFor = (want) => STYLES.map((style) => ({ style, score: fits(s
 const pitched = (id) => { const x = instrumentById(id); return x && x.hi > 0 && !x.sound.startsWith('d:'); };
 const MINOR = new Set(['aeolian', 'dorian', 'phrygian', 'harmonicMinor', 'minorPentatonic', 'blues', 'locrian']);
 
+/** Five notes that never rub: the tonic, the third, the fifth and the two that sit farthest from them. */
+function fiveOf(steps) {
+  if (steps.length <= 5) return steps;
+  const third = steps.find((s) => s === 3 || s === 4) ?? steps[2];
+  const wish = third === 3 ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9];
+  const five = wish.filter((s) => steps.includes(s));
+  return five.length >= 4 ? five : steps.filter((_, i) => i % 7 !== 1 && i % 7 !== 5);
+}
+
 /** Third of a scale: minor, major or, between keys, whatever its nearest mode says. */
 export function isMinor(scale) {
   const { steps } = seatScale(scale.cents);
@@ -115,9 +124,10 @@ export function planOf(want = {}) {
   const bass = askedPitched.find((x) => x.lo < 40 && x !== lead && x !== comp) ?? usual(style.bass)[0] ?? null;
 
   const shapes = { aaba: 'aaba', sonata: 'sonata', variaciones: 'variaciones', rondo: 'rondo', crescendo: 'crescendo', aditivo: 'proceso', fase: 'proceso', llamada: 'llamada' };
+  const { steps } = seatScale(scale.cents);
   const form = FORMS[shapes[hook]] ? shapes[hook] : style.form;
   const key = want.key ?? pick(random, [0, 2, 4, 5, 7, 9, 10]);
-  return { want, seed, style, method, hook, energy, scale, chords: { a, b }, rhythm, felt, seat, bar, lead, second: second2, comp, bass, percussion: asked.filter((x) => x.sound.startsWith('d:')), form, key, texture: hook === 'bordon' ? 'drone' : hook === 'heterofonia' ? 'hetero' : ['contrapunto', 'canon', 'serie'].includes(hook) ? 'poly' : style.texture };
+  return { want, seed, style, method, hook, energy, scale, steps: hook === 'limite' || hook === 'pentatonica' ? fiveOf(steps) : steps, chords: { a, b }, rhythm, felt, seat, bar, lead, second: second2, comp, bass, percussion: asked.filter((x) => x.sound.startsWith('d:')), form, key, texture: hook === 'bordon' ? 'drone' : hook === 'heterofonia' ? 'hetero' : ['contrapunto', 'canon', 'serie'].includes(hook) ? 'poly' : style.texture };
 }
 
 // ---------- chords ----------
