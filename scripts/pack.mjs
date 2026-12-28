@@ -16,13 +16,21 @@ const esbuild = createRequire(join(resolve(process.argv[at + 1]), 'package.json'
 
 /** Worklets and workers load by address: bundle each one apart and hand it over as a data: address (blob: is refused on file://). */
 const modules = {};
+const TABLE_URL = /new URL\((['"])(\.[^'"]+\.txt)\1,\s*import\.meta\.url\)/g;
 const MODULE_URL = /new URL\((['"])(\.[^'"]+\.js)\1,\s*import\.meta\.url\)/g;
 async function bundle(entry) {
   const r = await esbuild.build({ entryPoints: [entry], bundle: true, format: 'iife', target: 'chrome120', minify: true, write: false, charset: 'utf8', legalComments: 'none', plugins: [{
     name: 'modules-as-text',
     setup(build) {
       build.onLoad({ filter: /\.js$/ }, async ({ path }) => {
-        const source = await readFile(path, 'utf8');
+        let source = await readFile(path, 'utf8');
+        // Word tables travel as text and are read from their own address.
+        for (const [all, , file] of source.matchAll(TABLE_URL)) {
+          const full = resolve(dirname(path), file);
+          const name = relative(ROOT, full).replaceAll('\\', '/');
+          modules[name] ??= await readFile(full, 'utf8');
+          source = source.replace(all, `new URL(globalThis.NOVA_MODULE(${JSON.stringify(name)}))`);
+        }
         for (const [, , file] of source.matchAll(MODULE_URL)) {
           const full = resolve(dirname(path), file);
           const name = relative(ROOT, full).replaceAll('\\', '/');

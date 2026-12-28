@@ -266,5 +266,5 @@
 .plugin.cabinet.plain .plugin-extra:not([open]) { background: #0b0913; }
 .plugin.cabinet.plain .cab-lamp { mix-blend-mode: normal; background: none; box-shadow: inset 0 0 26px color-mix(in srgb, var(--c) 55%, transparent); }
 /* The glass of the rest of the app would be blurred again under the window with every frame. */
-:root:has(.plugin.plain) { --glass: var(--surface); }
-:root:has(.plugin.plain) .glass { backdrop-filter: none !important; }
+:root.plain-window { --glass: var(--surface); }
+:root.plain-window .glass { backdrop-filter: none !important; }

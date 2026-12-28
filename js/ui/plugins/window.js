@@ -8,6 +8,7 @@ import { trackArt } from '../icons.js';
 import { looseName } from '../vst.js';
 import { CRAFTED } from '../../craft.js';
 import { coverOf, soundBrowser, soundNow } from '../sound-browser.js';
+import { markPlain } from './cabinet.js';
 
 const WAVE = 1024;
 /** How each kind of instrument draws its window: id → { title, width, height, color, build(ctx) → { render?, frame? } }. */
@@ -56,6 +57,7 @@ export function pluginWindows(app, faceOf) {
     open.delete(id);
     w.face.close?.();
     w.node.remove();
+    markPlain();
   }
 
   function place(w, x, y) {

@@ -34,8 +34,8 @@
 .kit-side .kit-panel .group { position: relative; flex: none; margin: 0; padding: 9px 12px 11px; border: 0; border-radius: 12px; background: none; }
 .kit-side .kit-panel .group legend { float: left; width: 100%; padding: 0 4px 5px; font-size: .93em; font-weight: 700; letter-spacing: .01em; }
 .kit-side .kit-panel .group .controls { clear: both; align-items: start; gap: 8px 2px; }
-.kit-side .kit-panel .group .controls:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
-.kit-side .kit-panel .group .controls:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); padding-inline: 14%; }
+.kit-side .kit-panel .group .controls[data-n="3"] { grid-template-columns: repeat(3, 1fr); }
+.kit-side .kit-panel .group .controls[data-n="2"] { grid-template-columns: repeat(2, 1fr); padding-inline: 14%; }
 .kit-side input[type="checkbox"] { accent-color: var(--c); }
 .kit-side .knob-label { font-size: .92em; }
 .plugin .kit-side .kit-panel .knob-dial { width: 60px; height: 60px; }

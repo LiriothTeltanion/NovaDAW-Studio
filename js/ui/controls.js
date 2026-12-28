@@ -249,7 +249,9 @@ export function textField({ label, value, onChange, maxLength = 80, placeholder 
 
 /** A titled group of controls laid out in a grid. */
 export function group(title, children, className = '') {
-  return el('fieldset', `group ${className}`, el('legend', '', title), el('div', 'controls', ...children));
+  const controls = el('div', 'controls', ...children);
+  controls.dataset.n = controls.childElementCount; // styles read it: asking the page itself (:has) costs on every change while the song plays
+  return el('fieldset', `group ${className}`, el('legend', '', title), controls);
 }
 
 /** Segmented button row with one choice pressed. */
