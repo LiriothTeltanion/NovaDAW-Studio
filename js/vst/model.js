@@ -64,32 +64,35 @@ export function fingerprint(data) {
 
 const swingOf = (step, swing, sps) => (step % 2 === 1 ? swing * sps : 0); // the same rule as the sequencer
 
+/** One turn of a pattern on an instrument track, or null when it has no notes. `end` is where its clip stops. */
+function turnOf(p, t, pattern, start, local, steps, end, silent) {
+  const sps = stepSeconds(p.bpm);
+  const octave = 12 * (t.synth?.octave ?? 0);
+  const notes = [];
+  for (const n of pattern.notes[t.id] ?? []) {
+    const into = n.step - local;
+    if (into < 0 || into >= steps) continue;
+    const step = start + Math.floor(into);
+    if (silent(step)) continue;
+    const time = into * sps + swingOf(step, p.swing, sps);
+    const length = Math.min(n.length, end - start - into);
+    const pitch = n.pitch + octave;
+    if (pitch < 0 || pitch > 127) continue;
+    notes.push([Math.round(time * RATE), Math.round((time + Math.max(0.05, length * GATE) * sps) * RATE), pitch, Math.round(clamp(n.velocity, 0.01, 1, 0.8) * 1e4) / 1e4]);
+    const x = usable(n.x);
+    if (x) notes.at(-1).push(x);
+  }
+  return notes.length ? { start, steps, notes: notes.sort((a, b) => a[0] - b[0] || a[2] - b[2]) } : null;
+}
+
 /**
  * What an instrument track plays, one entry per turn of a pattern:
  * { start (step), steps, notes: [[from, to, pitch, velocity, expression?]…] in frames from that step }.
  * Turns with the same notes share their audio, wherever they are in the song.
  */
 export function turnsOf(p, t, mode) {
-  const sps = stepSeconds(p.bpm);
   const out = [];
-  const octave = 12 * (t.synth?.octave ?? 0);
-  const turn = (pattern, start, local, steps, end, silent) => {
-    const notes = [];
-    for (const n of pattern.notes[t.id] ?? []) {
-      const into = n.step - local;
-      if (into < 0 || into >= steps) continue;
-      const step = start + Math.floor(into);
-      if (silent(step)) continue;
-      const time = into * sps + swingOf(step, p.swing, sps);
-      const length = Math.min(n.length, end - start - into);
-      const pitch = n.pitch + octave;
-      if (pitch < 0 || pitch > 127) continue;
-      notes.push([Math.round(time * RATE), Math.round((time + Math.max(0.05, length * GATE) * sps) * RATE), pitch, Math.round(clamp(n.velocity, 0.01, 1, 0.8) * 1e4) / 1e4]);
-      const x = usable(n.x);
-      if (x) notes.at(-1).push(x);
-    }
-    if (notes.length) out.push({ start, steps, notes: notes.sort((a, b) => a[0] - b[0] || a[2] - b[2]) });
-  };
+  const turn = (...where) => { const x = turnOf(p, t, ...where); if (x) out.push(x); };
   if (mode === 'pattern') {
     const pattern = p.patterns[p.currentPattern];
     if (pattern) turn(pattern, 0, 0, pattern.bars * STEPS_PER_BAR, Infinity, () => false);
@@ -110,6 +113,17 @@ export function turnsOf(p, t, mode) {
   }
   return out;
 }
+
+/** Turn of a looping clip that sounds at a step: where it starts, and the step of the pattern it starts from. */
+export function turnAt(p, clip, step) {
+  if (clip.takes) return { start: clip.start, local: 0, steps: clip.length };
+  const size = p.patterns[clip.pattern].bars * STEPS_PER_BAR;
+  const offset = (clip.offset ?? 0) % size;
+  const into = step - clip.start;
+  return into < size - offset ? { start: clip.start, local: offset, steps: size - offset } : { start: step - ((into + offset) % size), local: 0, steps: size };
+}
+/** Notes of a turn that nobody has cut yet: a loop launched by hand goes on until another one takes its place. */
+export const openTurn = (p, t, pattern, { start, local, steps }) => turnOf(p, t, pattern, start, local, steps, Infinity, () => false);
 
 /** The order for the plugin and the name its audio is kept under. With expression, one order per layer. */
 export function instrumentWork(p, t, { steps, notes }) {

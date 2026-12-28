@@ -28,7 +28,7 @@ export const onPluginState = (fn) => { tell = fn; };
 /** For tests: another way to compute and to keep audio. */
 export const setBackend = (other) => { backend = { ...backend, ...other }; };
 export const pluginState = (id) => state.get(id) ?? null;
-function mark(id, value) {
+export function mark(id, value) {
   const old = state.get(id);
   if (old?.kind === value?.kind && old?.text === value?.text) return;
   if (value) state.set(id, value);
@@ -52,10 +52,10 @@ function remember(key, buffer) {
   }
   return buffer;
 }
-const ready = (key) => { const x = buffers.get(key); if (x) x.used = ++clock; return x?.buffer ?? null; };
+export const ready = (key) => { const x = buffers.get(key); if (x) x.used = ++clock; return x?.buffer ?? null; };
 
 /** Audio under a name: from memory, from this browser or computed now. It stops when nobody wants it any more. */
-function obtain(key, claim, compute) {
+export function obtain(key, claim, compute) {
   const have = ready(key);
   if (have) return Promise.resolve(have);
   let entry = pending.get(key);
@@ -75,7 +75,7 @@ function obtain(key, claim, compute) {
   return entry.job;
 }
 /** A newer version of the track replaces this claim: what only it wanted is no longer computed. */
-function release(claim) {
+export function release(claim) {
   for (const [key, entry] of pending) if (entry.wanted.delete(claim) && !entry.wanted.size) { pending.delete(key); entry.stop.abort(); }
 }
 /** Take the place of the previous preparation of the same track. */
@@ -101,7 +101,7 @@ async function compute(job, hash, input, signal) {
 }
 
 /** The audio of one turn. Its layers are kept apart too: touching one note does not compute the others again. */
-async function computeTurn(x, signal) {
+export async function computeTurn(x, signal) {
   if (!x.layers) return compute(x.job, x.state, null, signal);
   const claim = {};
   signal.addEventListener('abort', () => release(claim), { once: true });
@@ -111,7 +111,7 @@ async function computeTurn(x, signal) {
 }
 
 const listsOf = (p) => { if (!lists.has(p)) lists.set(p, new Map()); return lists.get(p); };
-const nameOf = (t) => (t.synth?.engine === 'vst' ? t.synth.vst?.name : effectsOf(t)[0]?.name) ?? 'el plugin';
+export const nameOf = (t) => (t.synth?.engine === 'vst' ? t.synth.vst?.name : effectsOf(t)[0]?.name) ?? 'el plugin';
 
 function instrumentTurns(p, t, mode) {
   return turnsOf(p, t, mode).map((turn) => ({ start: turn.start, steps: turn.steps, ...instrumentWork(p, t, turn) }));
@@ -153,17 +153,20 @@ async function finished(p, t, mode) {
   return Boolean(kept && remember(key, toBuffer(kept)));
 }
 
+/** What a track sounds like after its plugin effects. */
+export async function effectsAudio(p, t, mode, takes, signal) {
+  const dry = await renderDry(p, t.id, { buffers: takes, tail: TAIL, mode });
+  let audio = { channels: dry, sampleRate: RATE };
+  for (const fx of effectsOf(t)) {
+    audio = await compute({ plugin: fx.id, tempo: p.bpm, rate: RATE, frames: audio.channels[0].length, tail: TAIL }, fx.state, interleave(audio.channels), signal);
+  }
+  return audio;
+}
+
 async function prepareEffects(p, t, mode, takes, claim) {
   if (mode === 'song' && !p.clips.some((c) => c.track === t.id)) return;
   const key = fingerprint(trackSignature(p, t, mode));
-  const work = obtain(key, claim, async (signal) => {
-    const dry = await renderDry(p, t.id, { buffers: takes, tail: TAIL, mode });
-    let audio = { channels: dry, sampleRate: RATE };
-    for (const fx of effectsOf(t)) {
-      audio = await compute({ plugin: fx.id, tempo: p.bpm, rate: RATE, frames: audio.channels[0].length, tail: TAIL }, fx.state, interleave(audio.channels), signal);
-    }
-    return audio;
-  });
+  const work = obtain(key, claim, (signal) => effectsAudio(p, t, mode, takes, signal));
   if (claim.old) release(claim.old);
   const buffer = await work;
   if (!claim.current()) return;
@@ -176,6 +179,9 @@ const sentence = (t, err, sounds) => {
   const what = err.status === 404 ? `Falta ${nameOf(t)} en este PC.` : `${nameOf(t)}: ${err.message}`;
   return `${what} ${sounds ? 'Suena el último audio guardado.' : ''}`.trim();
 };
+
+/** Why a track is left without its plugin, for the notice of that track. */
+export const explain = (t, err, sounds = false) => ({ kind: err.status === 404 || err.lost ? 'missing' : 'error', text: sentence(t, err, sounds) });
 
 /**
  * Compute everything the plugins play in this song. Resolves when it is all in memory.
@@ -200,15 +206,16 @@ export async function preparePlugins(p, { mode = 'song', buffers: takes = null, 
       if (!claim.current() && !strict) return; // something newer is on its way
       const list = pluginTurns(p, t, mode) ?? [];
       const sounds = list.length > 0 && list.every((x) => x.buffer ?? x.old);
-      mark(t.id, { kind: err.status === 404 || err.lost ? 'missing' : 'error', text: sentence(t, err, sounds) });
+      mark(t.id, explain(t, err, sounds));
       if (strict && !sounds && audible(p, t)) throw new Error(`La pista «${t.name}» no puede sonar. ${sentence(t, err, false)} Silencia esa pista o cambia su sonido para seguir.`);
     }
   }));
 }
 
-/** Audio that stands for the notes of a track, or null when the track plays by itself. */
-export function pluginTurns(p, t, mode) {
+/** Audio that stands for the notes of a track, or null when the track plays by itself. A performance (`p.cells`) decides it step by step. */
+export function pluginTurns(p, t, mode, step = 0) {
   if (t.synth?.engine !== 'vst' && !effectsOf(t).length) return null;
+  if (p.cells) return p.cells.turns(p, t, step);
   if (!lists.get(p)?.has(`${mode}|${t.id}`) && !lists.get(p)?.has(`${mode}|${t.id}|fx`)) refreshTurns(p, mode); // a draft or an undone version
   const own = lists.get(p);
   if (effectsOf(t).length) {
@@ -222,7 +229,7 @@ export function pluginTurns(p, t, mode) {
 export function playPlugins(ctx, graph, { project: p, mode, step, time, sps, chase, only, skip, onRegion }) {
   for (const t of p.tracks) {
     if (!usesPlugin(t) || (mode === 'song' && isFrozen(p, t)) || t.id === skip || (only && !only.has(t.id))) continue;
-    for (const x of pluginTurns(p, t, mode) ?? []) {
+    for (const x of pluginTurns(p, t, mode, step) ?? []) {
       const into = step - x.start;
       if (into !== 0 && !(chase && into > 0 && into < x.steps)) continue;
       const buffer = x.buffer ?? x.old;

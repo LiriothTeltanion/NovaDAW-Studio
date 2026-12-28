@@ -225,7 +225,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
   for (const { track: t, pattern, local, left } of spans) {
     if (!t) continue;
     const index = p.tracks.indexOf(t);
-    const prepared = pluginTurns(p, t, mode); // its audio comes from a plugin
+    const prepared = pluginTurns(p, t, mode, step); // its audio comes from a plugin
     const plays = !prepared && (!only || only.has(t.id));
     if (t.type === 'drum') {
       const shift = detailOf(pattern, t.id, local)?.shift ?? 0;
@@ -273,7 +273,7 @@ export function scheduleStep(ctx, graph, { project: p, mode, step, time, buffers
     if (!c.takes || c.mute || c.track === skip || (only && !only.has(c.track))) continue;
     if (!(c.start === step || (chase && step > c.start && step < c.start + c.length))) continue;
     const owner = p.tracks.find((t) => t.id === c.track);
-    if (frozen(owner, c.start) || (owner && pluginTurns(p, owner, mode))) continue;
+    if (frozen(owner, c.start) || (owner && pluginTurns(p, owner, mode, step))) continue;
     // Regions follow the grid, not the swing: a voice take must not be pushed late.
     const voice = playRegion(ctx, p, c, buffers, time - swingOffset(step, p.swing, sps) + (owner?.pocket?.late ?? 0), sps, graph.input(c.track), (step - c.start) * sps);
     if (voice) onRegion?.(voice);
@@ -311,6 +311,7 @@ export class Transport {
     let t = this.ctx.currentTime + 0.08;
     for (let beat = 0; beat < countInBars * 4; beat++) playClick(this.ctx, t + beat * 4 * sps, beat % 4 === 0, this.graph.click);
     t += countInBars * STEPS_PER_BAR * sps;
+    this.graph.clock?.(t - LEAD, from * sps);
     this.nextTime = t;
     this.playing = true;
     this.reset();
@@ -404,6 +405,7 @@ async function renderPart(p, { mode, from, to, buffers, sampleRate, frames, only
   const ctx = new OfflineAudioContext(2, frames, sampleRate);
   if (p.tracks.some((t) => (!only || only.has(t.id)) && usesOperators(t.synth))) await prepareOperador(ctx);
   const graph = buildGraph(ctx, p, { raw: true });
+  if (from > 0) graph.clock(0, from * sps); // a part of the song exports as it sounds in the whole
   const automated = new Set();
   const bar = (start) => {
     for (let step = start; step < Math.min(to, start + STEPS_PER_BAR); step++) {

@@ -21,6 +21,38 @@ def fail(code, text):
     return 1
 
 
+class Plans:
+    """Answers with the plans the planner already wrote, so that it does not have to stay loaded while the song is sung."""
+
+    llm_initialized = True
+
+    def __init__(self):
+        self.now = None
+
+    def generate_with_stop_condition(self, **_):
+        return self.now
+
+
+def write_plans(planner, handler, generate, orders):
+    """Run the planner alone, once per take. `handler` never sings here: it only lends its bookkeeping."""
+    plans = []
+    ask = planner.generate_with_stop_condition
+
+    def keep(**wanted):
+        plans[-1] = ask(**wanted)
+        return plans[-1]
+
+    planner.generate_with_stop_condition = keep
+    handler.generate_music = lambda **_: {"success": False, "error": "planned"}
+    for i, (params, config) in enumerate(orders):
+        say(step=f"Planeando la toma {i + 1} de {len(orders)}", fraction=round(0.05 + 0.4 * i / len(orders), 3))
+        plans.append(None)
+        generate(handler, planner, params, config, save_dir=None)
+        if not (plans[-1] or {}).get("success"):
+            plans[-1] = None  # that take is sung without a plan
+    return plans
+
+
 def main(path):
     order = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     root = pathlib.Path(order["project"]).resolve()
@@ -43,28 +75,16 @@ def main(path):
         return fail("card", "no CUDA card")
     # Stay inside what is really free. Past that Windows moves the model to ordinary memory without a word and a take
     # that needs one minute needs ten; with a limit, PyTorch gives back what it keeps in reserve instead.
+    # What is reserved on the card also counts as memory of the whole computer, so it starts with what a song needs.
     free, total = torch.cuda.mem_get_info()
-    torch.cuda.set_per_process_memory_fraction(max(0.3, min(1.0, (free - 350 * 1024 ** 2) / total)))
+    most = max(0.3, min(1.0, (free - 350 * 1024 ** 2) / total))
+    torch.cuda.set_per_process_memory_fraction(min(most, 7 * 1024 ** 3 / total))
     from acestep.handler import AceStepHandler
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
     started = time.time()
-    dit = AceStepHandler()
-    status = dit.initialize_service(project_root=str(root), config_path=model, device="cuda", offload_to_cpu=True)
-    if isinstance(status, tuple) and len(status) > 1 and status[1] is False:
-        return fail("load", status[0])
-
     task = order.get("task", "song")
-    planner = None
-    # The planner only takes part when writing from nothing: the other tasks follow the audio they are given.
-    if task == "song" and order.get("planner") and (root / "checkpoints" / order["planner"]).is_dir():
-        from acestep.llm_inference import LLMHandler
-
-        planner = LLMHandler()
-        ready = planner.initialize(checkpoint_dir=str(root / "checkpoints"), lm_model_path=order["planner"], backend="pt", device="cuda", offload_to_cpu=True)
-        if isinstance(ready, tuple) and len(ready) > 1 and ready[1] is False:
-            planner = None
-    loaded = round(time.time() - started, 1)
+    planned = task == "song" and bool(order.get("planner")) and (root / "checkpoints" / str(order.get("planner"))).is_dir()
 
     song = order["song"]
     common = dict(
@@ -73,7 +93,7 @@ def main(path):
         vocal_language=song.get("language", "unknown"), inference_steps=int(order.get("steps", 8)), shift=3.0,
     )
     if task == "song":
-        common.update(task_type="text2music", duration=float(song["seconds"]), thinking=planner is not None,
+        common.update(task_type="text2music", duration=float(song["seconds"]), thinking=planned,
                       use_cot_caption=False, use_cot_metas=False, use_cot_language=False)
         if order.get("reference"):
             common["reference_audio"] = order["reference"]
@@ -90,21 +110,51 @@ def main(path):
     common = {k: v for k, v in common.items() if k in known}
 
     seeds = [int(s) for s in order["seeds"]]
+    orders = [(GenerationParams(**common, seed=seed), GenerationConfig(batch_size=1, audio_format="wav", use_random_seed=False, seeds=[seed])) for seed in seeds]
+    # One model at a time. Planning every take first and letting the planner go halves the memory of a song.
+    plans = [None] * len(seeds)
+    if planned:
+        from acestep.llm_inference import LLMHandler
+
+        planner = LLMHandler()
+        ready = planner.initialize(checkpoint_dir=str(root / "checkpoints"), lm_model_path=order["planner"], backend="pt", device="cuda", offload_to_cpu=True)
+        if not (isinstance(ready, tuple) and len(ready) > 1 and ready[1] is False):
+            plans = write_plans(planner, AceStepHandler(), generate_music, orders)
+        planner.unload()
+        del planner
+        gc.collect()
+        torch.cuda.empty_cache()
+    say(step="Cargando la voz", fraction=0.46 if planned else 0.04)
+    dit = AceStepHandler()
+    status = dit.initialize_service(project_root=str(root), config_path=model, device="cuda", offload_to_cpu=True)
+    if isinstance(status, tuple) and len(status) > 1 and status[1] is False:
+        return fail("load", status[0])
+    loaded = round(time.time() - started, 1)
+
+    first = 0.5 if planned else 0.08
     takes = []
-    for i, seed in enumerate(seeds):
-        base = 0.08 + 0.9 * i / len(seeds)
-        span = 0.9 / len(seeds)
-        say(step=f"Toma {i + 1} de {len(seeds)}", take=i + 1, of=len(seeds), fraction=base)
+    for i, (seed, (params, config)) in enumerate(zip(seeds, orders)):
+        span = (0.98 - first) / len(seeds)
+        base = first + span * i
+        say(step=f"Toma {i + 1} de {len(seeds)}", take=i + 1, of=len(seeds), fraction=round(base, 3))
 
         def progress(ratio, desc=None, **_):
             say(step=f"Toma {i + 1} de {len(seeds)}", take=i + 1, of=len(seeds), fraction=round(base + span * max(0.0, min(1.0, float(ratio or 0))), 3))
 
+        script = Plans() if plans[i] else None
+        if script:
+            script.now = plans[i]
+        else:
+            params.thinking = False
         gc.collect()
         torch.cuda.empty_cache()
         t = time.time()
-        res = generate_music(dit, planner, GenerationParams(**common, seed=seed),
-                             GenerationConfig(batch_size=1, audio_format="wav", use_random_seed=False, seeds=[seed]),
-                             save_dir=str(out / f"obra-{i + 1}"), progress=progress)
+        for wider in (False, True):
+            if wider:  # a long song may need more of the card than usual
+                torch.cuda.set_per_process_memory_fraction(most)
+            res = generate_music(dit, script, params, config, save_dir=str(out / f"obra-{i + 1}"), progress=progress)
+            if (res.success and res.audios) or "memory" not in str(getattr(res, "error", "") or res.status_message).lower():
+                break
         if not res.success or not res.audios:
             if takes:
                 continue  # keep what already came out well
@@ -112,9 +162,9 @@ def main(path):
         name = f"toma-{i + 1}.wav"
         pathlib.Path(res.audios[0]["path"]).replace(out / name)
         takes.append({"file": name, "seed": seed, "seconds": round(time.time() - t, 1)})
-        say(ready=name, step=f"Toma {i + 1} de {len(seeds)}", fraction=base + span)
+        say(ready=name, step=f"Toma {i + 1} de {len(seeds)}", fraction=round(base + span, 3))
     peak = round(torch.cuda.max_memory_allocated() / 1024 ** 3, 2)
-    say(result={"ok": True, "takes": takes, "load": loaded, "vram": peak, "planner": planner is not None, "model": model})
+    say(result={"ok": True, "takes": takes, "load": loaded, "vram": peak, "planner": any(plans), "model": model})
     return 0
 
 

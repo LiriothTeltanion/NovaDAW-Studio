@@ -3,6 +3,7 @@ import { AFTER, cellWorks, QUANTS } from '../session.js';
 import { hasContent, patternSteps, STEPS_PER_BAR } from '../project.js';
 import { trackLook } from '../tracks.js';
 import { usesPlugin } from '../vst/model.js';
+import { pluginState } from '../vst/playback.js';
 import { button, closeMenu, el, iconButton, menu, redraw, segmented, select, textField } from './controls.js';
 import { icon, trackArt } from './icons.js';
 import { minimap } from './minimap.js';
@@ -141,7 +142,8 @@ export function scenesPanel(app) {
     const list = p.session?.scenes ?? [];
     if (!list.length) return redraw(node, el('div', 'scenes', takeCard(), welcome()));
     const live = app.stage.performing;
-    const rows = p.tracks.filter((t) => !t.folder).map((t) => ({ id: t.id, name: t.name, look: trackLook(t), plugin: t.synth?.engine === 'vst' && usesPlugin(t) }));
+    const rows = p.tracks.filter((t) => !t.folder).map((t) => ({ id: t.id, name: t.name, look: trackLook(t), plugin: usesPlugin(t) && pluginState(t.id) }));
+    app.stage.prepare();
     if (list.some((s) => s.cells.master)) rows.push({ id: 'master', name: 'Máster', look: { icon: null, color: '#a8c4d9' } });
     at = { row: Math.min(at.row, rows.length - 1), col: Math.min(at.col, list.length - 1) };
     const grid = el('div', 'scene-grid');
@@ -154,7 +156,8 @@ export function scenesPanel(app) {
     rows.forEach((r, row) => {
       const name = el('div', 'scene-track', r.look.icon ? el('span', 'track-icon', trackArt(r.look.icon, 22)) : icon('faders', 16), el('span', 'scene-track-name', r.name));
       name.style.setProperty('--c', r.look.color);
-      if (r.plugin) { name.append(icon('warn', 13)); name.title = 'Su sonido viene de un plugin y se prepara de antemano: aquí calla, y suena al pasar la interpretación al arreglo.'; name.classList.add('late'); }
+      // Working or missing, in the words of its plugin. Ready plugins need no mark.
+      if (r.plugin) { name.append(icon(r.plugin.kind === 'working' ? 'gear' : 'warn', 13)); name.title = r.plugin.text; name.classList.add('late'); }
       if (live?.live.has(r.id)) name.classList.add('on');
       grid.append(name, ...list.map((s, col) => pad(s, r.id, { ...r.look, name: r.name }, row, col)));
     });

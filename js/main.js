@@ -846,6 +846,7 @@ function refresh() {
     spellChordsIn(project.key, project.mode);
     syncLibrary();
     app.vst.sync();
+    if (app.stage.on) app.stage.prepare(); // notes changed while they play
     document.body.dataset.inspector = ui.inspector ? 'on' : 'off';
     applyScene(ui, sceneOf(project));
     panels.top.render();
