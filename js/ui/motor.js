@@ -362,7 +362,7 @@ export function motorStage(app) {
           sung ? checkbox({ label: 'Cantar mi letra', checked: song.sing, key: 'mt-sing2', onChange: (v) => { song.sing = v; save(); draw(); } }) : el('p', 'hint', 'Aún no hay letra en el cuaderno, así que será instrumental.'),
           sung && song.sing && select({ label: 'Voz', key: 'mt-voice', options: VOICES, value: song.voice, onChange: (v) => { song.voice = v; save(); } }),
           !o.instrumental && o.language === 'he' && el('p', 'mt-trial', HEBREW_SUNG),
-          el('div', 'mt-field', el('span', 'row', 'Tomas para comparar'), segmented([1, 2, 3, 4].map((n) => [n, String(n)]), song.takes, (v) => { song.takes = v; save(); draw(); }, 'Tomas'))),
+          el('div', 'mt-field', el('span', 'row', 'Tomas para comparar'), segmented([1, 2, 3, 4, 6].map((n) => [n, String(n)]), song.takes, (v) => { song.takes = v; save(); draw(); }, 'Tomas'))),
         el('div', 'mt-plan',
           el('div', 'mt-facts', ...[['Duración', clock(o.seconds)], ['Tempo', `${track().bpm} BPM`], ['Tono', keyLabel(track().key) + (o.minor ? ' menor' : ' mayor')], ['Voz', o.instrumental ? 'Instrumental' : LANGS.find((l) => l[0] === o.language)?.[1] ?? '']].map(([k, v]) => el('div', '', el('small', '', k), el('b', '', v)))),
           el('div', 'mt-field', el('span', 'row', track().sections.length ? 'Secciones de tu canción' : 'Una estructura habitual, porque la canción aún está vacía'), strip),

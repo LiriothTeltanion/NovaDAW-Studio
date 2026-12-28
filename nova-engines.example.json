@@ -12,6 +12,12 @@
     "device": "cpu",
     "gpuLock": ""
   },
+  "hear": {
+    "python": "./data/motor-kit/python/python.exe",
+    "packages": "./data/motor-kit/oido-python",
+    "model": "./data/motor-kit/modelo-oido",
+    "device": "cuda"
+  },
   "text": {
     "model": "",
     "threads": 4

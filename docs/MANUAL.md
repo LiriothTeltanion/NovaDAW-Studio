@@ -2247,14 +2247,15 @@ De una idea a una canción cantada, en tu PC: escribe la letra contigo, la canta
 
 > **Un truco.** La nota mide sílabas, rimas, acentos y frases gastadas. No sabe si emociona.
 
-> **Error típico.** Dar por buena una letra en hebreo sin leerla. Está en pruebas: el modelo inventa o escribe mal algunas palabras.
+> **Error típico.** Dar por buena una letra en hebreo sin leerla. Está en pruebas: la app señala las palabras que no existen, pero una frase con palabras reales también puede no decir nada.
 
 ### Canción y tomas
 
 1. En «Canción» verás tus secciones, tu tempo y tu tono. Marca «Cantar mi letra».
 2. Pide dos o tres tomas y espera. Una canción de dos minutos y medio tarda varios minutos.
 3. En «Tomas» suenan todas al mismo volumen y, al cambiar, sigues en el mismo segundo.
-4. Puedes variar una toma, alargarla o rehacer solo un tramo.
+4. Mira «Letra» en las medidas: dice cuántas palabras se entienden al escucharla. Debajo salen los versos poco claros y «Cantar otra vez ese tramo» lo deja preparado.
+5. Puedes variar una toma, alargarla o rehacer solo un tramo.
 
 > **Un truco.** Los acordes exactos no se piden por escrito. Si quieres los tuyos, usa «Con mi canción como guía».
 
