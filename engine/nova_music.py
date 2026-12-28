@@ -78,7 +78,8 @@ def main(path):
     # What is reserved on the card also counts as memory of the whole computer, so it starts with what a song needs.
     free, total = torch.cuda.mem_get_info()
     most = max(0.3, min(1.0, (free - 350 * 1024 ** 2) / total))
-    torch.cuda.set_per_process_memory_fraction(min(most, 7 * 1024 ** 3 / total))
+    enough = 6.2 if float(order["song"].get("seconds", 0)) <= 180 else 7.5  # GB; a song of two minutes and a half peaks at 5.7
+    torch.cuda.set_per_process_memory_fraction(min(most, enough * 1024 ** 3 / total))
     from acestep.handler import AceStepHandler
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 

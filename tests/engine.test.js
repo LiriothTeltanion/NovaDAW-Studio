@@ -304,7 +304,10 @@ test('page, queue, worker and measures work together', async () => {
   // Node plays the part of Python: it receives (worker, order) and answers as the worker does.
   const fake = join(root, 'worker.cjs');
   await writeFile(fake, `const fs=require('fs');const o=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));fs.writeFileSync(o.output+'/visto.json',JSON.stringify(o));o.seeds.forEach((s,i)=>{console.log('@@ '+JSON.stringify({step:'Toma '+(i+1),fraction:i/2}));fs.copyFileSync(${JSON.stringify(wav)},o.output+'/toma-'+(i+1)+'.wav')});console.log('@@ '+JSON.stringify({result:{ok:true,takes:o.seeds.map((s,i)=>({file:'toma-'+(i+1)+'.wav',seed:s,seconds:1}))}}));process.exit(0)`);
-  await writeFile(join(root, 'nova-engines.json'), JSON.stringify({ music: { python: process.execPath, worker: fake, project }, gpuLock: join(root, 'c.lock') }));
+  // The one who listens: the first take is mumbled, the second one is clear.
+  const ear = join(root, 'ear.cjs');
+  await writeFile(ear, `const o=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));console.log('@@ '+JSON.stringify({result:o.files.map((f)=>f.includes('toma-2')&&o.language==='es'?[{text:'Hola',start:1,end:2}]:[{text:'mmm',start:1,end:2}])}))`);
+  await writeFile(join(root, 'nova-engines.json'), JSON.stringify({ music: { python: process.execPath, worker: fake, project }, hear: { python: process.execPath, worker: ear, model: project }, gpuLock: join(root, 'c.lock') }));
   const models = async () => [{ name: 'small:4b', gb: 5 }, { name: 'gemma-big:30b', gb: 20 }];
   const ai = aiEngine(root, { probe: free, models, card: async () => ({ name: 'x', total: 12000, free: 11000, use: 0 }), talk: () => standIn() });
   const server = createServer((req, res) => { const url = new URL(req.url, 'http://x'); (req.method === 'POST' ? ai.post : ai.get)(req, res, url); });
@@ -320,6 +323,7 @@ test('page, queue, worker and measures work together', async () => {
     assert.equal(done.error, null);
     assert.equal(done.result.takes.length, 2);
     assert.ok(done.result.takes[0].measure.score > 60);
+    assert.deepEqual(done.result.takes.map((t) => [t.file, t.measure.heard.share]), [['toma-2', 1], ['toma-1', 0]], 'the take that can be understood goes first');
     const seen = JSON.parse(await readFile(join(root, 'data', 'motor', id, 'visto.json'), 'utf8'));
     assert.deepEqual([seen.task, seen.song.keyscale, seen.song.language, seen.seeds.length], ['song', 'A minor', 'es', 2]);
     const part = await fetch(`${at}/audio?id=${id}&file=toma-2`, { headers: { Range: 'bytes=0-3' } });

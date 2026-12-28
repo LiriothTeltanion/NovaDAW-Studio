@@ -108,6 +108,10 @@
 .mt-by.mine { background: color-mix(in srgb, var(--warn) 26%, transparent); color: var(--text); font-weight: 650; }
 .mt-made { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 12px; background: color-mix(in srgb, var(--mt) 7%, transparent); }
 .mt-made p { margin: 0; flex: 1 1 260px; }
+.mt-heard { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--mt) 34%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--mt) 9%, transparent); }
+.mt-heard p { margin: 0; }
+.mt-heard ul { justify-self: stretch; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.mt-heard li { padding-inline-start: 10px; border-inline-start: 2px solid var(--warn); color: var(--text); }
 .mt-trial { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--text); }
 .mt-need { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--warn) 9%, transparent); }
 .mt-need h4, .mt-need p { margin: 0; }

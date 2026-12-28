@@ -236,7 +236,7 @@ function outline(level, points) {
     return Math.round((Math.max(...level.slice(from, to)) / top) * 100) / 100;
   });
 }
-export const TAKE_PARTS = { tempo: 'Tempo', key: 'Tono', loudness: 'Volumen', clean: 'Sin saturar', whole: 'Entera', ending: 'Final' };
+export const TAKE_PARTS = { tempo: 'Tempo', key: 'Tono', loudness: 'Volumen', clean: 'Sin saturar', whole: 'Entera', ending: 'Final', words: 'Letra' };
 
 /** Gains that make several takes sound equally loud, never raising one above its own peak. */
 export function evenGains(takes) {

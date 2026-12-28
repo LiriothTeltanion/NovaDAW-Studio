@@ -12,6 +12,7 @@ import { barAt, beatShift, onTheBeat, placeStems, STEM_LOOKS, trusted } from '..
 import { LIMITS, sectionsOf, songOrder } from '../engine/song-plan.js';
 import { endingOf, loadEnglish, rhymes } from '../engine/sounds-of-words.js';
 import { KEY_TIE, TAKE_PARTS } from '../engine/take-measure.js';
+import { UNCLEAR, worstStretch } from '../engine/words-heard.js';
 import { sectionKey } from '../lyrics.js';
 import { makeTrack, STEPS_PER_BAR } from '../project.js';
 import { STYLES } from '../styles.js';
@@ -444,6 +445,16 @@ export function motorStage(app) {
     function paint(v) { [...v.children].forEach((n, i, all) => { const s = (i / all.length) * total; n.className = s >= ui.cut[0] && s <= ui.cut[1] ? 'in' : ''; }); }
   }
 
+  /** Which words came through and which line to try again. */
+  function lyricHeard(m, full) {
+    const lost = m.heard.lines.filter((l) => l.share < UNCLEAR);
+    const worst = worstStretch(m.heard, m.seconds);
+    const box = el('div', 'mt-heard', el('p', '', el('b', '', `Se entiende el ${Math.round(100 * m.heard.share)} % de la letra. `), lost.length ? `${lost.length === 1 ? 'Un verso sale poco claro' : `${lost.length} versos salen poco claros`}:` : 'Todos los versos salen claros.'),
+      lost.length > 0 && el('ul', '', ...lost.slice(0, 4).map((l) => { const li = el('li', '', l.text); li.dir = 'auto'; return li; })),
+      full && worst && button('Cantar otra vez ese tramo', () => { ui.cut = [worst.from, worst.to]; draw(); }, { className: 'btn small', icon: 'mic', key: 'mt-again-line', title: `Prepara el tramo de «${worst.line}»`, disabled: Boolean(ui.busy) }));
+    return box;
+  }
+
   function takesRoom() {
     const open = line.jobs.filter((j) => (j.kind === 'song' || j.kind === 'stems') && ['waiting', 'running'].includes(j.state));
     const job = current();
@@ -483,6 +494,7 @@ export function motorStage(app) {
       el('p', 'hint', job.result.takes.length > 1 ? 'Todas suenan igual de fuertes, y al cambiar de toma sigues en el mismo segundo.' : ''),
       el('div', 'mt-facts four', ...facts.map(([k, v]) => el('div', '', el('small', '', k), el('b', '', v)))),
       bars(m.parts, TAKE_PARTS),
+      m.heard && !ui.cut && lyricHeard(m, full),
       ui.cut && cutter(t, sections),
       ui.cut && el('div', 'row-wrap', button('Rehacer este tramo', () => again(job, t, 'tramo'), { className: 'btn accent', icon: 'spark', key: 'mt-cut-go', disabled: Boolean(ui.busy) }), button('Dejarlo', () => { ui.cut = null; draw(); }, { className: 'btn' })),
       !ui.cut && act,
@@ -521,6 +533,7 @@ export function motorStage(app) {
       ['Memoria', `${Math.round(Math.min(i.memory.free, i.memory.promise))} GB disponibles de ${Math.round(i.memory.total)}`],
       ['Música', { full: 'Generador completo', sketch: 'Lanzador antiguo', null: 'No instalado' }[i.music.kind]],
       ['Separador de pistas', i.stems ? 'Instalado' : 'No instalado'],
+      ['Medir si se entiende la letra', i.hear ? 'Instalado' : 'No instalado'],
       ...LANGS.map(([id, name]) => [`Letra en ${name}`, i.words[id] ? `${i.words[id].name}${i.test?.langs?.[id]?.best === i.words[id].name ? ', elegido en la comparación' : ''}` : 'Sin modelo']),
     ];
     return el('div', 'mt-room turno',
