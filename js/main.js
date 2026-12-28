@@ -35,6 +35,7 @@ import { dock, DOCK_TABS } from './ui/dock.js';
 import { paletteDialog } from './ui/finder.js';
 import { humDialog } from './ui/hum.js';
 import { humSongDialog } from './ui/humsong.js';
+import { atlasDialog } from './ui/atlas.js';
 import { explorer } from './ui/explorer.js';
 import { menubar } from './ui/menubar.js';
 import { instrumentWindows } from './ui/plugins/index.js';
@@ -77,7 +78,7 @@ const uiDefaults = () => ({
     theme: 'noche', density: 'normal', glass: true, tool: 'select', snap: 'bar', zoom: 2.4, dockTab: 'channels', dockOpen: true, dockHeight: 330, inspector: true, keys: {},
     rollSnap: 1, rollZoom: 22, rollLane: 'vel', noteStrip: true, scaleLock: true, ghost: true, chord: 'single', autoTarget: null, countIn: 1, latencyMs: null, inputChannel: 'L', kbdOctave: 0, follow: true,
     exportBits: 24, seed: 7, idea: '', parts: { drums: true, bass: true, arp: true, pad: true, voice: true }, lyric: null, rhymeWord: '',
-    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], seenVersion: '',
+    chordLane: true, curveLanes: true, keepLast: true, accent: '', scene: 'auto', sceneLevel: 0.55, richIcons: true, studioSounds: true, noteNames: 'letters', motion: 'full', faces: true, spectrum: true, scenePulse: true, latencyHint: 'interactive', libraryMemory: 900, explorer: true, explorerTab: 'instruments', explorerSide: 'right', explorerWidth: 270, colors: {}, round: 12, blur: 20, glassTint: 0.68, space: 8, rowSize: 0, textSize: 0, font: '', spaces: [], windows: {}, midi: { on: false, input: '', map: {} }, mySounds: [], atlas: { fav: [] }, seenVersion: '',
 });
 function loadUi() {
   const defaults = uiDefaults();
@@ -727,6 +728,7 @@ const run = {
   },
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
   humSong: () => humSongDialog(app),
+  atlas: (open) => atlasDialog(app, open?.kind ? { open } : {}), atlasCompose: () => atlasDialog(app, { tab: 'componer' }), atlasCards: () => atlasDialog(app, { tab: 'cartas' }),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);
     if (clip) return humDialog(app, clip.id);
@@ -767,9 +769,9 @@ function setUi(patch) {
 
 /** Factory options. What the user made (sounds, workspaces, shortcuts, keyboard) stays. */
 function resetUi() {
-  const { mySounds, spaces, keys, midi, seenVersion } = ui;
+  const { mySounds, spaces, keys, midi, seenVersion, atlas } = ui;
   localStorage.setItem(`${UI_KEY}.antes`, JSON.stringify(ui));
-  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion });
+  setUi({ ...uiDefaults(), mySounds, spaces, keys, midi, seenVersion, atlas });
 }
 
 // ---------- panels ----------

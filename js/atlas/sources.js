@@ -240,3 +240,21 @@ export function levelOf(kind, x) {
   if (kind === 'style') return !x.article ? 'pendiente' : isLoose(x) ? 'enlazada' : 'parcial';
   return sourcesOf(kind, x).length ? 'enlazada' : 'pendiente';
 }
+
+/**
+ * What was compared with a source and what was not, in the words of the card.
+ * @returns {[string, 'si'|'no'|'parte'][]}
+ */
+export function claimsOf(kind, x) {
+  const read = levelOf(kind, x);
+  const yes = (ok) => (ok ? 'si' : 'no');
+  if (kind === 'instrument') return [
+    ['De dónde es', yes(x.check.includes('p'))],
+    ...(/[yn]/.test(x.check) ? [['Los años que cita el texto', x.check.includes('n') ? (x.check.includes('y') ? 'parte' : 'no') : 'si']] : []),
+    ['Afinación', 'no'], ['Alcance de notas', 'no'], ['Papel y forma de tocar', 'no'],
+  ];
+  if (kind === 'style') return [['Lugar y fechas', yes(read === 'parcial')], ['Instrumentos', 'no'], ['Escalas, ritmos y acordes', 'no'], ['De qué música viene', 'no']];
+  if (kind === 'rhythm') return [['Dónde van los golpes', yes(read === 'leida')], ['Acentos y voces de adorno', 'no'], ['Velocidad', 'no']];
+  if (kind === 'scale') return [['Distancias entre notas', yes(read === 'leida')], ['Carácter', 'no']];
+  return [['Qué es y cómo se usa', 'no'], ['Desde cuándo', 'no']];
+}
