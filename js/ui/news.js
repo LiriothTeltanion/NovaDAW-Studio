@@ -8,7 +8,7 @@ export const VERSION = '0.6.1';
 const NEWS = [
   { version: '0.6.1', date: '28 de diciembre de 2026', title: 'Tus VST en directo y letras que se entienden', scene: 'epica', items: [
     ['play', 'Tus VST suenan en las escenas', 'La app prepara sus celdas al abrir la mesa y entran a compás. Si una aún no está lista, espera a su siguiente vuelta.', 'dock10'],
-    ['wave', 'Lo que oyes es lo que exportas', 'El coro y el eco de cinta empezaban en un punto distinto cada vez que dabas a tocar. Ahora siguen la posición de la canción.', null],
+    ['wave', 'Lo que oyes es lo que exportas', 'El coro y el eco de cinta empezaban en un punto distinto cada vez que dabas a tocar. Ahora siguen la canción. Y la reverberación ya no cambia de una exportación a otra después de un silencio.', null],
     ['mic', '¿Se entiende la letra?', 'El motor escucha cada toma cantada, dice cuántas palabras se entienden y pone delante la más clara. Si un verso se pierde, te prepara ese tramo para cantarlo otra vez.', 'motor'],
     ['lyrics', 'Hebreo sin palabras inventadas', 'La app comprueba que cada palabra exista y vuelve a pedir el verso si no. Escribir y cantar en hebreo sigue en pruebas: lee la letra y pide varias tomas.', 'motor'],
     ['gear', 'Cantar gasta menos memoria', 'El motor planea primero todas las tomas y luego las canta, con un solo modelo cargado cada vez.', 'motor'],

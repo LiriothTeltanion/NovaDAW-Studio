@@ -394,6 +394,14 @@ export function buildGraph(ctx, project, { raw = false, meters = false, output =
   delayTone.connect(feedback).connect(delay);
   delayTone.connect(bus);
 
+  // Browsers put the reverb and the echo to sleep in a pause, at a moment that depends on when they tidy their
+  // memory, and the next note then rang differently in each export. A source of silence keeps both awake.
+  const silence = ctx.createConstantSource();
+  silence.offset.value = 0;
+  silence.connect(reverbIn);
+  silence.connect(delayIn);
+  silence.start();
+
   // Metronome and input monitoring bypass the mix so they never reach exports.
   const click = ctx.createGain();
   click.connect(ctx.destination);
