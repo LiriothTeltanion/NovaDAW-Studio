@@ -153,6 +153,13 @@ export function findKeys(chroma) {
 /** Below this distance between the first two keys, neither is worth naming: clear takes measured from .02 to .31. */
 export const KEY_TIE = 0.015;
 
+/** «A minor», as an order writes it, back to { key, minor }. */
+export function readKey(keyscale) {
+  const [letter, mode] = String(keyscale).split(' ');
+  const key = KEY_LETTERS.indexOf(letter);
+  return key < 0 ? null : { key, minor: mode === 'minor' };
+}
+
 /** 1 the same key, .85 its relative (same notes), .5 a fifth away, 0 otherwise. */
 export function keyMatch(a, b) {
   if (!a || !b) return null;

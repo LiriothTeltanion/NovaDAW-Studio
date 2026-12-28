@@ -29,6 +29,12 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
 
+### New in 0.6.1
+
+| Know which take sings your words | Play your plugins in live scenes |
+| --- | --- |
+| [![Four takes of a Hebrew song with their marks; one line that is hard to make out can be sung again](docs/screens/takes.jpg)](docs/screens/takes.jpg) | VST3 instruments and effects now sound when you launch a scene. Their audio is ready before you press and enters on the beat. |
+
 ### New in 0.6.0
 
 | Give the song a cover | Explore the music of the world |

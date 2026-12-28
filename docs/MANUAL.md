@@ -2227,7 +2227,7 @@ Con un generador de música local en marcha, «Componer» crea un boceto a tu te
 
 > **Un truco.** Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.
 
-> **Error típico.** Cantar en hebreo y no escucharlo entero: aún se come versos. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
+> **Error típico.** Cantar en hebreo y quedarse con la primera toma: unas salen mucho más claras que otras. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.
 
 <a id="motor-nova"></a>
 

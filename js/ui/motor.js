@@ -12,7 +12,7 @@ import { barAt, beatShift, onTheBeat, placeStems, STEM_LOOKS, trusted } from '..
 import { LIMITS, sectionsOf, songOrder } from '../engine/song-plan.js';
 import { loadHebrew } from '../engine/hebrew-words.js';
 import { endingOf, loadEnglish, rhymes } from '../engine/sounds-of-words.js';
-import { KEY_TIE, TAKE_PARTS } from '../engine/take-measure.js';
+import { KEY_TIE, readKey, TAKE_PARTS } from '../engine/take-measure.js';
 import { UNCLEAR, worstStretch } from '../engine/words-heard.js';
 import { sectionKey } from '../lyrics.js';
 import { makeTrack, STEPS_PER_BAR } from '../project.js';
@@ -26,8 +26,8 @@ import { bars, core, HUES, ghostTakes, takeDisc, verseArt } from './motor-art.js
 const LANGS = [['es', 'Español'], ['en', 'English'], ['he', 'עברית']];
 const ROOMS = [['letra', 'Letra', 'lyrics'], ['cancion', 'Canción', 'wave'], ['tomas', 'Tomas', 'star'], ['turno', 'Turno', 'clock']];
 const HOWS = [['otra', 'De otra manera'], ['concreto', 'Más concreto'], ['intimo', 'Más íntimo'], ['corto', 'Más corto'], ['largo', 'Más largo'], ['rima', 'Que rime mejor']];
-const HEBREW_SUNG = 'Cantar en hebreo está en pruebas. En nuestra toma se entendió un 70 % de la letra y faltaron versos: escúchala entera antes de usarla.';
-const HEBREW = 'El hebreo está en pruebas. El modelo inventa o escribe mal algunas palabras y la nota no lo detecta: lee cada verso antes de usarlo.';
+const HEBREW_SUNG = 'Cantar en hebreo está en pruebas: sale menos claro que el español. En siete tomas nuestras se entendió entre el 72 y el 90 % de la letra. Pide cuatro o más y quédate con la más clara.';
+const HEBREW = 'El hebreo está en pruebas. La app comprueba que cada palabra exista, pero no que la frase diga algo: lee cada verso antes de usarlo.';
 // What happens next while a job waits, by the reason it gives.
 const AFTER = {
   card: 'Empezará solo en cuanto la suelte. Puedes seguir trabajando o cerrar la página: el turno no se pierde.',
@@ -420,7 +420,7 @@ export function motorStage(app) {
   /** Vary, extend or redo a stretch: the official ways this model has to work from an existing recording. */
   async function again(job, t, how) {
     const total = t.measure.seconds;
-    const params = { takes: how === 'variar' ? song.takes : 2, song: { ...job.result.song }, key: track().key, minor: planned().minor, source: { id: job.id, file: t.file }, origin: { id: job.id, file: t.file, how } };
+    const params = { takes: how === 'variar' ? song.takes : 2, song: { ...job.result.song }, key: track().key, minor: planned().minor, ...readKey(job.result.song.keyscale), source: { id: job.id, file: t.file }, origin: { id: job.id, file: t.file, how } };
     if (how === 'variar') Object.assign(params, { task: 'cover', strength: song.strength, total });
     if (how === 'alargar') {
       // The new part starts where the music fades, never on silence.
@@ -506,7 +506,7 @@ export function motorStage(app) {
       stems?.state === 'error' && el('p', 'gen-error', stems.error),
       notes && el('div', 'mt-stems', ...notes.map((s) => { const look = STEM_LOOKS[s.name]; const row = el('div', s.empty ? 'empty' : '', el('i'), el('b', '', look.name), el('span', '', s.empty ? 'No hay nada en esta pista' : trusted(s) ? `Con notas para editar (fiabilidad ${Math.round(s.sure * 100)} %)` : s.name === 'other' ? 'Audio' : 'Audio. Las notas no salieron claras y no se ponen')); row.style.setProperty('--c', look.color); return row; }),
         button('Pasar todo al arreglo', () => placeAll(stems, job, t), { className: 'btn accent', icon: 'grid', key: 'mt-stems', disabled: Boolean(ui.busy) })),
-      el('p', 'hint', `Semilla ${t.seed}. La nota mide si la toma está entera, afinada y a tempo; no si te gusta.`));
+      el('p', 'hint', `Semilla ${t.seed}. La nota mide si la toma está entera, afinada, a tempo y, si hay voz, clara; no si te gusta.`));
     detail.style.setProperty('--mt', HUES[index % HUES.length]);
     const past = sets().length > 1 && el('div', 'mt-chips', ...sets().slice(0, 10).map((j) => button(`${j.title} · ${ago(j.ended)}`, () => { Object.assign(ui, { set: j.id, take: null, cut: null }); draw(); }, { className: 'art-chip', pressed: j === job, key: `set:${j.id}` })));
     return el('div', 'mt-room tomas', el('div', 'mt-gallery', ...open.filter((j) => j.kind === 'song').map((j) => waitCard(j)), past, el('div', `mt-discs n${discs.length}`, ...discs)), detail);

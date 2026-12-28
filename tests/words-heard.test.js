@@ -1,6 +1,7 @@
 // The lyric that was asked for against the words somebody heard in the take.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readKey } from '../js/engine/take-measure.js';
 import { likeness, plainWords, withWords, wordsHeard, worstStretch } from '../js/engine/words-heard.js';
 
 const said = (text, from = 0) => text.split(' ').map((w, i) => ({ text: w, start: from + i, end: from + i + 0.8 }));
@@ -41,4 +42,8 @@ test('the words count in the mark of a take, and a take without that measure sta
   assert.equal(withWords(m, { share: 1, lines: [] }).score, 94);
   assert.equal(withWords(m, { share: 0.2, lines: [] }).score, 66);
   assert.equal(wordsHeard('[Instrumental]\n[Intro]', []), null);
+});
+
+test('a take is compared with its own key, whatever song is open', () => {
+  assert.deepEqual([readKey('A minor'), readKey('F# major'), readKey('?')], [{ key: 9, minor: true }, { key: 6, minor: false }, null]);
 });

@@ -192,7 +192,7 @@ export const CREATE = [
     when: 'Para desatascarte. Son borradores: lo que cuenta es lo que cambies después.',
     sections: [
       { t: 'Letra', steps: ['Necesitas Ollama con un modelo instalado. Si no responde, el botón «Escribir» queda apagado.', 'Elige sección, idioma, número de versos y su longitud.', 'En «De qué va» escribe una imagen concreta, mejor que un tema.', 'Pulsa «Escribir». Si te sirve, se añade debajo de lo que ya tenías: no borra nada.'], go: 'ia' },
-      { t: 'Audio', p: 'Con un generador de música local en marcha, «Componer» crea un boceto a tu tempo, «Poner en la canción» lo coloca y «Separar en pistas» lo parte en voz, batería, bajo y resto.', tip: 'Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.', oops: 'Cantar en hebreo y no escucharlo entero: aún se come versos. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
+      { t: 'Audio', p: 'Con un generador de música local en marcha, «Componer» crea un boceto a tu tempo, «Poner en la canción» lo coloca y «Separar en pistas» lo parte en voz, batería, bajo y resto.', tip: 'Usa el boceto como mapa: escucha qué hace el bajo y escribe el tuyo.', oops: 'Cantar en hebreo y quedarse con la primera toma: unas salen mucho más claras que otras. Y publicar un audio generado sin mirar la licencia del modelo. Compruébala antes.' },
     ],
   },
   {
