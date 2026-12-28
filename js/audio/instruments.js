@@ -386,8 +386,8 @@ function voiceHandle(vca, nodes, start, release, { onRelease, tuned = nodes } = 
     },
     /** Tuning of the note, under whatever slides, vibrato or drift it already has. */
     tune(cents) {
-      const ctx = nodes[0]?.context;
       const moving = tuned.filter((n) => n.detune);
+      const ctx = moving[0]?.context; // layered sounds start their list with a plain handle, not with a node
       if (!ctx || !moving.length) return;
       const away = ctx.createConstantSource();
       away.offset.value = cents;

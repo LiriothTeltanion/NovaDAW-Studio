@@ -181,7 +181,7 @@ export function atlasCard(c, kind, x) {
     el('div', 'atc-go', can && listen, uses),
     el('p', 'atc-note', note),
     care && el('p', 'atc-care', icon('warn', 18), el('span', '', care)),
-    ties.length && el('section', 'atc-ties', el('h4', '', 'Lo que viene de otras músicas'), el('ul', '', ...ties.map((t) => el('li', `is-${t.tie}`, el('b', '', TIES[t.tie]), el('span', '', t.text))))),
+    ties.length > 0 && el('section', 'atc-ties', el('h4', '', 'Lo que viene de otras músicas'), el('ul', '', ...ties.map((t) => el('li', `is-${t.tie}`, el('b', '', TIES[t.tie]), el('span', '', t.text))))),
     el('dl', 'atc-facts', ...factsOf(kind, x).filter(Boolean)),
     kind === 'rhythm' && el('div', 'atc-lanes', ...Object.keys(x.lanes).map((l) => { const s = el('span', '', LANE_NAME[l]); s.style.setProperty('--c', LANE_COLOR[l]); return s; })),
     ...chips, proof));

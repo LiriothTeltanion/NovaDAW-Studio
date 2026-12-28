@@ -72,7 +72,7 @@ const amount = (v) => (v < 0.2 ? 'muy poca' : v < 0.4 ? 'poca' : v < 0.6 ? 'como
 function traitFlower(score) {
   const values = traitsOf(score);
   const n = TRAITS.length;
-  const petals = TRAITS.map((t, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; const r = 11 + values[t.id] * 29; const p = (turn, k) => `${(50 + Math.cos(a + turn) * r * k).toFixed(1)} ${(50 + Math.sin(a + turn) * r * k).toFixed(1)}`; return `<path style="--c:${TRAIT_COLOR[t.id]}" d="M50 50Q${p(-0.5, 0.8)} ${p(0, 1.14)}Q${p(0.5, 0.8)} 50 50Z"/>`; }).join('');
+  const petals = TRAITS.map((t, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; const r = 14 + values[t.id] * 28; const p = (turn, k) => `${(50 + Math.cos(a + turn) * r * k).toFixed(1)} ${(50 + Math.sin(a + turn) * r * k).toFixed(1)}`; return `<path style="--c:${TRAIT_COLOR[t.id]}" d="M50 50Q${p(-0.5, 0.8)} ${p(0, 1.14)}Q${p(0.5, 0.8)} 50 50Z"/>`; }).join('');
   const s = el('div', 'atp-traits');
   s.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="28"/>${petals}<circle class="heart" cx="50" cy="50" r="5"/></svg>`;
   const words = TRAITS.map((t) => `${t.name}: ${amount(values[t.id])}`);
@@ -171,10 +171,10 @@ export function composePanel(c) {
     const change = el('div', 'atp-changes', ...Object.entries(VARIATIONS).map(([id, v]) => button(v.name, () => { if (!canVary(song, id)) return; c.stop(); s.turn++; s.songs[i] = vary(song, id, s.turn); s.songs[i].changed = v.name; drawOut(); out.querySelectorAll('.atp-card')[i]?.querySelector('.atp-changes button')?.focus({ preventScroll: true }); }, { className: 'btn small', title: canVary(song, id) ? v.text : 'La app solo tiene este ritmo de esta tradición.', disabled: !canVary(song, id) })));
     const band = [plan.lead, plan.second, plan.comp, plan.bass].filter((x, k, l) => x && l.indexOf(x) === k);
     const card = el('article', 'atp-card',
-      el('div', 'atp-top', traitFlower(score), el('div', 'atp-name', el('h4', '', plan.style.name), el('p', '', `${PLACES[plan.style.place][0]} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${project.tracks.length} pistas${song.changed ? ` · ${song.changed.toLowerCase()}` : ''}`), words.length && el('ul', 'atp-words', ...words.map((w) => el('li', '', `La ${w}`)))), el('div', 'atp-band-art', ...band.slice(0, 4).map((x) => { const b = button('', () => c.open('instrument', x.id), { className: 'atp-inst', label: `Ficha de ${x.name}`, title: x.name }); b.append(instrumentArt(x.art)); return b; }))),
+      el('div', 'atp-top', traitFlower(score), el('div', 'atp-name', el('h4', '', plan.style.name), el('p', '', `${PLACES[plan.style.place][0]} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${project.tracks.length} pistas${song.changed ? ` · ${song.changed.toLowerCase()}` : ''}`), words.length > 0 && el('ul', 'atp-words', ...words.map((w) => el('li', '', `La ${w}`)))), el('div', 'atp-band-art', ...band.slice(0, 4).map((x) => { const b = button('', () => c.open('instrument', x.id), { className: 'atp-inst', label: `Ficha de ${x.name}`, title: x.name }); b.append(instrumentArt(x.art)); return b; }))),
       songPicture(song),
       el('p', 'atp-why', song.why),
-      song.origins.length && el('p', 'atp-origin', icon('globe', 17), el('span', '', song.origins.map((o) => o.text).join(' '))),
+      song.origins.length > 0 && el('p', 'atp-origin', icon('globe', 17), el('span', '', song.origins.map((o) => o.text).join(' '))),
       el('div', 'atp-acts', listen, button('Abrirla', () => openSong(song), { icon: 'folder', title: 'Abrirla como canción nueva. La que tienes queda guardada en tu biblioteca.' }), button('Añadir a la mía', () => addSong(song), { icon: 'plus', title: 'Ponerla al final de la canción abierta' })),
       el('div', 'atp-vary', el('span', 'atp-label', 'Cambiar solo una cosa'), change));
     card.style.setProperty('--hue', REGIONS[PLACES[plan.style.place][3]].color);
