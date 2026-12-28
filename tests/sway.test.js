@@ -7,11 +7,15 @@ import { createEmptyProject } from '../js/project.js';
 
 function fakeContext() {
   const oscs = [];
+  const gains = [];
   return {
     oscs,
+    gains,
+    destination: { output: true },
+    createGain() { const g = { gain: { value: 1 }, connect(to) { g.to = to; }, disconnect() { g.to = null; } }; gains.push(g); return g; },
     createPeriodicWave: (real, imag) => ({ turn: (Math.atan2(real[1], imag[1]) / (2 * Math.PI) + 1) % 1 }),
     createOscillator() {
-      const o = { frequency: { value: 0 }, wave: { turn: 0 }, setPeriodicWave(w) { o.wave = w; }, connect() {}, start(at) { o.from = at; }, stop(at) { o.to = at; } };
+      const o = { frequency: { value: 0 }, wave: { turn: 0 }, setPeriodicWave(w) { o.wave = w; }, to: undefined, into: [], connect(x) { o.into.push(x); }, start(at) { o.from = at; }, stop(at) { o.to = at ?? 0; } };
       oscs.push(o);
       return o;
     },
@@ -29,8 +33,13 @@ test('a slow wave moved to a moment of the song is where it would be after playi
   assert.equal(now.from, 5);
   assert.equal(now.frequency.value, 0.7);
   near(now.wave.turn, (1 / 3 + 0.7 * 12.5) % 1);
+  // A silent track must not stop its waves: each one also reaches the output, at zero volume.
+  const [awake] = ctx.gains;
+  assert.deepEqual([awake.gain.value, awake.to], [0, ctx.destination]);
+  assert.ok(old.into.includes(awake) && now.into.includes(awake));
   w.stop();
-  assert.ok('to' in now);
+  assert.notEqual(now.to, undefined);
+  assert.equal(awake.to, null);
 });
 
 test('playback tells the effects where the song is, also from the middle and after a count-in', () => {
