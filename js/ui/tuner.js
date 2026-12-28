@@ -227,7 +227,7 @@ export function tunerDialog(app, clipId) {
         let open = false;
         for (let k = Math.round(n.a * 100); k <= n.b * 100; k++) {
           const f = found.frames[k];
-          if (!f || Math.abs(f - n.midi) > 1.6) { open = false; continue; }
+          if (!f || Math.abs(f - n.midi) > (k - n.a * 100 < 4 || n.b * 100 - k < 5 ? 0.9 : 1.6)) { open = false; continue; }
           const x = X(time.out(Math.min(n.b, k / 100 + 0.02)));
           const yy = Y(at + (f - n.midi) * (1 - n.flat));
           if (open) line.lineTo(x, yy); else line.moveTo(x, yy);
