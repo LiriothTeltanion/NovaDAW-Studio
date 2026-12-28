@@ -30,3 +30,10 @@ test('the light of the drawers rests when movement is off', () => {
   assert.match(read('js/ui/plugins/drawer.js'), /still\(app\) \? 0\.12/);
   for (const face of ['drums', 'stage']) assert.match(read(`js/ui/plugins/${face}.js`), /box\.glow\(/);
 });
+
+test('a small browser moves an instrument window and keeps the size someone chose', () => {
+  const source = read('js/ui/plugins/window.js');
+  const handler = source.slice(source.indexOf("addEventListener('resize'"), source.indexOf('function header'));
+  assert.match(handler, /w\.home \?\?=/);
+  assert.doesNotMatch(handler, /style\.(width|height)/);
+});

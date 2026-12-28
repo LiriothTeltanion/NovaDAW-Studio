@@ -101,6 +101,7 @@
 @container (max-width: 900px) {
   .kit-side .kit-panel { mask-image: none !important; }
   .plugin .side-more { display: none; }
+  .kit-side .pedals { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
 }
 @media (prefers-reduced-transparency: reduce) { .plugin .side-more { background: #14101a; backdrop-filter: none; } }
 @media (forced-colors: active) { .side-lamp, .side-gleam { display: none; } }

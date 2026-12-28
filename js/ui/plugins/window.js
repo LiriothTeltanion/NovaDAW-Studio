@@ -64,16 +64,21 @@ export function pluginWindows(app, faceOf) {
     w.y = Math.min(innerHeight - 50, Math.max(4, y));
     Object.assign(w.node.style, { left: `${Math.round(w.x)}px`, top: `${Math.round(w.y)}px` });
   }
-  /** A smaller browser window must not leave an instrument half outside. The remembered size stays for the next time. */
+  // The style keeps the size someone chose; what is painted may be less in a small browser.
+  const size = (node) => ({ w: parseFloat(node.style.width) || node.offsetWidth, h: parseFloat(node.style.height) || node.offsetHeight });
+  const remember = (w) => {
+    w.home = null;
+    const { w: wide, h: high } = size(w.node);
+    saved()[w.kind] = { x: w.x, y: w.y, w: wide, h: w.folded ? w.height : high };
+    app.saveUi();
+  };
+  /** A smaller browser must not leave an instrument half outside; when there is room again it goes back to its place. */
   addEventListener('resize', () => {
     for (const w of open.values()) {
-      const { node } = w;
-      if (node.offsetWidth > innerWidth - 16) node.style.width = `${innerWidth - 16}px`;
-      if (!w.folded && node.offsetHeight > innerHeight - 16) node.style.height = `${innerHeight - 16}px`;
-      place(w, Math.max(4, Math.min(w.x, innerWidth - node.offsetWidth - 4)), Math.min(w.y, innerHeight - node.offsetHeight - 8));
+      w.home ??= { x: w.x, y: w.y };
+      place(w, Math.max(4, Math.min(w.home.x, innerWidth - w.node.offsetWidth - 4)), Math.max(4, Math.min(w.home.y, innerHeight - w.node.offsetHeight - 8)));
     }
   });
-  const remember = (w) => { saved()[w.kind] = { x: w.x, y: w.y, w: w.node.offsetWidth, h: w.folded ? w.height : w.node.offsetHeight }; app.saveUi(); };
 
   function header(w) {
     const t = trackOf(app.project, w.track);
@@ -139,7 +144,7 @@ export function pluginWindows(app, faceOf) {
       bar.addEventListener('lostpointercapture', () => { bar.removeEventListener('pointermove', move); remember(w); }, { once: true });
     });
     node.addEventListener('pointerdown', () => raise(w), true);
-    node.addEventListener('pointerup', () => { if (node.offsetWidth !== saved()[kind]?.w || node.offsetHeight !== saved()[kind]?.h) remember(w); });
+    node.addEventListener('pointerup', () => { const now = size(node); if (!w.folded && (now.w !== saved()[kind]?.w || now.h !== saved()[kind]?.h)) remember(w); });
     node.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); close(id); document.querySelector('[data-key="open-plugin"]')?.focus(); }
       if (e.altKey && e.key.startsWith('Arrow') && e.target === node) { e.preventDefault(); e.stopPropagation(); place(w, w.x + ({ ArrowLeft: -20, ArrowRight: 20 }[e.key] ?? 0), w.y + ({ ArrowUp: -20, ArrowDown: 20 }[e.key] ?? 0)); remember(w); }

@@ -39,10 +39,10 @@
 .kit-micbar .hint { font-size: .84em; }
 .kit-shelf { flex: 1 1 0; min-width: 0; scrollbar-width: thin; display: flex; align-items: center; gap: 8px; padding: 9px 14px 11px; overflow-x: auto; }
 .shelf-name { font-size: .82em; font-weight: 700; color: var(--muted); }
-.plugin .pad { --hit: 0; flex: none; position: relative; width: auto; min-width: 82px; min-height: 84px; flex-direction: column; justify-content: center; padding: 7px 10px; border-radius: 13px; gap: 5px; background: linear-gradient(rgb(255 255 255 / .18), rgb(255 255 255 / .06)), color-mix(in srgb, var(--k, #888) 24%, #15111b); border: 1px solid rgb(0 0 0 / .6); box-shadow: inset 0 1px rgb(255 255 255 / .22), 0 3px 6px rgb(0 0 0 / .5); touch-action: manipulation; }
-.plugin .pad::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; background: var(--k); opacity: calc(var(--hit) * .55); box-shadow: 0 0 22px var(--k); pointer-events: none; mix-blend-mode: screen; }
-.plugin .pad[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 1px var(--k), 0 3px 8px rgb(0 0 0 / .5); }
-.plugin .pad.missing { background: rgb(0 0 0 / .3); border: 1px dashed rgb(255 255 255 / .3); box-shadow: none; color: #dcd6e8; }
+.plugin .plugin-lower .kit-shelf .pad { --hit: 0; flex: none; position: relative; width: auto; min-width: 82px; min-height: 84px; flex-direction: column; justify-content: center; padding: 7px 10px; border-radius: 13px; gap: 5px; background: linear-gradient(rgb(255 255 255 / .18), rgb(255 255 255 / .06)), color-mix(in srgb, var(--k, #888) 24%, #15111b); border: 1px solid rgb(0 0 0 / .6); box-shadow: inset 0 1px rgb(255 255 255 / .22), 0 3px 6px rgb(0 0 0 / .5); touch-action: manipulation; }
+.plugin .plugin-lower .kit-shelf .pad::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; background: var(--k); opacity: calc(var(--hit) * .55); box-shadow: 0 0 22px var(--k); pointer-events: none; mix-blend-mode: screen; }
+.plugin .plugin-lower .kit-shelf .pad[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 1px var(--k), 0 3px 8px rgb(0 0 0 / .5); }
+.plugin .plugin-lower .kit-shelf .pad.missing { background: rgb(0 0 0 / .3); border: 1px dashed rgb(255 255 255 / .3); box-shadow: none; color: #dcd6e8; }
 .kit-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid rgb(0 0 0 / .8); border-top: 0; box-shadow: inset 1px 0 rgb(255 255 255 / .1), inset 12px 0 22px rgb(0 0 0 / .45); }
 .kit-tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 10px 12px 0; }
 .plugin .kit-tab { width: auto; justify-content: center; border-radius: 11px 11px 0 0; background: rgb(0 0 0 / .34); border: 1px solid rgb(255 255 255 / .1); border-bottom: 0; box-shadow: none; color: #d6d0e4; }
@@ -174,7 +174,7 @@
 .plugin :is(.pad, .kit-tab, .kit-tag, .way, .kit-card, .groove-item, .foot):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .plugin :is(.pad, .kit-tab, .kit-tag) { display: inline-flex; align-items: center; gap: 6px; color: #fff; cursor: pointer; }
 .plugin .kit-tab { min-height: 36px; font-weight: 650; }
-.plugin .pad > * { margin: 0; }
+.plugin .plugin-lower .kit-shelf .pad > * { margin: 0; }
 .plugin :is(.kit-card, .groove-item) { color: #fff; cursor: pointer; }
 .plugin .groove-item { display: grid; align-content: center; justify-content: stretch; justify-items: start; gap: 1px; width: auto; height: auto; min-height: 42px; padding: 5px 11px; text-align: left; line-height: 1.2; }
 .plugin .groove-item > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
