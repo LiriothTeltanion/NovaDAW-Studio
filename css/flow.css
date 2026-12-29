@@ -331,3 +331,10 @@
 .convert-list li.bad .muted { grid-column: 1 / -1; grid-row: 2; color: var(--warn, #ffc46b); }
 .convert-to { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--edge); }
 @media (max-width: 560px) { .convert-list li { grid-template-columns: minmax(0, 1fr) auto; } .convert-list li .muted { grid-column: 1; } }
+/* Phone: the button goes under the choices, never over them. */
+@media (max-width: 560px) {
+  .export-row { grid-template-columns: 26px minmax(0, 1fr); row-gap: 8px; }
+  .export-row > .btn { grid-column: 2; justify-self: start; }
+  .export-row .segmented { flex-wrap: wrap; }
+}
+.idea-ask { flex: 1 1 220px; color: var(--warn); }

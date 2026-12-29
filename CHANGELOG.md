@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.1 · 2026-12-29
+
+Found by opening every command, pressing about 730 buttons and playing all 404 sounds of the installed app.
+
+### Fixed
+- Recognize a graphics card reservation written before the computer last started. Its job cannot exist any more, so the song engine explains it and offers to release the card. The old file is kept beside it. A reservation that may still have an owner is never touched.
+- On a phone, the button of the export window covered the FLAC, AIFF and MP3 choices.
+- «Crear la canción» did nothing, without a word, when the idea was empty.
+- The message at the bottom stayed until the next one and seemed to answer later clicks. It now leaves after 12 seconds, except problems and while the song plays.
+- 77 sliders and rows had no name for a screen reader, in the options, the pulse window and the atlas.
+- The voice tuner said «1 notas».
+
 ## 0.7.0 · 2026-12-28
 
 ### Files in

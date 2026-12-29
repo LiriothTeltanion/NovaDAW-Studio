@@ -13,7 +13,7 @@ import { withWords, wordsHeard } from '../js/engine/words-heard.js';
 import { moreRhymes, otherWords, rewriteLine, writeSong } from '../js/engine/workshop.js';
 import { deviceProbe, readCard, readMemory } from './engine-device.mjs';
 import { createQueue } from './engine-queue.mjs';
-import { releaseLock, takeLock } from './gpu-lock.mjs';
+import { releaseLock, setAsideOrphan, takeLock } from './gpu-lock.mjs';
 import { onTheCard, politeThreads, speaker, textModels, unload, wakeOllama } from './text-model.mjs';
 
 const STEMS = ['drums', 'bass', 'other', 'vocals'];
@@ -392,6 +392,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
           return json(res, 200, await queue.add(b.kind, text(b.title, 90), await orders[b.kind](b.params ?? {}), { parent: b.parent ? text(b.parent, 40) : null, ask: b.ask && typeof b.ask === 'object' ? JSON.parse(JSON.stringify(b.ask).slice(0, 4000)) : null }));
         }
         if (url.pathname === '/__ai/cancel') { const j = await queue.cancel(String(b.id)); return j ? json(res, 200, j) : json(res, 404, { error: 'Ese trabajo ya había terminado' }); }
+        if (url.pathname === '/__ai/free') { const c = await config(); return await setAsideOrphan(c.lock) ? json(res, 200, { ok: true }) : json(res, 409, { error: 'La tarjeta la tiene un trabajo que puede seguir vivo. No la toco.' }); }
         if (url.pathname === '/__ai/forget') return json(res, 200, { ok: await queue.forget(String(b.id)) });
         // The two orders of earlier versions of the page.
         if (url.pathname === '/__ai/music') {

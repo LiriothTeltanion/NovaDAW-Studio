@@ -192,14 +192,22 @@ async function backupToDisk() {
   fetch(`/__backup?name=${encodeURIComponent(slug(name))}&id=${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }).catch(() => {});
 }
 
+let statusTimer = null;
+const HINT = 'Pulsa Espacio para reproducir o Ctrl + K para buscar una orden.';
 function status(message, kind = 'info') {
   const node = $('status');
   node.textContent = message;
   node.dataset.kind = kind;
-  if (kind !== 'info') {
-    node.classList.remove('flash');
-    requestAnimationFrame(() => node.classList.add('flash'));
-  }
+  clearTimeout(statusTimer);
+  // An old message reads as if it answered the last click. Problems stay until something else happens.
+  if (kind !== 'info' && kind !== 'good') return void flash(node);
+  const rest = () => { if (app.playing) statusTimer = setTimeout(rest, 3000); else { node.textContent = HINT; node.dataset.kind = 'info'; } };
+  statusTimer = setTimeout(rest, 12000);
+  if (kind !== 'info') flash(node);
+}
+function flash(node) {
+  node.classList.remove('flash');
+  requestAnimationFrame(() => node.classList.add('flash'));
 }
 
 // ---------- edits ----------

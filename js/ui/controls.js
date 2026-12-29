@@ -113,6 +113,8 @@ export function slider({ label, min, max, step = 0.01, value, log = false, forma
   const out = el('output', '', format(value));
   const input = document.createElement('input');
   input.type = 'range';
+  // The label also holds the <output>, which browsers take as the labelled control: name the slider itself.
+  input.setAttribute('aria-label', label);
   if (key) input.dataset.key = key;
   const map = scale({ min, max, log });
   Object.assign(input, log ? { min: 0, max: 1000, step: 1 } : { min, max, step });

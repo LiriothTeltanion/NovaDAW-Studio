@@ -4,7 +4,7 @@ import { placeTake } from '../arrange.js';
 import { captionFor } from '../ai.js';
 import { encodeWav } from '../audio/wav.js';
 import { renderProject } from '../audio/sequencer.js';
-import { audioFile, audioUrl, cancel, forget, line, openJobs, order, readEngine, sendAudio, watch } from '../engine/client.js';
+import { audioFile, audioUrl, call, cancel, forget, line, openJobs, order, readEngine, sendAudio, watch } from '../engine/client.js';
 import { contextOfSong } from '../engine/atlas-context.js';
 import { contextForWords, hasContext, musicalContext, provideContext } from '../engine/context.js';
 import { MEASURES, measureLyric, melodyPhrases } from '../engine/lyric-measure.js';
@@ -372,7 +372,7 @@ export function motorStage(app) {
           !line.info && el('p', 'hint', 'Leyendo el equipo…'),
           kind === null && needs('Este PC no tiene el generador de audio.', 'musica', 'Necesita una gráfica NVIDIA con 8 GB libres. Sin él siguen funcionando la letra y el compositor de notas de la app.'),
           kind === 'sketch' && el('p', 'hint', 'Este PC usa el lanzador antiguo: solo canciones nuevas y de dos minutos como mucho.'),
-          line.info?.busy && el('p', 'mt-wait', icon('clock'), el('span', '', `${line.info.busy.text} Tu pedido esperará su turno solo, aunque cierres la página.`)),
+          line.info?.busy && el('p', 'mt-wait', icon('clock'), el('span', '', line.info.busy.code === 'orphan' ? line.info.busy.text : `${line.info.busy.text} Tu pedido esperará su turno solo, aunque cierres la página.`), freeCard()),
           el('div', 'row-wrap', button(song.takes === 1 ? 'Crear la canción' : `Crear ${song.takes} tomas`, compose, { className: 'btn accent big', icon: 'spark', key: 'mt-compose', disabled: line.state !== 'ready' || !kind || Boolean(ui.busy) || !on.size || o.seconds > LIMITS.most })),
           ui.busy && el('p', 'hint', `${ui.busy}…`), ui.error && el('p', 'gen-error', ui.error),
           guess && el('p', 'hint', `Por las anteriores, unos ${guess < 90 ? `${Math.round(guess)} segundos` : `${Math.round(guess / 60)} minutos`} cuando le toque.`))));
@@ -527,6 +527,8 @@ export function motorStage(app) {
     const c = el('div', 'mt-job', core({ state: j.state === 'running' ? 'work' : 'wait', progress: j.state === 'running' ? j.progress?.fraction ?? null : null, size: 62 }), el('div', '', el('b', '', `${KIND[j.kind]}: ${j.title}`), j.state === 'running' && el('small', '', `Empezó ${ago(j.started)}${j.way ? `, en ${j.way}` : ''}`), waitRow(j)));
     return c;
   }
+  /** Only for a reservation left by a job that died with the last restart. */
+  const freeCard = () => line.info?.busy?.code === 'orphan' && button('Liberar la tarjeta', () => attempt('Liberando la tarjeta', async () => { await call('free', {}); await readEngine(); }), { className: 'btn small', icon: 'undo', key: 'mt-free', disabled: Boolean(ui.busy) });
   function lineRoom() {
     const open = [...openJobs()].sort((a, b) => a.created - b.created);
     const past = line.jobs.filter((j) => !['waiting', 'running'].includes(j.state));
@@ -541,6 +543,7 @@ export function motorStage(app) {
     ];
     return el('div', 'mt-room turno',
       el('div', 'mt-queue', el('h3', '', open.length ? `${plural(open.length, 'trabajo', 'trabajos')} en marcha o esperando` : 'Nada esperando'), el('p', 'hint', 'Solo se hace un trabajo pesado cada vez, con prioridad baja, para que lo que escuches o grabes no se corte. La cola sigue aunque cierres la página.'),
+        line.info?.busy?.code === 'orphan' && el('p', 'mt-wait', icon('clock'), el('span', '', line.info.busy.text), freeCard()),
         ...open.map(waitCard), ui.error && el('p', 'gen-error', ui.error),
         past.length > 0 && el('h4', '', 'Terminados'),
         ...past.slice(0, 30).map((j) => el('div', 'mt-done', el('i', `s-${j.state}`), el('div', '', el('b', '', `${KIND[j.kind]}: ${j.title}`), el('small', '', `${{ done: 'Hecho', error: j.error, cancelled: 'Parado' }[j.state]} · ${ago(j.ended)}`)),

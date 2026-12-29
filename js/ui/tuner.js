@@ -324,7 +324,8 @@ export function tunerDialog(app, clipId) {
     const next = tuneToKey(notes, { key, mode, much, flat, scale });
     notes = notes.map((n, i) => (out(n.a) && out(n.b) ? n : next[i]));
     store('Afinar toda la voz');
-    app.status(`${notes.filter((n) => n.by || n.flat).length} notas afinadas. Compara con «Antes».`, 'good');
+    const moved = notes.filter((n) => n.by || n.flat).length;
+    app.status(`${moved} ${moved === 1 ? 'nota afinada' : 'notas afinadas'}. Compara con «Antes».`, 'good');
   }
   function placeAll() {
     const s = songMap();
@@ -448,7 +449,7 @@ export function tunerDialog(app, clipId) {
       el('div', 'row-wrap', button('Medio tono abajo', () => shift(picked, whole(n, -1)), { className: 'btn small', icon: 'down', key: 'tuner-down' }), button('Medio tono arriba', () => shift(picked, whole(n, 1)), { className: 'btn small', icon: 'up', key: 'tuner-up' })),
       slider({ label: 'Quitar temblor', key: 'tuner-flat', min: 0, max: 1, step: 0.05, value: n.flat, format: fmt.pct, onInput: (v) => { n.flat = v; draw(); clearTimeout(flatTimer); flatTimer = setTimeout(() => store('Quitar temblor de la nota'), 350); } }),
       el('div', 'row-wrap', button('Partir', cut, { className: 'btn small', icon: 'scissors', key: 'tuner-cut', title: 'Divide la nota donde la voz cambia de altura' }), button('Como se cantó', () => { n.flat = 0; shift(picked, 0, 'Dejar la nota como se cantó'); }, { className: 'btn small', icon: 'undo', key: 'tuner-reset', disabled: !n.by && !n.flat })))
-      : el('section', 'tuner-card one empty', el('h3', '', busy ? 'Un momento' : notes.length ? `${notes.length} notas` : 'No oigo notas claras'),
+      : el('section', 'tuner-card one empty', el('h3', '', busy ? 'Un momento' : notes.length ? `${notes.length} ${notes.length === 1 ? 'nota' : 'notas'}` : 'No oigo notas claras'),
         el('p', 'muted', busy ? 'Busco las notas y los ataques de la grabación.' : notes.length ? 'Arrastra una nota arriba o abajo para cambiarla. Las naranjas quedan fuera de la tonalidad o entre dos teclas.' : 'Funciona con una sola voz o un instrumento que toque nota a nota. En acordes y baterías puedes encajar los golpes al compás.'));
     side_.replaceChildren(one,
       el('section', 'tuner-card', el('h3', '', 'Toda la voz'),

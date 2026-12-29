@@ -46,6 +46,8 @@ export function pocketDialog(app) {
     const live = (patch) => { app.live((p) => setPocket(trackOf(p, t.id), patch)); place(row); };
     const swing = slider({ label: 'Swing', key: `pocket-swing:${t.id}`, min: 0, max: 0.5, step: 0.01, value: swingOf(app.project, t), format: fmt.pct, onInput: (v) => live({ swing: v }), title: `Cuánto se retrasan las semicorcheas pares de «${t.name}»` });
     const late = slider({ label: 'Atraso', key: `pocket-late:${t.id}`, min: -EARLY, max: LATE, step: 0.001, value: t.pocket?.late ?? 0, format: ms, onInput: (v) => live({ late: v }), title: 'Mueve la pista entera: hacia la izquierda se adelanta al pulso, hacia la derecha se atrasa' });
+    swing.querySelector('input').setAttribute('aria-label', `Swing de «${t.name}»`);
+    late.querySelector('input').setAttribute('aria-label', `Atraso de «${t.name}»`);
     const reset = iconButton('undo', `«${t.name}» vuelve a ir con la canción`, () => { app.commit('Quitar pulso de la pista', (p) => { delete trackOf(p, t.id).pocket; }); draw(); }, { key: `pocket-reset:${t.id}` });
     const node = el('div', 'pocket-row', el('span', 'pocket-who', trackArt(look.icon, 28), el('span', '', t.name)), lane, swing, late, reset);
     node.style.setProperty('--c', look.color);

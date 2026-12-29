@@ -46,6 +46,7 @@ export function deviceProbe({ card = readCard, memory = readMemory, studio = ope
     if (program) return { code: 'studio', text: `Espero a que cierres ${program}, para no estropearle el sonido.` };
     if (needsCard) {
       const holder = lock ? await owner(lock) : null;
+      if (holder?.orphan) return { code: 'orphan', text: `La tarjeta gráfica quedó reservada por «${holder.label}» antes del último reinicio del PC. Ese trabajo ya no existe.` };
       if (holder) return { code: 'card', text: `La tarjeta gráfica la tiene otro trabajo (${holder.label}).` };
       const c = await card();
       if (!c) return { code: 'none', text: 'Este PC no tiene una tarjeta gráfica compatible.' };
