@@ -128,6 +128,8 @@ export function atlasDialog(app, { tab = 'explorar', open = null } = {}) {
     see.disconnect();
     list.replaceChildren(...(found.length ? found.map((x) => {
       const b = el('button', 'at-row', el('span', 'at-thumb'), el('span', 'at-row-text', el('b', '', x.name), el('small', '', subtitle(s.kind, x))), el('i', `atc-level ${levelOf(s.kind, x)}`));
+      // Rows outside the view are not laid out, so their text does not reach a screen reader by itself.
+      b.setAttribute('aria-label', `${x.name}. ${subtitle(s.kind, x)}`);
       b.type = 'button';
       b.lastChild.title = LEVELS[levelOf(s.kind, x)].name;
       Object.assign(b.dataset, { kind: s.kind, id: x.id });

@@ -138,10 +138,15 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
     const area = el('textarea', 'text');
     Object.assign(area, { rows: 2, maxLength: 400, value: app.ui.idea, placeholder: 'Synthwave nocturno y triste en la menor, a 100, con voz grave', dir: 'auto' });
     area.setAttribute('aria-label', 'Describe la canción');
-    area.addEventListener('input', () => { app.ui.idea = area.value; app.saveUi(); });
+    const missing = el('span', 'hint idea-ask', '');
+    missing.setAttribute('role', 'status');
+    area.addEventListener('input', () => { app.ui.idea = area.value; missing.textContent = ''; app.saveUi(); });
     const go = (again) => {
       const text = area.value.trim();
-      if (!text) return area.focus();
+      if (!text) {
+        missing.textContent = 'Escribe antes una idea, aunque sean dos palabras, o elige una de las de abajo.';
+        return area.focus();
+      }
       if (again) { app.ui.seed += 1; app.saveUi(); }
       const r = parseIdea(text);
       const next = generateFromGenre(createEmptyProject(), { genreId: r.genreId, subId: r.subId, key: r.key, mode: r.mode, seed: app.ui.seed, parts: r.parts, lyrics: keepWords ? lyricText(app.project) : '', bpm: r.bpm });
@@ -186,7 +191,7 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
     return [
       el('div', 'idea-write', el('p', '', 'Escribe el estilo, el ánimo, el tempo o la voz, y lo que no digas lo elijo yo. Funciona sin conexión.'), area,
         lyricText(app.project) ? checkbox({ label: 'Usar la letra de la canción abierta', checked: keepWords, onChange: (v) => { keepWords = v; } }) : '',
-        el('div', 'row-wrap', el('span', 'spacer'), button('Otra variación', () => go(true), { icon: 'dice' }), button('Crear la canción', () => go(false), { className: 'btn accent big' }))),
+        el('div', 'row-wrap', missing, el('span', 'spacer'), button('Otra variación', () => go(true), { icon: 'dice' }), button('Crear la canción', () => go(false), { className: 'btn accent big' }))),
       el('div', 'row-wrap idea-bar', el('h3', '', 'O toma una de estas'), el('span', 'spacer'), style, button('Barajar', () => { state.deck = shuffled(); note.textContent = ''; drawDeck(); }, { icon: 'dice', key: 'idea-shuffle' }), ask),
       note, deck];
   }

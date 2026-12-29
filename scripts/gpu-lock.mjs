@@ -1,7 +1,9 @@
 // A cooperating GPU runner owns the lock until its child process exits.
 // Never assume a lock is stale or remove a replacement created by another job.
+// One case is certain: no job outlives a restart, so a lock older than the last one has no owner.
 import { randomUUID } from 'node:crypto';
-import { readFile, unlink, writeFile } from 'node:fs/promises';
+import { readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { uptime } from 'node:os';
 
 export async function withDeviceLock({ device = 'cpu', gpuLock }, work) {
   if (device === 'cpu' && !gpuLock) return work();
@@ -41,10 +43,24 @@ export async function releaseLock(lock, token) {
   return true;
 }
 
+const MARGIN = 120000; // the clock may be corrected a little while the computer starts
+/** True when the lock was written before the computer last started. */
+export async function isOrphan(lock, { now = Date.now(), up = uptime() } = {}) {
+  const s = await stat(lock).catch(() => null);
+  return Boolean(s) && s.mtimeMs < now - up * 1000 - MARGIN;
+}
+
+/** Put an ownerless lock aside, only when a person asks. The file is kept next to it. */
+export async function setAsideOrphan(lock, clock) {
+  if (!await isOrphan(lock, clock)) return false;
+  await rename(lock, `${lock}.sin-dueno-${Date.now()}`);
+  return true;
+}
+
 /** Who holds the card: a short label to show, or null when it is free. */
 export async function lockOwner(lock) {
   const text = await readFile(lock, 'utf8').catch((e) => (e.code === 'ENOENT' ? null : ''));
   if (text === null) return null;
   const word = text.trim().split(/\s+/).find((w) => /^[a-z][\w.-]{2,40}$/i.test(w));
-  return { label: word ?? 'otro programa', text };
+  return { label: word ?? 'otro programa', text, orphan: await isOrphan(lock) };
 }

@@ -8,7 +8,7 @@ import { after, test } from 'node:test';
 import { aiEngine, chooseModel } from '../scripts/ai-engine.mjs';
 import { deviceProbe } from '../scripts/engine-device.mjs';
 import { createQueue } from '../scripts/engine-queue.mjs';
-import { lockOwner, releaseLock, takeLock } from '../scripts/gpu-lock.mjs';
+import { isOrphan, lockOwner, releaseLock, setAsideOrphan, takeLock } from '../scripts/gpu-lock.mjs';
 import { readWav } from '../scripts/read-wav.mjs';
 import { encodeWav } from '../js/audio/wav.js';
 import { contextForWords, musicalContext, normalizeContext, provideContext } from '../js/engine/context.js';
@@ -464,4 +464,20 @@ test('a take without a clear key is not marked as out of key', () => {
   assert.equal(keyPart(tie, { key: 0, minor: true }), 0.5);
   assert.equal(keyPart(clear, { key: 0, minor: true }), 0);
   assert.equal(keyPart(clear, { key: 6, minor: false }), 1);
+});
+
+test('a reservation older than the last restart has no owner and is only put aside then', async () => {
+  const lock = join(await temp(), 'card.lock');
+  assert.equal(await isOrphan(lock), false);
+  await writeFile(lock, '123 other_job');
+  const now = Date.now();
+  assert.equal(await isOrphan(lock, { now, up: 3600 }), false); // written after the start: it may be alive
+  assert.equal(await setAsideOrphan(lock, { now, up: 3600 }), false);
+  assert.ok(await lockOwner(lock));
+  const later = { now: now + 3600000, up: 600 }; // the computer started ten minutes ago, long after
+  assert.equal(await isOrphan(lock, later), true);
+  assert.equal(await setAsideOrphan(lock, later), true);
+  assert.equal(await lockOwner(lock), null);
+  const probe = deviceProbe({ card: async () => ({ free: 9e3 }), memory: async () => ({ free: 64, promise: 64 }), studio: async () => null, owner: async () => ({ label: 'other_job', orphan: true }) });
+  assert.equal((await probe({ card: true, lock })).code, 'orphan');
 });

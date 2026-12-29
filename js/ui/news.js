@@ -3,9 +3,16 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.7.0';
+export const VERSION = '0.7.1';
 
 const NEWS = [
+  { version: '0.7.1', date: '29 de diciembre de 2026', title: 'Repaso completo', scene: 'epica', items: [
+    ['bolt', 'El motor no se queda esperando a nadie', 'Si un trabajo murió con un reinicio del PC y dejó reservada la tarjeta gráfica, la app lo reconoce, te lo dice y te deja liberarla.', 'dock9'],
+    ['share', 'Exportar en el móvil', 'El botón ya no tapa los formatos: baja debajo de ellos.', 'export'],
+    ['pencil', 'Ideas que contestan', 'Si pulsas «Crear la canción» sin escribir nada, te dice qué falta.', 'ideas'],
+    ['note', 'Mensajes al día', 'El aviso de abajo se retira solo. Antes, uno viejo parecía la respuesta a lo último que pulsaste.'],
+    ['star', 'Mejor con lector de pantalla', 'Cada deslizador dice su nombre, también en Opciones, Pulso y el Atlas.', 'settings'],
+  ] },
   { version: '0.7.0', date: '28 de diciembre de 2026', title: 'Entra todo, sale todo', scene: 'epica', items: [
     ['wave', 'Casi cualquier audio, en los dos sentidos', 'Abre WAV, AIFF, FLAC, Apple Lossless, MP3, M4A, OGG, Opus, CAF y hasta el sonido de un vídeo. Exporta también en MP3 y AIFF, con la calidad que elijas.', 'export'],
     ['folder', 'Proyectos de más programas', 'Ableton Live, REAPER, Bitwig y Studio One se suman a FL Studio y Cubase. Y partituras de MuseScore, Sibelius o Guitar Pro. Suelta el archivo en cualquier parte.', 'importProject'],
