@@ -17,7 +17,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== ROOT.origin || !url.pathname.startsWith(ROOT.pathname)) return;
   const file = url.pathname.slice(ROOT.pathname.length);
-  if (!/^(?:(?:art|icons|js|css|library)\/|(?:manifest\.webmanifest|index\.html)?$)/.test(file)) return;
+  if (!/^(?:(?:art|icons|js|css|library|models|songs)\/|(?:manifest\.webmanifest|index\.html)?$)/.test(file)) return;
   const key = new URL(file || 'index.html', ROOT).href;
   event.respondWith(
     fetch(request)

@@ -96,6 +96,7 @@ export const PLACES = [
     ['Secciones: verso, coro, puente', 'Arreglo › fila de arriba', 'estructura parte añadir', null, 'add-section'],
     ['Añadir una pista', 'Arreglo › Añadir pista', 'canal instrumento nuevo', null, 'add-track'],
     ['Patrones', 'Encima del panel de abajo', 'pattern a b c', onSynth('roll'), 'pat-new'],
+    ['Cantar una melodía en el piano roll', 'Notas › Cantar', 'mic micrófono voz silbar tararear audio midi melodia escribir', (a) => a.run.sing()],
     ['Pasar un tarareo a notas', 'Clip de audio › clic derecho', 'audio midi voz silbido melodia convertir cantar', (a) => a.run.hum()],
     ['Convertir una pista en audio', 'Pista › tres puntos', 'congelar freeze bounce cpu', null, (r) => r.querySelector('[data-key^="more:"]')],
     ['Estirar un audio y ajustarlo al pulso', 'Clip de audio › doble clic', 'warp tempo stretch', null, (r) => r.querySelector('.clip.audio, [data-key^="more:"]')],

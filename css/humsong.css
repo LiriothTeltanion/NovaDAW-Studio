@@ -231,3 +231,35 @@
 .you-chips { justify-content: flex-end; }
 @media (max-width: 860px) { .midi-tour { grid-template-columns: minmax(0, 1fr); } .you-chips { justify-content: flex-start; } }
 .hs-school .hs-line .control { flex: 0 1 230px; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+
+/* «Cantar» over the piano roll */
+.roll-sing { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+.sing-bar { --sing: #ff6fae; flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: 62px; padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, var(--sing) 34%, var(--edge)); background: linear-gradient(90deg, color-mix(in srgb, var(--sing) 17%, var(--surface)), color-mix(in srgb, var(--surface) 82%, transparent) 62%); }
+.sing-bar[hidden] { display: none; }
+.sing-on > .panel-bar, .sing-on .roll-force, .sing-on .roll-corner { display: none; }
+[data-glass="on"] .sing-bar { backdrop-filter: blur(16px) saturate(1.2); }
+.sing-bar p { margin: 0; max-width: 46ch; }
+.sing-bar .problem { color: var(--warn, #ffc36b); }
+.sing-mic { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 1px solid rgb(255 255 255 / .35); border-radius: 50%; color: #220512; background: radial-gradient(circle at 34% 28%, #ffd0e4, var(--sing) 58%, #c93a78); box-shadow: 0 6px 18px -8px var(--sing), inset 0 1px 0 rgb(255 255 255 / .6); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }
+.sing-mic:hover { transform: scale(1.05); }
+.sing-mic:active { transform: scale(.96); }
+.sing-mic:disabled { opacity: .5; cursor: default; }
+.sing-mic:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.sing-mic .icon { width: 22px; height: 22px; }
+.sing-bar[data-phase="live"] .sing-mic { animation: sing-pulse 1.4s ease-in-out infinite; }
+.sing-bar[data-phase="live"][data-count="true"] .sing-clock { color: var(--sing); }
+@keyframes sing-pulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--sing) 22%, transparent), inset 0 1px 0 rgb(255 255 255 / .6); } }
+.sing-now { display: flex; align-items: center; gap: 14px; }
+.sing-note { min-width: 3.4ch; font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--sing) 45%, var(--text)); }
+.sing-note[data-home="false"] { color: var(--muted); }
+.sing-tune, .sing-meter { position: relative; width: 132px; height: 8px; border-radius: 9px; background: color-mix(in srgb, var(--text) 13%, transparent); overflow: hidden; }
+.sing-tune::before { content: ''; position: absolute; inset: 0 calc(50% - 9px); background: color-mix(in srgb, #7dffb0 55%, transparent); }
+.sing-needle { position: absolute; top: 0; bottom: 0; left: calc(50% - 2px); width: 4px; border-radius: 4px; background: var(--text); transform: translateX(calc(var(--c, 0) * 62px)); transition: transform .06s linear; }
+.sing-level { position: absolute; inset: 0; background: var(--sing); transform: scaleX(var(--v, 0)); transform-origin: left; }
+.sing-level[data-hot="true"] { background: #ff4d4d; }
+.sing-clock { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 14ch; }
+.sing-read { display: grid; gap: 7px; min-width: 240px; }
+.sing-read i { height: 5px; border-radius: 5px; background: linear-gradient(90deg, var(--sing) calc(var(--v, 0) * 100%), color-mix(in srgb, var(--text) 13%, transparent) 0); }
+@media (max-width: 700px) { .sing-bar { gap: 8px; } .sing-tune, .sing-meter { width: 84px; } .sing-bar .hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sing-bar[data-phase="live"] .sing-mic { animation: none; } .sing-needle { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { [data-glass="on"] .sing-bar { backdrop-filter: none; } }

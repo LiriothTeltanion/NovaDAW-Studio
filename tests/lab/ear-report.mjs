@@ -1,8 +1,8 @@
 // How well does the app hear a sung melody? Sings known tunes with a made-up voice, spoils them the way real rooms do
-// and counts the notes that come back right. `node scripts/ear-lab.mjs [room] [--missed]`: one room at a time can run side by side.
+// and counts the notes that come back right. `node tests/lab/ear-report.mjs [room] [--missed]`: one room at a time can run side by side.
 import { readFileSync } from 'node:fs';
-import { heardNotes } from '../js/humsong/listen.js';
-import { voiceLine } from '../js/humsong/pitch.js';
+import { heardNotes } from '../../js/humsong/listen.js';
+import { voiceLine } from '../../js/humsong/pitch.js';
 
 const SR = 44100;
 function dice(seed) { let r = seed; return () => { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
@@ -87,14 +87,14 @@ export function score(real, found) {
   return { right, octave, extra: free.size, all: real.length, f: (2 * right) / (real.length + found.length) };
 }
 
-if (process.argv[1]?.endsWith('ear-lab.mjs')) {
+if (process.argv[1]?.endsWith('ear-report.mjs')) {
   let ear = null;
   try {
-    const { SwiftF0 } = await import('../js/ear/swift-f0.js');
-    const file = readFileSync(new URL('../models/swift-f0/model.onnx', import.meta.url));
+    const { SwiftF0 } = await import('../../js/ear/swift-f0.js');
+    const file = readFileSync(new URL('../../models/swift-f0/model.onnx', import.meta.url));
     ear = new SwiftF0(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
   } catch (err) { console.log('sin red:', err.message); }
-  const { voiceTrack } = await import('../js/ear/track.js');
+  const { voiceTrack } = await import('../../js/ear/track.js');
   const sum = {};
   const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const missed = process.argv.includes('--missed');

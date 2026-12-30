@@ -20,7 +20,7 @@ export const MENUS = [
     ['Explorador: instrumentos y samples', 'search', 'explorer'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], ['Mis VST instalados', 'keys', 'vst'], '-',
     ['Batería completa', 'grid', 'drums'], ['Instrumento de la pista', 'gear', 'dock4'], [(app) => app.control.device || ANY_KEYBOARD, 'keyboard', 'dock8'],
   ]],
-  ['Generar', [['Tararear y crear música', 'mic', 'humSong'], ['Componer desde una emoción', 'spark', 'atlasCompose'], ['Atlas de la música', 'route', 'atlas'], ['Cartas de creatividad', 'dice', 'atlasCards'], '-', ['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
+  ['Generar', [['Cantar en el piano roll', 'keys', 'sing'], ['Tararear y crear música', 'mic', 'humSong'], ['Componer desde una emoción', 'spark', 'atlasCompose'], ['Atlas de la música', 'route', 'atlas'], ['Cartas de creatividad', 'dice', 'atlasCards'], '-', ['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
   ['Ver', [
     ['Explorador', 'search', 'explorer', (ui) => ui.explorer], ['Ficha de la pista', 'note', 'inspector', (ui) => ui.inspector], ['Carril de acordes', 'keys', 'chordLane', (ui) => ui.chordLane], '-',
     ['Canales', 'grid', 'dock1'], ['Piano roll', 'keys', 'dock2'], ['Mezclador', 'faders', 'dock3'], ['Automatización', 'curve', 'dock6'], ['Escenas en directo', 'route', 'dock10'], '-', ['La canción entera', 'route', 'zoomFit'],

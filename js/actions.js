@@ -64,6 +64,7 @@ export const ACTIONS = [
   ['importProject', 'Abrir un proyecto de otro programa', '', 'Canción'],
   ['ownLibrary', 'Traer mis sonidos (SFZ o carpeta de grabaciones)', '', 'Canción'],
   ['samples', 'Subir y ver mis samples', '', 'Canción'],
+  ['sing', 'Cantar en el piano roll', '', 'Canción'],
   ['hum', 'Pasar un tarareo a notas', '', 'Canción'],
   ['humSong', 'Tararear y crear música', '', 'Canción'],
   ['atlas', 'Atlas de la música: estilos, instrumentos, escalas y ritmos del mundo', '', 'Canción'],
