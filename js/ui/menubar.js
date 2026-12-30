@@ -1,43 +1,16 @@
 // Menu bar: every command of the studio under the word where people look for it. Options are always one click away.
-import { comboText, keyFor } from '../actions.js';
+import { ACTIONS, comboText, keyFor } from '../actions.js';
 import { button, closeMenu, el, menu } from './controls.js';
-import { ANY_KEYBOARD } from '../keyboards.js';
+import { MENUS } from './menus.js';
 import { OPTION_PAGES } from './options.js';
 import { WORKSPACES } from '../workspaces.js';
-
-/** [name, items]. An item is [text, icon, command, extras] or '-'. */
-const MENUS = [
-  ['Archivo', [
-    ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Mis canciones', 'folder', 'songs'], ['Ideas para una canción', 'pencil', 'ideas'], ['Canción de demostración', 'play', 'demo'], '-',
-    ['Abrir proyecto de otro programa', 'folder', 'importProject'], ['Traer un MIDI o un karaoke', 'keys', 'importMidi'], ['Traer pistas de otra canción', 'route', 'merge'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
-    ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Carátula de la canción', 'image', 'cover'], ['Sonoridad en cada plataforma', 'wave', 'loudness'], ['Exportar audio, MIDI o pistas', 'share', 'export'], ['Convertir audio', 'wave', 'convert'],
-  ]],
-  ['Editar', [
-    ['Deshacer', 'undo', 'undo'], ['Rehacer', 'redo', 'redo'], ['Historial', 'clock', 'history'], '-', ['Copiar clips', 'copy', 'copy'], ['Cortar clips', 'scissors', 'cut'], ['Pegar', 'plus', 'paste'], ['Duplicar', 'copy', 'duplicate'], ['Borrar', 'trash', 'remove'], '-',
-    ['Pasar un tarareo a notas', 'mic', 'hum'], ['Recuperar lo que acabo de tocar', 'undo', 'recall'],
-  ]],
-  ['Pista', [
-    ['Añadir una pista', 'plus', 'addTrack'], ['Silenciar la elegida', 'wave', 'muteTrack'], ['Solo de la elegida', 'star', 'soloTrack'], '-',
-    ['Abrir su instrumento', 'keys', 'instrument'], ['Cambiar su sonido', 'gear', 'dock4'], ['Movimiento', 'route', 'movement'], ['Pulso de cada pista', 'metronome', 'pocket'], ['Afinar y encajar la voz', 'mic', 'tuner'], ['Cadenas de efectos', 'spark', 'chains'], ['Mezclas guardadas', 'faders', 'mixes'], ['Mezclador', 'faders', 'dock3'], ['Grabar en ella', 'mic', 'dock7'],
-  ]],
-  ['Sonidos', [
-    ['Explorador: instrumentos y samples', 'search', 'explorer'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], ['Mis VST instalados', 'keys', 'vst'], '-',
-    ['Batería completa', 'grid', 'drums'], ['Instrumento de la pista', 'gear', 'dock4'], [(app) => app.control.device || ANY_KEYBOARD, 'keyboard', 'dock8'],
-  ]],
-  ['Generar', [['Tararear y crear música', 'mic', 'humSong'], ['Componer desde una emoción', 'spark', 'atlasCompose'], ['Atlas de la música', 'route', 'atlas'], ['Cartas de creatividad', 'dice', 'atlasCards'], '-', ['Batería, bajo, acordes y melodía', 'spark', 'dock9'], ['Orquesta alrededor de mi canción', 'spark', 'dock9'], ['Letra', 'lyrics', 'dock5'], ['Ideas para una canción', 'pencil', 'ideas']]],
-  ['Ver', [
-    ['Explorador', 'search', 'explorer', (ui) => ui.explorer], ['Ficha de la pista', 'note', 'inspector', (ui) => ui.inspector], ['Carril de acordes', 'keys', 'chordLane', (ui) => ui.chordLane], '-',
-    ['Canales', 'grid', 'dock1'], ['Piano roll', 'keys', 'dock2'], ['Mezclador', 'faders', 'dock3'], ['Automatización', 'curve', 'dock6'], ['Escenas en directo', 'route', 'dock10'], '-', ['La canción entera', 'route', 'zoomFit'],
-  ]],
-  ['Opciones', null],
-  ['Ayuda', [['Manual y glosario', 'lyrics', 'manual'], '-', ['Dónde está todo', 'search', 'palette'], ['Canción de demostración', 'play', 'demo'], ['Guía de diez minutos', 'route', 'guide'], ['Atajos de teclado', 'keyboard', 'help'], ['Novedades', 'star', 'news'], ['Tu opinión', 'heart', 'feedback']]],
-];
 
 export function menubar(app, root) {
   const items = (list) => list.map((x) => {
     if (x === '-') return x;
     const [text, ico, command, checked] = x;
-    if (!app.run[command]) return null;
+    // What this build cannot do, like the installed plugins on the web, is not offered.
+    if (!app.run[command] || !ACTIONS.some((a) => a.id === command)) return null;
     return { text: typeof text === 'function' ? text(app) : text, icon: checked?.(app.ui) ? 'check' : ico, hint: comboText(keyFor(app.ui, command)), run: () => app.run[command](), ...(checked && { checked: Boolean(checked(app.ui)) }) };
   });
   const optionItems = () => [...OPTION_PAGES.map(([id, name, ico]) => ({ text: name, icon: ico, run: () => app.run.settings(id) })), '-', { text: 'Todas las opciones', icon: 'gear', hint: comboText(keyFor(app.ui, 'settings')), run: () => app.run.settings() }];
