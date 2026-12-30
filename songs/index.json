@@ -1,0 +1,202 @@
+[
+ {
+  "id": "leave-the-radio-on",
+  "name": "Leave the Radio On",
+  "lang": "en",
+  "style": "Pop de verano",
+  "about": "Una despedida en coche con la radio puesta. Estribillo ancho y un drop que no pide permiso.",
+  "color": "#ffd36b",
+  "bpm": 102,
+  "seconds": 173,
+  "words": [
+   "So leave the radio on,",
+   "we can fall apart to our favorite song"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "leave-the-radio-on-vocals",
+    "bytes": 2785747
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "leave-the-radio-on-drums",
+    "bytes": 2741164
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "leave-the-radio-on-bass",
+    "bytes": 1434739
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "leave-the-radio-on-other",
+    "bytes": 3206125
+   }
+  ]
+ },
+ {
+  "id": "cambio-la-madera",
+  "name": "Cambió la madera por cristal",
+  "lang": "es",
+  "style": "Pop con historia",
+  "about": "La panadería del barrio cerró y ahora hay un escaparate. Una canción sobre lo que se pierde sin ruido.",
+  "color": "#ff9f6b",
+  "bpm": 96,
+  "seconds": 150,
+  "words": [
+   "Cambió la madera por cristal",
+   "y nadie en la fila se da cuenta."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "cambio-la-madera-vocals",
+    "bytes": 2210752
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "cambio-la-madera-drums",
+    "bytes": 2311564
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "cambio-la-madera-bass",
+    "bytes": 1280759
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "cambio-la-madera-other",
+    "bytes": 2776972
+   }
+  ]
+ },
+ {
+  "id": "simanim-al-hakir",
+  "name": "Simanim al HaKir",
+  "lang": "he",
+  "style": "Pop israelí",
+  "about": "Las marcas de altura de un niño en la pared de una casa vacía. En hebreo.",
+  "color": "#7dffa8",
+  "bpm": 90,
+  "seconds": 141,
+  "words": [
+   "מי צייר את זה פה?",
+   "הקירות האלה מספרים סיפור"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "simanim-al-hakir-vocals",
+    "bytes": 2147180
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "simanim-al-hakir-drums",
+    "bytes": 2135668
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "simanim-al-hakir-bass",
+    "bytes": 1179275
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "simanim-al-hakir-other",
+    "bytes": 2679594
+   }
+  ]
+ },
+ {
+  "id": "the-wrong-shade",
+  "name": "The Wrong Shade",
+  "lang": "en",
+  "style": "Balada pop",
+  "about": "Dos personas, una lata de pintura y un secreto en el porche. Lenta y muy cerca.",
+  "color": "#9fc4ff",
+  "bpm": 84,
+  "seconds": 166,
+  "words": [
+   "Let's just leave it like a secret kept,",
+   "let's just leave it while the neighbors sleep."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "the-wrong-shade-vocals",
+    "bytes": 2340684
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "the-wrong-shade-drums",
+    "bytes": 2508632
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "the-wrong-shade-bass",
+    "bytes": 1339034
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "the-wrong-shade-other",
+    "bytes": 3107470
+   }
+  ]
+ },
+ {
+  "id": "hakir-haze",
+  "name": "HaKir HaZe",
+  "lang": "he",
+  "style": "Balada israelí",
+  "about": "Una pared llena de entradas viejas y alguien que sigue escribiendo a quien ya no está. En hebreo.",
+  "color": "#e6c9a8",
+  "bpm": 95,
+  "seconds": 150,
+  "words": [
+   "אני כותב לך עכשיו,",
+   "למרות שאתה לא שם ליד"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "hakir-haze-vocals",
+    "bytes": 2030582
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "hakir-haze-drums",
+    "bytes": 2341578
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "hakir-haze-bass",
+    "bytes": 1297316
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "hakir-haze-other",
+    "bytes": 2878430
+   }
+  ]
+ }
+]

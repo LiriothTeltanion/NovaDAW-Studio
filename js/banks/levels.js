@@ -18,10 +18,18 @@ export const BANK_LEVELS = {
   oxNocturno: 1.17, oxAutobus: 1.94, oxTriton: 1, oxCarrillon: 1.15, oxGong: 1.55, oxFlautaBambu: 1.87, oxSables: 0.89, oxMosaico: 1.99,
   oxOleaje: 1, oxTrompetas: 1.95, oxTeletipo: 1, oxOrganoSotano: 7.07, hxPrimerSol: 3.25, hxMadrugada: 2.93, hxBatalla: 12.2, hxCampanario: 2.38,
   hxGigantes: 0.561, hxHilandera: 1.76, hxVelo: 0.656, hxRadar: 2.61, hxMotorNoche: 0.685, hxInverno: 2.31, hxFeria: 2.46, hxDespegue: 4.62,
+  geMotosierra: 1, geLosaDoom: 1, geCuerdasNieve: 2.53, geCampanaNegra: 0.985, geMetalesGuerra: 0.499, geNubeRosa: 1.45, geAcordesRadio: 4.03, geBajoChicle: 6.14,
+  geMetalesCosta: 4.17, geNailonBalcon: 1.29, geCoroDormido: 2.44, geBajoDedosMoog: 2.04, geSubDembow: 2.71, geTronco: 3.23, ge808Drill: 1.85, geMadrugadaRezo: 1.52,
+  geTremoloHelado: 1, geMuroTerciopelo: 1, geMazmorra: 1.56, geCaidaAbismo: 1.59, geTurbina: 1, geMareaLenta: 6.15, geTeclasEstribillo: 2.09, geAzucar: 1.34,
+  geCristalTokio: 1.8, geBajoSusurro: 4.55, geSirenaCuarto: 1.66, geGotaPerreo: 3.56, geAcordeEscuela: 4.63, geCencerro: 1, geHimnoTrance: 2.43, gePersecucion: 0.943,
+  geOchoCuerdas: 1, geCoroCripta: 1.13, geTrompasCastillo: 3.67, geBajoCadena: 1, geYunque: 1, geFaroLejano: 1.75, geVozCortada: 5.98, geAireVerso: 2.23,
+  geCoreografia: 1.97, gePianoTorcido: 2.98, geTeclasSeda: 3, geFlautaPerreo: 2.41, geKalimbaLagos: 4.96, geCoroTrap: 2.37, geGrunido: 1,
 };
 /** Sounds that go through the amplifier are evened out after it, in decibels, so its bite does not change. */
 export const BANK_OUT = {
   vaMuralla: -3.5, vaPalma: -2.9, vaTormenta: -4.6, vaAmanecer: 2.1, vaBlusera: -1.2, vaHeroe: -3.1, vaTelefono: 3.4, vaDedosNoche: 2.5,
   vaOctavas: 1.8, vaAbismo: -1.1, vaDesierto: 0.8, vaAlReves: 1.5, grCristalRoto: 6.3, grPulgar: 7.9, grEmbestida: 2.9, clSintonia: 1.6,
   cuCassette: 3.6, cuArpegioNeon: 4.2, gaGigante: -0.4, gaRadio: 4.9, oxTeletipo: 12,
+  geMotosierra: 2.9, geLosaDoom: 0.3, geTremoloHelado: -3.4, geMuroTerciopelo: -3.2, geTurbina: 3, geCencerro: 5.1, geOchoCuerdas: -2.3, geBajoCadena: 5.8,
+  geYunque: 11.1, geGrunido: 2.9,
 };

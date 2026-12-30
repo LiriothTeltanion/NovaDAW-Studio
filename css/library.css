@@ -79,3 +79,4 @@ dialog.palette { width: min(1180px, calc(100vw - 32px)); max-width: none; }
 .nova-hero::after { background: linear-gradient(90deg, rgb(8 6 18 / .74), rgb(8 6 18 / .3) 62%, rgb(8 6 18 / .2)); }
 @media (max-width: 1000px) { .menu-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .menu-songs { grid-template-columns: minmax(0, 1fr); } .menu-song { max-width: none; } .nova-cover { width: 96px; height: 96px; } }
+.bar-menu:has(.menu-songs) { max-width: min(760px, calc(100vw - 16px)); }

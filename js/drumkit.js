@@ -247,6 +247,19 @@ export const KIT_STYLES = [
   { id: 'hardclub', name: 'Hard de medianoche', art: 'kit-electro', color: '#ff5a36', desc: 'Bombo de festival distorsionado, palmada de estadio y platos que cortan.',
     all: { kit: null, model: 'club', comp: 0.5, tone: 0.66, drive: 0.25 }, pieces: { kick: { drive: 0.8, decay: 1.3, tone: 0.5, fondo: 0.4 }, clap: { reverb: 0.34 }, snare: { reverb: 0.24, drive: 0.4 }, openhat: { decay: 0.7 }, hat: { decay: 0.6 } } },
 ];
+/** Shelves of the kit browser. */
+export const KIT_FAMILIES = {
+  'Rock y salas': ['natural', 'calida', 'seca', 'arena', 'noventas', 'garage', 'emo', 'indie'],
+  Metal: ['metal', 'derrumbe', 'forja', 'thrash', 'precision', 'sinfonico', 'industrial', 'losa'],
+  'Metal extremo': ['blast', 'cripta', 'ventisca', 'death', 'grindcore', 'deathcore', 'aurora'],
+  'Niebla y post-metal': ['niebla', 'cordillera', 'shoegaze'],
+  Pop: ['popradio', 'altpop', 'kpop', 'synthpop', 'rnb'],
+  'Urbano y latino': ['reggaeton', 'perreo', 'dembow', 'latina', 'afro', 'trap', 'drill', 'phonk'],
+  Electrónica: ['ochentas', 'autopista', 'techno', 'hardclub', 'maquina'],
+  'Groove y jazz': ['funk', 'disco', 'jazz', 'lofi'],
+  Cine: ['orquestal', 'marcial'],
+};
+
 export const kitStyle = (id) => KIT_STYLES.find((s) => s.id === id) ?? null;
 
 /** Settings a style gives to one drum, complete: nothing is left from the kit it had before. */

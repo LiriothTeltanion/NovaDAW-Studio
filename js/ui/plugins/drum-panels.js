@@ -1,6 +1,6 @@
 // The three drawers beside the drum stage: the chosen piece, the kits and the grooves.
 import { AUDIO_ACCEPT } from '../../audio/decode.js';
-import { applyKitStyle, applyOwnKit, captureKit, currentStyle, KIT_STYLES, kitStyle, MAX_OWN_KITS, micField, MIC_NAMES, MICS_SPEC, movableMics, pieceOf, putKit, putSettings, sideField, SOURCE_NAMES, sourceOf, styleSettings, styleSource } from '../../drumkit.js';
+import { applyKitStyle, applyOwnKit, captureKit, currentStyle, KIT_FAMILIES, KIT_STYLES, kitStyle, MAX_OWN_KITS, micField, MIC_NAMES, MICS_SPEC, movableMics, pieceOf, putKit, putSettings, sideField, SOURCE_NAMES, sourceOf, styleSettings, styleSource } from '../../drumkit.js';
 import { HAS_FLOOR } from '../../audio/drum-life.js';
 import { buildGroove, GROOVE_FAMILIES, grooveById, GROOVES, writeGroove } from '../../grooves.js';
 import { libraryEntries, libraryEntry } from '../../library/bank.js';
@@ -169,8 +169,11 @@ export function kitsPanel(ctx, face) {
     app.status(`«${kit.name}» guardada. La tienes en todas tus canciones.`, 'good');
     ctx.redraw();
   };
+  const shelf = KIT_FAMILIES[face.shelf.kits] ? face.shelf.kits : 'Todas';
+  const shown = shelf === 'Todas' ? KIT_STYLES : KIT_FAMILIES[shelf].map(kitStyle);
   return [
-    el('div', 'kit-grid', ...KIT_STYLES.map(card)),
+    el('div', 'chips', ...['Todas', ...Object.keys(KIT_FAMILIES)].map((f) => button(f, () => { face.shelf.kits = f; app.saveUi(); ctx.redraw(); }, { className: 'art-chip', pressed: shelf === f, key: `kitfam:${f}` }))),
+    el('div', 'kit-grid', ...shown.map(card)),
     el('p', 'hint', 'Cada batería cambia la grabación de cada pieza, su afinación, duración, micrófonos, sala y compresión. Se deshace de una vez. «Grabada» son golpes reales, palmadas y chasquidos incluidos. Lo que se grabó sin micro de sala lleva una «Sala simulada», calculada por la app.'),
     group('Tus baterías', [el('div', 'own-save', name, button('Guardar la de ahora', save, { className: 'btn small', icon: 'heart', key: 'mykit-save' })), ...mine, back, !own.length && !back && el('p', 'hint', 'Ajusta las piezas a tu gusto, ponle nombre y la tendrás en todas tus canciones.')].filter(Boolean), 'own-kits'),
   ];
@@ -229,7 +232,8 @@ export function groovesPanel(ctx, face) {
     app.loadBuffers();
     app.status(`«${x.name}» escrito en el patrón ${id}${r.added.length ? `, con pistas nuevas: ${r.added.join(', ')}` : ''}.${r.missing.length ? ` No cabían más pistas para: ${r.missing.join(', ')}.` : ''} Cada golpe se puede editar.`, r.missing.length ? 'warn' : 'good');
   };
-  const list = GROOVES.filter((y) => o.family === 'Todos' || y.family === o.family).map((y) => {
+  const fits = (y) => app.project.bpm >= y.bpm[0] && app.project.bpm <= y.bpm[1];
+  const list = GROOVES.filter((y) => o.family === 'Todos' || (o.family === 'A mi tempo' ? fits(y) : y.family === o.family)).map((y) => {
     const b = button(y.name, () => { set({ id: y.id }); face.rehearse('groove', (p, at) => writeGroove(p, at, y.id, { ghosts: o.ghosts, fill: o.fill, intensity: o.intensity, complexity: o.complexity, mode: o.keep ? 'keep' : 'replace' }), { music: o.music, again: true }); }, { className: 'groove-item', pressed: y.id === x.id, key: `groove:${y.id}`, title: `${y.desc} Se siente bien entre ${y.bpm[0]} y ${y.bpm[1]} pulsos por minuto.` });
     b.append(el('small', '', `${y.bpm[0]}–${y.bpm[1]} ppm`));
     return b;
@@ -239,7 +243,7 @@ export function groovesPanel(ctx, face) {
   const { bpm } = app.project;
   const far = bpm < x.bpm[0] - 12 || bpm > x.bpm[1] + 12;
   return [
-    el('div', 'chips', ...['Todos', ...GROOVE_FAMILIES].map((f) => button(f, () => set({ family: f }), { className: 'art-chip', pressed: o.family === f, key: `fam:${f}` }))),
+    el('div', 'chips', ...['Todos', 'A mi tempo', ...GROOVE_FAMILIES].map((f) => button(f, () => set({ family: f }), { className: 'art-chip', pressed: o.family === f, key: `fam:${f}` }))),
     box,
     el('section', 'groove-now',
       el('h3', '', x.name), el('p', '', x.desc), picture,
