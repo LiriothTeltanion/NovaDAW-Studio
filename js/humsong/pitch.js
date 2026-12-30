@@ -1,6 +1,9 @@
 // The line of a voice or a whistle: pitch, loudness and clarity every 10 ms.
 // Each instant proposes several pitches (difference function, the idea behind YIN) and the smoothest path through them
-// wins, so a breathy instant or a strong overtone does not send the line an octave away.
+// wins, so a breathy instant or a strong overtone does not send the line an octave away. When the small network of
+// `js/ear` has listened too, it says whether somebody is singing and in which octave; this file keeps the decimals.
+import { trackAt } from '../ear/track.js';
+
 const RATE = 16000;
 export const HOP = 0.01;
 const STEP = RATE * HOP;
@@ -70,8 +73,18 @@ function valley(lag) {
 
 const percentile = (list, share) => Float32Array.from(list).sort()[Math.min(list.length - 1, Math.floor(share * list.length))] ?? 0;
 
-/** Reads a recording piece by piece, so a page can keep drawing meanwhile. */
-export function voiceReader(channels, sampleRate) {
+const TOP = 95.5; // above this note the network does not listen: whistles go on as before
+
+/** What the network says weighs on what each instant proposes. */
+function advise(list, { midi, sure }) {
+  if (sure < 0.5) return { list: list.map((c) => (c.midi > TOP ? c : { midi: c.midi, cost: c.cost + (0.5 - sure) * 1.1 })), rest: REST };
+  const out = list.map((c) => ({ midi: c.midi, cost: c.midi > TOP ? c.cost + 0.3 * sure : 0.4 * c.cost + Math.min(1.1, Math.max(0, Math.abs(c.midi - midi) - 0.25)) * sure }));
+  if (!out.some((c) => Math.abs(c.midi - midi) < 0.35)) out.push({ midi, cost: 0.08 + 0.3 * (1 - sure) });
+  return { list: out, rest: REST + 0.6 * sure };
+}
+
+/** Reads a recording piece by piece, so a page can keep drawing meanwhile. `track` is what the network heard, if it did. */
+export function voiceReader(channels, sampleRate, track = null) {
   const body = mono(channels, sampleRate);
   const pad = WINDOW + LONGEST;
   const x = new Float32Array(body.length + 2 * pad);
@@ -103,20 +116,29 @@ export function voiceReader(channels, sampleRate) {
   const floor = Math.max(0.0008, Math.min(loud * 0.2, Math.max(loud * 0.035, percentile(level, 0.08) * 2)));
   const options = new Array(count);
   let done = 0;
+  // Softer than the noise of the room, and the network does not hear a voice either.
+  const silent = (i) => level[i] < floor && !(track && level[i] > 0.0004 && trackAt(track, i * HOP).sure > 0.6);
   return {
     count,
     get progress() { return count ? done / count : 1; },
     /** Read some more instants; true while there is work left. */
     read(most = Infinity) {
-      for (const stop = Math.min(count, done + most); done < stop; done++) options[done] = level[done] < floor ? [] : candidates(x, pad + done * STEP);
+      for (const stop = Math.min(count, done + most); done < stop; done++) options[done] = silent(done) ? [] : candidates(x, pad + done * STEP);
       return done < count;
     },
-    finish() { return { ...walk(options, level, floor), bright }; },
+    finish() {
+      let rests = null;
+      if (track) {
+        rests = new Float32Array(count);
+        for (let i = 0; i < count; i++) { const a = silent(i) ? { list: [], rest: 0 } : advise(options[i], trackAt(track, i * HOP)); options[i] = a.list; rests[i] = a.rest; }
+      }
+      return { ...walk(options, level, floor, rests), bright, trained: Boolean(track) };
+    },
   };
 }
 
 /** Cheapest path through the options of every instant. */
-function walk(options, level, floor) {
+function walk(options, level, floor, rests = null) {
   const n = options.length;
   const midi = new Float32Array(n);
   const clear = new Float32Array(n);
@@ -124,7 +146,7 @@ function walk(options, level, floor) {
   let before = [{ midi: 0, cost: 0 }];
   options.forEach((list, i) => {
     const quiet = level[i] < floor;
-    const now = [{ midi: 0, own: quiet ? 0 : REST }, ...list.map((c) => ({ midi: c.midi, own: c.cost }))];
+    const now = [{ midi: 0, own: rests ? rests[i] : quiet ? 0 : REST }, ...list.map((c) => ({ midi: c.midi, own: c.cost }))];
     back[i] = now.map((s) => {
       let best = 0;
       let cost = Infinity;
@@ -149,8 +171,8 @@ function walk(options, level, floor) {
 }
 
 /** The whole line at once. @returns {{ hop: number, midi: Float32Array, level: Float32Array, clear: Float32Array, floor: number }} midi 0 = no pitch */
-export function voiceLine(channels, sampleRate) {
-  const r = voiceReader(channels, sampleRate);
+export function voiceLine(channels, sampleRate, track = null) {
+  const r = voiceReader(channels, sampleRate, track);
   r.read();
   return r.finish();
 }

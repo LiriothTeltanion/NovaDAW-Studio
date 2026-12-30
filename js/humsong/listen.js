@@ -185,10 +185,25 @@ export function heardNotes(line, ear = {}) {
   }
   parts = joinSlides(parts, line, tuning, steady);
   const top = Math.max(...line.level, 0);
-  const notes = parts.filter((p) => p.b - p.a >= Math.max(3, shortest / 10)).map((p) => describe(line, tuning, p.a, p.b, p.pitch)).filter((n) => n.level > top * quiet);
+  let notes = parts.filter((p) => p.b - p.a >= Math.max(3, shortest / 10)).map((p) => describe(line, tuning, p.a, p.b, p.pitch)).filter((n) => n.level > top * quiet);
+  if (line.trained) notes = singerOnly(notes);
   const usual = median(notes.map((n) => n.open));
   notes.forEach((n, i) => { const next = notes[i + 1]; n.open = Math.max(-1, Math.min(1, (n.open - usual) / 14)); n.phraseEnd = !next || next.start - n.end > 0.22; });
   return notes;
+}
+
+/** The network hears so well that it also catches the song in the room when the singer breathes: softer and far away. */
+function singerOnly(notes) {
+  if (notes.length < 5) return notes;
+  const weight = (n) => n.level * (n.end - n.start);
+  const sorted = [...notes].sort((a, b) => a.pitch - b.pitch);
+  let half = sorted.reduce((s, n) => s + weight(n), 0) / 2;
+  const home = sorted.find((n) => (half -= weight(n)) <= 0).pitch;
+  const usual = median(notes.map((n) => n.level));
+  return notes.filter((n) => {
+    const far = Math.abs(n.pitch - home);
+    return n.level > usual * (far > 14 ? 0.75 : far > 9 ? 0.5 : 0.22) || (far <= 9 && n.end - n.start > 0.3);
+  });
 }
 
 /** A short step on the way to a longer note is a slide, not a note of its own. */
