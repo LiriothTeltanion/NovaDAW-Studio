@@ -8,6 +8,7 @@ import { MORE_TEMPLATES } from './templates-more.js';
 import { LIVE_TEMPLATES } from './templates-live.js';
 import { CATALOG } from './library/bank.js';
 import { TEMPLATE_LEVELS } from './template-levels.js';
+import { wearTemplate } from './template-wear.js';
 
 const VEL = { X: 1, x: 0.8, o: 0.5, 2: 0.7, 3: 0.7, 4: 0.65, 6: 0.6 };
 
@@ -203,7 +204,7 @@ function drumLine(p, trackId, line, bars) {
 }
 
 /** Build a ready-to-play project from a template. */
-export function createFromTemplate(templateId, { bpm, key, mode, name } = {}) {
+export function createFromTemplate(templateId, { bpm, key, mode, name, levels } = {}) {
   const tpl = templateById(templateId);
   if (!tpl) throw new Error('Esa plantilla no existe.');
   const p = createEmptyProject();
@@ -230,6 +231,7 @@ export function createFromTemplate(templateId, { bpm, key, mode, name } = {}) {
     }
     p.patterns[id] = pattern;
   });
+  wearTemplate(p, tpl.id, levels);
   layoutSong(p, tpl.song.map((label) => ids[label]));
   p.currentPattern = ids.Coro ?? ids[tpl.song[0]];
   p.lyricBook = Object.entries(tpl.words).map(([label, note]) => ({ id: uid('l'), label, lang: 'es', text: '', note }));

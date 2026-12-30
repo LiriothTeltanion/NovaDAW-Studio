@@ -31,18 +31,25 @@ fundicion|Fundición|Metal|industrial|Rejilla de máquina con golpes de verdad. 
 noventas|Garaje de los noventa|Rock y alternativo|noventas|Bajito en el verso y a romperla en el coro. Alternativo.|rock-recto alternativo rock-medio susurro-grito balada-aro rock-medio metal-caida rock-recto
 cicatriz|Cicatriz|Rock y alternativo|emo|Energía de emo y post-hardcore, con la caja llena de anillo.|balada-aro emo-medio punk-d emo-medio mitad-vacia punk metal-caida balada-aro
 estadio|Luces de estadio|Rock y alternativo|arena|Bombo enorme, palmas y coros que se cantan. Rock grande.|rock-recto rock-recto rock-medio pop-estadio balada-seis pop-estadio mitad-vacia rock-recto
+acordes|Tres acordes|Rock y alternativo|garage|A toda prisa y sin pedir perdón. Punk.|punk-d punk punk-d punk garaje-corre punk metal-caida punk-d
+dormitorio|Dormitorio|Rock y alternativo|indie|Bailable, seco y con una manta encima. Indie.|indie-baile indie-baile pop-palmas indie-baile balada-aro garaje-corre mitad-vacia indie-baile
 radio|Número uno|Pop|popradio|Limpio y directo: nada sobra y el coro sube solo. Pop.|pop-palmas pop-radio pop-palmas pop-estadio mitad-vacia pop-radio mitad-vacia pop-palmas
 cristal|Cristal|Pop|altpop|Huecos, golpes raros y un coro a mitad de tiempo. Alt-pop.|mitad-vacia cristal-roto mitad-vacia pop-estadio rnb-seda cristal-roto mitad-vacia mitad-vacia
 escenario|Escenario giratorio|Pop|kpop|Cada sección cambia de idea y el drop se baila. K-pop.|coreografia pop-radio trap coreografia rnb-seda hiperpop mitad-vacia coreografia
 autopista|Autopista de noche|Electrónica|autopista|Caja con cola cortada y pulso constante. Synthwave.|synthwave synthwave synthpop synthwave marea darksynth mitad-vacia synthwave
 almacen|Almacén|Electrónica|techno|Cuatro por cuatro que empuja y se abre en el drop.|techno house techno techno electro hardstyle electro techno
+breaks|Rompepistas|Electrónica|seca|Breaks grabados a toda velocidad. Drum and bass y jungla.|breakbeat dnb jungla dnb breakbeat jungla dubstep breakbeat
 perreo|Perreo|Urbano y latino|reggaeton|El dembow de siempre, con el coro más lleno. Reguetón.|perreo-lento dembow neoperreo reggaeton-clasico romantico neoperreo perreo-lento perreo-lento
 balcon|Balcón a las tres|Urbano y latino|perreo|Reguetón lento y pegado, con percusión de cuero.|romantico romantico perreo-lento dembow romantico reggaeton-clasico perreo-lento romantico
 calle|Dembow de la calle|Urbano y latino|dembow|Rápido y con la caja reventada. Dembow dominicano.|dembow dembow-dominicano neoperreo dembow-dominicano dembow dembow-dominicano perreo-lento dembow
 bloque|Bloque|Urbano y latino|trap|Charles que ruedan y mucho hueco. Trap y trap latino.|trap-tresillo trap trap-latino trap rnb-seda rage trap-tresillo trap-tresillo
+hormigon|Hormigón|Urbano y latino|drill|Caja que llega tarde y charles en tresillo. Drill.|drill drill drill drill trap-tresillo drill trap-tresillo drill
+cinta|Cinta quemada|Urbano y latino|phonk|El cencerro manda y todo va saturado. Phonk.|phonk phonk phonk phonk trap phonk trap phonk
 lagos|De Lagos a Johannesburgo|Urbano y latino|afro|Clave, manos y un pulso que nunca aprieta. Afropop y amapiano.|afropop afropop amapiano afropop amapiano amapiano afro afropop
 pista|Pista de espejos|Groove|disco|Bombo a negras, charles de seda y palmas. Disco y city pop.|ciudad-noche disco funk disco soul house funk disco
 prieta|Caja prieta|Groove|funk|Fantasmas por todas partes. Funk y soul.|funk funk funk-lineal soul neo-soul funk-lineal funk funk
+taberna|Taberna|Groove|calida|Shuffle con la sala abierta y sin mirar el reloj. Blues.|shuffle shuffle shuffle rock-medio balada-seis shuffle balada-seis shuffle
+azul|Club azul|Groove|jazz|Escobillas, ride que conversa y mucho aire. Jazz.|swing swing swing swing bossa swing bossa swing
 manta|Manta sobre el bombo|Groove|lofi|Tranquilo y un poco tarde. Lo-fi y neo-soul.|lofi lofi neo-soul boombap neo-soul boombap lofi lofi
 `;
 
@@ -85,16 +92,19 @@ export function playingOf(d, section, { force = 0.5, busy = 0.5, own = {} } = {}
 /**
  * Write the drums of the whole song. Mutates `p`.
  * Drums already there are replaced, and nothing else of the song changes except, if asked, a recorded drum track that would sound twice.
+ * `main` puts one groove of the user's or the style's choice in the verses and choruses.
  * @returns {{ sections: number, added: string[], missing: string[], fills: number, muted: string[] }}
  */
-export function drumSong(p, id, { fills = true, kit = true, muteAudio = true, ...hand } = {}) {
-  const d = drummerById(id);
+export function drumSong(p, id, { fills = true, kit = true, muteAudio = true, main = null, ...hand } = {}) {
+  let d = drummerById(id);
+  if (d && main) d = { ...d, grooves: { ...d.grooves, verse: main, pre: main, chorus: main, drop: main } };
   if (!d) return null;
   const form = formOf(p);
   const from = form[0].start;
   const until = form.at(-1).start + form.at(-1).length;
   const open = p.currentPattern;
-  if (kit) applyKitStyle(p, d.kit);
+  const wear = typeof kit === 'string' ? kit : d.kit;
+  if (kit) applyKitStyle(p, wear);
   for (const t of drumTracks(p)) carve(p, t.id, from, until - from);
   // The last drummer takes the sticks away: its patterns go when nothing plays them.
   for (const [k, x] of Object.entries(p.patterns)) {
@@ -130,8 +140,8 @@ export function drumSong(p, id, { fills = true, kit = true, muteAudio = true, ..
     if (roll) { put(own.fill, x.s.start + x.s.length - roll, roll); report.fills++; }
   });
   if (!p.sections.length && form.length > 1) p.sections = form.map((s) => ({ ...s, id: uid('s') }));
-  if (kit) applyKitStyle(p, d.kit); // the pieces that came with the grooves wear it too
+  if (kit) applyKitStyle(p, wear); // the pieces that came with the grooves wear it too
   if (muteAudio) for (const t of p.tracks) if (t.type === 'audio' && !t.mixer.mute && /^bater[ií]a\b|^drums\b/i.test(t.name)) { t.mixer.mute = true; report.muted.push(t.name); }
   p.currentPattern = p.patterns[open] ? open : Object.keys(p.patterns)[0];
-  return { ...report, missing: [...report.missing], kit: kitStyle(d.kit).name };
+  return { ...report, missing: [...report.missing], kit: kitStyle(wear).name };
 }

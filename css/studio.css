@@ -277,7 +277,19 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
   .save-state { min-width: 26px; }
   .save-state:not([data-state="error"]) span { display: none; }
 }
-@media (min-width: 1280px) and (max-width: 1379px) { #topbar { flex-wrap: wrap; } .top-right { margin-left: auto; } }
+/* Laptop screens: one row for the transport and all the tabs of the dock in sight. */
+@media (max-width: 1599px) {
+  .tab .icon { display: none; }
+  .tab { padding: 0 9px; }
+  .dock-bar { column-gap: 8px; }
+}
+@media (max-width: 1340px) { .tab { padding: 0 6px; } }
+@media (min-width: 1280px) and (max-width: 1499px) {
+  #topbar { flex-wrap: nowrap; column-gap: 8px; }
+  .top-right { margin-left: auto; }
+  .top-right .options-btn { width: var(--ctl); padding: 0; gap: 0; font-size: 0; justify-content: center; }
+  .top-transport, .top-right { gap: 5px; }
+}
 @media (min-width: 1501px) and (max-width: 1699px) {
   .finder-btn { width: 36px; padding: 0; font-size: 0; gap: 0; }
   .finder-btn svg { margin: auto; }

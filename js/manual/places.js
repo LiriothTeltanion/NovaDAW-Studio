@@ -44,7 +44,7 @@ export const MANUAL_PLACES = {
   curvas: { name: 'las curvas', ui: { curveLanes: true }, light: 'curves' },
   canales: { name: 'Canales', ui: dock('channels'), pick: 'drum', light: 'tab:channels' },
   roll: { name: 'el piano roll', ui: dock('roll'), pick: 'synth', light: 'roll-snap' },
-  caracter: { name: 'el carácter por nota', ui: { ...dock('roll'), noteStrip: true }, pick: 'synth', light: 'roll-strip' },
+  caracter: { name: 'el carácter por nota', ui: { ...dock('roll'), noteStrip: true }, pick: 'synth', light: 'roll-view' },
   retocar: { name: 'Retocar', ui: dock('roll'), pick: 'synth', light: 'roll-tools' },
   recuperar: { name: 'Lo que acabo de tocar', ui: dock('roll'), pick: 'synth', light: 'roll-recall' },
   patron: { name: 'los patrones', ui: dock('channels'), light: 'pat-new' },

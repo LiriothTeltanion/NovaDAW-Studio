@@ -1,7 +1,7 @@
 // Puts finished songs in the catalogue of the studio (`songs/`): one small project, its tracks in Opus and a taste of the mix.
 // Usage: node scripts/build-songs.mjs <orders.json> [id …]. An order names either a package or the folder of the separated tracks:
 // { id, name, lang, style, about, color, genre, words, pack } or { …, stems, mix, bpm, first, key, mode, lyrics, lines }.
-// The covers are drawn by the app itself: see `portada` at the end of docs/LIBRERIAS.md.
+// The covers (`portada.webp`) are drawn by the app itself, with js/cover.
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

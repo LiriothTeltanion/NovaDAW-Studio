@@ -3,7 +3,7 @@ import { editNotes, MAX_STEPS, notesOf, patternSteps, TICKS, trackOf } from '../
 import { degreePitch, inScale, MODES, snapToScale } from '../theory.js';
 import { trackLook } from '../tracks.js';
 import { clamp, midiToName } from '../util.js';
-import { button, checkbox, el, iconButton, menu, redraw, select } from './controls.js';
+import { button, el, iconButton, menu, redraw, select } from './controls.js';
 import { NOTE_TOOLS, notePanel } from './notepanel.js';
 import { LANES, laneSpec, laneValue, noteStrip, setLane } from './notestrip.js';
 import { singPanel } from './sing.js';
@@ -494,6 +494,16 @@ export function rollPanel(app) {
     if (y(pitch) < scroller.scrollTop || y(pitch) > scroller.scrollTop + scroller.clientHeight - FORCE_H - 30) scroller.scrollTop = y(pitch) - scroller.clientHeight / 2;
   }
 
+  function viewMenu(anchor) {
+    const { ui } = app;
+    menu(anchor, [
+      { title: 'Qué se ve y se puede pintar' },
+      { text: 'Solo notas de la escala', checked: ui.scaleLock, run: () => app.setUi({ scaleLock: !ui.scaleLock }) },
+      { text: 'Las notas de las otras pistas', checked: ui.ghost, run: () => app.setUi({ ghost: !ui.ghost }) },
+      { text: 'Carácter por nota: afinación, brillo, deslizar…', checked: ui.noteStrip, run: () => app.setUi({ noteStrip: !ui.noteStrip }) },
+    ]);
+  }
+
   function toolMenu(anchor) {
     menu(anchor, [
       { title: chosen.size ? `${chosen.size} notas elegidas` : 'Todas las notas' },
@@ -575,9 +585,7 @@ export function rollPanel(app) {
         select({ label: 'Instrumento', className: 'inline', key: 'roll-track', options: synths.map((x) => [x.id, x.name]), value: t.id, onChange: (v) => app.selectTrack(v) }),
         select({ label: 'Rejilla', className: 'inline', key: 'roll-snap', options: SNAPS, value: ui.rollSnap, onChange: (v) => app.setUi({ rollSnap: Number(v) }) }),
         select({ label: 'Al pintar', className: 'inline', key: 'roll-chord', options: Object.entries(CHORDS).map(([k, [name]]) => [k, name]), value: ui.chord, onChange: (v) => app.setUi({ chord: v }) }),
-        checkbox({ label: 'Solo notas de la escala', checked: ui.scaleLock, key: 'roll-lock', onChange: (v) => app.setUi({ scaleLock: v }) }),
-        checkbox({ label: 'Ver las otras pistas', checked: ui.ghost, key: 'roll-ghost', onChange: (v) => app.setUi({ ghost: v }) }),
-        checkbox({ label: 'Carácter por nota', checked: ui.noteStrip, key: 'roll-strip', onChange: (v) => app.setUi({ noteStrip: v }) }),
+        button('Ver', (e) => viewMenu(e.currentTarget), { className: 'btn small', icon: 'gear', title: 'Escala, otras pistas y carácter por nota', key: 'roll-view' }),
         button('Cantar', () => sing.toggle(), { className: 'btn small', icon: 'mic', pressed: sing.on, title: 'Canta, silba o tararea y las notas quedan escritas aquí', key: 'roll-sing' }),
         button('Retocar', (e) => toolMenu(e.currentTarget), { className: 'btn small', icon: 'spark', key: 'roll-tools' }),
         button('Lo que acabo de tocar', () => app.run.recall(), { className: 'btn small', icon: 'undo', title: 'Recupera las notas del último minuto, aunque no estuvieras grabando', key: 'roll-recall' }),

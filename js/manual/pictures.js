@@ -19,7 +19,7 @@ export const PICTURES = {
   armonizar: ['Tres maneras de acompañar una melodía.', ['Cuánto encaja con tu melodía', 'Escuchar con tu melodía', 'Poner en el carril']],
   canales: ['Los canales con el ritmo por pasos.', ['Los patrones', 'Un golpe encendido', 'Menú para rellenar la fila', 'Abrir el detalle']],
   'canales-detalle': ['El detalle de un canal con la fuerza de cada paso.', ['Fuerza, Azar, Tiempo, Tono y Pan', 'Arrastra para dibujar']],
-  'piano-roll': ['El piano roll con las notas de una melodía.', ['Rejilla', 'Qué sale al pintar', 'Solo notas de la escala', 'Ver las otras pistas', 'Retocar', 'Las notas']],
+  'piano-roll': ['El piano roll con las notas de una melodía.', ['Rejilla', 'Qué sale al pintar', 'Ver: escala, otras pistas y carácter', 'Retocar', 'Las notas']],
   caracter: ['Los mandos de carácter de las notas elegidas.', ['Encender el carácter', 'Los mandos de cada nota', 'Oírla', 'Quitar todo']],
   retocar: ['La herramienta de ajustar a la rejilla con sus mandos.', ['Los mandos', 'Escuchar el borrador', 'Aplicar']],
   letra: ['La letra de una canción con sílabas y rimas.', ['Las páginas', 'Sílabas y rimas', 'Leer mientras suena']],

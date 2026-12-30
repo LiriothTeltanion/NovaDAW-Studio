@@ -194,8 +194,8 @@ export const WRITE = [
       { t: 'Las ayudas de la barra', list: [
         '**Rejilla**: la nota más corta que puedes pintar. Hay tresillos y también «Libre».',
         '**Al pintar**: con un clic salen una quinta, una tríada, una séptima o un acorde con novena.',
-        '**Solo notas de la escala**: no deja escribir notas fuera de tu tonalidad. Apágalo para notas de paso.',
-        '**Ver las otras pistas**: las notas de las demás salen en gris por detrás, para que el bajo y la melodía se entiendan.',
+        '**Ver › Solo notas de la escala**: no deja escribir notas fuera de tu tonalidad. Apágalo para notas de paso.',
+        '**Ver › Las notas de las otras pistas**: las notas de las demás salen en gris por detrás, para que el bajo y la melodía se entiendan.',
       ], tip: 'Escribe primero el ritmo de la melodía en una sola altura. Cuando te guste cómo camina, mueve las notas arriba y abajo.' },
       { t: 'Fuerza y expresión', p: 'La franja de abajo dibuja una cosa por nota: «Fuerza», «Entrada», «Caída», «Vibrato», «Brillo» o «Lugar». Arrastra por encima para dar forma a toda la frase. Más en [[caracter|carácter por nota]].' },
       { t: 'Recuperar lo que tocaste', steps: [
@@ -211,7 +211,7 @@ export const WRITE = [
     when: 'Cuando una melodía está bien escrita pero suena plana. Dos o tres notas con carácter bastan.',
     sections: [
       { t: 'Dar carácter a una nota', pic: 'caracter', steps: [
-        'En el [[piano-roll|piano roll]] enciende «Carácter por nota».',
+        'En el [[piano-roll|piano roll]] abre «Ver» y enciende «Carácter por nota».',
         'Elige una nota, o varias con `Mayús` y arrastrar.',
         'Mueve los mandos que aparecen encima y pulsa «Oír».',
         'Con «Quitar todo» vuelve a ser una nota normal.',
