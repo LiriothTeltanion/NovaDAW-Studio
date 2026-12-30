@@ -3,9 +3,13 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.7.1';
+export const VERSION = '0.7.2';
 
 const NEWS = [
+  { version: '0.7.2', date: '30 de diciembre de 2026', title: 'Tus canciones, dentro', scene: 'epica', items: [
+    ['folder', 'En este equipo', 'La app encuentra las canciones guardadas en su carpeta «data/canciones» y las abre con su voz, sus pistas, su letra y su carátula. En cualquier navegador de este PC.', 'songs'],
+    ['save', 'Lo tuyo manda', 'Si cambias una de ellas, la próxima vez se abre como la dejaste. El archivo original no se toca.'],
+  ] },
   { version: '0.7.1', date: '29 de diciembre de 2026', title: 'Repaso completo', scene: 'epica', items: [
     ['bolt', 'El motor no se queda esperando a nadie', 'Si un trabajo murió con un reinicio del PC y dejó reservada la tarjeta gráfica, la app lo reconoce, te lo dice y te deja liberarla.', 'dock9'],
     ['share', 'Exportar en el móvil', 'El botón ya no tapa los formatos: baja debajo de ellos.', 'export'],

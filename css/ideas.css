@@ -14,3 +14,8 @@
 .version > div { min-width: 0; margin-inline-end: auto; }
 /* Secondary text of the mixer on the light theme: 4.5:1 or better. */
 [data-theme="papel"] .strip-actions .strip-fx:first-child { color: color-mix(in oklab, var(--accent), black 14%); }
+
+/* Songs kept in the folder of the app: the whole dialog scrolls, so none of them hides behind a second scroll bar. */
+.song-shelf { display: grid; gap: 8px; }
+.song-shelf .version-list { max-height: none; }
+.song-shelf h3:last-child { margin-top: 14px; }

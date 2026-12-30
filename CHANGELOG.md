@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 · 2026-12-30
+
+### Added
+- «Mis canciones» lists the songs kept as `.novadaw` files in `data/canciones`, so any browser on the same computer finds them. They open with their takes, tracks, lyrics and cover. The folder is private and ignored by Git, and the server only reads it.
+- «Mis canciones» has its own command in the song menu and in the command search.
+- A song changed in the browser opens as it was left. Its file is read again only to fill in audio that is missing.
+
 ## 0.7.1 · 2026-12-29
 
 Found by opening every command, pressing about 730 buttons and playing all 404 sounds of the installed app.
