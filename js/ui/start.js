@@ -4,10 +4,11 @@ import { createBlankProject, findGenre, generateFromGenre } from '../genres.js';
 import { DEMO } from '../demo.js';
 import { IDEAS } from '../ideas.js';
 import { askIdea } from '../ollama.js';
-import { createEmptyProject, lyricText, normalizeProject } from '../project.js';
+import { createEmptyProject, lyricText, normalizeProject, referencedTakes } from '../project.js';
 import { parseIdea } from '../prompt.js';
 import { unpackSong } from '../songfile.js';
-import { getSong, listSongs } from '../store.js';
+import { LOCAL_SERVER } from '../runtime.js';
+import { getSong, listSongs, takeIds } from '../store.js';
 import { buildIdea, buildStyle, FAMILIES, styleById, STYLES } from '../styles.js';
 import { templateById, TEMPLATES } from '../templates.js';
 import { KEY_LETTERS, keyLabel, MODES } from '../theory.js';
@@ -198,9 +199,39 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
 
   // ---------- library and empty song ----------
 
+  /** A song from the folder of the app. What was changed here wins over the file; the file only fills in what is missing. */
+  async function openFromShelf(s, b) {
+    b.disabled = true;
+    const text = b.querySelector('span') ?? b;
+    text.textContent = 'Abriendo…';
+    try {
+      const kept = (await getSong(s.id))?.project;
+      let project = kept ? normalizeProject(kept) : null;
+      const here = new Set(await takeIds());
+      if (!project || [...referencedTakes(project)].some((id) => !here.has(id))) {
+        const r = await fetch(`/__songs/${encodeURIComponent(s.file)}`);
+        if (!r.ok) throw new Error('la app no encuentra el archivo');
+        const read = await unpackSong(await r.blob());
+        project ??= read.project;
+      }
+      await open(project, `«${project.name}» abierta. Pulsa Espacio para escucharla.`);
+    } catch (err) {
+      b.disabled = false;
+      text.textContent = 'Abrir';
+      app.status(`No se pudo abrir «${s.name}»: ${err.name === 'QuotaExceededError' ? 'el navegador no tiene sitio para su audio' : err.message}.`, 'warn');
+    }
+  }
+  function shelfRow(s) {
+    const go = button('Abrir', () => openFromShelf(s, go), { className: 'btn small', label: `Abrir ${s.name}` });
+    return el('div', `version${s.cover ? ' with-cover' : ''}`, s.cover && coverThumb(s.cover), el('div', '', el('strong', '', s.name), el('span', 'muted', `${s.voice ? 'Con voz' : 'Instrumental'} · ${s.bpm} BPM, ${s.tracks} pistas`)), s.id === app.project.id ? el('span', 'chip', 'Abierta') : go);
+  }
+
   function songs() {
     const list = el('div', 'version-list', el('p', 'muted', 'Cargando…'));
-    listSongs().then((all) => list.replaceChildren(...(all.length ? all.map((s) => el('div', `version${s.cover ? ' with-cover' : ''}`, s.cover && coverThumb(s.cover), el('div', '', el('strong', '', s.name), el('span', 'muted', `${new Date(s.at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${s.bpm} BPM, ${s.tracks} pistas`)),
+    const shelf = el('div', 'song-shelf');
+    const onShelf = LOCAL_SERVER ? fetch('/__songs/').then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]);
+    onShelf.then((rows) => { if (rows.length) shelf.replaceChildren(el('h3', '', 'En este equipo'), el('p', 'hint', 'Tus canciones guardadas en la carpeta de la app, con su voz y sus pistas. La primera vez tardan unos segundos en abrirse.'), el('div', 'version-list', ...rows.map(shelfRow)), el('h3', '', 'En este navegador')); });
+    Promise.all([listSongs(), onShelf]).then(([own, rows]) => own.filter((s) => !rows.some((r) => r.id === s.id))).then((all) => list.replaceChildren(...(all.length ? all.map((s) => el('div', `version${s.cover ? ' with-cover' : ''}`, s.cover && coverThumb(s.cover), el('div', '', el('strong', '', s.name), el('span', 'muted', `${new Date(s.at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${s.bpm} BPM, ${s.tracks} pistas`)),
       s.id === app.project.id ? el('span', 'chip', 'Abierta') : button('Abrir', async () => open(normalizeProject((await getSong(s.id)).project), `«${s.name}» abierta.`), { className: 'btn small' })))
       : [el('p', '', 'Aquí aparecerán tus canciones en cuanto cambies algo.')]))).catch((err) => list.replaceChildren(el('p', '', `No se puede leer la biblioteca: ${err.message}`)));
     const error = el('p', 'shortcut-problem');
@@ -213,7 +244,7 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
       } catch (err) {
         error.textContent = err instanceof SyntaxError ? 'Ese archivo no es una canción de Nova DAW o está dañado.' : err.message;
       }
-    }, { accept: `.novadaw,.json,application/json,${PROJECT_ACCEPT}`, className: 'btn', key: 'open-file' }), filePicker('Traer un archivo MIDI', ([file]) => { d.close(); midiDialog(app, file); }, { accept: MIDI_ACCEPT, className: 'btn', name: 'keys' })), el('p', 'hint', `Abre canciones de Nova DAW y proyectos de ${PROJECT_NAMES}. También un .zip con el proyecto y sus audios.`), error, list];
+    }, { accept: `.novadaw,.json,application/json,${PROJECT_ACCEPT}`, className: 'btn', key: 'open-file' }), filePicker('Traer un archivo MIDI', ([file]) => { d.close(); midiDialog(app, file); }, { accept: MIDI_ACCEPT, className: 'btn', name: 'keys' })), el('p', 'hint', `Abre canciones de Nova DAW y proyectos de ${PROJECT_NAMES}. También un .zip con el proyecto y sus audios.`), error, shelf, list];
   }
 
   const empty = () => [el('p', '', 'Diez pistas básicas, sin notas ni golpes, a 110 BPM. Para cuando ya tienes la idea en la cabeza.'), el('div', 'row-wrap', el('span', 'spacer'), button('Empezar en blanco', () => open(createBlankProject(), 'Canción en blanco. Marca pasos en «Canales» para poner el ritmo.', 'Empezar en blanco'), { className: 'btn accent big' }))];

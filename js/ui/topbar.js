@@ -54,6 +54,7 @@ export function topbar(app, root) {
     const k = (id) => comboText(keyFor(app.ui, id));
     menu(e.currentTarget, [
       { text: 'Empezar: estilos y mis canciones', icon: 'spark', hint: k('start'), run: r.start },
+      { text: 'Mis canciones', icon: 'folder', hint: k('songs'), run: r.songs },
       { text: 'Ideas para una canción', icon: 'pencil', hint: k('ideas'), run: r.ideas },
       '-',
       { text: 'Guardar en un archivo', icon: 'save', hint: k('save'), run: r.save },

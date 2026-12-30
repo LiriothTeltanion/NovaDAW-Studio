@@ -6,6 +6,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aiEngine } from './ai-engine.mjs';
 import { coverEngine } from './cover-engine.mjs';
+import { songShelf } from './song-shelf.mjs';
 import { vstEngine } from './vst-engine.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -82,6 +83,7 @@ async function saveBackup(req, res, url) {
 const ai = aiEngine(ROOT);
 const vst = vstEngine(ROOT);
 const covers = coverEngine(ROOT);
+const shelf = songShelf(ROOT);
 const isOwnHost = (req) => [`${HOST}:${PORT}`, `localhost:${PORT}`].includes(req.headers.host);
 /** Only this app's own page may write: another website open in the browser must not. */
 const isOwnPage = (req) => isOwnHost(req) && req.headers.origin === `http://${req.headers.host}`;
@@ -102,6 +104,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith('/__ai/')) return isOwnHost(req) ? await ai.get(req, res, url) : res.writeHead(403).end('Forbidden');
     if (url.pathname.startsWith('/__cover/')) return await covers.get(req, res, url);
     if (url.pathname.startsWith('/__vst/')) return await vst.get(req, res, url);
+    if (url.pathname.startsWith('/__songs/')) return await shelf.get(req, res, url);
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(ROOT, path));
