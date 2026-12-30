@@ -1,6 +1,7 @@
 // Library of drum grooves written for this studio, and the drummer that plays them softer, harder, plainer or busier.
 // Straight grooves have 16 places per bar. Ternary ones have 12 (three per beat) and reach the grid of the song
 // with the micro timing every step already has, so a shuffle or a 6/8 is exact and not rounded to sixteenths.
+import { GENRE_GROOVES } from './grooves-genres.js';
 import { LENDERS, pieceFor, putSettings, roomRecorded } from './drumkit.js';
 import { libraryEntry } from './library/bank.js';
 import { drumTracks, editSteps, makeTrack, MAX_STEPS, MAX_TRACKS, STEPS_PER_BAR } from './project.js';
@@ -138,6 +139,55 @@ export const GROOVES = [
   g('batalla', 'Jazz y cine', 'Tambores de batalla', 'Toms graves en primera línea y bombo como un portazo.', [80, 130],
     { tom: 'X..x..x.X..x..x.X..x..x.X.xxX.x.', kick: 'X.......X.......X.......X...x...' },
     { more: { snare: '............X...............X...', perc: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.' }, busy: { tom: '.o..o..o.o..o..o.o..o..o.o....oo' }, fill: 'march', crash: true }),
+  g('blast-helado', 'Metal negro y niebla', 'Blast helado', 'Bombo y caja se alternan sin respirar mientras el ride aguanta encima.', [180, 230],
+    { kick: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.', snare: '.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x', ride: 'X.x.x.x.X.x.x.x.X.x.x.x.X.x.x.x.' },
+    { more: { crash: 'X...............X...............' }, busy: { kick: '.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o' }, fill: 'metal', crash: true }),
+  g('blast-bomba', 'Metal negro y niebla', 'Blast de bomba', 'Doble bombo continuo, caja en cada corchea y platos a negras: el muro entero.', [170, 220],
+    { kick: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', snare: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.', crash: 'X...x...x...x...X...x...x...x...' },
+    { more: { hat: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.' }, busy: { tom: '............................xxxx' }, fill: 'metal', crash: true }),
+  g('bosque', 'Metal negro y niebla', 'Medio tiempo del bosque', 'Paso lento y pesado del black metal noruego, con el ride en corcheas.', [96, 140],
+    { kick: 'X.....x.X.....x.X.....x.X.x...x.', snare: '....X.......X.......X.......X...', ride: 'X.x.x.x.X.x.x.x.X.x.x.x.X.x.x.x.' },
+    { more: { kick: '..x.......x.......x.......x.....' }, busy: { kick: '.x.x...x.x.x...x.x.x...x.x.x...x' }, ghosts: '.......g.......g.......g.......g', fill: 'metal', crash: true }),
+  g('ritual', 'Metal negro y niebla', 'Ritual a seis', 'Seis por ocho de toms y bombo, como pasos dentro de una cueva.', [100, 150],
+    { kick: 'X.....x...x.X.....x...x.', snare: '......X...........X.....', tom: '...x.x...x.....x.x...x.x' },
+    { ternary: true, more: { crash: 'X...........X...........' }, busy: { kick: '..x.x...x.....x.x...x...' }, ghosts: '....g...g.....g...g...g.', fill: 'ternary', crash: true }),
+  g('muro-abierto', 'Metal negro y niebla', 'Muro abierto', 'La parte luminosa del blackgaze: caja una vez por compás y platos que no se cierran.', [120, 170],
+    { kick: 'X..x..x...x.x...X..x..x...x.xxxx', snare: '........X...............X.......', crash: 'X...x...x...x...X...x...x...x...' },
+    { more: { ride: '..x...x...x...x...x...x...x...x.' }, busy: { snare: '..............................xx', kick: '.......x...............x........' }, ghosts: '.....g.....g.........g.....g....', fill: 'toms', crash: true }),
+  g('cordillera', 'Post-metal y shoegaze', 'Cordillera', 'Toms que empujan en círculo y una sola caja, muy lejos.', [60, 92],
+    { tom: 'X..x..x...x.x...X..x..x...x.x.xx', kick: 'X.......x.x.....X.......x.x.....', snare: '............X...............X...' },
+    { more: { crash: 'X...............X...............', kick: '......x...............x.........' }, busy: { snare: '..............o.o.............oo' }, ghosts: '....g.g.....g.......g.g.....g...', fill: 'toms', crash: true }),
+  g('marea', 'Post-metal y shoegaze', 'Marea que sube', 'Empieza casi en nada. Sube la complejidad y la fuerza para llegar al estallido.', [66, 100],
+    { kick: 'X...........x...X.......x...x...', snare: '........X...............X.......', ride: 'x...o...x...o...x...o...x...o...' },
+    { more: { crash: 'X...x...x...x...X...x...x...x...', kick: '......x...............x.........' }, busy: { kick: '..x...x...x...x...x...x...x...xx', tom: '..........................x.x.xx' }, ghosts: '...g...g..g...g....g...g..g...g.', fill: 'toms', crash: true }),
+  g('muro-rosa', 'Post-metal y shoegaze', 'Muro rosa', 'Batería de shoegaze: recta, con platos abiertos todo el tiempo y redobles que tropiezan.', [88, 130],
+    { kick: 'X..x....x.x.....X..x....x.x...x.', snare: '....X.......X.......X.......X..x', openhat: 'x...x...x...x...x...x...x...x...' },
+    { more: { crash: 'x.......x.......x.......x.......', kick: '.......x...............x........' }, busy: { snare: '..............xx..............xx', tom: '..........x...............x.....' }, ghosts: '.......g.g.....g.......g.g......', fill: 'rock', crash: true }),
+  g('terciopelo', 'Post-metal y shoegaze', 'Terciopelo que gira', 'El ritmo bailable de los noventa debajo de una nube de guitarras.', [92, 112],
+    { kick: 'X.....x...x..x..X.....x..xx.....', snare: '....X..o....X.......X..o....X...', hat: 'x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx' },
+    { swing: 0.12, more: { openhat: '..............x...............x.', perc: 'g.g.g.g.g.g.g.g.g.g.g.g.g.g.g.g.' }, busy: { snare: '.........o.....o.........o.....o' }, ghosts: '.g.......g...g...g.......g...g..', fill: 'funk' }),
+  g('losa', 'Post-metal y shoegaze', 'Losa', 'Doom: cada golpe tarda una vida en caer.', [50, 76],
+    { kick: 'X.......x.......X.....x.x.......', snare: '........X...............X.......', crash: 'X...x...x...x...X...x...x...x...' },
+    { more: { kick: '..............x...............x.' }, busy: { tom: '..........................x.x.xx', kick: '...x...............x............' }, ghosts: '..............g...............g.', fill: 'toms', crash: true }),
+  g('susurro-grito', 'Rock', 'Susurro y grito', 'Alternativo de los noventa: verso apretado y listo para reventar en el estribillo.', [104, 128],
+    { kick: 'X.....x.x.......X.....x.x.x.....', snare: '....X.......X.......X.......X...', hat: 'X.o.X.o.X.o.X.o.X.o.X.o.X.o.X.o.' },
+    { more: { crash: 'X...x...x...x...X...x...x...x...', kick: '...x...............x............' }, busy: { snare: '..............o.x.............xx' }, ghosts: '.......g.g.....g.......g.g.....g', fill: 'rock', crash: true }),
+  g('mitad-vacia', 'Pop', 'Mitad vacía', 'Pop alternativo a media velocidad: mucho hueco, palmada seca y un charles nervioso.', [130, 168],
+    { kick: 'X.....x.......x.X.....x...x.....', clap: '........X...............X.......', hat: 'x.x.x.x.x.x.x.2.x.x.x.x.x.3.x.x.' },
+    { more: { perc: '...x......x........x......x.....', openhat: '..............................x.' }, busy: { rim: '..x........x......x........x..x.', kick: '...........x...............x....' }, fill: 'trap' }),
+  g('cristal-roto', 'Pop', 'Cristal roto', 'Bombo partido, aro y chasquidos: pop oscuro de auriculares.', [90, 120],
+    { kick: 'X..x......x.....X..x......x..x..', rim: '....x.......x.......x.......x...', perc: '..o...o...o...o...o...o...o...o.' },
+    { swing: 0.08, more: { clap: '............x...............x...', hat: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.' }, busy: { hat: '.......2.......3.......2......4.', openhat: '......x...............x.........' }, fill: 'club' }),
+  g('perreo-lento', 'Latino', 'Perreo lento', 'Dembow bajo de tempo, con el bombo largo y el aro pegado a la oreja.', [78, 92],
+    { kick: 'X.......X.......X.......X.....x.', snare: '...x..x....x..x....x..x....x..x.', rim: '......x.......x.......x.......x.' },
+    { more: { hat: '..x...x...x...x...x...x...x...x.', perc: 'x..x..x.x..x..x.x..x..x.x..x..x.' }, busy: { tom: '..........................x.x.x.', hat: '.......2.......2.......2.......3' }, fill: 'latin' }),
+  g('romantico', 'Latino', 'Reguetón romántico', 'El mismo tres, tres, dos, con conga, palmada suave y aire para cantar.', [86, 98],
+    { kick: 'X...x...X...x...X...x...X...x...', snare: '...o..x....o..x....o..x....o..x.', perc: 'x.gox.go..gox.gox.gox.go..gox.go' },
+    { more: { clap: '......x.......x.......x.......x.', hat: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.' }, busy: { openhat: '..............x...............x.', rim: '...x..x....x..x....x..x....x..x.' }, fill: 'latin' }),
+  g('neoperreo', 'Latino', 'Neoperreo', 'Rápido, metálico y distorsionado, con redobles que se cuelan.', [98, 112],
+    { kick: 'X...X...X...X...X...X...X...X...', snare: '...X..X....X..X....X..X....X..X.', hat: 'xoxxxoxxxoxxxoxxxoxxxoxxxoxxxoxx' },
+    { more: { cowbell: 'x.....x.....x...x.....x.....x...', clap: '...x..x....x..x....x..x....x..x.' }, busy: { snare: '..............2..............4..', openhat: '..x.......x.......x.......x.....' }, fill: 'club' }),
+  ...GENRE_GROOVES,
 ];
 export const grooveById = (id) => GROOVES.find((x) => x.id === id) ?? null;
 export const GROOVE_FAMILIES = [...new Set(GROOVES.map((x) => x.family))];

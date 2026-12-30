@@ -2,7 +2,8 @@
 
 /** Words a sound can be found by, in the order the browser shows them. */
 export const TAGS = {
-  Estilo: ['synthwave', 'darksynth', 'blackgaze', 'metalcore', 'trap', 'reggaetón', 'pop', 'cine', 'ambient', 'house', 'lo-fi'],
+  Estilo: ['synthwave', 'darksynth', 'blackgaze', 'metalcore', 'trap', 'reggaetón', 'pop', 'cine', 'ambient', 'house', 'lo-fi',
+    'black metal', 'death metal', 'doom', 'post-metal', 'shoegaze', 'industrial', 'dungeon synth', 'alt-pop', 'city pop', 'k-pop', 'hyperpop', 'disco', 'funk', 'R&B', 'afrobeats', 'phonk', 'trance', 'dubstep', 'drum and bass'],
   Carácter: ['cálido', 'brillante', 'oscuro', 'suave', 'agresivo', 'sucio', 'limpio', 'ancho', 'corto', 'largo', 'con movimiento', 'expresivo'],
 };
 export const ALL_TAGS = Object.values(TAGS).flat();

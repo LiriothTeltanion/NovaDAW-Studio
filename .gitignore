@@ -27,3 +27,6 @@ library-hq/
 !library/**/*.ogg
 
 __pycache__/
+
+# VST3 instruments: compiled code, packed sounds and zips
+native/nova-vst/build/

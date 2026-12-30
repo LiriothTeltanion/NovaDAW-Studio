@@ -2,7 +2,7 @@
 // Usage: node scripts/build-library.mjs <recipes.json> <folder with the libraries> [only,these,ids] [--studio]
 // --studio writes library-hq/ instead: every key, more strengths and takes, 24-bit FLAC. It stays on this computer (not in Git).
 // Each instrument becomes library/<id>/ with its notes and an index.json; js/library/catalog.js lists them all.
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { availableParallelism } from 'node:os';
@@ -154,6 +154,17 @@ function punch(ch) {
   return 10 * Math.log10(best / w / 2 + 1e-12);
 }
 
+async function numbered(folder, prefix) {
+  const out = [];
+  for (const piece of await readdir(folder)) {
+    for (const name of await readdir(join(folder, piece))) {
+      const hit = /^(\d+)-.+\.flac$/.exec(name);
+      if (hit) out.push({ file: `${prefix}/${piece}/${name}`, vlo: Number(hit[1]), lo: 0, hi: 127 });
+    }
+  }
+  return out;
+}
+
 async function buildKit(recipe) {
   const folder = join(ROOT, OUT, recipe.id);
   await rm(folder, { recursive: true, force: true });
@@ -162,12 +173,16 @@ async function buildKit(recipe) {
   const read = (p) => readFile(join(base, p), 'utf8');
   const maps = new Map();
   // `files` lists the recordings themselves, for libraries without an instrument file: [path, lowest strength].
-  for (const x of recipe.sources) maps.set(x.id, x.files ? x.files.map(([file, vlo]) => ({ file, vlo, lo: 0, hi: 127 })) : (await readSfz(x.sfz, read, { cc: x.cc })).zones);
+  // `folder` has one file per hit and microphone, called «12-Snare-OHL.flac»: the number says how strong the hit is.
+  for (const x of recipe.sources) {
+    if (x.folder) maps.set(x.id, await numbered(join(base, x.folder), x.folder));
+    else maps.set(x.id, x.files ? x.files.map(([file, vlo]) => ({ file, vlo, lo: 0, hi: 127 })) : (await readSfz(x.sfz, read, { cc: x.cc })).zones);
+  }
   const parts = [];
   for (const [piece, o] of Object.entries(recipe.pieces)) {
     for (const [mic, feeds] of Object.entries({ ...recipe.mics, ...o.mics })) {
       const groups = new Map();
-      feeds.forEach(([source, match, gain = 0, side = 0], feed) => {
+      feeds.forEach(([source, match, gain = 0, side = 0, turned = false], feed) => { // turned: this microphone pushes when the others pull
         const re = new RegExp(match);
         const list = maps.get(source).filter((z) => o.key >= z.lo && o.key <= z.hi && re.test(z.file) && (!o.only || new RegExp(o.only).test(z.file)));
         const seen = new Map();
@@ -176,7 +191,7 @@ async function buildKit(recipe) {
           seen.set(z.vlo, take + 1);
           const id = `${z.vlo}|${take}`;
           if (!groups.has(id)) groups.set(id, { vlo: z.vlo, take, feeds: [] });
-          groups.get(id).feeds[feed] = { file: z.file, gain, side };
+          groups.get(id).feeds[feed] = { file: z.file, gain, side, turned };
         }
       });
       const hits = [...groups.values()].sort((a, b) => a.vlo - b.vlo || a.take - b.take);
@@ -193,7 +208,7 @@ async function buildKit(recipe) {
     let sum = null;
     for (const feed of h.feeds.filter(Boolean)) {
       const ch = await decode(join(base, feed.file));
-      const g = 10 ** (feed.gain / 20);
+      const g = 10 ** (feed.gain / 20) * (feed.turned ? -1 : 1);
       const length = Math.max(sum?.[0].length ?? 0, ch[0].length);
       const next = [new Float32Array(length), new Float32Array(length)];
       for (let c = 0; c < 2; c++) {

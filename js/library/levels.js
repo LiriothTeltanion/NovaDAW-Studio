@@ -87,6 +87,8 @@ export const LIBRARY_DRUM_GAIN = {
   'bateria-oxido': { 'campana-ride': 0.709, crash: 1.67, 'crash-corto': 1.02, hat: 0.48, 'hat-pie': 0.61, kick: 5.57, openhat: 0.747, ride: 0.653, rim: 1.37, rimshot: 3.07, snare: 3.8, tom: 2.86, 'tom-medio': 2.61, 'tom-suelo': 3.04 },
   'bateria-salvaje': { 'bombo-roto': 3.2, 'caja-aguda': 3.98, 'caja-grave': 3.51, 'campana-ride': 1.3, crash: 1.71, hat: 0.855, 'hat-pie': 0.794, kick: 3.37, openhat: 1.69, ride: 1.04, rim: 2.03, rimshot: 3.18, snare: 3.96, tom: 2.61, 'tom-suelo': 2.18 },
   'bateria-marcha': { 'caja-borde': 3.74, crash: 2.04, hat: 0.774, 'hat-pie': 0.895, kick: 4.67, openhat: 1.56, ride: 0.819, snare: 3.81, tom: 2.18, 'tom-medio': 2.22, 'tom-suelo': 2.23 },
+  'bateria-forja': { 'bombo-izquierdo': 4.36, 'caja-apagada': 3.05, 'campana-ride': 0.31, china: 1.66, crash: 1.56, 'crash-corto': 1.58, hat: 0.202, kick: 3.95, openhat: 0.418, ride: 0.227, 'ride-grande': 0.247, snare: 3.07, tom: 2.72, 'tom-hondo': 2.14, 'tom-medio': 2.41, 'tom-suelo': 2.51 },
+  'bateria-cripta': { 'bombo-izquierdo': 4.64, 'campana-ride': 0.898, 'charles-medio': 1.26, china: 1.49, 'china-grande': 1.43, crash: 1.48, 'crash-chispa': 1.46, 'crash-corto': 1.36, hat: 0.83, 'hat-pie': 1.13, kick: 4.72, openhat: 1.34, ride: 0.873, rim: 2.21, rimshot: 3.17, snare: 3.43, splash: 1.42, tom: 2.92, 'tom-hondo': 2.68, 'tom-medio': 3.03, 'tom-suelo': 2.62 },
   // Claps and snaps stop where their peak reaches the one of a snare: being so short, matching loudness would ask for more.
   palmadas: { chasquido: 1.24, 'chasquido-suave': 0.646, clap: 2.43, 'palma-abierta': 1.6, 'palma-dedos': 1.57, 'palma-sola': 1.74, 'palmas-capas': 2.45 },
 };
