@@ -3,7 +3,8 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { measureTake } from '../js/engine/take-measure.js';
-import { drumHits, lineNotes } from '../js/engine/stem-notes.js';
+import { SwiftF0 } from '../js/ear/swift-f0.js';
+import { drumHits, lineNotes, voiceNotes } from '../js/engine/stem-notes.js';
 import { readWav } from './read-wav.mjs';
 
 const order = JSON.parse(await readFile(process.argv[2], 'utf8'));
@@ -17,7 +18,11 @@ for (const [i, file] of order.files.entries()) {
   let top = 0;
   for (const c of channels) for (let k = 0; k < c.length; k += 7) top = Math.max(top, Math.abs(c[k]));
   const row = { name, empty: top < 0.01, seconds: channels[0].length / sampleRate };
-  if (!row.empty && ['bass', 'vocals'].includes(name)) Object.assign(row, lineNotes(channels, sampleRate, { ...order.song, low: name === 'bass' }));
+  if (!row.empty && name === 'vocals') {
+    const model = await readFile(new URL('../models/swift-f0/model.onnx', import.meta.url));
+    Object.assign(row, voiceNotes(new SwiftF0(new Uint8Array(model).buffer), channels, sampleRate, order.song));
+  }
+  if (!row.empty && name === 'bass') Object.assign(row, lineNotes(channels, sampleRate, { ...order.song, low: true }));
   if (!row.empty && name === 'drums') Object.assign(row, drumHits(channels, sampleRate, order.song));
   out.push(row);
 }

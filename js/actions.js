@@ -52,6 +52,7 @@ export const ACTIONS = [
   ['octaveDown', 'Teclado: octava abajo', 'Z', 'Teclado de notas'],
   ['octaveUp', 'Teclado: octava arriba', 'X', 'Teclado de notas'],
   ['start', 'Empezar: estilos y mis canciones', 'Ctrl+O', 'Canción'],
+  ['novaSongs', 'Canciones de Nova', '', 'Canción'],
   ['songs', 'Mis canciones', '', 'Canción'],
   ['ideas', 'Ideas para una canción', 'Ctrl+I', 'Canción'],
   ['save', 'Guardar la canción en un archivo', 'Ctrl+S', 'Canción'],

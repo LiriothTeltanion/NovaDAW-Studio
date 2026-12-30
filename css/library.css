@@ -59,3 +59,23 @@ dialog.palette { width: min(1180px, calc(100vw - 32px)); max-width: none; }
 .own-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: var(--raised); }
 .own-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .own-row progress { width: 130px; accent-color: var(--accent); }
+
+/* The songs of the studio: in «Archivo» and in their gallery */
+.menu-songs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 0 4px 4px; }
+.menu-song { display: flex; align-items: center; gap: 9px; min-width: 188px; max-width: 232px; padding: 5px 8px; }
+.menu-song img { flex: none; width: 34px; height: 34px; border-radius: 7px; object-fit: cover; box-shadow: 0 0 0 1px rgb(255 255 255 / .16); }
+.menu-song span { display: grid; min-width: 0; line-height: 1.2; }
+.menu-song strong, .menu-song small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-song strong { font-weight: 600; }
+.menu-song small { color: var(--muted); font-size: .84em; }
+.menu-song:hover small, .menu-song:focus-visible small { color: inherit; opacity: .8; }
+.nova-hero .hero-art { filter: blur(20px) saturate(1.35) brightness(1.15); transform: scale(1.18); }
+.nova-hero { overflow: hidden; min-height: 268px; }
+.nova-hero blockquote { display: grid; gap: 1px; margin: 4px 0; padding-inline-start: 12px; border-inline-start: 2px solid color-mix(in srgb, var(--c) 75%, #fff); font-style: italic; color: #efeaff; }
+.nova-hero .hero-text .muted { color: #d3cee6; }
+.nova-cover { width: 148px; height: 148px; border-radius: 12px; object-fit: cover; box-shadow: 0 16px 36px -18px #000, 0 0 0 1px rgb(255 255 255 / .2); }
+.nova-square { aspect-ratio: 1; height: auto; }
+.nova-progress { width: 100%; height: 5px; border-radius: 5px; background: linear-gradient(90deg, var(--c) calc(var(--v, 0) * 100%), rgb(255 255 255 / .16) 0); }
+.nova-hero::after { background: linear-gradient(90deg, rgb(8 6 18 / .74), rgb(8 6 18 / .3) 62%, rgb(8 6 18 / .2)); }
+@media (max-width: 1000px) { .menu-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .menu-songs { grid-template-columns: minmax(0, 1fr); } .menu-song { max-width: none; } .nova-cover { width: 96px; height: 96px; } }

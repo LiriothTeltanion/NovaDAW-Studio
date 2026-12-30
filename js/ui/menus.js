@@ -4,7 +4,8 @@ import { ANY_KEYBOARD } from '../keyboards.js';
 /** [name, items]. An item is [text, icon, command, extras] or '-'. */
 export const MENUS = [
   ['Archivo', [
-    ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Mis canciones', 'folder', 'songs'], ['Ideas para una canción', 'pencil', 'ideas'], ['Canción de demostración', 'play', 'demo'], '-',
+    ['Empezar: estilos y mis canciones', 'spark', 'start'], ['Mis canciones', 'folder', 'songs'], ['Ideas para una canción', 'pencil', 'ideas'], '-',
+    ['Canciones de Nova: todas', 'play', 'novaSongs'], ['Canción de demostración', 'play', 'demo'], '-',
     ['Abrir proyecto de otro programa', 'folder', 'importProject'], ['Traer un MIDI o un karaoke', 'keys', 'importMidi'], ['Traer pistas de otra canción', 'route', 'merge'], ['Subir samples', 'wave', 'samples'], ['Traer una librería (SFZ)', 'folder', 'ownLibrary'], '-',
     ['Guardar en un archivo', 'save', 'save'], ['Versiones guardadas', 'clock', 'versions'], ['Carátula de la canción', 'image', 'cover'], ['Sonoridad en cada plataforma', 'wave', 'loudness'], ['Exportar audio, MIDI o pistas', 'share', 'export'], ['Convertir audio', 'wave', 'convert'],
   ]],
