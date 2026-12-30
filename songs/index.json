@@ -1,5 +1,45 @@
 [
  {
+  "id": "donde-termina-la-noche",
+  "name": "Donde termina la noche",
+  "lang": "es",
+  "style": "Blackgaze con orquesta",
+  "about": "De un piano a solas a un muro de guitarras, batería desatada y cuerdas. De la oscuridad al amanecer.",
+  "color": "#c9a6ff",
+  "bpm": 135,
+  "seconds": 198,
+  "words": [
+   "Donde termina la noche",
+   "te vuelvo a encontrar."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "donde-termina-la-noche-vocals",
+    "bytes": 3069900
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "donde-termina-la-noche-drums",
+    "bytes": 2980641
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "donde-termina-la-noche-bass",
+    "bytes": 1636600
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "donde-termina-la-noche-other",
+    "bytes": 3772463
+   }
+  ]
+ },
+ {
   "id": "leave-the-radio-on",
   "name": "Leave the Radio On",
   "lang": "en",
@@ -36,6 +76,86 @@
     "name": "Armonía y resto",
     "take": "leave-the-radio-on-other",
     "bytes": 3206125
+   }
+  ]
+ },
+ {
+  "id": "luz-de-reserva",
+  "name": "Luz de reserva",
+  "lang": "es",
+  "style": "Synthwave y dream pop",
+  "about": "Neón, cinta y un arpegio que no se apaga. Una voz cercana que crece en el coro.",
+  "color": "#48e5c2",
+  "bpm": 105,
+  "seconds": 148,
+  "words": [
+   "Quédate encendida,",
+   "luz de contrabando."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "luz-de-reserva-vocals",
+    "bytes": 2229068
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "luz-de-reserva-drums",
+    "bytes": 2273945
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "luz-de-reserva-bass",
+    "bytes": 1258726
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "luz-de-reserva-other",
+    "bytes": 2704525
+   }
+  ]
+ },
+ {
+  "id": "hasta-que-salga-el-sol",
+  "name": "Hasta que salga el sol",
+  "lang": "es",
+  "style": "Reguetón romántico",
+  "about": "Dembow suave, guitarra de nailon y un 808 redondo para bailar pegados en el balcón.",
+  "color": "#ffb35c",
+  "bpm": 91,
+  "seconds": 171,
+  "words": [
+   "Quédate conmigo",
+   "hasta que salga el sol."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "hasta-que-salga-el-sol-vocals",
+    "bytes": 2577147
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "hasta-que-salga-el-sol-drums",
+    "bytes": 2692396
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "hasta-que-salga-el-sol-bass",
+    "bytes": 1405487
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "hasta-que-salga-el-sol-other",
+    "bytes": 3216254
    }
   ]
  },
