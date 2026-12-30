@@ -40,6 +40,19 @@ export const START = [
     ],
   },
   {
+    id: 'canciones-nova', part: 'primeros', title: 'Las canciones de Nova', icon: 'play', words: 'demo ejemplos canciones hechas voz cantadas remix abrir por defecto stems pistas',
+    what: 'Canciones enteras, cantadas y con sus pistas separadas, para escucharlas, desmontarlas y hacerlas tuyas.',
+    when: 'Para ver cómo está hecha una canción terminada, o para empezar desde algo que ya suena.',
+    sections: [
+      { t: 'Abrir una', pic: 'canciones-nova', steps: [
+        'Abre el menú **Archivo**. Las canciones están ahí, con su carátula. «Canciones de Nova: todas» abre la galería.',
+        'Pulsa «Escuchar un trozo» para oír el coro sin abrir nada.',
+        'Pulsa «Abrir». La primera vez se descargan sus pistas, unos diez megas; luego quedan en tu equipo.',
+        'Silencia la voz, cambia la batería o canta encima.',
+      ], tip: 'Prueba a ponerle otro baterista desde [[ventana-bateria|la batería completa]]: la melodía y la voz siguen igual.', oops: 'Miedo a estropearla. «Abrir como canción nueva» te da una copia aparte, y la original siempre se puede volver a abrir.', go: 'cancionesNova' },
+    ],
+  },
+  {
     id: 'pantalla', part: 'primeros', title: 'La pantalla y sus partes', icon: 'grid', words: 'interfaz ventana zonas interface layout playlist browser',
     what: 'Todo cabe en una sola pantalla. Arriba mandas, en el centro ordenas la canción y abajo trabajas el detalle.',
     when: 'Léelo una vez con el programa delante. Diez minutos aquí te ahorran horas de buscar botones.',

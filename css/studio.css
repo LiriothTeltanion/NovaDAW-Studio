@@ -283,6 +283,11 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
   .tab { padding: 0 9px; }
   .dock-bar { column-gap: 8px; }
 }
+/* On a phone the progress ring shares its row with undo, search and export. */
+@media (max-width: 480px) {
+  .top-right .options-btn { width: var(--ctl); padding: 0; gap: 0; font-size: 0; justify-content: center; }
+  .top-right { flex: 0 1 auto; }
+}
 @media (max-width: 1340px) { .tab { padding: 0 6px; } }
 @media (min-width: 1280px) and (max-width: 1499px) {
   #topbar { flex-wrap: nowrap; column-gap: 8px; }

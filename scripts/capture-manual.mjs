@@ -30,7 +30,9 @@ await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
 const W = 1440;
 const H = 880;
 const SCALE = 1.125;
-const browser = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+// NOVA_VOICE: a WAV that plays as the microphone, for the pictures where somebody sings.
+const VOICE = process.env.NOVA_VOICE;
+const browser = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(VOICE ? [`--use-file-for-fake-audio-capture=${VOICE}`] : [])] });
 const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE, serviceWorkers: 'block', permissions: ['microphone', 'midi'], reducedMotion: 'reduce' });
 const page = await context.newPage();
 page.on('pageerror', (e) => console.error('  page error:', e.message));
@@ -176,6 +178,9 @@ for (const id of ['operador', 'horizonte']) add(id, () => plugin(id), '.plugin-l
 const drumRoom = async (tab, recorded) => { await reset(); await run('drums'); if (recorded) { await click(key('kit-tab:baterias')); await click('.kit-card'); await wait(1500); } await click(key(`kit-tab:${tab}`)); await wait(700); };
 add('ventana-bateria', () => drumRoom('pieza'), '.plugin-layer > *', [['.kit-tag:has-text("Bombo")', 'c'], '.kit-tag.missing', '.kit-micbar', '.pad.missing', '[data-key^="kit-tab:"]', '.kit-tools .btn, .kit-foot .btn.accent']);
 add('baterias-enteras', () => drumRoom('baterias', true), '.plugin-layer > *', ['.kit-card >> nth=1', ['.mic', 'c'], '.kit-micbar .segmented']);
+add('baterista', async () => { await drumRoom('cancion', true); await click(key('whofam:Metal negro y niebla')); await click(key('who:invierno')); await wait(600); }, '.plugin-layer > *', ['[data-key^="whofam:"]', '.who', key('who-write'), '.part select']);
+add('canciones-nova', async () => { await run('novaSongs'); await wait(1200); }, DIALOG, ['.hero-text h3', key('nova-listen'), key('nova-open'), '[data-key^="nova:"] >> nth=2']);
+add('cantar-notas', async () => { await pick("t.kind === 'lead' || t.kind === 'keys'"); await page.evaluate(() => { const { app } = window.__novaDaw; app.live((p) => { p.bpm = 120; p.key = 9; p.mode = 'aeolian'; app.pattern(p).notes[app.sel.track] = []; }); }); await dock('roll', { dockHeight: 440 }); await run('sing'); await wait(300); await click(key('sing-mic')); await wait(5600); }, DOCK, [key('sing-mic'), '.sing-now']);
 add('ritmos-bateria', () => drumRoom('ritmos', true), '.plugin-layer > *', ['[data-key^="fam:"], .kit-panel .chip', '.groove-item', key('groove-hear'), key('groove-write')]);
 const humming = async (step) => {
   await run('humSong');

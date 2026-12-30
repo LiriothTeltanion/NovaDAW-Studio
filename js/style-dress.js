@@ -41,6 +41,8 @@ emo:cicatriz|||lib:bajo-pua|lib-gtr-limpia-doble|lib-gtr-crujido||
 outrun:autopista|||||||
 darksynth:autopista|darksynth||neSierraNegra|neDescarga||niAmenaza|
 dreamwave:autopista|synthpop|synthpop|||||
+chillwave:||lofi||lib-gtr-lofi|geFaroLejano|geMareaLenta|
+vaporwave:pista|ciudad-noche||lib-bajo-funk|geTeclasSeda|lib-sax-gancho|geMareaLenta|
 synthpop:autopista|synthpop|synthpop||geAcordesRadio||clCuerdasPlastico|
 altpop:cristal||||lib-piano-altpop||geAireVerso|
 emorap:bloque|trap-tresillo|||lib-gtr-limpia-doble|||
@@ -75,10 +77,14 @@ dub:lagos|reggae|seca|lib-bajo-dub|lib-organo-indie|||
 ska:||natural|lib:bajo-clasico|lib:semihueca-brillante|lib-metales-salsa||
 dancehall:calle|dancehall||geTronco||geFlautaPerreo||
 deep:||maquina||lib-organo-indie|||
+tech:||techno||geVozCortada|||
+progressive:||techno||||geMareaLenta|
 disco:pista|||lib-bajo-funk|lib-gtr-funk|lib-cuerdas-disco|lib-cuerdas-lejanas|
 garage:||maquina||lib-organo-indie|geVozCortada||
 amapiano:lagos|amapiano||geTronco|lib-piano-house|||
 industrial:||techno|||||
+minimal:||maquina|||||
+melodic:||techno||geFaroLejano||geMareaLenta|
 trance:||hardclub|||geHimnoTrance||
 hardstyle:||hardclub|||geHimnoTrance||
 electro:||maquina|||||

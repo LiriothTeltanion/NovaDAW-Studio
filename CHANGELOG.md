@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0 · 2026-12-31
+
+### Added
+- Twelve complete sung songs inside the app, local and on the web. The «Archivo» menu lists them with their covers, and a gallery plays a chorus before opening. Each one opens as a project with voice, drums, bass and harmony on separate tracks, its lyrics, sections and melody in notes. Tracks travel as Opus, about 10 MB per song, and stay on the device after the first time.
+- «Cantar» in the piano roll: sing over the song or a click, and the notes appear on the chosen track, on their beat. Rhythm, octave, scale and expression can be changed afterwards without singing again.
+- A small neural network that hears the pitch of a voice (SwiftF0, 135 KB, MIT), run by plain JavaScript in a worker. In a benchmark of synthetic voices with known tunes, notes found rise from 82 % to 96 % on average, and from 63 % to 91 % with music in the background. The hum windows and the song engine use it too.
+- A drummer who plays the whole song: 37 of them, from black metal and shoegaze to reggaeton and afropop. Each one plays every kind of section in its own way and fills into the next. Any section can take another groove or stay without drums, and an empty song gets a whole form.
+- Two recorded metal kits with close, overhead and room microphones: MuldjordKit and CrocellKit by DrumGizmo (CC BY 4.0). 29 more kit styles, 50 in total on nine shelves, and 60 more grooves, 100 in total, with a filter for the tempo of the song.
+- 47 synthesizer sounds and 26 sounds for recorded instruments, made for black metal, death metal, doom, post-metal, shoegaze, alternative pop, reggaeton, dembow, afropop, trap and trance. Their loudness is measured, so none jumps out.
+- Eleven styles: deathcore, post-metal, melodic death metal, alternative metal, shoegaze, dream pop, emo, rage, neoperreo, dembow and dark pop.
+- Five VST3 instruments and effects of the studio for other programs on 64-bit Windows: Nova Sintes, Nova Batería, Nova Sonoteca, Nova Ampli and Nova Espacio. They pass the Steinberg validator and were played in FL Studio 2026. They come as downloads of the release, unsigned.
+
+### Changed
+- Every generated style, except Chiptune, and eleven of the written templates wear recorded drums and finished sounds. Metal styles add a wall of guitars that doubles the bass. The balance of each one was measured track by track.
+- The transport bar and the tabs of the lower panel fit in one row from 1280 pixels of width.
+- The options of what the piano roll shows are together in «Ver».
+
+### Fixed
+- Two guitars with the same name in the flamenco style.
+
 ## 0.7.3 · 2026-12-30
 
 ### Fixed
