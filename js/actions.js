@@ -58,6 +58,7 @@ export const ACTIONS = [
   ['export', 'Exportar', 'Ctrl+E', 'Canción'],
   ['cover', 'Carátula de la canción', '', 'Canción'],
   ['loudness', 'Sonoridad: cómo sonará en cada plataforma', 'Shift+L', 'Canción'],
+  ['convert', 'Convertir audio suelto', '', 'Canción'],
   ['importMidi', 'Traer un archivo MIDI', '', 'Canción'],
   ['merge', 'Traer pistas de otra canción', '', 'Canción'],
   ['importProject', 'Abrir un proyecto de otro programa', '', 'Canción'],
@@ -99,5 +100,6 @@ export function comboProblem(combo) {
   return null;
 }
 
-export const keyFor = (ui, id) => ui.keys[id] ?? ACTIONS.find((a) => a.id === id).combo;
+/** Shortcut of a command, or nothing: a command that this build does not have must never stop a menu from opening. */
+export const keyFor = (ui, id) => ui.keys[id] ?? ACTIONS.find((a) => a.id === id)?.combo ?? '';
 export const actionFor = (ui, combo) => ACTIONS.find((a) => keyFor(ui, a.id) === combo)?.id ?? null;
