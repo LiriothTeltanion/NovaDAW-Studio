@@ -31,6 +31,21 @@ test('a frozen member reaches the group only once and tracks stay editable after
   assert.equal(again.clips.find((c) => c.track === track.id).mute, true);
 });
 
+test('stopping lets go of the long takes, not only of their sound', () => {
+  const none = () => {};
+  const p = createEmptyProject();
+  const t = new Transport({ ctx: { currentTime: 7 }, graph: { cut: none, release: none, apply: none }, getProject: () => p, getBuffers: () => new Map(), onStep: none, onEnd: none });
+  const killed = [];
+  const kept = globalThis.cancelAnimationFrame;
+  globalThis.cancelAnimationFrame = none;
+  t.playing = true;
+  t.regions = [{ kill: (at) => killed.push(at) }, null, { kill: (at) => killed.push(at) }];
+  t.stop();
+  globalThis.cancelAnimationFrame = kept;
+  assert.deepEqual(killed, [7, 7]);
+  assert.equal(t.regions.length, 0);
+});
+
 test('a looping recording looks ahead into its next lap, independently of the playback loop switch', () => {
   const p = createEmptyProject();
   p.loop.on = false;

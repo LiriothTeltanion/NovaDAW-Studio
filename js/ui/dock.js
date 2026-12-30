@@ -73,7 +73,11 @@ export function dock(app, root) {
       app.refresh();
     }, { className: 'pat', pressed: id === p.currentPattern, title: `Patrón ${id}${p.patterns[id].label ? `: ${p.patterns[id].label}` : ''}`, key: `pat:${id}` }));
     const current = app.pattern();
-    return el('div', 'pattern-bar', el('div', 'pats', ...chips),
+    const letters = el('div', 'pats', ...chips);
+    letters.addEventListener('wheel', (e) => { if (!e.deltaX && letters.scrollWidth > letters.clientWidth) { e.preventDefault(); letters.scrollLeft += e.deltaY; } }, { passive: false });
+    // The letter of the open pattern stays in sight, however many there are.
+    requestAnimationFrame(() => { const on = letters.querySelector('[aria-pressed="true"]'); if (on) letters.scrollLeft = on.offsetLeft - letters.offsetLeft - (letters.clientWidth - on.offsetWidth) / 2; });
+    return el('div', 'pattern-bar', letters,
       iconButton('plus', 'Patrón nuevo', () => { const id = app.commit('Patrón nuevo', (q) => addPattern(q)); if (!id) app.status('Ya usas los 26 patrones.', 'warn'); }, { key: 'pat-new' }),
       button(`${current.label || `Patrón ${p.currentPattern}`} · ${current.bars} c.`, (e) => patternMenu(e.currentTarget), { className: 'btn small', key: 'pat-menu', title: 'Nombre, duración y más' }),
       button('Colocar en la canción', () => {

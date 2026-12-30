@@ -332,6 +332,8 @@ export class Transport {
     this.cycle = null;
     clearInterval(this.timer);
     cancelAnimationFrame(this.frame);
+    // A long take that is only silenced keeps running, with its audio in memory, until its last second.
+    this.regions.forEach((v) => v?.kill(this.ctx.currentTime));
     this.graph.cut();
     this.graph.release();
     this.graph.apply(this.getProject());

@@ -1,27 +1,30 @@
 // The gallery of the studio's own songs: hear a piece at once, open them whole with all their tracks.
-import { bringSong, novaSongs } from '../novasongs.js';
+import { bringSong, lastWins, novaSongs } from '../novasongs.js';
 import { button, el } from './controls.js';
 import { megabytes } from './files.js';
 
 const LANG = { es: 'En español', en: 'En inglés', he: 'En hebreo' };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const picture = (src, className, size) => Object.assign(document.createElement('img'), { src, className, alt: '', width: size, height: size, loading: 'lazy', decoding: 'async', draggable: false });
-let busy = null; // id of the song on its way
+const nextTurn = lastWins();
 
 /** Bring a song and open it, saying how it goes in the status line. */
 export async function openNovaSong(app, song, { fresh = false, onProgress = null, onDone = null } = {}) {
-  if (busy) return app.status('Ya hay una canción en camino. Espera un momento.', 'warn');
-  busy = song.id;
+  const turn = nextTurn();
   let told = -1;
   try {
     app.status(`Preparando «${song.name}»…`);
     const project = await bringSong(song, { fresh, onProgress(share) {
       onProgress?.(share);
+      if (turn.stale()) return;
       const now = Math.floor(share * 20) * 5;
       if (now !== told) { told = now; app.status(`Bajando «${song.name}»: ${now} %. Solo hace falta la primera vez.`); }
     } });
-    onDone?.();
-    await app.openProject(project, `«${song.name}» abierta con su voz y sus pistas. Pulsa Espacio para escucharla.`, { label: `Abrir «${song.name}»` });
+    const opened = await turn.finish(() => {
+      onDone?.();
+      return app.openProject(project, `«${song.name}» abierta con su voz y sus pistas. Pulsa Espacio para escucharla.`, { label: `Abrir «${song.name}»` });
+    });
+    if (!opened) return false;
     app.refresh();
     requestAnimationFrame(() => requestAnimationFrame(() => app.run.zoomFit()));
     return true;
@@ -29,8 +32,6 @@ export async function openNovaSong(app, song, { fresh = false, onProgress = null
     const why = err.name === 'QuotaExceededError' ? 'el navegador no tiene sitio para su audio' : navigator.onLine === false ? 'no hay conexión y todavía no estaba guardada' : err.message;
     app.status(`No se pudo abrir «${song.name}»: ${why}.`, 'warn');
     return false;
-  } finally {
-    busy = null;
   }
 }
 

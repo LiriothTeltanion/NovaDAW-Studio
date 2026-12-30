@@ -109,6 +109,10 @@ Canciones enteras, cantadas y con sus pistas separadas, para escucharlas, desmon
 
 ### Abrir una
 
+![La galería de canciones de Nova.](../art/manual/canciones-nova.webp)
+
+*En la imagen: La canción elegida · Escuchar un trozo · Abrir · Las demás.*
+
 1. Abre el menú **Archivo**. Las canciones están ahí, con su carátula. «Canciones de Nova: todas» abre la galería.
 2. Pulsa «Escuchar un trozo» para oír el coro sin abrir nada.
 3. Pulsa «Abrir». La primera vez se descargan sus pistas, unos diez megas; luego quedan en tu equipo.
@@ -1700,6 +1704,10 @@ Todas tus pistas de batería juntas en un kit dibujado: lo tocas, cambias sus pi
 
 ### Un baterista para toda la canción
 
+![La pestaña Canción de la batería, con un baterista elegido.](../art/manual/baterista.webp)
+
+*En la imagen: Géneros · Un baterista · Que toque toda la canción · El ritmo de una sección.*
+
 1. Abre la pestaña «Canción» y elige un género: metal negro, post-metal, pop, reguetón, funk…
 2. Pulsa un baterista para oír cómo tocaría tu coro.
 3. Mira la lista de secciones. Si una no te gusta, cámbiale el ritmo o déjala sin batería.
@@ -2355,6 +2363,10 @@ Cantas encima de tu base y las notas quedan escritas en la pista elegida, en su 
 **Cuándo usarlo.** Cuando ya tienes acordes o batería y la melodía te sale cantando.
 
 ### Hacerlo
+
+![El piano roll mientras se canta: la línea de la voz y las notas.](../art/manual/cantar-notas.webp)
+
+*En la imagen: Empezar o parar · La nota que estás cantando.*
 
 1. Elige una pista con notas y abre el [piano roll](#piano-roll). Pulsa «Cantar».
 2. Elige si quieres oír tu base o solo el clic. Ponte auriculares.

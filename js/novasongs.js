@@ -23,6 +23,27 @@ export function novaSongs() {
 /** The list if it is already here: a menu cannot wait. */
 export const songsAtHand = () => ready;
 
+/**
+ * Who changes their mind twice gets the last thing they asked for. Each request takes a turn; `finish` waits for the one
+ * that is already going in, and runs nothing if a newer request came meanwhile.
+ */
+export function lastWins() {
+  let last = 0;
+  let inside = Promise.resolve();
+  return () => {
+    const mine = ++last;
+    const stale = () => mine !== last;
+    return { stale, finish: async (job) => {
+      while (true) { const before = inside; await before; if (before === inside) break; }
+      if (stale()) return false;
+      const run = Promise.resolve(job());
+      inside = run.catch(() => {});
+      await run;
+      return true;
+    } };
+  };
+}
+
 /** Download telling how much has arrived. */
 async function bring(url, tell) {
   const r = await fetch(url);

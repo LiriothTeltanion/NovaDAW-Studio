@@ -115,6 +115,7 @@ const sel = { track: null, clips: new Set(), section: null };
 const history = createHistory();
 const { undo: undoStack, redo: redoStack } = history;
 const buffers = new Map();
+const shelved = new Set(); // takes that came from the store and can be read from it again
 let clipboard = [];
 let audio = null;
 let recorder = null;
@@ -309,21 +310,28 @@ async function openProject(next, message, { label = 'Abrir otra canción' } = {}
   playhead = 0;
   sel.clips.clear();
   changedSinceVersion = true;
+  releaseBuffers();
   await loadBuffers();
   changed();
   if (message) status(message, 'good');
+}
+
+/** Let go of the audio of other songs: a sung song takes about 250 MB once open, and the store still has it. */
+function releaseBuffers() {
+  const needed = new Set([...referencedTakes(project), project.reference?.take]);
+  for (const id of shelved) if (!needed.has(id)) { buffers.delete(id); shelved.delete(id); }
 }
 
 async function loadBuffers() {
   const missing = [...referencedTakes(project)].filter((id) => !buffers.has(id));
   if (project.reference && !buffers.has(project.reference.take)) missing.push(project.reference.take);
   let lost = 0;
-  for (const id of missing) {
+  await Promise.all(missing.map(async (id) => {
     const take = await getTake(id).catch(() => null);
-    if (take) buffers.set(id, takeToBuffer(take));
+    if (take) { buffers.set(id, takeToBuffer(take)); shelved.add(id); }
     else if (id === project.reference?.take) status('Vuelve a cargar la referencia en Mezclador.', 'warn');
     else lost++;
-  }
+  }));
   checkReference();
   if (lost) status(`Faltan ${lost} tomas de audio en este navegador: abre el archivo .novadaw de la canción para recuperarlas.`, 'warn');
   prepareAudio();

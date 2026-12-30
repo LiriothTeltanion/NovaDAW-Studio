@@ -301,3 +301,10 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
   .top-song { flex: 0 0 250px; }
 }
 @media (min-width: 1700px) { .top-song { flex: 0 0 372px; } }
+/* The tabs of the lower panel are always in sight: a song with many patterns scrolls its letters instead. */
+@media (min-width: 1280px) {
+  .dock-bar > .tabs { flex: none; }
+  .pattern-bar { flex: 0 1 auto; }
+  .pattern-bar > :not(.pats) { flex: none; }
+  .pats { flex: 0 1 auto; min-width: 72px; scrollbar-width: none; }
+}

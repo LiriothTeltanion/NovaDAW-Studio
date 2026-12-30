@@ -19,6 +19,7 @@
 
 ### Fixed
 - Two guitars with the same name in the flamenco style.
+- The audio of a song stayed in memory after opening another one, and a stopped take kept running silently until its end. Five sung songs in a row took 1.7 GB and rising; now about 0.5 GB and steady.
 
 ## 0.7.3 · 2026-12-30
 

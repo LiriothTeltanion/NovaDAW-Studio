@@ -13,6 +13,7 @@ const NEWS = [
     ['kick', 'Cincuenta baterías y cien ritmos', 'Dos kits de metal nuevos, grabados con hasta dieciséis micrófonos. Black metal, death, post-metal, shoegaze, pop, dembow… cada uno en su estante.', 'drums'],
     ['keys', '73 sonidos nuevos y estilos que suenan a lo que son', 'Guitarras de death y de shoegaze, sintes de alt-pop, coros, 808 y teclados. Los estilos de «Empezar» estrenan batería y sonidos, y hay once nuevos.', 'start'],
     ['gear', 'Cinco plugins para otros programas', 'Los instrumentos de Nova en VST3 para FL Studio, Cubase, Ableton, Reaper y los demás. Gratis, en la página del proyecto.'],
+    ['bolt', 'Más ligera', 'Al cambiar de canción se suelta el audio de la anterior. Cinco canciones seguidas ocupaban 1,7 GB y subiendo; ahora medio giga.'],
     ['image', 'Todo a la vista en un portátil', 'La barra de arriba y las pestañas caben enteras desde 1280 píxeles.'],
   ] },
   { version: '0.7.3', date: '30 de diciembre de 2026', title: 'El menú vuelve a abrirse', scene: 'epica', items: [
