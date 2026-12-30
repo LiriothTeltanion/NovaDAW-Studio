@@ -35,6 +35,7 @@ export class InputRecorder {
     this.gain.connect(this.monitor);
     this.node = null;
     this.ready = null;
+    this.onBlock = null; // told each block of a take as it arrives, for whoever listens while somebody sings
   }
 
   static async listInputs() {
@@ -52,7 +53,7 @@ export class InputRecorder {
         this.node.port.onmessage = (e) => {
           if (e.data.done) this.onDone?.();
           else {
-            if (e.data.take) this.chunks.push(e.data);
+            if (e.data.take) { this.chunks.push(e.data); this.onBlock?.(e.data); }
             if (this.rolling) {
               this.recent.push(e.data);
               if (this.recent.length % 512 === 0) trimOld(this.recent, e.data.frame, this.ctx.sampleRate);

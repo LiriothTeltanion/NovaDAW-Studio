@@ -8,7 +8,8 @@ import { playSynthNote } from '../audio/instruments.js';
 import { heardNotes } from '../humsong/listen.js';
 import { nameHits, spread, teach } from '../humsong/mouth.js';
 import { addToSong, barsOf, beatPattern, buildSong, harmonies, hear, heardHits, layersOf, LAYER_IDS, looksLikeBeats, PLAYER, sketchOf, styleOf, understand } from '../humsong.js';
-import { pitchNow, voiceReader } from '../humsong/pitch.js';
+import { hearLine } from '../ear/client.js';
+import { pitchNow } from '../humsong/pitch.js';
 import { findPulse } from '../humsong/pulse.js';
 import { playerEntry, soundOf } from '../humsong/play.js';
 import { liveSinger } from './humsong-live.js';
@@ -299,9 +300,8 @@ export function humSongDialog(app) {
     s.note = '';
     s.done = 0;
     draw();
-    const reader = voiceReader(sound.channels, sound.rate);
-    while (reader.read(120)) { s.done = reader.progress; progress(); await pause(); if (gone) return; }
-    const line = reader.finish();
+    const line = await hearLine(sound.channels, sound.rate, (v) => { s.done = v; if (!gone) progress(); });
+    if (gone) return;
     const top = Math.max(0, ...line.level);
     s.phase = 'idle';
     if (top < 0.002) { s.error = 'Casi no llega sonido. Revisa que el micrófono sea el correcto y sube su volumen.'; return draw(); }

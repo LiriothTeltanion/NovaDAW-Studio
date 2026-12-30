@@ -277,10 +277,34 @@ body { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: var(--s
   .save-state { min-width: 26px; }
   .save-state:not([data-state="error"]) span { display: none; }
 }
-@media (min-width: 1280px) and (max-width: 1379px) { #topbar { flex-wrap: wrap; } .top-right { margin-left: auto; } }
+/* Laptop screens: one row for the transport and all the tabs of the dock in sight. */
+@media (max-width: 1599px) {
+  .tab .icon { display: none; }
+  .tab { padding: 0 9px; }
+  .dock-bar { column-gap: 8px; }
+}
+/* On a phone the progress ring shares its row with undo, search and export. */
+@media (max-width: 480px) {
+  .top-right .options-btn { width: var(--ctl); padding: 0; gap: 0; font-size: 0; justify-content: center; }
+  .top-right { flex: 0 1 auto; }
+}
+@media (max-width: 1340px) { .tab { padding: 0 6px; } }
+@media (min-width: 1280px) and (max-width: 1499px) {
+  #topbar { flex-wrap: nowrap; column-gap: 8px; }
+  .top-right { margin-left: auto; }
+  .top-right .options-btn { width: var(--ctl); padding: 0; gap: 0; font-size: 0; justify-content: center; }
+  .top-transport, .top-right { gap: 5px; }
+}
 @media (min-width: 1501px) and (max-width: 1699px) {
   .finder-btn { width: 36px; padding: 0; font-size: 0; gap: 0; }
   .finder-btn svg { margin: auto; }
   .top-song { flex: 0 0 250px; }
 }
 @media (min-width: 1700px) { .top-song { flex: 0 0 372px; } }
+/* The tabs of the lower panel are always in sight: a song with many patterns scrolls its letters instead. */
+@media (min-width: 1280px) {
+  .dock-bar > .tabs { flex: none; }
+  .pattern-bar { flex: 0 1 auto; }
+  .pattern-bar > :not(.pats) { flex: none; }
+  .pats { flex: 0 1 auto; min-width: 72px; scrollbar-width: none; }
+}

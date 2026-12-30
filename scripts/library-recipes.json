@@ -2976,6 +2976,675 @@
    "takes": 4
   },
   {
+   "id": "bateria-forja",
+   "name": "Forja",
+   "family": "baterias",
+   "desc": "Doble bombo, cuatro toms y chinas de un kit de metal grabado con dieciséis micros: metalcore, death, post-metal.",
+   "credit": "MuldjordKit, Lars Muldjord y DrumGizmo (CC BY 4.0)",
+   "from": "drumgizmo.muldjordkit",
+   "sources": [
+    {
+     "id": "m",
+     "folder": "DrumGizmo/MuldjordKit/Samples"
+    }
+   ],
+   "mics": {
+    "aire": [
+     [
+      "m",
+      "-OHL\\.",
+      0,
+      -1
+     ],
+     [
+      "m",
+      "-OHR\\.",
+      0,
+      1
+     ]
+    ],
+    "sala": [
+     [
+      "m",
+      "-AmbL\\.",
+      0,
+      -1
+     ],
+     [
+      "m",
+      "-AmbR\\.",
+      0,
+      1
+     ]
+    ]
+   },
+   "layers": 5,
+   "takes": 4,
+   "pieces": {
+    "kick": {
+     "name": "Bombo derecho",
+     "key": 60,
+     "max": 1.2,
+     "only": "/KdrumR/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-KdrumR\\."
+       ]
+      ]
+     }
+    },
+    "bombo-izquierdo": {
+     "name": "Bombo izquierdo",
+     "key": 60,
+     "max": 1.2,
+     "only": "/KdrumL/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-KdrumL\\."
+       ]
+      ]
+     },
+     "kind": "kick"
+    },
+    "snare": {
+     "name": "Caja",
+     "key": 60,
+     "max": 1.4,
+     "only": "/Snare/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Snare_top\\.",
+        0,
+        0,
+        true
+       ],
+       [
+        "m",
+        "-Snare_bottom\\.",
+        -6
+       ]
+      ]
+     }
+    },
+    "caja-apagada": {
+     "name": "Caja con la baqueta apoyada",
+     "key": 60,
+     "max": 0.9,
+     "only": "/SnareRest/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Snare_top\\.",
+        0,
+        0,
+        true
+       ],
+       [
+        "m",
+        "-Snare_bottom\\.",
+        -6
+       ]
+      ]
+     },
+     "kind": "snare",
+     "layers": 3,
+     "takes": 2
+    },
+    "hat": {
+     "name": "Charles cerrado",
+     "key": 60,
+     "max": 0.8,
+     "only": "/HihatClosed/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Hihat\\."
+       ]
+      ]
+     }
+    },
+    "openhat": {
+     "name": "Charles abierto",
+     "key": 60,
+     "max": 2.6,
+     "only": "/HihatOpen/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Hihat\\."
+       ]
+      ]
+     },
+     "layers": 4,
+     "takes": 3
+    },
+    "tom": {
+     "name": "Tom agudo",
+     "key": 60,
+     "max": 1.8,
+     "only": "/Tom1/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Tom1\\."
+       ]
+      ]
+     },
+     "layers": 3,
+     "takes": 3
+    },
+    "tom-medio": {
+     "name": "Tom medio",
+     "key": 60,
+     "max": 2,
+     "only": "/Tom2/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Tom2\\."
+       ]
+      ]
+     },
+     "kind": "tom",
+     "layers": 3,
+     "takes": 3
+    },
+    "tom-suelo": {
+     "name": "Tom de suelo",
+     "key": 60,
+     "max": 2.2,
+     "only": "/Tom3/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Tom3\\."
+       ]
+      ]
+     },
+     "kind": "tom",
+     "layers": 3,
+     "takes": 3
+    },
+    "tom-hondo": {
+     "name": "Segundo tom de suelo",
+     "key": 60,
+     "max": 2.4,
+     "only": "/Tom4/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Tom4\\."
+       ]
+      ]
+     },
+     "kind": "tom",
+     "layers": 3,
+     "takes": 3
+    },
+    "ride": {
+     "name": "Ride",
+     "key": 60,
+     "max": 3.2,
+     "only": "/RideR/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-RideR\\."
+       ]
+      ]
+     },
+     "layers": 3,
+     "takes": 3
+    },
+    "campana-ride": {
+     "name": "Campana del ride",
+     "key": 60,
+     "max": 2.6,
+     "only": "/RideRBell/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-RideR\\."
+       ]
+      ]
+     },
+     "kind": "ride",
+     "layers": 2,
+     "takes": 3
+    },
+    "ride-grande": {
+     "name": "Ride izquierdo",
+     "key": 60,
+     "max": 3.6,
+     "only": "/RideL/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-RideL\\."
+       ]
+      ]
+     },
+     "kind": "ride",
+     "layers": 3,
+     "takes": 2
+    },
+    "crash": {
+     "name": "Crash izquierdo",
+     "key": 60,
+     "max": 4.5,
+     "only": "/CrashL/",
+     "layers": 3,
+     "takes": 2
+    },
+    "crash-corto": {
+     "name": "Crash derecho",
+     "key": 60,
+     "max": 4,
+     "only": "/CrashR/",
+     "kind": "crash",
+     "layers": 3,
+     "takes": 2
+    },
+    "china": {
+     "name": "China",
+     "key": 60,
+     "max": 3.6,
+     "only": "/China/",
+     "kind": "crash",
+     "layers": 3,
+     "takes": 2
+    }
+   }
+  },
+  {
+   "id": "bateria-cripta",
+   "name": "Cripta",
+   "family": "baterias",
+   "desc": "La batería de una banda danesa de death metal, con dos bombos, dos chinas y sala grande: black metal, blast beats, blackgaze.",
+   "credit": "CrocellKit, Crocell y DrumGizmo (CC BY 4.0)",
+   "from": "crocell-mics",
+   "sources": [
+    {
+     "id": "m",
+     "folder": "Samples"
+    }
+   ],
+   "mics": {
+    "aire": [
+     [
+      "m",
+      "-OHL\\.",
+      0,
+      -1
+     ],
+     [
+      "m",
+      "-OHR\\.",
+      0,
+      1
+     ]
+    ],
+    "sala": [
+     [
+      "m",
+      "-AmbL\\.",
+      0,
+      -1
+     ],
+     [
+      "m",
+      "-AmbR\\.",
+      0,
+      1
+     ]
+    ]
+   },
+   "layers": 5,
+   "takes": 4,
+   "pieces": {
+    "kick": {
+     "name": "Bombo derecho",
+     "key": 60,
+     "max": 1.2,
+     "only": "/KDrumR/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-KIn\\."
+       ],
+       [
+        "m",
+        "-KOut\\.",
+        -5
+       ]
+      ]
+     }
+    },
+    "bombo-izquierdo": {
+     "name": "Bombo izquierdo",
+     "key": 60,
+     "max": 1.2,
+     "only": "/KDrumL/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-KIn\\."
+       ],
+       [
+        "m",
+        "-KOut\\.",
+        -5
+       ]
+      ]
+     },
+     "kind": "kick"
+    },
+    "snare": {
+     "name": "Caja",
+     "key": 60,
+     "max": 1.4,
+     "only": "/Snare/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-SnareT\\."
+       ],
+       [
+        "m",
+        "-SnareB\\.",
+        -6,
+        0,
+        true
+       ]
+      ]
+     }
+    },
+    "rimshot": {
+     "name": "Caja al aro (fuerte)",
+     "key": 60,
+     "max": 1.4,
+     "only": "/SnareRimShot/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-SnareT\\."
+       ],
+       [
+        "m",
+        "-SnareB\\.",
+        -6,
+        0,
+        true
+       ]
+      ]
+     },
+     "kind": "snare",
+     "layers": 3,
+     "takes": 3
+    },
+    "rim": {
+     "name": "Aro cruzado",
+     "key": 60,
+     "max": 0.8,
+     "only": "/SnareRim/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-SnareT\\."
+       ],
+       [
+        "m",
+        "-SnareB\\.",
+        -6,
+        0,
+        true
+       ]
+      ]
+     },
+     "layers": 3,
+     "takes": 2
+    },
+    "hat": {
+     "name": "Charles cerrado",
+     "key": 60,
+     "max": 0.8,
+     "only": "/HihatClosed/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Hihat\\."
+       ]
+      ]
+     }
+    },
+    "charles-medio": {
+     "name": "Charles entreabierto",
+     "key": 60,
+     "max": 1.8,
+     "only": "/HihatSemiOpen/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Hihat\\."
+       ]
+      ]
+     },
+     "kind": "openhat",
+     "layers": 4,
+     "takes": 3
+    },
+    "openhat": {
+     "name": "Charles abierto",
+     "key": 60,
+     "max": 2.6,
+     "only": "/HihatOpen/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Hihat\\."
+       ]
+      ]
+     },
+     "layers": 4,
+     "takes": 3
+    },
+    "hat-pie": {
+     "name": "Charles con el pie",
+     "key": 60,
+     "max": 0.7,
+     "only": "/HihatPedal/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Hihat\\."
+       ]
+      ]
+     },
+     "kind": "hat",
+     "layers": 3,
+     "takes": 2
+    },
+    "tom": {
+     "name": "Tom agudo",
+     "key": 60,
+     "max": 1.8,
+     "only": "/Tom1/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Tom1\\."
+       ]
+      ]
+     },
+     "layers": 3,
+     "takes": 3
+    },
+    "tom-medio": {
+     "name": "Tom medio",
+     "key": 60,
+     "max": 2,
+     "only": "/Tom2/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Tom2\\."
+       ]
+      ]
+     },
+     "kind": "tom",
+     "layers": 3,
+     "takes": 3
+    },
+    "tom-suelo": {
+     "name": "Tom de suelo",
+     "key": 60,
+     "max": 2.4,
+     "only": "/FTom1/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-FTom1\\."
+       ]
+      ]
+     },
+     "kind": "tom",
+     "layers": 3,
+     "takes": 3
+    },
+    "tom-hondo": {
+     "name": "Segundo tom de suelo",
+     "key": 60,
+     "max": 2.4,
+     "only": "/FTom2/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-FTom2\\."
+       ]
+      ]
+     },
+     "kind": "tom",
+     "layers": 3,
+     "takes": 3
+    },
+    "ride": {
+     "name": "Ride",
+     "key": 60,
+     "max": 3.2,
+     "only": "/RideR/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Ride\\."
+       ]
+      ]
+     },
+     "layers": 3,
+     "takes": 3
+    },
+    "campana-ride": {
+     "name": "Campana del ride",
+     "key": 60,
+     "max": 2.6,
+     "only": "/RideRBell/",
+     "mics": {
+      "cerca": [
+       [
+        "m",
+        "-Ride\\."
+       ]
+      ]
+     },
+     "kind": "ride",
+     "layers": 3,
+     "takes": 3
+    },
+    "crash": {
+     "name": "Crash izquierdo",
+     "key": 60,
+     "max": 4.5,
+     "only": "/CrashL/",
+     "layers": 3,
+     "takes": 3
+    },
+    "crash-corto": {
+     "name": "Crash derecho",
+     "key": 60,
+     "max": 4,
+     "only": "/CrashR/",
+     "kind": "crash",
+     "layers": 3,
+     "takes": 3
+    },
+    "crash-chispa": {
+     "name": "Crash cortado con la mano",
+     "key": 60,
+     "max": 1.2,
+     "only": "/CrashLStopped/",
+     "kind": "crash",
+     "layers": 3,
+     "takes": 2
+    },
+    "china": {
+     "name": "China izquierda",
+     "key": 60,
+     "max": 3.6,
+     "only": "/ChinaL/",
+     "kind": "crash",
+     "layers": 3,
+     "takes": 3
+    },
+    "china-grande": {
+     "name": "China derecha",
+     "key": 60,
+     "max": 3.6,
+     "only": "/ChinaR/",
+     "kind": "crash",
+     "layers": 3,
+     "takes": 3
+    },
+    "splash": {
+     "name": "Splash",
+     "key": 60,
+     "max": 1.6,
+     "only": "/SplashL/",
+     "kind": "crash",
+     "layers": 3,
+     "takes": 3
+    }
+   }
+  },
+  {
    "id": "palmadas",
    "name": "Palmadas y chasquidos",
    "family": "baterias",

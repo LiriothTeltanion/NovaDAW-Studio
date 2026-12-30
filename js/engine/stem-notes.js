@@ -1,5 +1,8 @@
 // Separated tracks to editable notes, only where the ear of the app can be trusted. Each answer says how sure it is.
 import { notesFromAudio, pitchTrack } from '../hum.js';
+import { voiceTrack } from '../ear/track.js';
+import { heardNotes } from '../humsong/listen.js';
+import { voiceLine } from '../humsong/pitch.js';
 import { inScale } from '../theory.js';
 
 export const TRUST = 0.6;
@@ -24,6 +27,31 @@ export function lineNotes(channels, sampleRate, { bpm, key, mode, low = false, f
   const jumps = notes.slice(1).filter((n, i) => Math.abs(n.pitch - notes[i].pitch) > 12).length / notes.length;
   const sure = clear * (0.35 + 0.65 * tuned) * (0.7 + 0.3 * long) * (1 - Math.min(0.7, jumps * 2));
   return { notes, sure: Math.round(sure * 100) / 100 };
+}
+
+/** The melody of a separated voice, heard by the network of `js/ear`. Same answer as `lineNotes`. */
+export function voiceNotes(ear, channels, sampleRate, { bpm, key, mode, first = 0 }) {
+  const track = voiceTrack(ear, channels, sampleRate);
+  const line = voiceLine(channels, sampleRate, track);
+  const perStep = 60 / bpm / 4;
+  const found = heardNotes(line, { shortest: 70, quiet: 0.08 });
+  if (found.length < 4) return { notes: [], sure: 0 };
+  const top = Math.max(...found.map((n) => n.level));
+  const notes = [];
+  for (const n of found) {
+    const step = Math.round((n.start - first) / perStep);
+    if (step < 0) continue;
+    const last = notes.at(-1);
+    if (last && step <= last.step) continue; // two syllables in the same sixteenth: the first one stays
+    if (last && step < last.step + last.length) last.length = step - last.step;
+    notes.push({ pitch: n.pitch, step, length: Math.max(1, Math.round((n.end - n.start) / perStep)), velocity: Math.round((0.4 + 0.55 * Math.sqrt(n.level / top)) * 100) / 100 });
+  }
+  let loud = 0;
+  let clear = 0;
+  track.sure.forEach((v, i) => { if (line.level[Math.min(line.level.length - 1, Math.round((i * track.hop) / line.hop))] > top * 0.12) { loud++; clear += v > 0.5 ? 1 : 0; } });
+  const tuned = notes.filter((n) => inScale(n.pitch, key, mode)).length / (notes.length || 1);
+  const jumps = notes.slice(1).filter((n, i) => Math.abs(n.pitch - notes[i].pitch) > 12).length / (notes.length || 1);
+  return { notes, sure: Math.round((clear / (loud || 1)) * (0.35 + 0.65 * tuned) * (1 - Math.min(0.7, jumps * 2)) * 100) / 100 };
 }
 
 /** Low, middle and high energy of each hit of a drum track: kick, snare or hi-hat on the grid. */

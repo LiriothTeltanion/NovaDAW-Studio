@@ -1,0 +1,481 @@
+[
+ {
+  "id": "donde-termina-la-noche",
+  "name": "Donde termina la noche",
+  "lang": "es",
+  "style": "Blackgaze con orquesta",
+  "about": "De un piano a solas a un muro de guitarras, batería desatada y cuerdas. De la oscuridad al amanecer.",
+  "color": "#c9a6ff",
+  "bpm": 135,
+  "seconds": 198,
+  "words": [
+   "Donde termina la noche",
+   "te vuelvo a encontrar."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "donde-termina-la-noche-vocals",
+    "bytes": 3069900
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "donde-termina-la-noche-drums",
+    "bytes": 2980641
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "donde-termina-la-noche-bass",
+    "bytes": 1636600
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "donde-termina-la-noche-other",
+    "bytes": 3772463
+   }
+  ]
+ },
+ {
+  "id": "leave-the-radio-on",
+  "name": "Leave the Radio On",
+  "lang": "en",
+  "style": "Pop de verano",
+  "about": "Una despedida en coche con la radio puesta. Estribillo ancho y un drop que no pide permiso.",
+  "color": "#ffd36b",
+  "bpm": 102,
+  "seconds": 173,
+  "words": [
+   "So leave the radio on,",
+   "we can fall apart to our favorite song"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "leave-the-radio-on-vocals",
+    "bytes": 2785747
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "leave-the-radio-on-drums",
+    "bytes": 2741164
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "leave-the-radio-on-bass",
+    "bytes": 1434739
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "leave-the-radio-on-other",
+    "bytes": 3206125
+   }
+  ]
+ },
+ {
+  "id": "luz-de-reserva",
+  "name": "Luz de reserva",
+  "lang": "es",
+  "style": "Synthwave y dream pop",
+  "about": "Neón, cinta y un arpegio que no se apaga. Una voz cercana que crece en el coro.",
+  "color": "#48e5c2",
+  "bpm": 105,
+  "seconds": 148,
+  "words": [
+   "Quédate encendida,",
+   "luz de contrabando."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "luz-de-reserva-vocals",
+    "bytes": 2229068
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "luz-de-reserva-drums",
+    "bytes": 2273945
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "luz-de-reserva-bass",
+    "bytes": 1258726
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "luz-de-reserva-other",
+    "bytes": 2704525
+   }
+  ]
+ },
+ {
+  "id": "glass-teeth",
+  "name": "Glass Teeth",
+  "lang": "en",
+  "style": "Metalcore alternativo",
+  "about": "Versos susurrados sobre electrónica, coro enorme y un breakdown con doble bombo.",
+  "color": "#ff5d7a",
+  "bpm": 140,
+  "seconds": 171,
+  "words": [
+   "I've got glass teeth,",
+   "so I bite down slow."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "glass-teeth-vocals",
+    "bytes": 2641828
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "glass-teeth-drums",
+    "bytes": 2673819
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "glass-teeth-bass",
+    "bytes": 1465481
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "glass-teeth-other",
+    "bytes": 3140820
+   }
+  ]
+ },
+ {
+  "id": "hasta-que-salga-el-sol",
+  "name": "Hasta que salga el sol",
+  "lang": "es",
+  "style": "Reguetón romántico",
+  "about": "Dembow suave, guitarra de nailon y un 808 redondo para bailar pegados en el balcón.",
+  "color": "#ffb35c",
+  "bpm": 91,
+  "seconds": 171,
+  "words": [
+   "Quédate conmigo",
+   "hasta que salga el sol."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "hasta-que-salga-el-sol-vocals",
+    "bytes": 2577147
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "hasta-que-salga-el-sol-drums",
+    "bytes": 2692396
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "hasta-que-salga-el-sol-bass",
+    "bytes": 1405487
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "hasta-que-salga-el-sol-other",
+    "bytes": 3216254
+   }
+  ]
+ },
+ {
+  "id": "static-bloom",
+  "name": "Static Bloom",
+  "lang": "en",
+  "style": "Shoegaze",
+  "about": "Un muro de fuzz con trémolo, platos que se deshacen y una voz de aire en medio del ruido.",
+  "color": "#ff8fc7",
+  "bpm": 97,
+  "seconds": 160,
+  "words": [
+   "Bloom, static bloom,",
+   "fill up the whole of this empty room."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "static-bloom-vocals",
+    "bytes": 2528384
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "static-bloom-drums",
+    "bytes": 2422121
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "static-bloom-bass",
+    "bytes": 1372189
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "static-bloom-other",
+    "bytes": 3051832
+   }
+  ]
+ },
+ {
+  "id": "cambio-la-madera",
+  "name": "Cambió la madera por cristal",
+  "lang": "es",
+  "style": "Pop con historia",
+  "about": "La panadería del barrio cerró y ahora hay un escaparate. Una canción sobre lo que se pierde sin ruido.",
+  "color": "#ff9f6b",
+  "bpm": 96,
+  "seconds": 150,
+  "words": [
+   "Cambió la madera por cristal",
+   "y nadie en la fila se da cuenta."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "cambio-la-madera-vocals",
+    "bytes": 2210752
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "cambio-la-madera-drums",
+    "bytes": 2311564
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "cambio-la-madera-bass",
+    "bytes": 1280759
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "cambio-la-madera-other",
+    "bytes": 2776972
+   }
+  ]
+ },
+ {
+  "id": "cristal-roto",
+  "name": "Cristal roto",
+  "lang": "es",
+  "style": "Reguetón alternativo",
+  "about": "Dembow distorsionado, sintes de cristal y una voz con mucha calle a las tres de la mañana.",
+  "color": "#8ff0ff",
+  "bpm": 100,
+  "seconds": 173,
+  "words": [
+   "Cristal roto, piso y bailo,",
+   "si me corto, no me callo."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "cristal-roto-vocals",
+    "bytes": 2596736
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "cristal-roto-drums",
+    "bytes": 2750223
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "cristal-roto-bass",
+    "bytes": 1450744
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "cristal-roto-other",
+    "bytes": 2962894
+   }
+  ]
+ },
+ {
+  "id": "simanim-al-hakir",
+  "name": "Simanim al HaKir",
+  "lang": "he",
+  "style": "Pop israelí",
+  "about": "Las marcas de altura de un niño en la pared de una casa vacía. En hebreo.",
+  "color": "#7dffa8",
+  "bpm": 90,
+  "seconds": 141,
+  "words": [
+   "מי צייר את זה פה?",
+   "הקירות האלה מספרים סיפור"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "simanim-al-hakir-vocals",
+    "bytes": 2147180
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "simanim-al-hakir-drums",
+    "bytes": 2135668
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "simanim-al-hakir-bass",
+    "bytes": 1179275
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "simanim-al-hakir-other",
+    "bytes": 2679594
+   }
+  ]
+ },
+ {
+  "id": "aqui-se-quedo-tu-dia",
+  "name": "Aquí se quedó tu día",
+  "lang": "es",
+  "style": "Synthwave narrativo",
+  "about": "Un taxista guarda lo que la gente olvida en el asiento. Bajo pulsante, saxo y un coro para gritar.",
+  "color": "#7b8cff",
+  "bpm": 105,
+  "seconds": 146,
+  "words": [
+   "Aquí se quedó tu día"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "aqui-se-quedo-tu-dia-vocals",
+    "bytes": 2099899
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "aqui-se-quedo-tu-dia-drums",
+    "bytes": 2225423
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "aqui-se-quedo-tu-dia-bass",
+    "bytes": 1185982
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "aqui-se-quedo-tu-dia-other",
+    "bytes": 2751374
+   }
+  ]
+ },
+ {
+  "id": "the-wrong-shade",
+  "name": "The Wrong Shade",
+  "lang": "en",
+  "style": "Balada pop",
+  "about": "Dos personas, una lata de pintura y un secreto en el porche. Lenta y muy cerca.",
+  "color": "#9fc4ff",
+  "bpm": 84,
+  "seconds": 166,
+  "words": [
+   "Let's just leave it like a secret kept,",
+   "let's just leave it while the neighbors sleep."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "the-wrong-shade-vocals",
+    "bytes": 2340684
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "the-wrong-shade-drums",
+    "bytes": 2508632
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "the-wrong-shade-bass",
+    "bytes": 1339034
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "the-wrong-shade-other",
+    "bytes": 3107470
+   }
+  ]
+ },
+ {
+  "id": "hakir-haze",
+  "name": "HaKir HaZe",
+  "lang": "he",
+  "style": "Balada israelí",
+  "about": "Una pared llena de entradas viejas y alguien que sigue escribiendo a quien ya no está. En hebreo.",
+  "color": "#e6c9a8",
+  "bpm": 95,
+  "seconds": 150,
+  "words": [
+   "אני כותב לך עכשיו,",
+   "למרות שאתה לא שם ליד"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "hakir-haze-vocals",
+    "bytes": 2030582
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "hakir-haze-drums",
+    "bytes": 2341578
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "hakir-haze-bass",
+    "bytes": 1297316
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "hakir-haze-other",
+    "bytes": 2878430
+   }
+  ]
+ }
+]

@@ -227,6 +227,19 @@ export const CREATE = [
     ],
   },
   {
+    id: 'cantar-notas', part: 'crear', title: 'Cantar dentro del piano roll', icon: 'mic', words: 'sing humming voz a midi en directo cantar encima base grabar melodia microfono silbar',
+    what: 'Cantas encima de tu base y las notas quedan escritas en la pista elegida, en su compás.',
+    when: 'Cuando ya tienes acordes o batería y la melodía te sale cantando.',
+    sections: [
+      { t: 'Hacerlo', pic: 'cantar-notas', steps: [
+        'Elige una pista con notas y abre el [[piano-roll|piano roll]]. Pulsa «Cantar».',
+        'Elige si quieres oír tu base o solo el clic. Ponte auriculares.',
+        'Pulsa «Empezar» y espera la cuenta. La línea rosa es tu voz mientras cantas.',
+        'Pulsa «Parar». Las notas aparecen solas, y puedes cambiar el ritmo, la octava o la escala sin volver a cantar.',
+      ], tip: 'Una red neuronal pequeña escucha tu voz dentro del navegador. Entiende «la», «mmm», palabras y silbidos, y nada sale de tu equipo.', oops: 'Cantar con la base por los altavoces: el micrófono la oye también. Con auriculares, cada nota es tuya.', go: 'cantarNotas' },
+    ],
+  },
+  {
     id: 'tarareo-cancion', part: 'crear', title: 'De un tarareo a una canción', icon: 'spark', words: 'hum to song beatbox cantar crear canción harmonize ritmo con la boca tararear musica',
     what: 'Tarareas y la app encuentra el tempo, la tonalidad y las notas. Luego propone acordes y arma la canción con músicos grabados.',
     when: 'Cuando se te ocurre algo caminando y quieres oírlo vestido antes de que se te olvide.',

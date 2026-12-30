@@ -3,9 +3,10 @@ import { editNotes, MAX_STEPS, notesOf, patternSteps, TICKS, trackOf } from '../
 import { degreePitch, inScale, MODES, snapToScale } from '../theory.js';
 import { trackLook } from '../tracks.js';
 import { clamp, midiToName } from '../util.js';
-import { button, checkbox, el, iconButton, menu, redraw, select } from './controls.js';
+import { button, el, iconButton, menu, redraw, select } from './controls.js';
 import { NOTE_TOOLS, notePanel } from './notepanel.js';
 import { LANES, laneSpec, laneValue, noteStrip, setLane } from './notestrip.js';
+import { singPanel } from './sing.js';
 import { cssVar } from './theme.js';
 
 const LOW = 21;
@@ -23,6 +24,7 @@ export function rollPanel(app) {
   let canvas = null;
   let keys = null;
   let force = null;
+  let layer = null; // what the voice draws while somebody sings
   let scroller = null;
   let cursorNode = null;
   let chosen = new Set(); // indexes into the note list
@@ -38,6 +40,21 @@ export function rollPanel(app) {
   });
 
   const strip = noteStrip(app, { notes: () => [...chosen].map((i) => list()[i]).filter(Boolean), track: () => track(), changed: () => draw() });
+  const sing = singPanel(app, {
+    track: () => track(), redraw: () => (root?.isConnected ? app.refresh() : undefined), layer: () => (layer?.isConnected ? layer : null), y: (pitch) => y(pitch), zoom: () => zoom(), row: ROW,
+    place(step, pitch) {
+      if (!cursorNode) return;
+      if (step === null) cursorNode.hidden = true;
+      if (typeof step === 'number') {
+        cursorNode.hidden = false;
+        cursorNode.style.transform = `translateX(${step * zoom()}px)`;
+        const x = step * zoom();
+        if (x > scroller.scrollLeft + scroller.clientWidth - KEYS_W - 60 || x < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, x - 60);
+      }
+      if (pitch !== undefined && (y(pitch) < scroller.scrollTop + ROW * 2 || y(pitch) > scroller.scrollTop + scroller.clientHeight - FORCE_H - ROW * 3)) scroller.scrollTop = y(pitch) - (scroller.clientHeight - FORCE_H) / 2;
+    },
+  });
+  app.openSing = () => { app.setUi({ dockTab: 'roll', dockOpen: true }); if (!sing.on) sing.open(); };
   const lane = () => (LANES[app.ui.rollLane] ? app.ui.rollLane : 'vel');
 
   const track = () => {
@@ -46,7 +63,7 @@ export function rollPanel(app) {
   };
   const list = () => notesOf(app.pattern(), track().id);
   const zoom = () => app.ui.rollZoom;
-  const total = () => patternSteps(app.pattern());
+  const total = () => sing.steps || patternSteps(app.pattern());
   const grid = () => app.ui.rollSnap || 1 / TICKS;
   const snap = (v, mode = Math.round) => mode(v / grid() + 1e-6) * grid();
   const tick = (v) => Math.round(v * TICKS) / TICKS;
@@ -200,6 +217,9 @@ export function rollPanel(app) {
       }
     }
 
+    setup(layer, w, HEIGHT);
+    if (sing.on) sing.paint();
+
     const f = setup(force, w, FORCE_H);
     f.fillStyle = V.bg;
     f.fillRect(0, 0, w, FORCE_H);
@@ -259,6 +279,7 @@ export function rollPanel(app) {
 
   /** Notes cannot be edited by hand while a tool shows its draft. */
   function busy() {
+    if (sing.live) { app.status('Termina de cantar para editar a mano.', 'warn'); return true; }
     if (panel.on) app.status('Aplica o cancela los cambios del panel para volver a editar a mano.', 'warn');
     return panel.on;
   }
@@ -473,6 +494,16 @@ export function rollPanel(app) {
     if (y(pitch) < scroller.scrollTop || y(pitch) > scroller.scrollTop + scroller.clientHeight - FORCE_H - 30) scroller.scrollTop = y(pitch) - scroller.clientHeight / 2;
   }
 
+  function viewMenu(anchor) {
+    const { ui } = app;
+    menu(anchor, [
+      { title: 'Qué se ve y se puede pintar' },
+      { text: 'Solo notas de la escala', checked: ui.scaleLock, run: () => app.setUi({ scaleLock: !ui.scaleLock }) },
+      { text: 'Las notas de las otras pistas', checked: ui.ghost, run: () => app.setUi({ ghost: !ui.ghost }) },
+      { text: 'Carácter por nota: afinación, brillo, deslizar…', checked: ui.noteStrip, run: () => app.setUi({ noteStrip: !ui.noteStrip }) },
+    ]);
+  }
+
   function toolMenu(anchor) {
     menu(anchor, [
       { title: chosen.size ? `${chosen.size} notas elegidas` : 'Todas las notas' },
@@ -508,6 +539,8 @@ export function rollPanel(app) {
       keys.setAttribute('aria-hidden', 'true');
       force = el('canvas', 'roll-force');
       force.setAttribute('aria-hidden', 'true');
+      layer = el('canvas', 'roll-sing');
+      layer.setAttribute('aria-hidden', 'true');
       cursorNode = el('i', 'roll-playhead');
       cursorNode.hidden = true;
       canvas.addEventListener('pointerdown', down);
@@ -537,7 +570,7 @@ export function rollPanel(app) {
       });
       const corner = el('div', 'roll-corner', select({ label: 'Qué se dibuja abajo', hideLabel: true, className: 'lane-pick', key: 'roll-lane', options: Object.entries(LANES).map(([id, [name]]) => [id, name]), value: lane(), onChange: (v) => app.setUi({ rollLane: v }) }));
       corner.title = LANES[lane()][1];
-      scroller = el('div', 'roll-scroll', el('div', 'roll-grid', keys, el('div', 'roll-notes', canvas, cursorNode), corner, force));
+      scroller = el('div', 'roll-scroll', el('div', 'roll-grid', keys, el('div', 'roll-notes', canvas, layer, cursorNode), corner, force));
       scroller.addEventListener('scroll', (e) => { if (e.currentTarget.isConnected) seen = [e.currentTarget.scrollLeft, e.currentTarget.scrollTop]; });
       scroller.addEventListener('wheel', (e) => {
         if (!e.ctrlKey) return;
@@ -547,19 +580,19 @@ export function rollPanel(app) {
         draw();
       }, { passive: false });
       const synths = app.project.tracks.filter((x) => x.type === 'synth');
+      root.classList.toggle('sing-on', sing.on);
       redraw(root, el('div', 'panel-bar',
         select({ label: 'Instrumento', className: 'inline', key: 'roll-track', options: synths.map((x) => [x.id, x.name]), value: t.id, onChange: (v) => app.selectTrack(v) }),
         select({ label: 'Rejilla', className: 'inline', key: 'roll-snap', options: SNAPS, value: ui.rollSnap, onChange: (v) => app.setUi({ rollSnap: Number(v) }) }),
         select({ label: 'Al pintar', className: 'inline', key: 'roll-chord', options: Object.entries(CHORDS).map(([k, [name]]) => [k, name]), value: ui.chord, onChange: (v) => app.setUi({ chord: v }) }),
-        checkbox({ label: 'Solo notas de la escala', checked: ui.scaleLock, key: 'roll-lock', onChange: (v) => app.setUi({ scaleLock: v }) }),
-        checkbox({ label: 'Ver las otras pistas', checked: ui.ghost, key: 'roll-ghost', onChange: (v) => app.setUi({ ghost: v }) }),
-        checkbox({ label: 'Carácter por nota', checked: ui.noteStrip, key: 'roll-strip', onChange: (v) => app.setUi({ noteStrip: v }) }),
+        button('Ver', (e) => viewMenu(e.currentTarget), { className: 'btn small', icon: 'gear', title: 'Escala, otras pistas y carácter por nota', key: 'roll-view' }),
+        button('Cantar', () => sing.toggle(), { className: 'btn small', icon: 'mic', pressed: sing.on, title: 'Canta, silba o tararea y las notas quedan escritas aquí', key: 'roll-sing' }),
         button('Retocar', (e) => toolMenu(e.currentTarget), { className: 'btn small', icon: 'spark', key: 'roll-tools' }),
         button('Lo que acabo de tocar', () => app.run.recall(), { className: 'btn small', icon: 'undo', title: 'Recupera las notas del último minuto, aunque no estuvieras grabando', key: 'roll-recall' }),
         el('span', 'spacer'),
         el('span', 'hint roll-hint', 'Clic pone, arrastra para mover o alargar, clic derecho borra. Mayús + arrastrar elige varias.'),
         iconButton('minus', 'Alejar', () => { ui.rollZoom = clamp(ui.rollZoom / 1.3, 6, 90); app.setUi({}); }, { key: 'roll-out' }),
-        iconButton('plus', 'Acercar', () => { ui.rollZoom = clamp(ui.rollZoom * 1.3, 6, 90); app.setUi({}); }, { key: 'roll-in' })), strip.node, panel.on ? el('div', 'roll-side', scroller, panel.node) : scroller);
+        iconButton('plus', 'Acercar', () => { ui.rollZoom = clamp(ui.rollZoom * 1.3, 6, 90); app.setUi({}); }, { key: 'roll-in' })), sing.node, strip.node, panel.on ? el('div', 'roll-side', scroller, panel.node) : scroller);
       if (panel.on) panel.compute();
       else draw();
       if (view) scroller.scrollTo(...view); // the canvases only have their size after drawing
@@ -573,7 +606,7 @@ export function rollPanel(app) {
       }
     },
     setPlayhead(step, mode) {
-      if (!cursorNode) return;
+      if (!cursorNode || sing.live) return;
       if (step === null && panel.on) panel.sync();
       let local = null;
       if (step !== null && mode === 'pattern') local = step % total();

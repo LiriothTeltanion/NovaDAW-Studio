@@ -28,7 +28,7 @@ test('the number of recorded instruments is the real one', async () => {
   const { CATALOG } = await import('../js/library/catalog.js');
   const sets = CATALOG.filter((x) => x.family === 'baterias').length;
   const [news, log, readme] = await Promise.all(['js/ui/news.js', 'CHANGELOG.md', 'README.md'].map(read));
-  assert.equal(sets, 6);
+  assert.equal(sets, 8);
   assert.ok(news.includes(`${CATALOG.length - sets} instrumentos grabados`));
   for (const text of [log, readme]) assert.ok(text.includes(`${CATALOG.length - sets} recorded instruments`));
 });

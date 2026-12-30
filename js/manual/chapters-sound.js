@@ -198,7 +198,7 @@ export const SOUND = [
     ],
   },
   {
-    id: 'ventana-bateria', part: 'sonidos', title: 'La batería completa', icon: 'snare', words: 'superior drummer ezdrummer groove kit editor drum window ritmos relleno ventana de bateria',
+    id: 'ventana-bateria', part: 'sonidos', title: 'La batería completa', icon: 'snare', words: 'superior drummer ezdrummer groove kit editor drum window ritmos relleno ventana de bateria baterista song creator drummer',
     what: 'Todas tus pistas de batería juntas en un kit dibujado: lo tocas, cambias sus piezas, mueves los micrófonos y eliges ritmos por estilo.',
     when: 'Para montar el kit con los ojos, o para encontrar un ritmo base y su redoble en segundos.',
     sections: [
@@ -210,18 +210,24 @@ export const SOUND = [
         'Debajo están las que no caben en el dibujo: palmada, aro, cencerro y percusión.',
       ], go: 'ventanaBateria' },
       { t: 'Baterías enteras y micrófonos', pic: 'baterias-enteras', steps: [
-        'Abre la pestaña «Baterías». Hay diecisiete, y cada una dice si es grabada, sintetizada o mezcla de las dos.',
+        'Abre la pestaña «Baterías». Hay cincuenta en nueve estantes, del rock al metal extremo, y cada una dice si es grabada, sintetizada o mezcla de las dos.',
         'Pulsa una para ponerla en todas las piezas a la vez. `Ctrl + Z` devuelve la anterior.',
         'Con una batería grabada aparecen los micrófonos en el dibujo. Arrástralos: más cerca, más fuerte.',
         'Elige si mueves los de «Toda la batería» o «Solo» los de la pieza elegida.',
         'Ponle nombre en «Tus baterías» y pulsa «Guardar la de ahora». La tendrás en todas tus canciones.',
       ], tip: 'Sube los micrófonos de sala en el coro y bájalos en el verso. La batería crece sin tocar una nota.', oops: 'Buscar micrófonos en una batería sintetizada. No los tiene, y la app te lo dice.' },
       { t: 'Los ritmos', pic: 'ritmos-bateria', steps: [
-        'Abre la pestaña «Ritmos» y elige una familia y un estilo. Cada uno dice a qué tempos va bien.',
+        'Abre la pestaña «Ritmos» y elige una familia y un estilo. «A mi tempo» deja solo los que van bien a la velocidad de tu canción.',
         'Mueve «Intensidad» y «Complejidad». Puedes pedir notas fantasma y un redoble al final.',
         '«Escuchar» lo toca sin cambiar tu canción. «Escuchar con la música» añade el resto de pistas.',
         'Pulsa «Poner en el patrón». Quedan golpes normales que puedes cambiar en [[canales|Canales]].',
       ], tip: 'Pon un ritmo sencillo en el verso y el mismo con más intensidad en el coro. Es la misma batería, con más ganas.', oops: 'Elegir el ritmo más complicado. La voz necesita aire: empieza por el más simple y añade.' },
+      { t: 'Un baterista para toda la canción', pic: 'baterista', steps: [
+        'Abre la pestaña «Canción» y elige un género: metal negro, post-metal, pop, reguetón, funk…',
+        'Pulsa un baterista para oír cómo tocaría tu coro.',
+        'Mira la lista de secciones. Si una no te gusta, cámbiale el ritmo o déjala sin batería.',
+        'Mueve «Fuerza» y «Notas», y pulsa «Que toque toda la canción».',
+      ], tip: 'Ponle secciones a tu canción antes: así sabe dónde empieza el coro y mete el redoble justo en el compás anterior. Si está vacía, él mismo le da forma.', oops: 'Olvidar que ya había una batería grabada. La app la deja en silencio, no la borra: está en su pista.', go: 'baterista' },
     ],
   },
   {

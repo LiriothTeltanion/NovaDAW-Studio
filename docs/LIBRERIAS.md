@@ -1,12 +1,19 @@
 # Instrumentos grabados
 
-Los 48 instrumentos y baterías grabados de la Sonoteca salen de librerías publicadas como **CC0 (dominio público)**: se pueden usar en cualquier canción, también comercial, sin pedir permiso ni citar a nadie. Aun así, aquí están sus autores.
+Los instrumentos y baterías grabados de la Sonoteca salen de librerías libres. Casi todas son **CC0 (dominio público)**: se pueden usar en cualquier canción, también comercial, sin pedir permiso ni citar a nadie. Dos baterías de metal son **CC BY 4.0**: también valen para canciones comerciales, y quien vuelva a repartir sus grabaciones tiene que nombrar a sus autores, como se hace aquí.
 
 | Librería | Autor | Qué aporta |
 |---|---|---|
 | VSCO 2 Community Edition | Versilian Studios | Cuerdas, maderas, metales, arpa y percusión de orquesta |
 | Versilian Community Sample Library (VCSL) | Versilian Studios | Pianos, órgano, láminas, instrumentos del mundo y percusión |
 | Bibliotecas CC0 de Karoryfer | Karoryfer Samples | Guitarras, bajos, chelo, saxos y baterías con varios micrófonos |
+
+### Baterías de metal
+
+| Batería en la app | Librería | Autores | Licencia | Cambios |
+|---|---|---|---|---|
+| Forja | [MuldjordKit](https://drumgizmo.org/wiki/doku.php?id=kits:muldjordkit) | Lars Muldjord y DrumGizmo | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) | Se eligieron golpes, se mezclaron los micrófonos en cerca, aire y sala, y se comprimieron |
+| Cripta | [CrocellKit](https://drumgizmo.org/wiki/doku.php?id=kits:crocellkit) | Crocell y DrumGizmo | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) | Los mismos |
 
 ### Palmadas y chasquidos
 
@@ -32,3 +39,11 @@ Cada instrumento guarda su procedencia en `library/<instrumento>/entry.json`, ca
 Carpeta › «Traer mis sonidos» acepta cualquier librería SFZ o una carpeta de grabaciones con la nota en el nombre (`Flauta_C4_mf.wav`). Se copian a tu navegador y no salen de tu equipo.
 
 Las librerías de Kontakt, Omnisphere o Superior Drummer usan formatos cerrados y licencias propias: Nova DAW no las abre ni las copia. Si tienes esos plugins instalados, suenan como VST en la app local.
+
+## El oído que entiende tu voz
+
+«Cantar» y «Tararear y crear música» usan [SwiftF0](https://github.com/lars76/swift-f0), una red neuronal de 135 KB de Lars Nieradzik (licencia MIT, en `models/swift-f0/LICENSE`). La app la ejecuta con su propio código dentro del navegador: tu voz no sale de tu equipo.
+
+## Las canciones de Nova
+
+Las canciones de `songs/` se compusieron para esta app: letra e instrucciones propias, música y voz generadas en un equipo local con ACE-Step 1.5 (licencia MIT) y pistas separadas con Demucs (MIT). Las voces son sintéticas y no imitan a ninguna persona. Se empaquetan con `node scripts/build-songs.mjs <pedidos.json>`; las carátulas las dibuja la propia app.

@@ -3,9 +3,19 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.7.3';
+export const VERSION = '0.8.0';
 
 const NEWS = [
+  { version: '0.8.0', date: '31 de diciembre de 2026', title: 'Voces, baterías y tu melodía', scene: 'black', items: [
+    ['play', 'Canciones de Nova', 'Doce canciones enteras, con voz y pistas separadas, dentro del menú Archivo. También en la web. Escucha un trozo, ábrela y cámbiale lo que quieras.', 'novaSongs'],
+    ['mic', 'Canta y se escribe', 'Pulsa «Cantar» en el piano roll: cantas encima de tu base y las notas quedan en su sitio. Una red neuronal pequeña escucha dentro de tu navegador; nada sale de tu equipo.', 'sing'],
+    ['snare', 'Un baterista para cada género', 'Treinta y siete, del black metal al reguetón. Elige uno y toca tu canción entera: flojo en el verso, fuerte en el coro y con redoble antes de cada cambio.', 'drums'],
+    ['kick', 'Cincuenta baterías y cien ritmos', 'Dos kits de metal nuevos, grabados con hasta dieciséis micrófonos. Black metal, death, post-metal, shoegaze, pop, dembow… cada uno en su estante.', 'drums'],
+    ['keys', '73 sonidos nuevos y estilos que suenan a lo que son', 'Guitarras de death y de shoegaze, sintes de alt-pop, coros, 808 y teclados. Los estilos de «Empezar» estrenan batería y sonidos, y hay once nuevos.', 'start'],
+    ['gear', 'Cinco plugins para otros programas', 'Los instrumentos de Nova en VST3 para FL Studio, Cubase, Ableton, Reaper y los demás. Gratis, en la página del proyecto.'],
+    ['bolt', 'Más ligera', 'Al cambiar de canción se suelta el audio de la anterior. Cinco canciones seguidas ocupaban 1,7 GB y subiendo; ahora medio giga.'],
+    ['image', 'Todo a la vista en un portátil', 'La barra de arriba y las pestañas caben enteras desde 1280 píxeles.'],
+  ] },
   { version: '0.7.3', date: '30 de diciembre de 2026', title: 'El menú vuelve a abrirse', scene: 'epica', items: [
     ['folder', 'Archivo, otra vez en su sitio', 'El menú «Archivo» no se abría desde la 0.7.0, y en la web tampoco «Sonidos». Ya se abren todos, con todas sus opciones.', 'start'],
   ] },

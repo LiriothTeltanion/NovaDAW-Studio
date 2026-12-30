@@ -33,8 +33,13 @@ export function putTake(id, take) {
   return run('readwrite', (s) => s.put(take, id));
 }
 
-export function getTake(id) {
-  return run('readonly', (s) => s.get(id));
+/** A take with its sound. The songs of the studio are kept compressed (`packed`) and open here, at the rate they were made. */
+export async function getTake(id) {
+  const take = await run('readonly', (s) => s.get(id));
+  if (!take?.packed) return take;
+  const { packed, ...rest } = take;
+  const sound = await new OfflineAudioContext(1, 1, take.sampleRate).decodeAudioData(packed);
+  return { ...rest, sampleRate: sound.sampleRate, channels: Array.from({ length: sound.numberOfChannels }, (_, c) => sound.getChannelData(c)) };
 }
 
 export function newTakeId() {

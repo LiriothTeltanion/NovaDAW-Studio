@@ -7,13 +7,14 @@ import { clamp, stepSeconds } from '../../util.js';
 import { button, edit, el, fmt, redraw, segmented, select } from '../controls.js';
 import { icon, trackArt } from '../icons.js';
 import { dressNew, groovesPanel, kitsPanel, piecePanel, rehearse, soundOf } from './drum-panels.js';
+import { SONG, songPanel } from './drum-song.js';
 import { drawer } from './drawer.js';
 import { inside, KIT_PICTURE_IDS, KIT_PICTURES, seat, SIDE_KINDS } from './kit-pictures.js';
 import { figure } from './figures.js';
 import { dust, glow, photoStage, still, TAU, trace } from './scene.js';
 import { registerPlugin } from './window.js';
 
-const TABS = [['pieza', 'Pieza', 'gear'], ['baterias', 'Baterías', 'image'], ['ritmos', 'Ritmos', 'grid']];
+const TABS = [['pieza', 'Pieza', 'gear'], ['baterias', 'Baterías', 'image'], ['ritmos', 'Ritmos', 'grid'], ['cancion', 'Canción', 'note']];
 const MIC_ART = { cerca: 'mic-caja', aire: 'mic-lapiz', sala: 'mic-sala' };
 const GROOVE = { id: 'rock-recto', family: 'Todos', intensity: 0.7, complexity: 0.5, ghosts: true, fill: false, keep: false, music: false };
 
@@ -24,6 +25,7 @@ function build(ctx) {
   for (const t of drumTracks(app.project)) if (t.id !== ctx.track().id && app.panels.windows.isOpen(t.id)) app.panels.windows.close(t.id);
   const memory = (app.ui.drumFace ??= {});
   memory.groove = { ...GROOVE, ...memory.groove };
+  memory.song = { ...SONG, ...memory.song };
   const view = { chosen: ctx.track().id, scope: 'all', tab: memory.tab ?? 'pieza', hover: null, art: null, seats: null, follow: null };
   const live = new Map(); // track id → { level, energy, swing, ring }
   const samples = new Float32Array(512);
@@ -159,7 +161,7 @@ function build(ctx) {
   function choose(id) {
     if (view.chosen === id && view.tab === 'pieza') return;
     view.chosen = id;
-    if (view.tab !== 'ritmos') view.tab = 'pieza';
+    if (!['ritmos', 'cancion'].includes(view.tab)) view.tab = 'pieza';
     ctx.redraw();
   }
   /** Piece under a point of the window and how centred the point is. The ones drawn last are in front. */
@@ -357,7 +359,7 @@ function build(ctx) {
   ctx.body.append(face);
 
   const tools = {
-    strike, removed: null, groove: memory.groove, hearing: null,
+    strike, removed: null, groove: memory.groove, song: memory.song, shelf: memory, hearing: null,
     dirtyMics: () => placeMics(),
     /** Play a loop of the drums, changed or not, and stop it when asked again. */
     async rehearse(key, change, { again = false, ...options } = {}) {
@@ -464,7 +466,7 @@ function build(ctx) {
     panel.dataset.tab = view.tab;
     panel.dataset.scroll = `kit-panel:${view.tab}`;
     const chosen = drums.find((t) => t.id === view.chosen);
-    redraw(panel, view.tab === 'baterias' ? kitsPanel(ctx, tools) : view.tab === 'ritmos' ? groovesPanel(ctx, tools) : piecePanel(ctx, chosen, tools));
+    redraw(panel, view.tab === 'baterias' ? kitsPanel(ctx, tools) : view.tab === 'ritmos' ? groovesPanel(ctx, tools) : view.tab === 'cancion' ? songPanel(ctx, tools) : piecePanel(ctx, chosen, tools));
     placeMics();
   }
 

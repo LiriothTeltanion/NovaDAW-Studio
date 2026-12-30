@@ -115,6 +115,7 @@ const sel = { track: null, clips: new Set(), section: null };
 const history = createHistory();
 const { undo: undoStack, redo: redoStack } = history;
 const buffers = new Map();
+const shelved = new Set(); // takes that came from the store and can be read from it again
 let clipboard = [];
 let audio = null;
 let recorder = null;
@@ -309,21 +310,28 @@ async function openProject(next, message, { label = 'Abrir otra canción' } = {}
   playhead = 0;
   sel.clips.clear();
   changedSinceVersion = true;
+  releaseBuffers();
   await loadBuffers();
   changed();
   if (message) status(message, 'good');
+}
+
+/** Let go of the audio of other songs: a sung song takes about 250 MB once open, and the store still has it. */
+function releaseBuffers() {
+  const needed = new Set([...referencedTakes(project), project.reference?.take]);
+  for (const id of shelved) if (!needed.has(id)) { buffers.delete(id); shelved.delete(id); }
 }
 
 async function loadBuffers() {
   const missing = [...referencedTakes(project)].filter((id) => !buffers.has(id));
   if (project.reference && !buffers.has(project.reference.take)) missing.push(project.reference.take);
   let lost = 0;
-  for (const id of missing) {
+  await Promise.all(missing.map(async (id) => {
     const take = await getTake(id).catch(() => null);
-    if (take) buffers.set(id, takeToBuffer(take));
+    if (take) { buffers.set(id, takeToBuffer(take)); shelved.add(id); }
     else if (id === project.reference?.take) status('Vuelve a cargar la referencia en Mezclador.', 'warn');
     else lost++;
-  }
+  }));
   checkReference();
   if (lost) status(`Faltan ${lost} tomas de audio en este navegador: abre el archivo .novadaw de la canción para recuperarlas.`, 'warn');
   prepareAudio();
@@ -753,7 +761,7 @@ const run = {
   inspector: () => setUi({ inspector: !ui.inspector }),
   explorer: () => setUi({ explorer: !ui.explorer }), samples: () => samplesDialog(app), instrument: () => panels.windows.show(),
   octaveDown: () => shiftOctave(-1), octaveUp: () => shiftOctave(1),
-  start: () => startDialog(app), songs: () => startDialog(app, { tab: 'songs' }), save: () => saveSongFile(app), export: () => exportDialog(app), convert: () => convertDialog(app), cover: () => coverDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), pocket: () => pocketDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
+  start: () => startDialog(app), songs: () => startDialog(app, { tab: 'songs' }), novaSongs: (id) => startDialog(app, { tab: 'nova', song: typeof id === 'string' ? id : null }), save: () => saveSongFile(app), export: () => exportDialog(app), convert: () => convertDialog(app), cover: () => coverDialog(app), versions: () => versionsDialog(app), loudness: () => loudnessDialog(app), movement: () => movementDialog(app), pocket: () => pocketDialog(app), chains: () => chainsDialog(app), mixes: () => chainsDialog(app, undefined, 'mixes'),
   palette: () => paletteDialog(app), settings: (page) => optionsDialog(app, typeof page === 'string' ? page : undefined), help: () => shortcutsDialog(app), news: () => newsDialog(app), guide: () => guideDialog(app), feedback: () => feedbackDialog(app), ideas: () => startDialog(app, { tab: 'idea' }),
   manual: (topic) => manualDialog(app, typeof topic === 'string' ? topic : undefined),
   // The song that was open stays in the library, like with any other start.
@@ -767,7 +775,7 @@ const run = {
     else status('Esta canción no tiene batería. Añade una pista de bombo o caja y vuelve a abrirla.', 'warn');
   },
   importProject: () => pickProject(app), ownLibrary: () => ownLibraryDialog(app),
-  humSong: () => humSongDialog(app), motor: () => app.openMotor?.(),
+  sing: () => app.openSing?.(), humSong: () => humSongDialog(app), motor: () => app.openMotor?.(),
   atlas: (open) => atlasDialog(app, open?.kind ? { open } : {}), atlasCompose: () => atlasDialog(app, { tab: 'componer' }), atlasCards: () => atlasDialog(app, { tab: 'cartas' }),
   hum: () => {
     const clip = project.clips.find((c) => c.takes && sel.clips.has(c.id)) ?? project.clips.find((c) => c.takes && c.track === sel.track) ?? project.clips.find((c) => c.takes);

@@ -3,7 +3,8 @@ import { clipEnd, freePatternId, placeClip } from '../arrange.js';
 import { renderTrack } from '../audio/sequencer.js';
 import { bounceSong } from '../bounce.js';
 import { setTrackPreset, SYNTH_PRESETS } from '../genres.js';
-import { notesFromAudio } from '../hum.js';
+import { hearLine } from '../ear/client.js';
+import { sungNotes } from '../singing.js';
 import { editNotes, emptyPattern, makeTrack, MAX_BARS, MAX_TRACKS, STEPS_PER_BAR, trackOf } from '../project.js';
 import { midiToName } from '../util.js';
 import { button, checkbox, dialog, el, segmented, select } from './controls.js';
@@ -15,14 +16,14 @@ export function humDialog(app, clipId) {
   const clip = p.clips.find((c) => c.id === clipId);
   const source = trackOf(p, clip.track);
   const sounds = SOUNDS.filter(([id]) => SYNTH_PRESETS[id]);
-  const state = { sound: sounds[0][0], grid: 1, scale: true, octave: 0, audio: null, notes: [], error: '', done: 0 };
+  const state = { sound: sounds[0][0], grid: 1, scale: true, octave: 0, line: null, notes: [], error: '', done: 0 };
   let gone = false;
   const from = Math.floor(clip.start / STEPS_PER_BAR) * STEPS_PER_BAR;
   const bars = Math.min(MAX_BARS, Math.ceil((clipEnd(clip) - from) / STEPS_PER_BAR));
   const d = dialog(`Pasar «${source.name}» a notas`, '', { className: 'hum', onClose: () => { gone = true; } });
 
   function read() {
-    state.notes = notesFromAudio(state.audio.channels, state.audio.rate, { bpm: p.bpm, key: p.key, mode: p.mode, grid: state.grid, scale: state.scale, octave: state.octave, total: bars * STEPS_PER_BAR });
+    state.notes = sungNotes(state.line, { bpm: p.bpm, key: p.key, mode: p.mode, steps: bars * STEPS_PER_BAR, track: source }, { grid: state.grid, scale: state.scale, octave: state.octave });
     draw();
   }
 
@@ -67,7 +68,7 @@ export function humDialog(app, clipId) {
 
   function draw() {
     if (gone) return;
-    const ready = Boolean(state.audio);
+    const ready = Boolean(state.line);
     d.fill([
       el('p', 'muted', 'Sirve para una sola voz a la vez: tarareo, silbido, canto o un instrumento que toca una nota detrás de otra.'),
       ready ? (state.notes.length ? picture() : el('p', 'hum-empty', 'No encuentro notas claras. Prueba con un trozo sin otros instrumentos y más cerca del micrófono.')) : el('p', 'hum-empty', `Escuchando… ${Math.round(state.done * 100)} %`),
@@ -85,10 +86,11 @@ export function humDialog(app, clipId) {
   (async () => {
     try {
       const range = { start: from, end: from + bars * STEPS_PER_BAR };
-      const audio = await renderTrack(bounceSong(p, source.id, { effects: false }), source.id, { buffers: app.buffers, range, tail: 0, onProgress: (x) => { state.done = x; } });
+      const audio = await renderTrack(bounceSong(p, source.id, { effects: false }), source.id, { buffers: app.buffers, range, tail: 0, onProgress: (x) => { state.done = x / 2; } });
       if (gone) return;
       const channels = [audio.getChannelData(0), audio.getChannelData(1)].map((c) => c.subarray(Math.round(0.026 * audio.sampleRate)));
-      state.audio = { channels, rate: audio.sampleRate };
+      state.line = await hearLine(channels, audio.sampleRate, (x) => { state.done = 0.5 + x / 2; });
+      if (gone) return;
       read();
     } catch (error) {
       state.error = `No se pudo leer el audio: ${error.message}`;

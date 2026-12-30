@@ -2,18 +2,36 @@
 import { ACTIONS, comboText, keyFor } from '../actions.js';
 import { button, closeMenu, el, menu } from './controls.js';
 import { MENUS } from './menus.js';
+import { novaSongs, songsAtHand } from '../novasongs.js';
+import { openNovaSong } from './nova-songs.js';
 import { OPTION_PAGES } from './options.js';
 import { WORKSPACES } from '../workspaces.js';
 
 export function menubar(app, root) {
-  const items = (list) => list.map((x) => {
+  // The songs of the studio are listed one by one, right in «Archivo»: a click opens each of them.
+  const songItems = () => {
+    const rows = songsAtHand();
+    return rows.length ? [{ title: 'Canciones de Nova' }, el('div', 'menu-songs', ...rows.map((s) => {
+      const b = button('', () => { closeMenu(); openNovaSong(app, s); }, { className: 'menu-item menu-song', key: `song:${s.id}`, label: `${s.name}, ${s.style}` });
+      const art = Object.assign(document.createElement('img'), { src: s.cover, alt: '', width: 30, height: 30, loading: 'lazy', decoding: 'async' });
+      b.replaceChildren(art, el('span', '', el('strong', '', s.name), el('small', '', s.style)));
+      b.setAttribute('role', 'menuitem');
+      return b;
+    }))] : [];
+  };
+  const items = (list) => list.flatMap((x) => {
     if (x === '-') return x;
+    if (x[2] === 'novaSongs') return [...songItems(), item(x)];
+    return item(x);
+  });
+  const item = (x) => {
     const [text, ico, command, checked] = x;
     // What this build cannot do, like the installed plugins on the web, is not offered.
     if (!app.run[command] || !ACTIONS.some((a) => a.id === command)) return null;
     return { text: typeof text === 'function' ? text(app) : text, icon: checked?.(app.ui) ? 'check' : ico, hint: comboText(keyFor(app.ui, command)), run: () => app.run[command](), ...(checked && { checked: Boolean(checked(app.ui)) }) };
-  });
+  };
   const optionItems = () => [...OPTION_PAGES.map(([id, name, ico]) => ({ text: name, icon: ico, run: () => app.run.settings(id) })), '-', { text: 'Todas las opciones', icon: 'gear', hint: comboText(keyFor(app.ui, 'settings')), run: () => app.run.settings() }];
+  novaSongs();
   let open = null;
   const show = (b, name, list) => {
     open = name;

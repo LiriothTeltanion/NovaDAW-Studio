@@ -101,7 +101,7 @@ test('every instrument of the catalogue is complete on disk', () => {
   assert.ok(CATALOG.length > 30);
   for (const x of CATALOG) {
     assert.ok(FAMILIES[x.family], x.id);
-    assert.match(x.credit, /CC0/, x.id);
+    assert.match(x.credit, /CC0|CC BY 4\.0/, x.id); // both may travel with the app; the second one asks to be named
     const { zones } = JSON.parse(readFileSync(new URL(`../library/${x.id}/index.json`, import.meta.url), 'utf8'));
     for (const z of zones) {
       assert.ok(existsSync(new URL(`../library/${x.id}/${z.f}`, import.meta.url)), `${x.id}/${z.f}`);

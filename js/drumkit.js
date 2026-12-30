@@ -13,7 +13,7 @@ const RARE = [...Object.keys(MIC_MORE_SPEC), ...Object.keys(DRUM_MORE_SPEC)];
 const MIC_DEFAULTS = Object.fromEntries(MICS.map((m) => [m, MIC_SPEC[m][2]]));
 
 /** Order in which the drums of a kit are filled when a song has several toms. */
-const TOM_ORDER = ['tom', 'tom-medio', 'tom-suelo'];
+const TOM_ORDER = ['tom', 'tom-medio', 'tom-suelo', 'tom-hondo'];
 
 // ---------- what each track plays ----------
 
@@ -108,6 +108,8 @@ const S = 'bateria-estudio';
 const O = 'bateria-oxido';
 const W = 'bateria-salvaje';
 const B = 'bateria-marcha';
+const F = 'bateria-forja';
+const C = 'bateria-cripta';
 const L = 'percusion-latina';
 const P = 'palmadas';
 /** Kits that lend a piece to the ones that never recorded it, in order. */
@@ -137,6 +139,26 @@ export const KIT_STYLES = [
   { id: 'derrumbe', name: 'Metalcore de derrumbe', art: 'kit-metal', color: '#ff6a3d', desc: 'Bombo que pisa el pecho, caja con capa propia y sala cortada para que los parones dejen un hueco.',
     all: { kit: O, cerca: 1.3, aire: 0.7, comp: 0.5, tone: 0.6, reverb: 0.05, time: 1, force: 0.05, vivo: 0.8, sangrado: 0.35, aplaste: 0.55, corte: 0.55 },
     pieces: { clap: { kit: P, piece: 'palmas-capas', corte: 0 }, kick: { ataque: 0.75, fondo: 0.55, aplaste: 0, sangrado: 0.2, decay: 0.6, tone: 0.82, reverb: 0 }, snare: { piece: 'rimshot', tune: 1, ataque: 0.55, fondo: 0.6, aplaste: 0.9, reverb: 0.14 }, tom: { ataque: 0.35, fondo: 0.5, tune: -2 }, ride: { corte: 0 }, crash: { corte: 0 }, openhat: { corte: 0 } } },
+  { id: 'cripta', name: 'Black metal de cripta', art: 'kit-metal', color: '#8fa3b8', desc: 'Cruda y fría: platos por delante, caja abierta y toda la sala de piedra encima.',
+    all: { kit: C, cerca: 0.85, aire: 1.25, sala: 0.85, comp: 0.35, tone: 0.58, time: 3, force: 0.08, vivo: 1, sangrado: 0.5, aplaste: 0.5 },
+    pieces: { clap: { kit: P, piece: 'palma-sola' }, kick: { ataque: 0.35, decay: 0.75, tone: 0.72, aplaste: 0.15, sala: 0.5 }, snare: { ataque: 0.25, tune: 1, aplaste: 0.7, reverb: 0.12 }, tom: { sala: 1 }, crash: { decay: 1.2, aplaste: 0.6 } } },
+  { id: 'ventisca', name: 'Ventisca de doble bombo', art: 'kit-metal', color: '#c7dcff', desc: 'Para blast beats a toda velocidad: cada bombo se entiende y la caja no se ahoga.',
+    all: { kit: C, cerca: 1.3, aire: 0.7, sala: 0.25, comp: 0.6, tone: 0.64, decay: 0.7, time: 2, force: 0.05, vivo: 0.8 },
+    pieces: { clap: { kit: P, piece: 'palma-sola' }, kick: { ataque: 0.7, decay: 0.45, tone: 0.92, tune: 1, sala: 0 }, snare: { piece: 'rimshot', ataque: 0.4, decay: 0.7, tune: 1 }, ride: { piece: 'campana-ride', decay: 0.9 }, crash: { decay: 1.1 }, openhat: { decay: 0.8 } } },
+  { id: 'forja', name: 'Metalcore de forja', art: 'kit-metal', color: '#ff8a3d', desc: 'Doble bombo grabado con dieciséis micros, caja gorda y chinas para los parones.',
+    all: { kit: F, cerca: 1.3, aire: 0.75, sala: 0.35, comp: 0.5, tone: 0.6, time: 1, force: 0.05, vivo: 0.8, aplaste: 0.5, corte: 0.35 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas', corte: 0 }, rim: { kit: S }, kick: { ataque: 0.7, fondo: 0.5, aplaste: 0, corte: 0, decay: 0.65, tone: 0.84, sala: 0.1 }, snare: { ataque: 0.45, fondo: 0.55, aplaste: 0.8, reverb: 0.12, tune: -1 }, tom: { ataque: 0.3, fondo: 0.5 }, ride: { corte: 0 }, crash: { corte: 0, decay: 1.15 } } },
+  { id: 'cordillera', name: 'Post-metal de cordillera', art: 'kit-estudio', color: '#9fb7a0', desc: 'Golpes enormes con mucho aire alrededor: la sala respira entre nota y nota.',
+    all: { kit: F, cerca: 0.9, aire: 1.05, sala: 1.1, comp: 0.35, reverb: 0.24, decay: 1.25, time: 5, force: 0.12, vivo: 1, sangrado: 0.5, aplaste: 0.9 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas' }, rim: { kit: S }, kick: { fondo: 0.5, aplaste: 0.4, reverb: 0.08, tune: -1 }, snare: { fondo: 0.5, tune: -2, reverb: 0.34, aplaste: 1.1 }, tom: { fondo: 0.6, tune: -2, reverb: 0.3 }, crash: { decay: 1.6, reverb: 0.3 } } },
+  { id: 'shoegaze', name: 'Shoegaze de terciopelo', art: 'kit-vintage', color: '#ff9ecb', desc: 'Lejana y borrosa, con cinta y platos que se deshacen en la niebla.',
+    all: { kit: S, cerca: 0.55, aire: 1.2, sala: 1, comp: 0.45, reverb: 0.36, tone: 0.42, drive: 0.12, decay: 1.15, time: 6, force: 0.12, vivo: 1, sangrado: 0.6, aplaste: 0.7 },
+    pieces: { kick: { reverb: 0.1, fondo: 0.3 }, snare: { reverb: 0.5, tune: -1 }, hat: { tone: 0.36 }, crash: { decay: 1.7, tone: 0.4, reverb: 0.45 } } },
+  { id: 'noventas', name: 'Alternativo de los noventa', art: 'kit-estudio', color: '#d6c26a', desc: 'Caja afinada abajo, sala pequeña aplastada y ganas de romper algo en el estribillo.',
+    all: { kit: O, cerca: 1, aire: 0.95, simulada: 0.6, comp: 0.4, drive: 0.1, time: 5, force: 0.12, vivo: 1, sangrado: 0.5, aplaste: 0.8 },
+    pieces: { clap: { kit: P, piece: 'palma-sola' }, kick: { fondo: 0.4, aplaste: 0.2 }, snare: { piece: 'rimshot', tune: -3, fondo: 0.5, aplaste: 1 }, hat: { aplaste: 0.5 }, crash: { decay: 1.2 } } },
+  { id: 'altpop', name: 'Pop alternativo de cristal', art: 'kit-electro', color: '#9be8ff', desc: 'Bombo redondo, palmadas de capas y charles diminutos: moderno, limpio y con hueco para la voz.',
+    all: { model: 'trap', comp: 0.3, time: 2, force: 0.08 }, pieces: { kick: { model: 'trap', tune: -1, decay: 1.2, drive: 0.12 }, snare: { kit: S, piece: 'rimshot', cerca: 1.1, aire: 0.3, sala: 0.15, decay: 0.6, reverb: 0.14 }, clap: { kit: P, piece: 'palmas-capas', reverb: 0.16 }, rim: { kit: P, piece: 'chasquido', reverb: 0.2 }, hat: { decay: 0.6, tone: 0.7 }, crash: { kit: S, aire: 0.9, sala: 0.6, reverb: 0.3 }, tom: { tune: -3, reverb: 0.2 }, perc: { kit: L, reverb: 0.12 } } },
   { id: 'autopista', name: 'Synthwave de autopista', art: 'kit-electro', color: '#ff5fd2', desc: 'Batería de verdad con la sala cerrada de golpe: la caja enorme y seca de una noche de neón.',
     all: { kit: S, cerca: 1, aire: 0.55, sala: 0, comp: 0.35, tone: 0.58, time: 0, force: 0.04, vivo: 0.5, aplaste: 0.5, corte: 0.6 },
     pieces: { kick: { ataque: 0.35, fondo: 0.5, aplaste: 0.2, decay: 0.75 }, snare: { ataque: 0.35, fondo: 0.6, aplaste: 1.4, corte: 0.45, tune: -2, reverb: 0.16 }, tom: { ataque: 0.2, fondo: 0.7, aplaste: 1.3, corte: 0.3, tune: -3, reverb: 0.14 }, clap: { reverb: 0.2 }, ride: { aplaste: 0.2, corte: 0 }, crash: { aplaste: 0.3, corte: 0, decay: 1.2 } } },
@@ -165,7 +187,79 @@ export const KIT_STYLES = [
     all: { kit: null, model: 'club', comp: 0.4, tone: 0.6 }, pieces: { kick: { drive: 0.45, decay: 1.2, tone: 0.35, tune: -1 }, hat: { decay: 0.7 }, openhat: { decay: 0.8, tone: 0.7 }, clap: { reverb: 0.25 }, rim: { reverb: 0.3 }, perc: { reverb: 0.3 } } },
   { id: 'maquina', name: 'Caja de ritmos', art: 'kit-electro', color: '#ff9d5c', desc: 'Circuitos simples y dulces, como las primeras máquinas.',
     all: { kit: null, model: 'analog' }, pieces: { kick: { decay: 1.5, tone: 0.3 }, snare: { decay: 0.85 } } },
+  // One kit per genre: from the slaughterhouse to the radio.
+  { id: 'death', name: 'Death metal de matadero', art: 'kit-metal', color: '#c2303f', desc: 'Bombos que suenan a máquina de escribir, caja seca y toms que caen como puertas.',
+    all: { kit: F, cerca: 1.4, aire: 0.65, sala: 0.12, comp: 0.65, tone: 0.66, decay: 0.75, time: 1, force: 0.05, vivo: 0.8, aplaste: 0.2, corte: 0.6 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas', corte: 0 }, rim: { kit: S }, kick: { ataque: 0.95, fondo: 0.4, decay: 0.42, tone: 0.98, tune: 1, sala: 0, aplaste: 0 }, snare: { ataque: 0.5, fondo: 0.35, decay: 0.7, tune: 1, reverb: 0.06 }, tom: { ataque: 0.45, fondo: 0.6, tune: -2 }, ride: { corte: 0 }, crash: { corte: 0 } } },
+  { id: 'grindcore', name: 'Grindcore de sótano', art: 'kit-metal', color: '#9b8f3c', desc: 'Grabada en una tarde y a punto de romperse: caja de lata y todo en rojo.',
+    all: { kit: W, cerca: 1.1, aire: 1, simulada: 0.35, drive: 0.32, comp: 0.7, tone: 0.6, decay: 0.6, time: 3, force: 0.08, vivo: 1, sangrado: 0.6 },
+    pieces: { kick: { ataque: 0.5, decay: 0.45, tone: 0.86 }, snare: { piece: 'caja-aguda', tune: 5, decay: 0.7, drive: 0.4 }, crash: { decay: 1.1 } } },
+  { id: 'deathcore', name: 'Deathcore de abismo', art: 'kit-metal', color: '#7a5cff', desc: 'Cada bombo lleva un sub detrás y la caja abre un agujero en el suelo del parón.',
+    all: { kit: O, cerca: 1.4, aire: 0.6, comp: 0.6, tone: 0.62, reverb: 0.12, time: 0, force: 0.03, vivo: 0.7, aplaste: 0.6, corte: 0.7 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas', corte: 0 }, kick: { ataque: 0.9, fondo: 0.9, aplaste: 0, decay: 0.7, tone: 0.9, reverb: 0 }, snare: { piece: 'rimshot', tune: -2, ataque: 0.5, fondo: 0.8, aplaste: 1.2, reverb: 0.3 }, tom: { ataque: 0.4, fondo: 0.8, tune: -4, reverb: 0.2 }, ride: { corte: 0 }, crash: { corte: 0, decay: 1.2, reverb: 0.15 } } },
+  { id: 'thrash', name: 'Thrash de callejón', art: 'kit-metal', color: '#6fc26b', desc: 'Caja alta que ladra, bombo con madera y la sala de un estudio barato de los ochenta.',
+    all: { kit: O, cerca: 1.15, aire: 0.8, simulada: 0.3, comp: 0.5, tone: 0.6, decay: 0.8, reverb: 0.1, time: 3, force: 0.08, vivo: 0.9, sangrado: 0.4 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas' }, kick: { ataque: 0.55, decay: 0.55, tone: 0.8, tune: 2, reverb: 0 }, snare: { piece: 'rimshot', tune: 4, decay: 0.75, reverb: 0.2 }, tom: { tune: 1, reverb: 0.16 } } },
+  { id: 'losa', name: 'Doom de losa', art: 'kit-metal', color: '#8d7a66', desc: 'Afinada en el subsuelo, con platos que tardan medio disco en apagarse.',
+    all: { kit: F, cerca: 0.95, aire: 1.1, sala: 1.2, comp: 0.4, tone: 0.44, decay: 1.4, reverb: 0.2, time: 6, force: 0.1, vivo: 1, sangrado: 0.6, aplaste: 0.8 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas' }, rim: { kit: S }, kick: { fondo: 0.7, tune: -3, tone: 0.5, reverb: 0.05 }, snare: { fondo: 0.7, tune: -5, aplaste: 1.2, reverb: 0.3 }, tom: { fondo: 0.7, tune: -5 }, crash: { decay: 1.9, tune: -2 }, ride: { tune: -2, decay: 1.4 } } },
+  { id: 'precision', name: 'Progresivo de precisión', art: 'kit-metal', color: '#4fd0c0', desc: 'Todo controlado: golpes iguales, sala corta y fantasmas de caja que se entienden.',
+    all: { kit: F, cerca: 1.25, aire: 0.75, sala: 0.45, comp: 0.35, tone: 0.6, decay: 0.85, time: 1, force: 0.07, vivo: 0.9, aplaste: 0.4, corte: 0.5 },
+    pieces: { clap: { kit: P, piece: 'palma-sola', corte: 0 }, rim: { kit: S }, kick: { ataque: 0.65, fondo: 0.5, decay: 0.55, tone: 0.86, sala: 0.05, aplaste: 0 }, snare: { ataque: 0.35, fondo: 0.45, tune: 2, aplaste: 0.7, reverb: 0.1 }, tom: { ataque: 0.3, fondo: 0.5, tune: -1 }, ride: { corte: 0 }, crash: { corte: 0, decay: 0.9 } } },
+  { id: 'aurora', name: 'Black atmosférico de aurora', art: 'kit-metal', color: '#6fe0c8', desc: 'Batería a cien metros, en la nieve: el eco del valle llega antes que el bombo.',
+    all: { kit: C, cerca: 0.5, aire: 1.3, sala: 1.3, comp: 0.4, tone: 0.5, reverb: 0.42, decay: 1.2, time: 4, force: 0.1, vivo: 1, sangrado: 0.6, aplaste: 0.6 },
+    pieces: { clap: { kit: P, piece: 'palma-sola' }, kick: { ataque: 0.4, tone: 0.7, reverb: 0.12, decay: 0.8 }, snare: { reverb: 0.5, tune: -1, aplaste: 0.9 }, tom: { reverb: 0.5, fondo: 0.4 }, crash: { decay: 1.7, reverb: 0.5 } } },
+  { id: 'sinfonico', name: 'Metal sinfónico de catedral', art: 'kit-metal', color: '#e0b45f', desc: 'Doble bombo limpio bajo la orquesta y una caja con nave de piedra.',
+    all: { kit: O, cerca: 1.15, aire: 0.8, simulada: 0.3, comp: 0.5, tone: 0.58, reverb: 0.3, time: 2, force: 0.06, vivo: 0.8 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas' }, kick: { ataque: 0.7, fondo: 0.4, decay: 0.55, tone: 0.88, reverb: 0.02 }, snare: { piece: 'rimshot', fondo: 0.5, reverb: 0.5, tune: -1 }, tom: { fondo: 0.5, reverb: 0.5, tune: -2 }, crash: { reverb: 0.35, decay: 1.2 } } },
+  { id: 'industrial', name: 'Industrial de fundición', art: 'kit-electro', color: '#b0b7c3', desc: 'Batería de verdad pasada por una trituradora: compresión, óxido y bombo de club.',
+    all: { kit: O, cerca: 1.2, aire: 0.5, comp: 0.8, drive: 0.4, crush: 0.25, tone: 0.56, decay: 0.7, time: 0, force: 0.03, aplaste: 0.9, corte: 0.8, vivo: 0.5 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas', drive: 0.5 }, kick: { fondo: 0.7, ataque: 0.6, aplaste: 0, tone: 0.6 }, snare: { piece: 'rimshot', tune: -4, fondo: 0.7, aplaste: 1.4, reverb: 0.14 }, cowbell: { kit: L, piece: 'cowbell', drive: 0.5 } } },
+  { id: 'emo', name: 'Post-hardcore de cicatriz', art: 'kit-estudio', color: '#e07a8f', desc: 'Caja con anillo, platos abiertos y sala de verdad: para gritar y después susurrar.',
+    all: { kit: S, cerca: 1.1, aire: 0.95, sala: 0.6, comp: 0.4, tone: 0.56, time: 4, force: 0.12, vivo: 1, sangrado: 0.5, aplaste: 0.8 },
+    pieces: { clap: { kit: P, piece: 'palma-sola' }, kick: { ataque: 0.4, fondo: 0.45, aplaste: 0.2, decay: 0.75 }, snare: { piece: 'rimshot', tune: 1, fondo: 0.4, aplaste: 1, reverb: 0.1 }, tom: { fondo: 0.4 }, crash: { decay: 1.2 } } },
+  { id: 'popradio', name: 'Pop de radio', art: 'kit-estudio', color: '#ff8fb8', desc: 'Limpia, cercana y brillante: bombo con sub, caja con palmada y nada que estorbe a la voz.',
+    all: { kit: S, cerca: 1.2, aire: 0.5, sala: 0.12, comp: 0.4, tone: 0.62, decay: 0.75, time: 1, force: 0.06, vivo: 0.7, aplaste: 0.25, corte: 0.5 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas', reverb: 0.16, corte: 0 }, kick: { ataque: 0.35, fondo: 0.75, decay: 0.6, aplaste: 0, sala: 0 }, snare: { ataque: 0.35, fondo: 0.4, tune: 1, reverb: 0.14 }, hat: { decay: 0.8 }, crash: { corte: 0 } } },
+  { id: 'kpop', name: 'K-pop de escenario', art: 'kit-electro', color: '#ff6ff0', desc: 'Bombo de club, caja en tres capas y percusión que cambia de sitio a cada compás.',
+    all: { model: 'club', comp: 0.4, tone: 0.64, time: 0, force: 0.05 }, pieces: { kick: { model: 'club', fondo: 0.4, tone: 0.5, decay: 0.9 }, snare: { kit: O, piece: 'rimshot', cerca: 1.2, aire: 0.3, ataque: 0.5, fondo: 0.4, tune: 2, decay: 0.55, reverb: 0.16 }, clap: { kit: P, piece: 'palmas-capas', reverb: 0.2 }, rim: { kit: P, piece: 'chasquido' }, tom: { kit: S, fondo: 0.5, corte: 0.6, reverb: 0.16 } } },
+  { id: 'synthpop', name: 'Synthpop de vinilo rosa', art: 'kit-electro', color: '#ff86d6', desc: 'La máquina de los ochenta con caja grande y toms que saludan al estribillo.',
+    all: { kit: null, model: 'retro80', tone: 0.6, comp: 0.3, reverb: 0.16, decay: 0.95 }, pieces: { kick: { reverb: 0, ataque: 0.2, fondo: 0.35 }, snare: { reverb: 0.36, decay: 1.15, fondo: 0.35 }, clap: { reverb: 0.26 }, hat: { reverb: 0.05 }, tom: { reverb: 0.4, tune: -2 } } },
+  { id: 'indie', name: 'Indie de dormitorio', art: 'kit-vintage', color: '#a8c46a', desc: 'Dos micros, una manta sobre el bombo y encanto a prueba de presupuesto.',
+    all: { kit: S, cerca: 0.8, aire: 0.9, sala: 0.45, comp: 0.5, tone: 0.44, drive: 0.12, decay: 0.7, time: 7, force: 0.18, vivo: 1, sangrado: 0.5 },
+    pieces: { clap: { kit: P, piece: 'palma-sola' }, kick: { decay: 0.55, tone: 0.4 }, snare: { piece: 'caja-apagada', tune: -1 } } },
+  { id: 'disco', name: 'Disco y city pop', art: 'kit-vintage', color: '#ffd45f', desc: 'Parches secos, charles sedoso y un bombo que nunca pisa al bajo.',
+    all: { kit: S, cerca: 1.25, aire: 0.4, sala: 0.08, comp: 0.4, tone: 0.56, decay: 0.55, time: 3, force: 0.1, vivo: 0.9 },
+    pieces: { clap: { kit: P, piece: 'palmas-capas', reverb: 0.12 }, cowbell: { kit: L, piece: 'cowbell' }, perc: { kit: L, piece: 'pandereta' }, kick: { decay: 0.5, tone: 0.5, fondo: 0.25 }, snare: { tune: 1, decay: 0.6, reverb: 0.08 }, openhat: { decay: 0.8 }, crash: { decay: 0.9 } } },
+  { id: 'funk', name: 'Funk de caja prieta', art: 'kit-vintage', color: '#ff9f43', desc: 'Caja alta y chasqueante, fantasmas claros y bombo corto: todo conversación.',
+    all: { kit: W, cerca: 1.2, aire: 0.55, simulada: 0.2, comp: 0.45, tone: 0.56, decay: 0.65, time: 5, force: 0.22, vivo: 1, sangrado: 0.4 },
+    pieces: { kick: { decay: 0.5, tune: 2, tone: 0.52 }, snare: { piece: 'caja-aguda', tune: 2, decay: 0.8 }, cowbell: { kit: L, piece: 'cowbell' }, clap: { kit: P, piece: 'palma-sola' } } },
+  { id: 'rnb', name: 'R&B de seda', art: 'kit-electro', color: '#c59bff', desc: 'Bombo analógico con cola, chasquido en lugar de caja y mucho terciopelo.',
+    all: { kit: null, model: 'analog', tone: 0.48, comp: 0.2, reverb: 0.08, time: 8, force: 0.12 }, pieces: { kick: { decay: 1.2, fondo: 0.35, reverb: 0 }, snare: { kit: S, piece: 'caja-apagada', cerca: 1.1, aire: 0.3, decay: 0.6, reverb: 0.14 }, rim: { kit: P, piece: 'chasquido', reverb: 0.16 }, clap: { kit: P, piece: 'palmas-capas', reverb: 0.2 }, perc: { kit: L, piece: 'cabasa' } } },
+  { id: 'drill', name: 'Drill de hormigón', art: 'kit-electro', color: '#8fa0ff', desc: 'Caja tardía y seca, charles afilados y un bombo que deja sitio al 808 que patina.',
+    all: { kit: null, model: 'trap', tone: 0.62, comp: 0.35, decay: 0.8 }, pieces: { kick: { fondo: 0.45, decay: 0.8, drive: 0.15 }, snare: { kit: W, piece: 'caja-aguda', cerca: 1.2, aire: 0.2, tune: 1, decay: 0.45, reverb: 0.1 }, rim: { kit: L, piece: 'bloque-alto', tune: 3, reverb: 0.2 }, perc: { kit: L, piece: 'cabasa' }, clap: { reverb: 0.14 } } },
+  { id: 'phonk', name: 'Phonk de cinta quemada', art: 'kit-electro', color: '#ff4f6d', desc: 'Todo saturado y sucio, con el cencerro delante y los charles arañando.',
+    all: { kit: null, model: 'trap', drive: 0.5, crush: 0.2, comp: 0.6, tone: 0.58 }, pieces: { kick: { drive: 0.7, decay: 1.2, fondo: 0.5 }, snare: { drive: 0.5, decay: 0.8 }, cowbell: { model: 'trap', drive: 0.35, tune: 3 } } },
+  { id: 'afro', name: 'Afropop de Lagos', art: 'kit-latino', color: '#57d68d', desc: 'Bombo redondo, aro en clave y manos sobre cuero que no se repiten.',
+    all: { kit: null, model: 'analog', tone: 0.52, comp: 0.2, reverb: 0.06, time: 6, force: 0.14, vivo: 1 }, pieces: { kick: { fondo: 0.5, decay: 0.85, tune: 1, reverb: 0 }, snare: { kit: S, piece: 'caja-apagada', tune: 4, decay: 0.45, cerca: 1.1, aire: 0.3 }, rim: { kit: L, piece: 'bloque-alto' }, perc: { kit: L, piece: 'cabasa' }, tom: { kit: L, piece: 'timbal-alto' }, cowbell: { kit: L, piece: 'agogo' }, clap: { kit: P, piece: 'palma-sola', reverb: 0.12 } } },
+  { id: 'dembow', name: 'Dembow de la calle', art: 'kit-latino', color: '#ffc23d', desc: 'La caja de la vieja escuela, reventada y al frente, con bombo de altavoz de coche.',
+    all: { kit: null, model: 'urbano', drive: 0.25, comp: 0.45, tone: 0.6, decay: 0.85 }, pieces: { kick: { fondo: 0.6, drive: 0.25, tone: 0.44 }, snare: { drive: 0.35, tune: 3, ataque: 0.35, decay: 0.75 }, rim: { kit: L, piece: 'bloque-alto', tune: 4 }, tom: { kit: L, piece: 'timbal-alto', tune: 2 }, perc: { kit: L, piece: 'cabasa' }, cowbell: { kit: L, piece: 'cowbell' } } },
+  { id: 'hardclub', name: 'Hard de medianoche', art: 'kit-electro', color: '#ff5a36', desc: 'Bombo de festival distorsionado, palmada de estadio y platos que cortan.',
+    all: { kit: null, model: 'club', comp: 0.5, tone: 0.66, drive: 0.25 }, pieces: { kick: { drive: 0.8, decay: 1.3, tone: 0.5, fondo: 0.4 }, clap: { reverb: 0.34 }, snare: { reverb: 0.24, drive: 0.4 }, openhat: { decay: 0.7 }, hat: { decay: 0.6 } } },
 ];
+/** Shelves of the kit browser. */
+export const KIT_FAMILIES = {
+  'Rock y salas': ['natural', 'calida', 'seca', 'arena', 'noventas', 'garage', 'emo', 'indie'],
+  Metal: ['metal', 'derrumbe', 'forja', 'thrash', 'precision', 'sinfonico', 'industrial', 'losa'],
+  'Metal extremo': ['blast', 'cripta', 'ventisca', 'death', 'grindcore', 'deathcore', 'aurora'],
+  'Niebla y post-metal': ['niebla', 'cordillera', 'shoegaze'],
+  Pop: ['popradio', 'altpop', 'kpop', 'synthpop', 'rnb'],
+  'Urbano y latino': ['reggaeton', 'perreo', 'dembow', 'latina', 'afro', 'trap', 'drill', 'phonk'],
+  Electrónica: ['ochentas', 'autopista', 'techno', 'hardclub', 'maquina'],
+  'Groove y jazz': ['funk', 'disco', 'jazz', 'lofi'],
+  Cine: ['orquestal', 'marcial'],
+};
+
 export const kitStyle = (id) => KIT_STYLES.find((s) => s.id === id) ?? null;
 
 /** Settings a style gives to one drum, complete: nothing is left from the kit it had before. */
@@ -238,7 +332,7 @@ export function currentStyle(p) {
   return best;
 }
 
-const ART_OF_KIT = { [S]: 'kit-estudio', [O]: 'kit-metal', [W]: 'kit-metal', [B]: 'kit-marcial', [L]: 'kit-latino', [P]: 'kit-estudio' };
+const ART_OF_KIT = { [S]: 'kit-estudio', [O]: 'kit-metal', [W]: 'kit-metal', [F]: 'kit-metal', [C]: 'kit-metal', [B]: 'kit-marcial', [L]: 'kit-latino', [P]: 'kit-estudio' };
 /** Picture that suits the drums of a song: the one of its style, or the one of the kit most pieces come from. */
 export function pictureFor(p) {
   const now = currentStyle(p);

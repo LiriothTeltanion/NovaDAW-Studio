@@ -19,16 +19,18 @@ import { MIDI_ACCEPT, midiDialog } from './midi-import.js';
 import { byTaste, readProfile } from '../you.js';
 import { icon, trackArt } from './icons.js';
 import { isProjectFile, PROJECT_ACCEPT, PROJECT_NAMES } from '../import/open.js';
+import { novaGallery } from './nova-songs.js';
 import { projectDialog } from './project-import.js';
 
 const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const picture = (path, className) => { const i = document.createElement('img'); Object.assign(i, { src: asset(path), className, alt: '', loading: 'lazy', decoding: 'async', draggable: false }); i.addEventListener('error', () => i.remove(), { once: true }); return i; };
 
-export function startDialog(app, { first = false, tab = 'templates' } = {}) {
+export function startDialog(app, { first = false, tab = 'templates', song = null } = {}) {
   const state = { chosen: styleById(app.ui.lastStyle ?? STYLES[0].id), family: 'tpl', query: '', bpm: null, key: null, seed: app.ui.seed, deck: null, busy: false };
   let keepWords = true;
+  let gallery = null; // the songs of the studio, while their tab is open
   const body = el('div', 'start');
-  const d = dialog(first ? 'Tu primera idea empieza aquí' : 'Empezar', body, { className: 'start-dialog', onClose: () => app.preview(null) });
+  const d = dialog(first ? 'Tu primera idea empieza aquí' : 'Empezar', body, { className: 'start-dialog', onClose: () => { gallery?.stop(); app.preview(null); } });
 
   async function open(project, message, label) {
     d.close();
@@ -251,9 +253,11 @@ export function startDialog(app, { first = false, tab = 'templates' } = {}) {
 
   function draw() {
     app.preview(null);
-    const panes = { templates, idea, songs, empty };
+    gallery?.stop();
+    const nova = () => { gallery = novaGallery(app, { close: () => d.close(), first: song }); return gallery.nodes; };
+    const panes = { templates, nova, idea, songs, empty };
     body.dataset.tab = tab;
-    body.replaceChildren(segmented([['templates', 'Estilos', 'spark'], ['idea', 'Ideas', 'pencil'], ['songs', 'Mis canciones', 'folder'], ['empty', 'En blanco', 'file']], tab, (v) => { tab = v; draw(); body.querySelector('[aria-pressed="true"]').focus(); }, 'Cómo empezar'), ...panes[tab]());
+    body.replaceChildren(segmented([['templates', 'Estilos', 'spark'], ['nova', 'Canciones de Nova', 'play'], ['idea', 'Ideas', 'pencil'], ['songs', 'Mis canciones', 'folder'], ['empty', 'En blanco', 'file']], tab, (v) => { tab = v; draw(); body.querySelector('[aria-pressed="true"]').focus(); }, 'Cómo empezar'), ...panes[tab]());
   }
   draw();
   if (tab === 'templates') {

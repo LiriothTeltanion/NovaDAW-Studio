@@ -1,6 +1,7 @@
 // Everything that can start a song, in one list: hand-written templates and generated variants, with their pictures.
-import { createEmptyProject, lyricText } from './project.js';
+import { createEmptyProject, lyricText, normalizeProject } from './project.js';
 import { findGenre, generateFromGenre, GENRES } from './genres.js';
+import { dressStyle } from './style-dress.js';
 import { createFromTemplate, templateById, TEMPLATES } from './templates.js';
 import { artOf } from './variants.js';
 
@@ -16,7 +17,7 @@ export const FAMILIES = [...(TEMPLATES.some((t) => TEMPLATE_FAMILY[t.id] === 'or
 export const styleById = (id) => STYLES.find((s) => s.id === id) ?? STYLES[0];
 
 /** Build the song of a style. Generated variants change with `seed`; templates are always the same. */
-export function buildStyle(style, { bpm, key, mode, seed = 1, name } = {}) {
+export function buildStyle(style, { bpm, key, mode, seed = 1, name, levels } = {}) {
   if (style.template) return createFromTemplate(style.template, { bpm, key, mode, name });
   const p = generateFromGenre(createEmptyProject(), { genreId: style.genreId, subId: style.subId, key, mode, seed, bpm });
   p.name = name || `${findGenre(style.genreId, style.subId).sub.name}: idea nueva`;
@@ -24,7 +25,9 @@ export function buildStyle(style, { bpm, key, mode, seed = 1, name } = {}) {
   // Drums this style never plays would only be empty rows.
   p.tracks = p.tracks.filter((t) => t.type !== 'drum' || Object.values(p.patterns).some((x) => x.drums[t.id]?.some(Boolean)));
   p.clips = p.clips.filter((c) => p.tracks.some((t) => t.id === c.track));
-  return p;
+  dressStyle(p, style.subId, levels);
+  p.currentPattern = 'A';
+  return normalizeProject(p);
 }
 
 /** Song from an idea card: the style's template with the idea's tempo and key, its hook in the lyrics and the rest as notes. */
