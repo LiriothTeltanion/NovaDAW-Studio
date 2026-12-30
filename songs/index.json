@@ -120,6 +120,46 @@
   ]
  },
  {
+  "id": "glass-teeth",
+  "name": "Glass Teeth",
+  "lang": "en",
+  "style": "Metalcore alternativo",
+  "about": "Versos susurrados sobre electrónica, coro enorme y un breakdown con doble bombo.",
+  "color": "#ff5d7a",
+  "bpm": 140,
+  "seconds": 171,
+  "words": [
+   "I've got glass teeth,",
+   "so I bite down slow."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "glass-teeth-vocals",
+    "bytes": 2641828
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "glass-teeth-drums",
+    "bytes": 2673819
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "glass-teeth-bass",
+    "bytes": 1465481
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "glass-teeth-other",
+    "bytes": 3140820
+   }
+  ]
+ },
+ {
   "id": "hasta-que-salga-el-sol",
   "name": "Hasta que salga el sol",
   "lang": "es",
@@ -156,6 +196,46 @@
     "name": "Armonía y resto",
     "take": "hasta-que-salga-el-sol-other",
     "bytes": 3216254
+   }
+  ]
+ },
+ {
+  "id": "static-bloom",
+  "name": "Static Bloom",
+  "lang": "en",
+  "style": "Shoegaze",
+  "about": "Un muro de fuzz con trémolo, platos que se deshacen y una voz de aire en medio del ruido.",
+  "color": "#ff8fc7",
+  "bpm": 97,
+  "seconds": 160,
+  "words": [
+   "Bloom, static bloom,",
+   "fill up the whole of this empty room."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "static-bloom-vocals",
+    "bytes": 2528384
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "static-bloom-drums",
+    "bytes": 2422121
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "static-bloom-bass",
+    "bytes": 1372189
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "static-bloom-other",
+    "bytes": 3051832
    }
   ]
  },
@@ -200,6 +280,46 @@
   ]
  },
  {
+  "id": "cristal-roto",
+  "name": "Cristal roto",
+  "lang": "es",
+  "style": "Reguetón alternativo",
+  "about": "Dembow distorsionado, sintes de cristal y una voz con mucha calle a las tres de la mañana.",
+  "color": "#8ff0ff",
+  "bpm": 100,
+  "seconds": 173,
+  "words": [
+   "Cristal roto, piso y bailo,",
+   "si me corto, no me callo."
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "cristal-roto-vocals",
+    "bytes": 2596736
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "cristal-roto-drums",
+    "bytes": 2750223
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "cristal-roto-bass",
+    "bytes": 1450744
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "cristal-roto-other",
+    "bytes": 2962894
+   }
+  ]
+ },
+ {
   "id": "simanim-al-hakir",
   "name": "Simanim al HaKir",
   "lang": "he",
@@ -236,6 +356,45 @@
     "name": "Armonía y resto",
     "take": "simanim-al-hakir-other",
     "bytes": 2679594
+   }
+  ]
+ },
+ {
+  "id": "aqui-se-quedo-tu-dia",
+  "name": "Aquí se quedó tu día",
+  "lang": "es",
+  "style": "Synthwave narrativo",
+  "about": "Un taxista guarda lo que la gente olvida en el asiento. Bajo pulsante, saxo y un coro para gritar.",
+  "color": "#7b8cff",
+  "bpm": 105,
+  "seconds": 146,
+  "words": [
+   "Aquí se quedó tu día"
+  ],
+  "stems": [
+   {
+    "file": "vocals",
+    "name": "Voz",
+    "take": "aqui-se-quedo-tu-dia-vocals",
+    "bytes": 2099899
+   },
+   {
+    "file": "drums",
+    "name": "Batería",
+    "take": "aqui-se-quedo-tu-dia-drums",
+    "bytes": 2225423
+   },
+   {
+    "file": "bass",
+    "name": "Bajo",
+    "take": "aqui-se-quedo-tu-dia-bass",
+    "bytes": 1185982
+   },
+   {
+    "file": "other",
+    "name": "Armonía y resto",
+    "take": "aqui-se-quedo-tu-dia-other",
+    "bytes": 2751374
    }
   ]
  },
