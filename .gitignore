@@ -25,6 +25,7 @@ native/vst-bridge/build/
 native/vst-bridge/tools/
 library-hq/
 !library/**/*.ogg
+!songs/**/*.ogg
 
 __pycache__/
 
