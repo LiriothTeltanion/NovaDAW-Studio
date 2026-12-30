@@ -3,9 +3,12 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.7.2';
+export const VERSION = '0.7.3';
 
 const NEWS = [
+  { version: '0.7.3', date: '30 de diciembre de 2026', title: 'El menú vuelve a abrirse', scene: 'epica', items: [
+    ['folder', 'Archivo, otra vez en su sitio', 'El menú «Archivo» no se abría desde la 0.7.0, y en la web tampoco «Sonidos». Ya se abren todos, con todas sus opciones.', 'start'],
+  ] },
   { version: '0.7.2', date: '30 de diciembre de 2026', title: 'Tus canciones, dentro', scene: 'epica', items: [
     ['folder', 'En este equipo', 'La app encuentra las canciones guardadas en su carpeta «data/canciones» y las abre con su voz, sus pistas, su letra y su carátula. En cualquier navegador de este PC.', 'songs'],
     ['save', 'Lo tuyo manda', 'Si cambias una de ellas, la próxima vez se abre como la dejaste. El archivo original no se toca.'],

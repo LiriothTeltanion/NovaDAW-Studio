@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3 · 2026-12-30
+
+### Fixed
+- The «Archivo» menu did not open since 0.7.0: its option to convert loose audio was missing from the list of commands, and looking up its shortcut stopped the whole menu. On the web the same happened with «Sonidos», which offered the plugins that only the local app has.
+- A command without a shortcut, or one that this build does not have, can no longer stop a menu from opening. A new test follows every option of the menu bar to its command.
+
 ## 0.7.2 · 2026-12-30
 
 ### Added
