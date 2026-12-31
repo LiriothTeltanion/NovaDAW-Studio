@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/icon-192.png" width="78" alt="Nova DAW icon with a cyan, violet and pink waveform"></p>
 
-<h1 align="center">Nova DAW · Studio 0.9.1</h1>
+<h1 align="center">Nova DAW · Studio 0.9.2</h1>
 <p align="center"><b>From the first drum hit to a multitrack export, in a browser tab.</b><br>
 A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 

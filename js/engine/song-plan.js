@@ -1,6 +1,6 @@
 // From the open project to an order the music model understands: sections, words, tempo, key and length.
 import { KEY_LETTERS, MODES } from '../theory.js';
-import { sectionKey } from '../lyrics.js';
+import { pageFor, sectionKey } from '../lyrics.js';
 import { songSteps, STEPS_PER_BAR } from '../project.js';
 import { stepSeconds } from '../util.js';
 import { normalizeContext } from './context.js';
@@ -20,12 +20,6 @@ export function sectionsOf(p) {
   return [['Intro', 4], ['Verso', 8], ['Coro', 8], ['Verso 2', 8], ['Coro', 8], ['Puente', 4], ['Coro', 8], ['Outro', 4]].map(([label, bars]) => ({ label, bars }));
 }
 
-/** Words of a section: its own page first, then any page of the same kind. */
-const wordsFor = (label, pages) => {
-  const mine = pages.find((l) => l.label === label) ?? pages.find((l) => sectionKey(l.label) === sectionKey(label));
-  return mine?.text.trim() ?? '';
-};
-
 /**
  * @param {object} p project
  * @param {{ caption: string, sing?: boolean, sections?: object[], pages?: object[], lang?: string, context?: object, voice?: string }} o
@@ -35,13 +29,16 @@ export function songOrder(p, { caption, sing = false, sections = sectionsOf(p), 
   const bar = STEPS_PER_BAR * stepSeconds(p.bpm);
   const used = pages.filter((l) => l.text.trim());
   const singing = sing && used.length > 0;
+  // A choice of sections remembers its place (`i`) in the whole song: the second verse alone still sings its own words.
+  const whole = sections.every((s) => Number.isInteger(s.i)) ? sectionsOf(p).map((s) => s.label) : null;
+  const wordsOf = sections.map((s, n) => pageFor(used, whole ?? sections.map((x) => x.label), whole ? s.i : n)?.text.trim() ?? '');
   let at = 0;
   const map = sections.map((s) => { const x = { label: s.label, bars: s.bars, start: at * bar, seconds: s.bars * bar, tag: tagOf(s.label) }; at += s.bars; return x; });
   const seen = {};
-  const lyrics = map.map((s) => {
+  const lyrics = map.map((s, n) => {
     seen[s.tag] = (seen[s.tag] ?? 0) + 1;
     const head = `[${s.tag}${s.tag === 'Verse' ? ` ${seen[s.tag]}` : ''}]`;
-    const words = singing ? wordsFor(s.label, used) : '';
+    const words = singing ? wordsOf[n] : '';
     return words ? `${head}\n${words}` : head;
   }).join('\n\n');
   const c = normalizeContext(context);
@@ -52,8 +49,8 @@ export function songOrder(p, { caption, sing = false, sections = sectionsOf(p), 
   if (seconds > LIMITS.most) problems.push(`La canción dura ${Math.round(seconds / 60)} minutos y el generador llega a 10. Elige menos secciones.`);
   if (seconds < LIMITS.least) problems.push('Hacen falta al menos 10 segundos.');
   if (lyrics.length > LIMITS.lyrics) problems.push('La letra es demasiado larga para una sola canción. Quita alguna sección.');
-  if (singing) for (const s of map) {
-    const n = wordsFor(s.label, used).split('\n').filter((l) => l.trim()).length;
+  if (singing) for (const [at, s] of map.entries()) {
+    const n = wordsOf[at].split('\n').filter((l) => l.trim()).length;
     if (n && s.seconds / n < 1.4) problems.push(`En «${s.label}» hay ${n} versos para ${Math.round(s.seconds)} segundos: se cantarán a toda prisa.`);
   }
   return {

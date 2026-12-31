@@ -3,9 +3,14 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.9.1';
+export const VERSION = '0.9.2';
 
 const NEWS = [
+  { version: '0.9.2', date: '31 de diciembre de 2026', title: 'La letra va con la canción', scene: 'black', items: [
+    ['lyrics', 'Lee mientras suena', 'Al abrir una canción terminada, abajo aparece su letra en grande y cambia con cada parte.', 'novaSongs'],
+    ['voice', 'Cada estrofa, su letra', 'Si dos partes se llaman «Verso», la segunda usa la segunda página. Vale también para el Motor, la grabación y el MIDI.', 'motor'],
+    ['check', 'El siguiente paso entiende tus grabaciones', 'La batería y los instrumentos en audio ya cuentan, y el paso del contraste te ofrece «Que crezca el estribillo».', 'grow'],
+  ] },
   { version: '0.9.1', date: '31 de diciembre de 2026', title: 'Más paquetes, un solo clic', scene: 'black', items: [
     ['folder', 'Abre canciones hechas en otros programas', 'Un paquete .novadaw puede llevar su audio en WAV de 16, 24 o 32 bits. Antes solo valía el que guardaba la app.', 'songs'],
     ['play', 'Pulsa la carátula y se abre', 'En «Mis canciones» toda la fila abre la canción, no solo el botón.', 'songs'],

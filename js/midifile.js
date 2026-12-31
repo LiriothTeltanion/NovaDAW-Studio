@@ -2,7 +2,7 @@
 import { placeOf } from './pocket.js';
 import { LANGS, patternSteps, stepsOf, STEPS_PER_BAR } from './project.js';
 import { chordLabel } from './chords.js';
-import { sectionKey } from './lyrics.js';
+import { pageOf } from './lyrics.js';
 import { detailOf, stepSounds } from './stepdetail.js';
 import { KINDS } from './tracks.js';
 import { centsOf } from './tuning.js';
@@ -92,7 +92,7 @@ export function projectToMidi(p, endStep, { only = null } = {}) {
   if (key) conductor.push({ tick: 0, data: [0xff, 0x59, 2, key.sharps & 255, key.minor ? 1 : 0] });
   for (const s of p.sections) conductor.push({ tick: tick(s.start), data: text(0x06, s.label) });
   for (const s of p.sections) {
-    const words = p.lyricBook.filter((l) => LANGS.includes(l.lang) && l.text.trim() && sectionKey(l.label) === sectionKey(s.label))[0];
+    const words = pageOf(p, s, p.lyricBook.filter((l) => LANGS.includes(l.lang) && l.text.trim()));
     if (words) conductor.push({ tick: tick(s.start), order: 1, data: text(0x01, words.text.trim()) });
   }
   for (const c of p.chords) if (c.start < endStep) conductor.push({ tick: tick(c.start), order: 2, data: text(0x01, chordLabel(c)) });

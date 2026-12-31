@@ -312,9 +312,20 @@ async function openProject(next, message, { label = 'Abrir otra canción' } = {}
   sel.clips.clear();
   changedSinceVersion = true;
   releaseBuffers();
+  showWords();
   await loadBuffers();
   changed();
   if (message) status(message, 'good');
+}
+
+/** A song made of recordings has nothing to show in «Canales»: its words follow the music there instead. */
+let wordsShown = false;
+function showWords() {
+  const sounding = new Set(project.clips.filter((c) => !c.mute).map((c) => c.track));
+  const heard = project.tracks.filter((t) => sounding.has(t.id) && !t.mixer.mute);
+  const recorded = heard.length > 0 && heard.every((t) => t.type === 'audio') && project.lyricBook.some((l) => l.text.trim());
+  if (recorded && ui.dockTab === 'channels') { Object.assign(ui, { dockTab: 'lyrics', reading: true }); wordsShown = true; }
+  else if (!recorded && wordsShown && ui.dockTab === 'lyrics') { ui.dockTab = 'channels'; wordsShown = false; }
 }
 
 /** Let go of the audio of other songs: a sung song takes about 250 MB once open, and the store still has it. */
