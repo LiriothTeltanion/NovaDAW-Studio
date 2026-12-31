@@ -94,13 +94,41 @@ export function encodeWavFloat(channels, sampleRate) {
   return buffer;
 }
 
-/** Read back a WAV written by encodeWavFloat. */
+/**
+ * Read the WAV of a song package. The app writes 32-bit float; a package made or edited elsewhere may
+ * carry 16, 24 or 32-bit integers, 64-bit float, the extensible header or other chunks before the sound.
+ */
 export function decodeWavFloat(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const n = view.getUint16(22, true);
-  if (view.getUint32(0) !== 0x52494646 || view.getUint16(20, true) !== 3 || n < 1 || n > 2) throw new Error('Una toma del paquete no tiene el formato esperado.');
-  const frames = Math.floor(view.getUint32(40, true) / (4 * n));
+  const bad = () => new Error('Una toma del paquete no tiene el formato esperado');
+  if (bytes.byteLength < 12 || view.getUint32(0) !== 0x52494646 || view.getUint32(8) !== 0x57415645) throw bad();
+  let fmt = null;
+  let from = 0;
+  let size = 0;
+  for (let at = 12; at + 8 <= bytes.byteLength;) {
+    const id = view.getUint32(at);
+    const length = view.getUint32(at + 4, true);
+    if (id === 0x666d7420 && at + 24 <= bytes.byteLength) { // 'fmt '
+      const kind = view.getUint16(at + 8, true);
+      const extended = kind === 0xfffe && at + 34 <= bytes.byteLength;
+      fmt = { kind: extended ? view.getUint16(at + 32, true) : kind, n: view.getUint16(at + 10, true), rate: view.getUint32(at + 12, true), bits: view.getUint16(at + 22, true) };
+    }
+    if (id === 0x64617461) { from = at + 8; size = Math.min(length, bytes.byteLength - from); break; } // 'data'
+    at += 8 + length + (length % 2);
+  }
+  if (!fmt || !from || fmt.n < 1 || fmt.n > 2 || !fmt.rate) throw bad();
+  const { kind, n, rate, bits } = fmt;
+  const read = {
+    '3/32': (at) => view.getFloat32(at, true),
+    '3/64': (at) => view.getFloat64(at, true),
+    '1/16': (at) => view.getInt16(at, true) / 32768,
+    '1/24': (at) => ((view.getInt8(at + 2) << 16) | view.getUint16(at, true)) / 8388608,
+    '1/32': (at) => view.getInt32(at, true) / 2147483648,
+  }[`${kind}/${bits}`];
+  if (!read) throw bad();
+  const step = bits / 8;
+  const frames = Math.floor(size / (step * n));
   const channels = Array.from({ length: n }, () => new Float32Array(frames));
-  for (let i = 0; i < frames; i++) for (let c = 0; c < n; c++) channels[c][i] = view.getFloat32(44 + (i * n + c) * 4, true);
-  return { channels, sampleRate: view.getUint32(24, true) };
+  for (let i = 0; i < frames; i++) for (let c = 0; c < n; c++) channels[c][i] = read(from + (i * n + c) * step);
+  return { channels, sampleRate: rate };
 }

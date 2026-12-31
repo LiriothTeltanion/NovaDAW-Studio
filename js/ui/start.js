@@ -225,7 +225,10 @@ export function startDialog(app, { first = false, tab = 'templates', song = null
   }
   function shelfRow(s) {
     const go = button('Abrir', () => openFromShelf(s, go), { className: 'btn small', label: `Abrir ${s.name}` });
-    return el('div', `version${s.cover ? ' with-cover' : ''}`, s.cover && coverThumb(s.cover), el('div', '', el('strong', '', s.name), el('span', 'muted', `${s.voice ? 'Con voz' : 'Instrumental'} · ${s.bpm} BPM, ${s.tracks} pistas`)), s.id === app.project.id ? el('span', 'chip', 'Abierta') : go);
+    const row = el('div', `version${s.cover ? ' with-cover' : ''}`, s.cover && coverThumb(s.cover), el('div', '', el('strong', '', s.name), el('span', 'muted', `${s.voice ? 'Con voz' : 'Instrumental'} · ${s.bpm} BPM, ${s.tracks} pistas`)), s.id === app.project.id ? el('span', 'chip', 'Abierta') : go);
+    // The whole row opens the song, cover included; the button stays for the keyboard and screen readers.
+    if (s.id !== app.project.id) { row.classList.add('opens'); row.addEventListener('click', (e) => { if (!e.target.closest('button') && !go.disabled) openFromShelf(s, go); }); }
+    return row;
   }
 
   function songs() {

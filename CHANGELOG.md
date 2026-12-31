@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1 · 2026-12-31
+
+### Changed
+- In «Mis canciones», the whole row of a song kept in the folder of the app opens it, cover included.
+
+### Fixed
+- A song package whose sound was saved by another program as 16, 24 or 32-bit WAV, or with the extensible header, was refused. It opens now.
+- Two full stops at the end of the message about a song that cannot be opened.
+
 ## 0.9.0 · 2026-12-31
 
 ### Added

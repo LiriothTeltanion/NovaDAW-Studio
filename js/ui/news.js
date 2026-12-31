@@ -3,9 +3,13 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.9.0';
+export const VERSION = '0.9.1';
 
 const NEWS = [
+  { version: '0.9.1', date: '31 de diciembre de 2026', title: 'Más paquetes, un solo clic', scene: 'black', items: [
+    ['folder', 'Abre canciones hechas en otros programas', 'Un paquete .novadaw puede llevar su audio en WAV de 16, 24 o 32 bits. Antes solo valía el que guardaba la app.', 'songs'],
+    ['play', 'Pulsa la carátula y se abre', 'En «Mis canciones» toda la fila abre la canción, no solo el botón.', 'songs'],
+  ] },
   { version: '0.9.0', date: '31 de diciembre de 2026', title: 'Estribillos que crecen', scene: 'black', items: [
     ['spark', 'Que crezca el estribillo', 'Está en el menú Pista. La música se aparta un poco en las estrofas y vuelve entera al llegar el coro. La voz no baja, y tus curvas dibujadas a mano se respetan.', 'grow'],
     ['star', 'El motor busca más y te enseña lo mejor', 'Pide seis o doce intentos y quédate con las tomas que mejor salen. Ahora también mide si el estribillo crece, el brillo y la anchura, no solo si la toma salió entera.', 'motor'],
