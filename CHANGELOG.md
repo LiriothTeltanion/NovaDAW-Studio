@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 · 2026-12-31
+
+### Added
+- «Que crezca el estribillo», in the «Pista» menu: writes volume curves that take the music back in verses, builds and bridges, so that the chorus arrives whole without pushing the limiter. The voice keeps its level and gains some reverb in the chorus. Three strengths, a drawing with the decibels of each section, one step of undo. Tracks with a curve drawn by hand and muted tracks are left alone.
+- The song engine can make 6 or 12 tries and keep only the best takes. The ones that are not shown are removed from the disk.
+- Three new measures for a take: how much the chorus rises over the verse, the air on top and the width. They count for a quarter of its score, so between two correct takes the one that grows goes first. The chorus is found from the seconds of the sung lines.
+- A recipe in the manual about choruses that open up.
+
+### Changed
+- The expected time of a song counts the whole job, planning included, and uses the typical one instead of the average.
+
 ## 0.8.0 · 2026-12-31
 
 ### Added

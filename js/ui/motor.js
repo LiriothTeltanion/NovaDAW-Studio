@@ -12,6 +12,7 @@ import { barAt, beatShift, onTheBeat, placeStems, STEM_LOOKS, trusted } from '..
 import { LIMITS, sectionsOf, songOrder } from '../engine/song-plan.js';
 import { loadHebrew } from '../engine/hebrew-words.js';
 import { endingOf, loadEnglish, rhymes } from '../engine/sounds-of-words.js';
+import { CHARACTER_PARTS } from '../engine/take-character.js';
 import { KEY_TIE, readKey, TAKE_PARTS } from '../engine/take-measure.js';
 import { UNCLEAR, worstStretch } from '../engine/words-heard.js';
 import { sectionKey } from '../lyrics.js';
@@ -47,7 +48,7 @@ export function motorStage(app) {
   const memory = () => { try { return JSON.parse(localStorage.getItem(KEPT)) ?? {}; } catch { return {}; } };
   const kept = memory();
   const form = { theme: '', view: '', mood: '', hook: '', lang: null, syllables: 8, care: 'cuidado', melody: true, on: null, ...kept.form };
-  const song = { caption: null, sing: true, voice: '', takes: 3, mode: 'song', strength: 0.65, on: null, ...kept.song };
+  const song = { caption: null, sing: true, voice: '', takes: 3, search: 6, mode: 'song', strength: 0.65, on: null, ...kept.song };
   let draft = kept.draft ?? null; // { job, title, lang, sections: [{ label, chorus, targets, lines, others }] }
   const ui = { room: 'letra', line: null, word: null, tool: null, take: null, set: null, cut: null, more: 30, error: '', busy: '' };
   let box = null;
@@ -329,7 +330,7 @@ export function motorStage(app) {
     const o = planned();
     const guide = song.mode === 'cover';
     await attempt(guide ? 'Preparando tu canción como guía' : 'Pidiendo turno', async () => {
-      const params = { task: guide ? 'cover' : 'song', takes: song.takes, song: o, key: o.key, minor: o.minor, origin: guide ? { how: 'guia' } : null };
+      const params = { task: guide ? 'cover' : 'song', takes: song.takes, tries: Math.max(song.takes, song.search), song: o, key: o.key, minor: o.minor, origin: guide ? { how: 'guia' } : null };
       if (guide) { const b = await bounce(); Object.assign(params, { source: { source: await sendAudio(b.bytes) }, strength: song.strength, total: b.seconds }); }
       const job = await order('song', `${track().name}${guide ? ', guiada' : ''}`, params);
       ui.set = job.id;
@@ -349,8 +350,10 @@ export function motorStage(app) {
     area.addEventListener('input', () => { song.caption = area.value; });
     area.addEventListener('change', save);
     const kind = line.info?.music?.kind;
-    const past = line.jobs.filter((j) => j.kind === 'song' && j.state === 'done' && j.result.takes[0]?.took).map((j) => j.result.takes.reduce((s, t) => s + t.took, 0) / j.result.takes.reduce((s, t) => s + t.measure.seconds, 0));
-    const guess = past.length ? past.reduce((a, b) => a + b, 0) / past.length * o.seconds * song.takes : null;
+    // The whole job, not only the singing: planning a take is longer than singing it.
+    const past = line.jobs.filter((j) => j.kind === 'song' && j.state === 'done' && j.result.takes[0]?.took && j.started).map((j) => (j.ended - j.started) / 1000 / (j.result.tried ?? j.result.takes.length) / j.result.takes[0].measure.seconds).sort((a, b) => a - b);
+    // The one in the middle: a night with the card shared with others says nothing about today.
+    const guess = past.length ? past[(past.length - 1) >> 1] * o.seconds * (kind === 'full' ? Math.max(song.takes, song.search) : song.takes) : null;
     const mode = (id, name, text, ic) => { const b = button('', () => { song.mode = id; save(); draw(); }, { className: 'mt-mode', pressed: song.mode === id, label: name, key: `mode:${id}`, disabled: id === 'cover' && kind === 'sketch' }); b.append(icon(ic, 22), el('b', '', name), el('span', '', text)); return b; };
     const strip = el('div', 'mt-strip', ...all.map((s) => { const b = button('', () => { const set = new Set(on); set.has(s.i) ? set.delete(s.i) : set.add(s.i); song.on = set.size === all.length ? null : [...set].sort((a, c) => a - c); save(); draw(); }, { className: `mt-part${/coro|drop/i.test(s.label) ? ' high' : ''}`, pressed: on.has(s.i), label: `${s.label}, ${s.bars} compases`, key: `part:${s.i}` }); b.style.setProperty('--n', s.bars); const page = song.sing && track().lyricBook.find((l) => l.text.trim() && sectionKey(l.label) === sectionKey(s.label)); const first = page && el('q', '', page.text.trim().split('\n')[0]); if (first) first.dir = 'auto'; b.append(...[first, el('b', '', s.label), el('small', '', `${s.bars} comp.`)].filter(Boolean)); return b; }));
     return el('div', 'mt-room cancion',
@@ -363,7 +366,9 @@ export function motorStage(app) {
           sung ? checkbox({ label: 'Cantar mi letra', checked: song.sing, key: 'mt-sing2', onChange: (v) => { song.sing = v; save(); draw(); } }) : el('p', 'hint', 'Aún no hay letra en el cuaderno, así que será instrumental.'),
           sung && song.sing && select({ label: 'Voz', key: 'mt-voice', options: VOICES, value: song.voice, onChange: (v) => { song.voice = v; save(); } }),
           !o.instrumental && o.language === 'he' && el('p', 'mt-trial', HEBREW_SUNG),
-          el('div', 'mt-field', el('span', 'row', 'Tomas para comparar'), segmented([1, 2, 3, 4, 6].map((n) => [n, String(n)]), song.takes, (v) => { song.takes = v; save(); draw(); }, 'Tomas'))),
+          el('div', 'mt-field', el('span', 'row', 'Tomas para comparar'), segmented([1, 2, 3, 4, 6].map((n) => [n, String(n)]), song.takes, (v) => { song.takes = v; save(); draw(); }, 'Tomas')),
+          kind === 'full' && el('div', 'mt-field', el('span', 'row', 'Intentos'), segmented([[1, 'Los justos'], [6, '6'], [12, '12']], song.search, (v) => { song.search = v; save(); draw(); }, 'Intentos'),
+            el('p', 'hint', song.search > song.takes ? `Hace ${song.search} y te enseña ${song.takes === 1 ? 'la mejor' : `las ${song.takes} mejores`}: letra clara, estribillo que crece, brillo y anchura. Las demás se descartan.` : 'Te enseña todo lo que salga, sin escoger.'))),
         el('div', 'mt-plan',
           el('div', 'mt-facts', ...[['Duración', clock(o.seconds)], ['Tempo', `${track().bpm} BPM`], ['Tono', keyLabel(track().key) + (o.minor ? ' menor' : ' mayor')], ['Voz', o.instrumental ? 'Instrumental' : LANGS.find((l) => l[0] === o.language)?.[1] ?? '']].map(([k, v]) => el('div', '', el('small', '', k), el('b', '', v)))),
           el('div', 'mt-field', el('span', 'row', track().sections.length ? 'Secciones de tu canción' : 'Una estructura habitual, porque la canción aún está vacía'), strip),
@@ -496,7 +501,7 @@ export function motorStage(app) {
       el('div', 'mt-player', button(isOn(job.id, t.file) && !audio.paused ? 'Pausa' : 'Escuchar', () => hear(job.id, t), { icon: isOn(job.id, t.file) && !audio.paused ? 'stop' : 'play', key: 'mt-play' }), seek, (() => { const c = el('span', 'mono', `0:00 / ${clock(m.seconds)}`); c.dataset.clock = ''; return c; })()),
       el('p', 'hint', job.result.takes.length > 1 ? 'Todas suenan igual de fuertes, y al cambiar de toma sigues en el mismo segundo.' : ''),
       el('div', 'mt-facts four', ...facts.map(([k, v]) => el('div', '', el('small', '', k), el('b', '', v)))),
-      bars(m.parts, TAKE_PARTS),
+      bars(m.parts, { ...TAKE_PARTS, ...CHARACTER_PARTS }),
       m.heard && !ui.cut && lyricHeard(m, full),
       ui.cut && cutter(t, sections),
       ui.cut && el('div', 'row-wrap', button('Rehacer este tramo', () => again(job, t, 'tramo'), { className: 'btn accent', icon: 'spark', key: 'mt-cut-go', disabled: Boolean(ui.busy) }), button('Dejarlo', () => { ui.cut = null; draw(); }, { className: 'btn' })),

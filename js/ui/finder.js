@@ -87,6 +87,7 @@ export const PLACES = [
     ['Reverb, eco, chorus y distorsión', 'Sonido › Efectos', 'fx delay reverberacion phaser', onSynth('sound'), (r) => r.querySelector('.sound-main [data-key="fx:type"]')],
     ['Hueco para el bombo', 'Mezclador › EQ y dinámica', 'sidechain ducking bombeo', (a) => { pick(a, synth); mixEditor(a, a.sel.track); }, 'duck-source'],
     ['Grupos de pistas', 'Mezclador › Grupos', 'bus grupo', tab('mixer'), 'mix-groups'],
+    ['Que crezca el estribillo', 'Pista › Que crezca el estribillo', 'dinamica secciones estrofa coro drop automatizacion lift chorus bigger plano', (a) => a.run.grow()],
     ['Máster, limitador y volumen final', 'Mezclador, a la derecha', 'loudness lufs master', tab('mixer'), 'eq-master'],
     ['Comparar con una canción de referencia', 'Mezclador, a la derecha', 'referencia igualar tono', tab('mixer'), (r) => r.querySelector('[data-key="listen-compare"], [data-key="reference-file"]')],
     ['Movimientos a lo largo de la canción', 'Automatización', 'curva automatizar filtro subir', tab('auto'), 'auto-target'],

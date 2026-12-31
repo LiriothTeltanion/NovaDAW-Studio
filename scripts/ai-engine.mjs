@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { evenGains } from '../js/engine/take-measure.js';
 import { learnScale } from '../js/engine/sense-scale.js';
 import { withWords, wordsHeard } from '../js/engine/words-heard.js';
+import { sungSpans, withCharacter } from '../js/engine/take-character.js';
 import { moreRhymes, otherWords, rewriteLine, writeSong } from '../js/engine/workshop.js';
 import { deviceProbe, readCard, readMemory } from './engine-device.mjs';
 import { createQueue } from './engine-queue.mjs';
@@ -115,7 +116,7 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
   async function listen(tools, order) {
     const file = join(tools.dir, `oir-${order.kind}.json`);
     await writeFile(file, JSON.stringify(order));
-    tools.note({ step: order.kind === 'takes' ? 'Midiendo las tomas' : 'Pasando a notas', fraction: 0.985 });
+    tools.note({ step: order.kind === 'stems' ? 'Pasando a notas' : 'Midiendo las tomas', fraction: 0.985 });
     return tools.command(process.execPath, [LISTEN, file]);
   }
 
@@ -128,6 +129,16 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
       await writeFile(order, JSON.stringify({ model: c.hear.model, device: c.hear.device, threads: c.threads, language: song.language === 'unknown' ? null : song.language, files }));
       const heard = await tools.command(c.hear.python, [c.hear.worker, order], c.hear.packages ? { env: { PYTHONPATH: c.hear.packages } } : {});
       return heard.map((words) => wordsHeard(song.lyrics, words));
+    } catch (e) {
+      if (tools.signal?.aborted) throw e;
+      return null;
+    }
+  }
+
+  /** Whether the chorus grows, and the air and room of each take. Like the words, a song without it is still a song. */
+  async function characterOf(files, song, heard, tools) {
+    try {
+      return await listen(tools, { kind: 'character', files, spans: files.map((_, i) => (heard?.[i] ? sungSpans(song.lyrics, heard[i].lines) : [])) });
     } catch (e) {
       if (tools.signal?.aborted) throw e;
       return null;
@@ -151,8 +162,12 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
         const measures = await listen(tools, { kind: 'takes', files, asked: p.asked });
         const gains = evenGains(measures);
         const heard = await heardIn(c, files, p.song, tools);
-        const list = takes.map((t, i) => ({ ...t, measure: withWords(measures[i], heard?.[i]), gain: gains[i] })).sort((a, b) => b.measure.score - a.measure.score);
-        return { takes: list, task: p.task, song: p.song, origin: p.origin ?? null };
+        const moves = await characterOf(files, p.song, heard, tools);
+        const all = takes.map((t, i) => ({ ...t, measure: withCharacter(withWords(measures[i], heard?.[i]), moves?.[i]), gain: gains[i] })).sort((a, b) => b.measure.score - a.measure.score);
+        // Many tries, a few to choose from. What nobody will be shown does not stay on the disk: a take weighs 60 MB.
+        const list = all.slice(0, p.keep ?? all.length);
+        await Promise.all(all.slice(list.length).map((t) => rm(join(tools.dir, `${t.file}.wav`), { force: true })));
+        return { takes: list, tried: all.length, task: p.task, song: p.song, origin: p.origin ?? null };
       },
     },
     stems: {
@@ -297,9 +312,11 @@ export function aiEngine(root, { probe = deviceProbe(), models = textModels, tal
     async song(p) {
       const task = TASKS.includes(p.task) ? p.task : 'song';
       const song = sound(p.song);
-      const takes = whole(p.takes, 1, 6, 3);
+      const keep = whole(p.takes, 1, 6, 3);
+      const takes = Math.max(keep, whole(p.tries, 1, 12, keep));
       const first = whole(p.seed, 1, 2 ** 31 - 10, 1 + Math.floor(Math.random() * 1e9));
       const out = { task, song, seeds: Array.from({ length: takes }, (_, i) => first + i * 7919), asked: { bpm: song.bpm, key: whole(p.key, 0, 11, 0), minor: Boolean(p.minor), seconds: song.seconds }, origin: p.origin ? { id: text(p.origin.id, 40), file: text(p.origin.file, 20), how: text(p.origin.how, 20) } : null };
+      if (takes > keep) out.keep = keep;
       if (task !== 'song') { await audioOf(p.source); out.source = p.source; }
       if (p.reference) { await audioOf(p.reference); out.reference = p.reference; }
       if (task === 'cover') out.strength = num(p.strength, 0.1, 1, 0.7);

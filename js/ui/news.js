@@ -3,9 +3,14 @@ import { asset } from '../assets.js';
 import { button, dialog, el } from './controls.js';
 import { icon } from './icons.js';
 
-export const VERSION = '0.8.0';
+export const VERSION = '0.9.0';
 
 const NEWS = [
+  { version: '0.9.0', date: '31 de diciembre de 2026', title: 'Estribillos que crecen', scene: 'black', items: [
+    ['spark', 'Que crezca el estribillo', 'Está en el menú Pista. La música se aparta un poco en las estrofas y vuelve entera al llegar el coro. La voz no baja, y tus curvas dibujadas a mano se respetan.', 'grow'],
+    ['star', 'El motor busca más y te enseña lo mejor', 'Pide seis o doce intentos y quédate con las tomas que mejor salen. Ahora también mide si el estribillo crece, el brillo y la anchura, no solo si la toma salió entera.', 'motor'],
+    ['clock', 'Tiempos de espera de verdad', 'El motor calcula lo que tardará contando el trabajo entero, no solo la parte en que canta.', 'motor'],
+  ] },
   { version: '0.8.0', date: '31 de diciembre de 2026', title: 'Voces, baterías y tu melodía', scene: 'black', items: [
     ['play', 'Canciones de Nova', 'Doce canciones enteras, con voz y pistas separadas, dentro del menú Archivo. También en la web. Escucha un trozo, ábrela y cámbiale lo que quieras.', 'novaSongs'],
     ['mic', 'Canta y se escribe', 'Pulsa «Cantar» en el piano roll: cantas encima de tu base y las notas quedan en su sitio. Una red neuronal pequeña escucha dentro de tu navegador; nada sale de tu equipo.', 'sing'],

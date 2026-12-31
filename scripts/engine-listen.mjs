@@ -1,8 +1,9 @@
 // Measures finished audio away from the server, so that playback and plugins never wait for it.
-// Usage: node engine-listen.mjs <order.json>: { kind: 'takes', files, asked } or { kind: 'stems', files, song }
+// Usage: node engine-listen.mjs <order.json>: { kind: 'takes', files, asked } or { kind: 'stems', files, song } or { kind: 'character', files, spans }
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { measureTake } from '../js/engine/take-measure.js';
+import { measureCharacter } from '../js/engine/take-character.js';
 import { SwiftF0 } from '../js/ear/swift-f0.js';
 import { drumHits, lineNotes, voiceNotes } from '../js/engine/stem-notes.js';
 import { readWav } from './read-wav.mjs';
@@ -14,6 +15,7 @@ for (const [i, file] of order.files.entries()) {
   say({ step: 'Midiendo', fraction: i / order.files.length });
   const { channels, sampleRate } = await readWav(file);
   if (order.kind === 'takes') { out.push(measureTake(channels, sampleRate, order.asked)); continue; }
+  if (order.kind === 'character') { out.push(measureCharacter(channels, sampleRate, order.spans[i])); continue; }
   const name = basename(file, '.wav');
   let top = 0;
   for (const c of channels) for (let k = 0; k < c.length; k += 7) top = Math.max(top, Math.abs(c[k]));

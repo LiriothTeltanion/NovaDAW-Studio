@@ -27,6 +27,7 @@ export const ACTIONS = [
   ['zoomOut', 'Alejar', 'Minus', 'Arreglo'],
   ['zoomFit', 'Ver la canción entera', '0', 'Arreglo'],
   ['chordLane', 'Mostrar u ocultar los acordes', '', 'Arreglo'],
+  ['grow', 'Que crezca el estribillo', '', 'Arreglo'],
   ['muteTrack', 'Silenciar la pista elegida', 'M', 'Pistas'],
   ['soloTrack', 'Solo de la pista elegida', 'Shift+M', 'Pistas'],
   ['addTrack', 'Añadir una pista', 'Ctrl+Shift+A', 'Pistas'],
