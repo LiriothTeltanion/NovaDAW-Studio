@@ -146,6 +146,12 @@ export const RECIPES = [
     listen: 'Sube el volumen de tus altavoces en lugar de la mezcla. ¿Sigue teniendo golpe?', vary: 'Deja los versos más bajos. El coro sonará más fuerte sin tocarlo.', go: 'master',
   },
   {
+    id: 'r-crece', group: 'Mezcla', title: 'Un estribillo que se abre', icon: 'spark', minutes: 3, words: 'chorus lift dynamics dinamica verso estrofa coro drop automatizacion crecer',
+    result: 'La estrofa se acerca y el coro llega el doble de grande, sin subir el volumen final.', needs: 'Una canción con sus secciones puestas: verso, precoro, coro.',
+    steps: ['Abre el menú «Pista» y elige «Que crezca el estribillo».', 'Mira el dibujo: cada barra es una sección, y lo que baja es la música, no la voz.', 'Empieza por «Se nota» y pulsa «Aplicar».', 'Escucha desde la mitad del verso hasta el segundo verso del coro.', 'Si se queda corto, deshaz con Ctrl+Z y prueba «A lo grande».', 'En «Automatización» puedes mover cualquier punto de esas curvas.'],
+    listen: 'El primer golpe del coro. Tiene que dar ganas de subir el volumen.', vary: 'Calla también un instrumento entero en la última mitad del verso.', go: 'crecer',
+  },
+  {
     id: 'r-espacio', group: 'Mezcla', title: 'Cerca, lejos, izquierda y derecha', icon: 'faders', minutes: 6, words: 'space depth width reverb pan profundidad estereo',
     result: 'Una mezcla donde puedes señalar con el dedo a cada músico.', needs: 'Entre seis y doce pistas.',
     steps: ['Decide quién está delante: voz, bombo, caja y bajo. Casi sin reverb y al centro.', 'Lo de en medio: guitarras y teclas. Un poco de reverb y un poco de lado.', 'Lo del fondo: colchones, coros y cuerdas. Más reverb, menos agudos.', 'Lo que pongas a la izquierda, equilíbralo con algo a la derecha.', 'Comprueba en «Mono» que nada importante desaparece.'],

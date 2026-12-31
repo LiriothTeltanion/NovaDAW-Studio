@@ -34,6 +34,20 @@
   .history-thread { max-height: 42vh; }
 }
 
+/* ---------- a chorus that grows ---------- */
+.grow { width: min(720px, calc(100vw - 32px)); }
+.grow .dialog-body > .mt-field, .grow .dialog-body > .row-wrap { margin-top: 14px; }
+.grow .dialog-body > .row-wrap { display: flex; gap: 10px; }
+.grow .dialog-body > .row-wrap > .accent { flex: 1; }
+.grow .dialog-body > .hint { margin-top: 12px; }
+.dialog-body > .grow-bars { display: flex; align-items: flex-end; gap: 4px; height: 168px; margin: 14px 0; padding: 10px; border: 1px solid var(--edge); border-radius: 14px; background: color-mix(in srgb, var(--surface), transparent 45%); overflow-x: auto; }
+.grow-bar { position: relative; flex: 1 1 34px; min-width: 34px; height: 100%; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 2px; text-align: center; font-size: .78em; }
+.grow-bar i { align-self: end; width: 100%; height: var(--h); border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--muted), transparent 35%), color-mix(in srgb, var(--muted), transparent 80%)); transition: height .28s ease; }
+.grow-bar.high i { background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent), transparent 72%)); box-shadow: 0 0 18px -6px var(--accent); }
+.grow-bar b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.grow-bar small { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .grow-bar i { transition: none; } }
+
 /* ---------- loudness ---------- */
 .loudness h3 { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
 .dialog-body > .loud-top { display: flex; align-items: center; gap: 22px; }

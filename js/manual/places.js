@@ -29,6 +29,7 @@ export const MANUAL_PLACES = {
   cadenas: { name: 'las cadenas de efectos', run: ['chains'] },
   mezclas: { name: 'las mezclas guardadas', run: ['mixes'] },
   sonoridad: { name: 'Sonoridad', run: ['loudness'] },
+  crecer: { name: 'Que crezca el estribillo', run: ['grow'] },
   historial: { name: 'el historial', run: ['history'] },
   metronomo: { name: 'el metrónomo', light: 'metronome' },
   mandos: { name: 'Grabar mandos', light: 'moves' },

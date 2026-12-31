@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -336,6 +336,13 @@ test('page, queue, worker and measures work together', async () => {
     const words = await until(async () => { const j = await get(`job?id=${l.id}`); return j.state === 'done' && j; });
     assert.equal(words.result.sections[0].label, 'Coro');
     assert.equal((await get('queue')).jobs.length, 2);
+    // Many tries and only the best ones kept: what is not shown is not left on the disk either.
+    const more = await post('queue', { kind: 'song', title: 'Buscar', params: { takes: 1, tries: 3, seed: 5, key: 9, minor: true, song } });
+    const best = await until(async () => { const j = await get(`job?id=${more.id}`); return j.state === 'done' && j; });
+    assert.deepEqual([best.result.takes.map((t) => t.file), best.result.tried], [['toma-2'], 3]);
+    assert.ok(best.result.takes[0].measure.character.air < 0, 'its character was measured too');
+    assert.deepEqual((await readdir(join(root, 'data', 'motor', more.id))).filter((f) => f.endsWith('.wav')), ['toma-2.wav']);
+    assert.equal(JSON.parse(await readFile(join(root, 'data', 'motor', more.id, 'visto.json'), 'utf8')).seeds.length, 3);
     assert.equal((await post('forget', { id })).ok, true);
     assert.equal((await fetch(`${at}/audio?id=${id}&file=toma-1`)).status, 404);
   } finally {

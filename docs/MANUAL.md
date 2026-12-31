@@ -13,7 +13,7 @@ Para quien toca, canta o tararea y nunca ha usado un estudio en el ordenador. Es
 - **Crear con ayuda.** [Generar: que la app proponga](#generar) · [Orquesta y banda grabada](#orquesta) · [Letra y audio con generadores de tu equipo](#ia-local) · [Motor Nova: letra, canción cantada y pistas](#motor-nova) · [Pasar un tarareo a notas](#tarareo) · [Cantar dentro del piano roll](#cantar-notas) · [De un tarareo a una canción](#tarareo-cancion)
 - **Traer y convertir.** [Abrir proyectos de otros programas](#fl-cubase) · [Traer un archivo MIDI](#midi-archivo) · [Traer pistas de otra canción](#traer-pistas) · [Pasar una pista a audio](#bounce)
 - **Mezclar y terminar.** [El mezclador](#mezclador) · [Ecualizar y comprimir una pista](#ecualizador) · [Cadenas de efectos y mezclas guardadas](#cadenas) · [Hueco al bombo (sidechain)](#hueco) · [Grupos: tratar varias pistas como una](#grupos) · [El máster y el volumen final](#master) · [Sonoridad: cómo sonará en cada plataforma](#sonoridad) · [Exportar](#exportar) · [Versiones: volver a ayer](#versiones) · [Historial: cada paso y los caminos que dejaste](#historial) · [Atajos de teclado](#atajos) · [Hacerlo tuyo](#personalizar) · [Terminar la canción](#terminar) · [Cuando algo no va](#problemas)
-- [Recetas](#recetas) (29)
+- [Recetas](#recetas) (30)
 - [Glosario](#glosario) (248 palabras)
 
 # Primeros pasos
@@ -3592,6 +3592,25 @@ Una canción que aguanta al lado de las que te gustan. *7 minutos.* **Necesitas:
 > **Y ahora prueba.** Deja los versos más bajos. El coro sonará más fuerte sin tocarlo.
 
 *En la app: botón «Llévame allí: el máster».*
+
+<a id="r-crece"></a>
+
+### Un estribillo que se abre
+
+La estrofa se acerca y el coro llega el doble de grande, sin subir el volumen final. *3 minutos.* **Necesitas:** Una canción con sus secciones puestas: verso, precoro, coro.
+
+1. Abre el menú «Pista» y elige «Que crezca el estribillo».
+2. Mira el dibujo: cada barra es una sección, y lo que baja es la música, no la voz.
+3. Empieza por «Se nota» y pulsa «Aplicar».
+4. Escucha desde la mitad del verso hasta el segundo verso del coro.
+5. Si se queda corto, deshaz con Ctrl+Z y prueba «A lo grande».
+6. En «Automatización» puedes mover cualquier punto de esas curvas.
+
+> **Escucha.** El primer golpe del coro. Tiene que dar ganas de subir el volumen.
+
+> **Y ahora prueba.** Calla también un instrumento entero en la última mitad del verso.
+
+*En la app: botón «Llévame allí: Que crezca el estribillo».*
 
 <a id="r-espacio"></a>
 
