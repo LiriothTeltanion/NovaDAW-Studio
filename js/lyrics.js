@@ -60,6 +60,34 @@ export function sectionKey(label) {
 }
 
 /**
+ * The page of lyrics of the section number `i` of a song. Several pages can share a name: the second
+ * «Verso» of the song reads the second page called «Verso». With fewer pages than sections, a chorus
+ * keeps its last page for the last time it sounds; anything else repeats the last page it has.
+ * @param {{ label: string }[]} pages in the order of the notebook
+ * @param {string[]} labels names of the sections, in the order they sound
+ */
+export function pageFor(pages, labels, i) {
+  const name = (label) => String(label ?? '').trim().toLowerCase();
+  const key = sectionKey(labels[i]);
+  const same = pages.filter((l) => sectionKey(l.label) === key);
+  const exact = same.filter((l) => name(l.label) === name(labels[i]));
+  const twins = labels.map((label, at) => at).filter((at) => (exact.length ? name(labels[at]) === name(labels[i]) : sectionKey(labels[at]) === key));
+  // «Verso» and «Verso 2» written, and two sections called just «Verso»: a page that no section claims fills in.
+  const claimed = new Set(labels.map(name));
+  const list = !exact.length ? same : exact.length < twins.length ? same.filter((l) => exact.includes(l) || !claimed.has(name(l.label))) : exact;
+  if (list.length < 2) return list[0] ?? null;
+  const turn = twins.indexOf(i);
+  if (key === 'coro' && twins.length > list.length) return turn === twins.length - 1 ? list.at(-1) : list[Math.min(turn, list.length - 2)];
+  return list[Math.min(turn, list.length - 1)];
+}
+
+/** The page of a section of a project. */
+export function pageOf(p, section, pages = p.lyricBook) {
+  const order = [...p.sections].sort((a, b) => a.start - b.start);
+  return pageFor(pages, order.map((s) => s.label), order.indexOf(section));
+}
+
+/**
  * Parse lyrics with [Section] headers into syllables per section.
  * Text before the first header belongs to «verso». A repeated header adds nothing (the pattern repeats).
  */

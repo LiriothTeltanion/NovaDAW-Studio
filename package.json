@@ -1,7 +1,7 @@
 {
   "name": "nova-daw",
   "private": true,
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Installable browser music workstation: idea-to-song generator, genres and modes, sung synth voice with lyrics, sequencer, piano roll, audio recording, automation, mixer and 24-bit WAV export on the Web Audio API.",
   "type": "module",
   "author": "Kevin Cusnir",

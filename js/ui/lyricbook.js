@@ -1,6 +1,6 @@
 // Lyric notebook: one page per section, in Spanish, English or Hebrew, tied to the arrangement by its name.
 import { sectionAt } from '../arrange.js';
-import { assignLyrics, countSyllables, rhymeScheme, rhymesFor, sectionKey } from '../lyrics.js';
+import { assignLyrics, countSyllables, pageOf, rhymeScheme, rhymesFor, sectionKey } from '../lyrics.js';
 import { SECTION_LABELS, STEPS_PER_BAR } from '../project.js';
 import { uid } from '../util.js';
 import { button, el, menu, redraw, segmented, textField } from './controls.js';
@@ -14,12 +14,10 @@ const versesOf = (text) => {
 export const dirOf = (lang) => (lang === 'he' ? 'rtl' : 'ltr');
 const barOf = (s) => Math.floor(s.start / STEPS_PER_BAR) + 1;
 
-/** Page whose name matches the section playing at a step. */
+/** Page of the section playing at a step. */
 export function pageAt(p, step) {
   const s = sectionAt(p, step);
-  if (!s) return null;
-  const pages = p.lyricBook.filter((l) => sectionKey(l.label) === sectionKey(s.label));
-  return pages.find((l) => l.label.toLowerCase() === s.label.toLowerCase()) ?? pages[0] ?? null;
+  return s && pageOf(p, s);
 }
 
 export function lyricsPanel(app) {
@@ -121,7 +119,7 @@ export function lyricsPanel(app) {
 
   function side(l) {
     const p = app.project;
-    const linked = p.sections.filter((s) => sectionKey(s.label) === sectionKey(l.label));
+    const linked = p.sections.filter((s) => pageOf(p, s) === l);
     const note = el('textarea', 'text');
     Object.assign(note, { rows: 4, maxLength: 1000, value: l.note, dir: 'auto', placeholder: 'Imagen, emoción, cómo se canta…' });
     note.dataset.key = `lnote:${l.id}`;
@@ -140,6 +138,14 @@ export function lyricsPanel(app) {
         app.status(r.placed ? `${r.placed} sílabas colocadas en ${voice.name}${r.leftover ? `. Sobran ${r.leftover}: añade notas a la melodía` : ''}.` : 'La voz guía no tiene notas en las secciones con letra.', r.placed ? 'good' : 'warn');
       }, { className: 'btn small', icon: 'voice', title: 'Una sílaba por nota; vuelve a pulsar si cambias la letra' }),
       button('Quitar página', () => app.commit('Quitar página de letra', (q) => { q.lyricBook = q.lyricBook.filter((x) => x.id !== l.id); }), { className: 'btn small danger', icon: 'trash' }));
+  }
+
+  /** Mark in the list the page that sounds. While writing, the open page never changes by itself. */
+  let pages = null;
+  function mark(step) {
+    if (!pages?.isConnected) return;
+    const id = step === null ? null : pageAt(app.project, Math.floor(step))?.id;
+    for (const b of pages.querySelectorAll('.lyric-tab')) b.classList.toggle('sounds', b.dataset.key === `page:${id}`);
   }
 
   function follow(step) {
@@ -162,6 +168,7 @@ export function lyricsPanel(app) {
       }), button('Añadir página', addMenu, { className: 'btn small', icon: 'plus', key: 'page-add' }),
       p.lyricBook.length > 0 && button(reading ? 'Volver a escribir' : 'Leer mientras suena', () => app.setUi({ reading: !reading }), { className: 'btn small', icon: reading ? 'pencil' : 'lyrics', key: 'reading' }));
       list.dataset.scroll = 'pages';
+      pages = list;
       if (!l) return redraw(root, el('div', 'empty', icon('lyrics', 34), el('p', '', 'Aún no hay letra. Empieza por el coro: es lo que la gente recuerda.'), el('div', 'row-wrap', button('Escribir el coro', () => addPage('Coro'), { className: 'btn accent' }), button('Otra sección', addMenu, { className: 'btn' }))));
       if (reading) {
         teleprompter = el('div', 'teleprompter');
@@ -172,6 +179,6 @@ export function lyricsPanel(app) {
       const area = root.querySelector('.lyric-area');
       root.querySelector('.gutter').scrollTop = area.scrollTop;
     },
-    onBar: (pos) => { if (pos) follow(pos.step); },
+    onBar: (pos) => { mark(pos ? pos.step : null); if (pos) follow(pos.step); },
   };
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.2 · 2026-12-31
+
+### Added
+- Opening a song made of recorded tracks shows its words in large type, and they change with each part while it plays. The list marks the page that sounds.
+
+### Changed
+- The next step of the song counts recorded drums and instruments, ignores muted tracks and takes volume curves as contrast. From that step you can open «Que crezca el estribillo».
+
+### Fixed
+- When two sections shared a name, both read the first page of lyrics: the second verse showed the words of the first one. The song engine sang them twice, and the recording view and the MIDI file had the same fault. Each section now reads its own page.
+
 ## 0.9.1 · 2026-12-31
 
 ### Changed
