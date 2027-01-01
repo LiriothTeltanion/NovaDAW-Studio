@@ -187,3 +187,12 @@ Built with AI-assisted tooling; I reviewed, tested and can explain every change.
 The opening panel keeps the style tabs, tempo, key and start button in view. On small screens the tabs wrap into two columns. Scroll down through the complete songs or search the full collection. The selected tab receives keyboard focus when the panel opens on a phone. On desktop the current style keeps focus.
 
 The browser checks used 320 × 720, 390 × 844, 844 × 390 and 1440 × 900 viewports. They covered initial focus, all four tab bounds, style search, an empty result and opening a blank session. Microphone, MIDI and playback were outside this visual check.
+
+---
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/LiriothTeltanion/LiriothTeltanion/bf431e9359c02235126bd863726f793f1b528e57/assets/brand/kc-lt-signature-v3b-on-dark.svg">
+    <img src="https://raw.githubusercontent.com/LiriothTeltanion/LiriothTeltanion/bf431e9359c02235126bd863726f793f1b528e57/assets/brand/kc-lt-signature-v3b-on-light.svg" width="160" alt="Kevin Cusnir / Lirioth Teltanion signature">
+  </picture>
+</div>
