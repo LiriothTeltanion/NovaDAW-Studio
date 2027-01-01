@@ -6,7 +6,7 @@ A Spanish-language music workstation by Kevin Cusnir · Lirioth Teltanion</p>
 
 <p align="center"><a href="https://liriothteltanion.github.io/NovaDAW-Studio/"><b>Open the live studio ↗</b></a><br><sub>Try a drum pattern without signing in. Export a project file before switching browsers or devices.</sub></p>
 
-<p align="center"><a href="docs/GUIA.md">Guía en español</a> · <a href="#phone-tour">Phone tour</a> · <a href="#-one-minute-soundcheck">One-minute soundcheck</a> · <a href="#-inside-the-studio">Architecture</a> · <a href="CHANGELOG.md">Change log</a></p>
+<p align="center"><a href="#instrument-gallery"><b>Instrument gallery</b></a> · <a href="docs/GUIA.md">Guía en español</a> · <a href="#phone-tour">Phone tour</a> · <a href="#-one-minute-soundcheck">One-minute soundcheck</a> · <a href="#-inside-the-studio">Architecture</a> · <a href="CHANGELOG.md">Change log</a></p>
 
 <p align="center"><a href="https://liriothteltanion.github.io/NovaDAW-Studio/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/demo-poster.jpg"><img src="docs/screens/demo.gif" width="100%" alt="Recorded demo: a synthwave pattern plays, the illustrated drum kit opens, then a violin section on a theatre stage, and the mixer closes the tour"></picture></a></p>
 
@@ -28,6 +28,24 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Instrument presets and sound controls](docs/screens/sound.jpg)](docs/screens/sound.jpg) | [![Mixer channels and master level](docs/screens/mixer.jpg)](docs/screens/mixer.jpg) |
 | **Shape the drum bus** | **Write lyrics** |
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
+
+### Instrument gallery
+
+Select a synth track and choose **Operador** in **Sonido**. Click **Abrir instrumento** in the inspector. Drag inside a brass ring to change the level or frequency ratio. Drag from its rim to another operator to connect them.
+
+*These five desktop captures show Nova DAW 0.9.2 with labels translated into English for this gallery. The [live studio](https://liriothteltanion.github.io/NovaDAW-Studio/) opens in Spanish. Select any image for a closer look.*
+
+[![Electric piano patch with six FM operators, the routing diagram for algorithm 5 and the envelope for operator 1](docs/screens/instruments-en/operator.jpg)](docs/screens/instruments-en/operator.jpg)
+
+| Neón · Lead synth | Horizonte · Four layers |
+| --- | --- |
+| [![Seven chord pads below a neon sunset, with width, brightness and envelope controls](docs/screens/instruments-en/neon.jpg)](docs/screens/instruments-en/neon.jpg) | [![Four numbered planets with individual level sliders and an orbit control](docs/screens/instruments-en/horizon.jpg)](docs/screens/instruments-en/horizon.jpg) |
+| Hold a chord and turn up the stereo width. | Drag toward a planet to bring its layer forward. |
+| **Madera · Marimba** | **Sonoteca · Violins** |
+| [![Playable wooden bars with mallet, resonance and tremolo controls](docs/screens/instruments-en/marimba.jpg)](docs/screens/instruments-en/marimba.jpg) | [![Three violins on stage beside four articulations and a velocity response curve](docs/screens/instruments-en/violins.jpg)](docs/screens/instruments-en/violins.jpg) |
+| Strike a bar, then try a harder mallet. | Switch from a long bow stroke to pizzicato. |
+
+Explore the code behind the [FM connections and layer controls](js/ui/plugins/fm.js), [chord pads](js/ui/plugins/chord-keys.js) and [orchestral stage](js/ui/plugins/stage.js).
 
 ### New in 0.8.0
 
