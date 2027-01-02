@@ -16,6 +16,15 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 
 ## 🎧 One-minute soundcheck
 
+<p align="center"><sub>Refined mechanical illustration, V2.</sub></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/v2/sequencer-still.svg">
+    <img src="docs/screens/chapters/v2/sequencer.svg" width="100%" alt="Illustrative sixteen-step sequencer shows kick, snare, hat and bass rows and a moving playhead. Refined dimensional V2 with a mechanical teaching animation; concept illustration.">
+  </picture>
+</p>
+<p align="center"><sub>Earlier V1 study, preserved.</sub></p>
+
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/sequencer-still.svg">
@@ -37,6 +46,15 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
 
 ### Instrument gallery
+
+<p align="center"><sub>Refined mechanical illustration, V2.</sub></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/v2/signal-still.svg">
+    <img src="docs/screens/chapters/v2/signal.svg" width="100%" alt="Illustrative brass operator rings connected in a signal-flow diagram; moving lights follow the paths. Refined dimensional V2 with a mechanical teaching animation; concept illustration.">
+  </picture>
+</p>
+<p align="center"><sub>Earlier V1 study, preserved.</sub></p>
 
 <p align="center">
   <picture>
@@ -155,6 +173,15 @@ Open [127.0.0.1:5180](http://127.0.0.1:5180/). The server binds to loopback. Set
 
 ### Choose where your project lives
 
+<p align="center"><sub>Refined mechanical illustration, V2.</sub></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/v2/portable-still.svg">
+    <img src="docs/screens/chapters/v2/portable.svg" width="100%" alt="Illustrative project, package and import cards show how clips and audio can move between devices. Refined dimensional V2 with a mechanical teaching animation; concept illustration.">
+  </picture>
+</p>
+<p align="center"><sub>Earlier V1 study, preserved.</sub></p>
+
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/portable-still.svg">
@@ -173,6 +200,15 @@ Microphone and MIDI depend on browser support, hardware and permission. Browser 
 The optional local integrations require separate installations and configuration. They are not bundled. The web editor does not contact a model server on the visitor's machine. See [the example configuration](nova-engines.example.json) before enabling companion tools.
 
 ## 🛠 Inside the studio
+
+<p align="center"><sub>Refined mechanical illustration, V2.</sub></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/v2/mixer-still.svg">
+    <img src="docs/screens/chapters/v2/mixer.svg" width="100%" alt="Illustrative mixer with faders and animated meters for channels and the master bus. This is not recorded audio. Refined dimensional V2 with a mechanical teaching animation; concept illustration.">
+  </picture>
+</p>
+<p align="center"><sub>Earlier V1 study, preserved.</sub></p>
 
 <p align="center">
   <picture>
