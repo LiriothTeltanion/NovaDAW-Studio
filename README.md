@@ -16,6 +16,13 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 
 ## 🎧 One-minute soundcheck
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/sequencer-still.svg">
+    <img src="docs/screens/chapters/sequencer.svg" width="100%" alt="Illustrative sixteen-step sequencer shows kick, snare, hat and bass rows and a moving playhead.">
+  </picture>
+</p>
+
 1. Choose a style, or close the start dialog to explore the loaded arrangement. Start with the speakers low.
 2. In **Canales**, toggle a step. In **Piano roll**, adjust a note. Switch between **Patrón** and **Canción** to hear the pattern in context.
 3. Open **Mezclador**. Group the drums, shape the equalizer and undo the last change.
@@ -30,6 +37,13 @@ I built Nova DAW to move between a musical idea, a keyboard and a finished arran
 | [![Group equalizer and compressor](docs/screens/eq.jpg)](docs/screens/eq.jpg) | [![Lyric sections alongside the song](docs/screens/lyrics.jpg)](docs/screens/lyrics.jpg) |
 
 ### Instrument gallery
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/signal-still.svg">
+    <img src="docs/screens/chapters/signal.svg" width="100%" alt="Illustrative brass operator rings connected in a signal-flow diagram; moving lights follow the paths.">
+  </picture>
+</p>
 
 Select a synth track and choose **Operador** in **Sonido**. Click **Abrir instrumento** in the inspector. Drag inside a brass ring to change the level or frequency ratio. Drag from its rim to another operator to connect them.
 
@@ -141,6 +155,13 @@ Open [127.0.0.1:5180](http://127.0.0.1:5180/). The server binds to loopback. Set
 
 ### Choose where your project lives
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/portable-still.svg">
+    <img src="docs/screens/chapters/portable.svg" width="100%" alt="Illustrative project, package and import cards show how clips and audio can move between devices.">
+  </picture>
+</p>
+
 | Edition | What works | Where data goes |
 | --- | --- | --- |
 | Static web | Arrange, synthesize, mix and download exports | Browser storage and files you download. Companion APIs are disabled. |
@@ -152,6 +173,13 @@ Microphone and MIDI depend on browser support, hardware and permission. Browser 
 The optional local integrations require separate installations and configuration. They are not bundled. The web editor does not contact a model server on the visitor's machine. See [the example configuration](nova-engines.example.json) before enabling companion tools.
 
 ## 🛠 Inside the studio
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screens/chapters/mixer-still.svg">
+    <img src="docs/screens/chapters/mixer.svg" width="100%" alt="Illustrative mixer with faders and animated meters for channels and the master bus. This is not recorded audio.">
+  </picture>
+</p>
 
 ```mermaid
 flowchart LR
